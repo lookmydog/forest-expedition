@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build && node scripts/offline.mjs",
+    "build:fenrir-lab": "vite build --mode fenrir-lab && node scripts/offline.mjs",
     "start": "node server.mjs",
     "test": "node --test",
     "deploy": "npm run build && wrangler deploy",

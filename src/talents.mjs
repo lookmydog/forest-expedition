@@ -90,7 +90,11 @@ export const talentTrees={
   branch('dreamstar','星羽之道','✦','本體夢火與星羽射擊。',[
    n('s_lantern','夢燈精通','本體普攻基礎傷害提高',3,6,'%'),n('s_birddmg','星羽銳化','星羽靈鳥基礎傷害提高',2,8,'%','s_lantern'),n('s_regen','夢息回流','每秒 MP 回復提高',2,1,' MP/秒','s_birddmg')]),
   branch('dreamguard','古森之道','♜','樹靈防禦與召喚共鳴。',[
-   n('s_golemhp','古根茁壯','古森樹靈最大 HP 提高',3,8,'%'),n('s_golemguard','樹皮護甲','樹靈承受傷害降低',2,5,'%','s_golemhp','−'),n('s_resonance','百靈延續','百靈共鳴持續時間延長',2,.5,' 秒','s_golemguard')])]
+   n('s_golemhp','古根茁壯','古森樹靈最大 HP 提高',3,8,'%'),n('s_golemguard','樹皮護甲','樹靈承受傷害降低',2,5,'%','s_golemhp','−'),n('s_resonance','百靈延續','百靈共鳴持續時間延長',2,.5,' 秒','s_golemguard')])],
+ lancer:[
+ branch('lancetip','槍尖之道','➤','穿刺、槍尖距離與輸出。',[n('l_edge','青鋒','普攻基礎傷害提高',3,6,'%'),n('l_thrust','破風刺','穿刺傷害提高',2,10,'%','l_edge'),n('l_reach','槍勢延伸','穿刺距離延長',2,15,' 距離','l_thrust')]),
+ branch('lanceguard','架槍之道','⛨','守勢、反擊與護盾。',[n('l_armor','鎏銀甲','承傷降低',3,3,'%',null,'−'),n('l_guard','持槍守勢','架槍護盾時間延長',2,.3,' 秒','l_armor'),n('l_counter','回鋒','精準反擊傷害提高',2,12,'%','l_guard')]),
+ branch('lancefoot','步法之道','↶','閃避、橫掃與後撤。',[n('l_dodge','輕步','閃避冷卻縮短',3,6,'%',null,'−'),n('l_speed','疾風步','移速提高',2,4,'%','l_dodge'),n('l_back','退槍','回馬槍後撤距離延長',2,16,' 距離','l_speed')])]
 };
 extendTalentTrees(talentTrees);
 const nodesByJob=Object.fromEntries(Object.entries({...talentTrees,fenrir:FENRIR_TALENT_TREES}).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));

@@ -13,7 +13,7 @@ function lab(){const {g,p}=createFenrirLab('dummy');p.x=400;p.y=320;const e=g.en
 function doAction(g,p,action,x=1,y=0,moveX=0,moveY=0){setInput(g,p.id,{action,dx:moveX,dy:moveY,dirX:x,dirY:y,dirDistance:150});step(g,.05);}
 function tick(g,p,n,dx=0,dy=0){for(let i=0;i<n;i++){setInput(g,p.id,{dx,dy});step(g,.05);}}
 test('Fenrir stays out of all normal chapter, skill-guide and backup rosters, even if join passes the job',()=>{
- assert.equal(jobs.length,7);assert(!jobs.includes('fenrir'));assert.equal(Object.keys(skills).length,7);assert.equal(stages.length,15);
+ assert.equal(jobs.length,8);assert(!jobs.includes('fenrir'));assert(jobs.includes('lancer'));assert.equal(Object.keys(skills).length,8);assert.equal(stages.length,15);
  for(const g of [createGame('forest',false,true),createGame('forest',false,false,Math.random,{fenrirLab:true}),createGame('forest',false,true,Math.random,{fenrirLab:true,party:true})])assert.equal(addPlayer(g,'x','fenrir').job,'warrior');
  const b=parseBackup(makeBackup({fenrir:freshProfile()}));assert(!('fenrir' in b.profiles));const {g,p}=createFenrirLab();assert(g.fenrirLab);assert.equal(p.job,'fenrir');assert.equal(p.profile.level,1);assert.equal(g.graph,null);
 });

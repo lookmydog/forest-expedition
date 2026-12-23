@@ -11,6 +11,7 @@ export function skillButtonState({skill,player,index,cost,cooldown=0,summonAvail
   if(player.foxPower>=100)return make('ready','就緒','解放就緒');
   return make('charge',Math.floor(player.foxPower||0)+'/100','目前妖力 '+Math.floor(player.foxPower||0)+'/100');
  }
+ if(skill.kind==='lanceParry'&&player.lanceParry?.left>0)return make('active','架槍','精準反擊時間窗 '+player.lanceParry.left.toFixed(2)+' 秒');
  if(index===1&&player.chargeMotion)return make('active','衝刺中');
  if(player.cast&&cooldown>.035)return make('active','施放中');
  if(cooldown>.035)return make('cooldown',cooldown.toFixed(1)+'s','冷卻 '+cooldown.toFixed(1)+' 秒');

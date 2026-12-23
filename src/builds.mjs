@@ -44,7 +44,13 @@ export const evolutions={
   [option('dream_swiftwing','星羽疾射','靈鳥攻擊間隔縮短 22%。',{interval:.78}),option('dream_pierce','穿星之羽','羽刃可額外貫穿 2 名敵人。',{pierce:2})],
   [option('dream_bark','古木堅壁','樹靈承傷 −25%。',{defense:.75}),option('dream_taunt','森之挑戰','樹靈嘲諷距離 +100、傷害 +15%。',{taunt:100,damage:1.15})],
   [option('dream_long','長夢共鳴','共鳴持續時間 +2 秒。',{duration:2}),option('dream_restore','夢境復甦','共鳴時回復存活召喚獸 30% 最大 HP。',{heal:.30})]
-  ]
+  ],
+ lancer:[
+ [option('lance_long','翠風長刺','穿刺距離 +45。',{r:45}),option('lance_bleed','裂甲槍尖','命中附加 3 秒流血，每 0.8 秒 10 傷害。',{dot:10})],
+ [option('lance_wide','旋槍風暴','橫掃半徑 +38。',{r:38}),option('lance_bind','斷步橫掃','減速延長 1 秒，普通敵人停滯 1 秒。',{slow:1,stun:1})],
+ [option('lance_farback','疾風退步','後撤距離 +45、免傷 +0.12 秒。',{back:45,inv:.12}),option('lance_cover','槍影護身','後撤同時獲得 1.2 秒護盾。',{guard:1.2})],
+ [option('lance_watch','守勢架槍','精準反擊時間窗 +0.16 秒。',{window:.16}),option('lance_riposte','碎星反擊','精準反擊傷害 +35%。',{damage:1.35})]
+ ]
 };
 export const evolutionLevel=i=>[5,7,9,11][i];
 export function evolutionFor(p,i){return (p.job==='fenrir'?FENRIR_EVOLUTIONS:evolutions[p.job])?.[i]?.find(o=>o.id===p.profile?.evolutions?.[i])||null;}

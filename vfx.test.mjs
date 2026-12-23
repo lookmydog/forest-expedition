@@ -2,9 +2,9 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
-import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose} from './src/vfx.mjs';
+import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose,lancerFxLayout} from './src/vfx.mjs';
 test('seven classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
- const all=FX_ATLASES.flat();assert.equal(new Set(all).size,86);
+ const all=FX_ATLASES.flat();assert.equal(new Set(all).size,102);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}
   assert(fxFrame(effectArt({kind:'attack'},job)));
@@ -40,8 +40,8 @@ test('enemy visual preparation and strike remain aligned to authoritative damage
  e.telegraph.remaining=.01;step(g,.05);assert(p.hp<hp);assert(e.attackPose>0);const fx=g.fx.find(f=>f.kind==='enemy');assert(fx&&fx.visualDuration===.60&&fx.monster==='sentry');
 });
 
-test('all eight packed atlases are present as sub-1MB combined WebP assets',()=>{
- let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');bytes+=b.length;}assert(bytes<1_000_000);
+test('eight existing atlases remain under 1MB and new spear atlas is independently capped',()=>{
+ let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<120_000);}assert(bytes<1_000_000);
 });
 
 test('new hand-painted four-frame movement sequences show distinct brush poses',()=>{
@@ -86,4 +86,28 @@ test('foxfire, charm, clone burst and moonblade use actual moving hand-painted w
   assert.equal(projectilePose(art,0,true).key,projectilePose(art,120,true).key);
  }
  assert.equal(atlasCellSize(7),112);
+});
+
+test('lancer uses four genuinely distinct 4-frame dedicated atlas sequences, reduced motion steady',()=>{
+ for(const kind of ['lanceThrust','lanceSweep','lanceRetreat','lanceParry']){
+  const art=effectArt({kind},'lancer'),frames=[.05,.30,.55,.80].map(p=>effectPose(art,p));
+  assert.equal(new Set(frames.map(s=>s.key)).size,4);
+  assert(frames.every(f=>f.frame.atlas===8));
+  assert.equal(effectPose(art,.05,true).key,effectPose(art,.80,true).key);
+ }
+ assert.equal(atlasCellSize(8),128);
+});
+test('lancer placement respects forward aim and centered circular skills in both screens',()=>{
+ const orig={x:200,y:200,radius:155,facing:Math.PI/2};
+ const a=lancerFxLayout({...orig,kind:'lanceThrust'}),b=lancerFxLayout({...orig,kind:'lanceSweep'});
+ assert(Math.abs(a.x-200)<.001&&a.y>250);assert.equal(a.angle,Math.PI/2);
+ assert.equal(b.x,200);assert.equal(b.angle,0);
+ const c=lancerFxLayout({...orig,kind:'lanceRetreat',facing:Math.PI});
+ assert(c.x<200&&c.y<201);assert.equal(lancerFxLayout({kind:'fire'}),null);
+});
+test('lancer visual fallback belongs to effects loop, never projectile loop',()=>{
+ const source=readFileSync(new URL('./src/main.ts',import.meta.url),'utf8');
+ const shot=source.indexOf('for(const q of state.projectiles||[])'),end=source.indexOf('for(const p of state.players)castPreparation',shot);
+ assert(shot>=0&&end>shot);assert(!source.slice(shot,end).includes("f.kind.startsWith('lance')"));
+ const paint=source.indexOf('painted=this.paint.cast(f');assert(source.indexOf("f.kind.startsWith('lance')")>paint);
 });

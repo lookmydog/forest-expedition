@@ -24,7 +24,7 @@ test('full bag reserves guarantee, camp claims after space freed, no duplicate o
 });
 test('v5 backup and old profiles preserve marks, names, ranks, inventory and equipped identifiers',()=>{
  const profiles=Object.fromEntries(jobs.map(job=>[job,{...freshProfile(),inventory:[{...piece('rose'),rank:3}],equipped:{weapon:'rose'},dungeonMarks:{forest:3,roots:99,fake:7},dungeonBook:{forest:true}}]));
- const r=parseBackup(makeBackup(profiles));assert.equal(r.version,5);for(const p of Object.values(r.profiles)){assert.equal(treasureMarks(p,'forest'),3);assert.equal(treasureMarks(p,'roots'),4);assert(!p.dungeonMarks.fake);assert.equal(p.inventory[0].name,'黑薔薇龍刺');assert.equal(p.inventory[0].power,31);assert(p.dungeonBook.rose);assert.equal(p.equipped.weapon,'rose');}
+ const r=parseBackup(makeBackup(profiles));assert.equal(r.version,6);for(const p of Object.values(r.profiles)){assert.equal(treasureMarks(p,'forest'),3);assert.equal(treasureMarks(p,'roots'),4);assert(!p.dungeonMarks.fake);assert.equal(p.inventory[0].name,'黑薔薇龍刺');assert.equal(p.inventory[0].power,31);assert(p.dungeonBook.rose);assert.equal(p.equipped.weapon,'rose');}
  assert.deepEqual(sanitizeProfile({level:10},'mage').dungeonMarks,{});
 });
 test('actual basic, controlled, skill and boss damage, ward, healing and mixed 2/3 pieces alter calculations',()=>{

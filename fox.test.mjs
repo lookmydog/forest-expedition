@@ -66,5 +66,5 @@ test('legacy v1 save remains valid and does not overwrite existing fox, v4 saves
  const saved={...freshProfile(),level:6,foxUnlocked:true,points:4,talents:{f_bolt:1}};
  const store=new Map([[profileKey('fox'),JSON.stringify(saved)]]),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  restoreBackup(storage,old);assert.equal(JSON.parse(store.get(profileKey('fox'))).level,6);
- const parsed=parseBackup(makeBackup({...base,fox:saved}));assert.equal(parsed.version,5);assert(foxIsUnlocked(parsed.profiles));assert.equal(parsed.profiles.fox.talents.f_bolt,1);assert.equal(sanitizeProfile(saved,'warrior').talents.f_bolt,undefined);
+ const parsed=parseBackup(makeBackup({...base,fox:saved}));assert.equal(parsed.version,6);assert(foxIsUnlocked(parsed.profiles));assert.equal(parsed.profiles.fox.talents.f_bolt,1);assert.equal(sanitizeProfile(saved,'warrior').talents.f_bolt,undefined);
 });

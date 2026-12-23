@@ -19,7 +19,7 @@ export function tickDefense(p,dt){
  if(p.timedDodge){p.timedDodge.left-=dt;if(p.timedDodge.left<=0)p.timedDodge=null;}
  p.timedGuard=Math.max(0,(p.timedGuard||0)-dt);
 }
-export function clearCombatDepth(p){p.timedDodge=null;p.timedGuard=0;p.meleeChain=0;p.meleeChainUntil=0;}
+export function clearCombatDepth(p){p.timedDodge=null;p.timedGuard=0;p.lanceParry=null;p.meleeChain=0;p.meleeChainUntil=0;}
 export function nextMeleeChain(p,time,landed){
  // A miss resets the chain; ordinary attacks retain exactly the same DPS.
  p.meleeChain=landed?(p.meleeChainUntil>=time?(p.meleeChain||0)%3+1:1):0;
