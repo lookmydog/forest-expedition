@@ -21,6 +21,15 @@ export function roomGeometry(stage,variant=0,type='normal'){
  if(stage==='ruins')return n===0?[rect(130,260,150,70),rect(680,260,150,70)]:n===1?[rect(130,365,150,65),rect(680,365,150,65)]:[rect(200,300,70,110),rect(690,300,70,110)];
  return n===0?[rect(130,265,98,98),rect(732,265,98,98)]:n===1?[rect(175,340,70,104),rect(715,340,70,104)]:[rect(175,250,100,75),rect(685,250,100,75)];
 }
+// Only Chapter I's standard story difficulty is an open training arena.
+// Corridors retain their structural route; extra protruding obstacles are removed.
+export const openChapterOne=(stage,difficulty,endgameMode='')=>!endgameMode&&['forest','marsh','ruins','temple'].includes(stage)&&(difficulty==='normal'||difficulty===false);
+export function runRoomWalls(g,variant=0,type='normal'){
+ const open=openChapterOne(g.stage,g.difficulty??g.hard,g.endgameMode);
+ const geometry=roomGeometry(g.stage,variant,type);
+ if(!open)return geometry;
+ return type==='corridor'?geometry.slice(0,4):[];
+}
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export const blocked=(x,y,walls,r=15)=>walls.some(o=>x+r>o.x&&x-r<o.x+o.w&&y+r>o.y&&y-r<o.y+o.h);
 // Swept movement, with axis sliding. Dash cannot cross a stone wall.

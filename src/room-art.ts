@@ -50,7 +50,7 @@ export class RoomArt{
   const lines=this.outline??(this.outline=this.scene.add.graphics().setDepth(-.28));
   lines.clear();lines.lineStyle(2.4,wallEdgeColor(stage),.82);
   for(const [x1,y1,x2,y2] of visibleWallEdges(walls))lines.lineBetween(x1,y1,x2,y2);
-  if(room&&room.type!=='corridor')for(const p of propPositions[(room.variant||0)%3]){
+  if(room&&room.type!=='corridor'&&!room.openArena)for(const p of propPositions[(room.variant||0)%3]){
    if(loaded){const img=this.scene.add.image(p.x,p.y-8,key,index+8).setDisplaySize(43,43).setDepth(-.3).setTint(tint).setAlpha(.78);this.items.push(img)}
    else {g.fillStyle(0x26332e,.85).fillEllipse(p.x,p.y+4,34,16);g.fillStyle(0x9b926b,.8).fillCircle(p.x,p.y-15,6)}
   }

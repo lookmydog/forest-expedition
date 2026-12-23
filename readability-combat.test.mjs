@@ -86,3 +86,28 @@ test('actual graph north doorway rechecks monster spacing after the player enter
  visit('hall');visit('battle2');assert.equal(g.phase,'playing');
  for(const e of g.enemies)assert(Math.hypot(e.x-p.x,e.y-p.y)>=entryDistance(g.stage,e)-.001);
 });
+
+import {openChapterOne,runRoomWalls,routeAround} from './src/dungeon.mjs';
+test('only chapter one normal removes combat obstacles, preserves corridor shape and other difficulties/endgame',()=>{
+ for(const stage of stages)for(const difficulty of ['normal','hard','nightmare','abyss'])for(let variant=0;variant<3;variant++){
+  const game={stage,difficulty,endgameMode:''},open=stages.indexOf(stage)<4&&difficulty==='normal';
+  assert.equal(openChapterOne(stage,difficulty),open);
+  for(const type of ['normal','elite','curse']){
+   assert.deepEqual(runRoomWalls(game,variant,type),open?[]:roomGeometry(stage,variant,type));
+  }
+  assert.deepEqual(runRoomWalls(game,variant,'corridor'),open?roomGeometry(stage,variant,'corridor').slice(0,4):roomGeometry(stage,variant,'corridor'));
+  assert.deepEqual(runRoomWalls({...game,endgameMode:'rush'},variant),roomGeometry(stage,variant));
+ }
+});
+test('actual chapter one normal graph combat rooms including boss have no physical obstacles and corridor remains navigable',()=>{
+ const all=['forest','marsh','ruins','temple'];
+ for(const stage of all){
+  const g=createGame(stage,false,true,()=>.01,{difficulty:'normal',graph:true,advanced:true}),p=addPlayer(g,'p','warrior',{level:30,clears:Object.fromEntries(all.map(s=>[s,1]))});g.discoveryPlan=null;
+  step(g,.05);assert(g.room.openArena);assert.equal(g.walls.length,0);
+  const clear=()=>{g.enemies.forEach(e=>e.hp=0);step(g,.05);};
+  const enter=to=>{const gate=g.graph.gates.find(q=>q.to===to);assert(gate,stage+': '+to);p.x=gate.x;p.y=gate.y;setInput(g,p.id,{});step(g,.05);assert.equal(g.graph.current,to);};
+  clear();enter('hall');assert.equal(g.walls.length,4);
+  const [a,b]=g.graph.gates;assert(routeAround(a.x,a.y,b.x,b.y,g.walls,14));enter('battle2');
+  assert.equal(g.walls.length,0);assert(g.room.openArena);clear();enter('battle3');assert(g.enemies.some(e=>e.kind==='boss'));assert.equal(g.walls.length,0);assert(g.room.openArena);clear();assert(g.portal);
+ }
+});

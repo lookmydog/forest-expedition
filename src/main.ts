@@ -31,7 +31,7 @@ import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLig
 import {visualBudget,simulationSlices} from './performance.mjs';
 import {talentTrees,talentState,talentSpent,talentValue,MAX_LEVEL} from './talents.mjs';
 const quality=visualBudget({touch:matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-import {chooseCombatTarget,snapRitualAim,sight} from './dungeon.mjs';
+import {chooseCombatTarget,snapRitualAim,sight,openChapterOne} from './dungeon.mjs';
 import { createJoystick } from './joystick.mjs';
 import {createCombatContacts,createActionBuffer} from './combat-input.mjs';
 type Action='attack'|'skill'|'skill1'|'skill2'|'skill3'|'dash'|'potion'|'revive';
@@ -88,7 +88,7 @@ function summary(){const summoner=unlockedSummoner(),summonerButton=document.que
   b.onclick=()=>{if(!b.disabled){difficulty=d;summary();}};
  }
  const selected=difficultyInfo(difficulty),key=difficultyKey(stageId,difficulty);
- $('difficultyHint').textContent=selected.desc+' · 經驗 ×'+selected.xp+(p.bestRC[key]?' · 最快 '+p.bestRC[key]+' 秒':'')+'；接關保留難度。';
+ $('difficultyHint').textContent=selected.desc+(openChapterOne(stageId,difficulty,runMode==='story'?'':runMode)?' · 戰鬥房無障礙物':'')+' · 經驗 ×'+selected.xp+(p.bestRC[key]?' · 最快 '+p.bestRC[key]+' 秒':'')+'；接關保留難度。';
  $('solo').textContent=runMode==='story'?'單人出發 · '+selected.name:'開始'+ENDGAME_MODES[runMode];
 }
 let openChapter:string|null|undefined,chapterSelection='';

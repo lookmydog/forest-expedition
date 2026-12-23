@@ -20,8 +20,8 @@ test('real corridor entrance, blocked direct shortcut, optional chest and walkab
  // Skipping chest is also valid and does not grant its reward.
  const h=createGame('forest',false,true,()=>.1),q=addPlayer(h,'q');step(h,.05);clear(h);enter(h,q,h.portal);const before=q.profile.materials;moveTo(h,q,800,105);moveTo(h,q,130,105);assert.equal(h.wave,2);assert.equal(q.profile.materials,before);
 });
-test('every map and variant has useful walls, spawn and gates remain walkable',()=>{
- for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'])for(let n=0;n<9;n++){const g=createGame(stage,false,true,()=>.99),p=addPlayer(g,'p');step(g,.05);assert.ok(g.walls.length>0);assert.ok(!blocked(p.x,p.y,g.walls,14));for(const e of g.enemies)assert.ok(!blocked(e.x,e.y,g.walls,16));clear(g);for(const gate of g.portals)assert.ok(!blocked(gate.x,gate.y,g.walls,24));}
+test('first chapter normal arenas are clear; other maps retain walls and all spawns/gates remain walkable',()=>{
+ for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'])for(let n=0;n<9;n++){const g=createGame(stage,false,true,()=>.99),p=addPlayer(g,'p');step(g,.05);if(['forest','marsh','ruins','temple'].includes(stage))assert.equal(g.walls.length,0);else assert.ok(g.walls.length>0);assert.ok(!blocked(p.x,p.y,g.walls,14));for(const e of g.enemies)assert.ok(!blocked(e.x,e.y,g.walls,16));clear(g);for(const gate of g.portals)assert.ok(!blocked(gate.x,gate.y,g.walls,24));}
 });
 test('boss wakes exactly once, summons reinforcement, and remains challenging in deep mode',()=>{
  const g=createGame('forest',true,true,()=>.1),p=addPlayer(g,'p','warrior',{level:8});step(g,.05);clear(g);enter(g,p,g.portal);enter(g,p,g.portal);clear(g);enter(g,p,g.portal);assert.equal(g.wave,3);assert.equal(g.enemies.some(e=>e.kind==='boss'),false);clear(g);enter(g,p,g.portal);assert.equal(g.wave,4);clear(g);enter(g,p,g.portal);assert.equal(g.wave,5);const boss=g.enemies.find(e=>e.kind==='boss');assert.ok(boss.maxHp>900);const len=g.enemies.length;

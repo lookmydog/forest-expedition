@@ -13,7 +13,7 @@ import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,safeR
 import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,nearby,optionAffordability,graphEvents,graphEventPlan,graphEventRoom,advanceGraphPatrol} from './exploration.mjs';
 import {mechanismLayout,mechanismPhase,mechanismContains,mechanismReady} from './trap-room.mjs';
 import {lateStage,rangedMonster,armoredMonster,leapingMonster,lateTelegraph,lateGround} from './late-dungeons.mjs';
-import {roomGeometry,moveOnFloor,sight,freePosition,chase,blocked,ritualCorePositions,chooseCombatTarget,CORE_HIT_ASSIST} from './dungeon.mjs';
+import {roomGeometry,runRoomWalls,openChapterOne,moveOnFloor,sight,freePosition,chase,blocked,ritualCorePositions,chooseCombatTarget,CORE_HIT_ASSIST} from './dungeon.mjs';
 import {evolutions,evolutionLevel,evolutionFor,activeCard} from './builds.mjs';
 import {talentState,talentSpent,sanitizeTalents,talentValue,MAX_LEVEL} from './talents.mjs';
 import {talentMoveBonus,moonMarkCap,talentFlatHit,afterTalentHit,afterTalentDamage,afterTalentDodge,afterTalentCharge,afterTalentCast,afterTalentImpact,afterTalentArea,talentFieldPulse,releaseTalentOrbs} from './talent-combat.mjs';
@@ -227,7 +227,7 @@ export function setInput(g,id,v){if(!g.players.some(p=>p.id===id)||!v)return;
 function spawn(g,variant='normal'){
  g.projectiles=[];for(const p of g.players){p.chargeMotion=null;p.cast=null;p.pose=null;p.bloomField=null;}
  g.room=g.expedition?{type:variant,name:variant==='elite'?'菁英守衛廳':variant==='curse'?'詛咒首領殿':g.wave===g.totalWaves-1?'首領殿':'魔物廳',variant:Math.floor(Math.random()*3)}:null;g.portals=[];g.portal=null;g.chest=null;
- g.wave++;if(g.graph&&!g.detour&&g.room)g.room.name=g.graph.nodes[g.graph.current].name;if(g.expedition)g.walls=roomGeometry(g.stage,g.room.variant,variant);const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(g.eventCurse&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
+ g.wave++;if(g.graph&&!g.detour&&g.room)g.room.name=g.graph.nodes[g.graph.current].name;if(g.expedition){g.room.openArena=openChapterOne(g.stage,g.difficulty,g.endgameMode);g.walls=runRoomWalls(g,g.room.variant,variant);}const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(g.eventCurse&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
  if(variant==='elite')kinds.push(kinds[0]);if(rule(g).extra&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));if(g.expedition&&g.hard&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));
  if(g.expedition)g.rooms.push(g.room.name);
  g.enemies=kinds.map((kind,i)=>{const hp=Math.round(({slime:72,wolf:96,spore:82,wisp:104,sentry:160,phantom:115,lava_lizard:106,ember:96,haunted:135,mirror:109,shadowbat:99,locksentinel:128,frost_wolf:115,ice_sprite:108,astrolabe:118,star_knight:155,thornling:168,blight_sprite:148,...CHAPTER_THREE_HP,boss:515})[kind]*factor*(g.expedition&&kind==='boss'?(g.tiered?1.80:g.hard?1.65:1.80):1));return {id:'w'+g.wave+'-'+i,kind,elite:variant==='elite',x:g.expedition&&g.room?.variant===1?240+(i%3)*240:480+(i-(kinds.length-1)/2)*Math.min(155,720/kinds.length),y:g.expedition&&g.room?.variant===1?165+Math.floor(i/3)*125:g.expedition&&g.room?.variant===2?150+(i%3)*75:190+(i%2)*50+Math.floor(i/3)*55,hp,maxHp:hp,cd:.5+i*.24,slow:0,armor:0,frozen:0,pattern:0}});
@@ -439,7 +439,7 @@ function startHiddenGuardian(g,p){
  const stage=stages.find(s=>s.id===g.stage),idx=stages.indexOf(stage),hp=Math.round(720*(1+idx*.68)*(g.tiered?difficultyInfo(g.difficulty).hp:g.hard?1.40:1));
  // A genuine optional two-phase boss, using existing authoritative enemy AI.
  resetRoom(g,p);g.room={type:'hiddenGuardian',name:'古印守衛之殿',variant:1,claimed:false};g.rooms.push(g.room.name);g.route.push('古印守衛');g.phase='playing';
- g.walls=roomGeometry(g.stage,1,'normal');g.enemies=[{id:'secret-guardian-'+g.serial,kind:'boss',secretGuardian:true,x:480,y:175,hp,maxHp:hp,cd:.6,slow:0,armor:0,frozen:0,pattern:0,phase2:false,dot:0,dotTick:0}];spaceEntryEnemies(g);
+ g.room.openArena=openChapterOne(g.stage,g.difficulty,g.endgameMode);g.walls=runRoomWalls(g,1,'normal');g.enemies=[{id:'secret-guardian-'+g.serial,kind:'boss',secretGuardian:true,x:480,y:175,hp,maxHp:hp,cd:.6,slow:0,armor:0,frozen:0,pattern:0,phase2:false,dot:0,dotTick:0}];spaceEntryEnemies(g);
 }
 function finishHiddenGuardian(g,p){
  g.phase='explore';g.hazards=[];g.projectiles=[];g.terrain=null;g.room={type:'discovery',event:'guardianCleared',name:'古印守衛之殿',variant:1,claimed:true,clock:0,options:[],notice:'古印守衛已擊退'};
@@ -530,7 +530,7 @@ function finishEndgame(g,p){
  g.portal={...freePosition(480,p.y<250?490:145,g.walls,45),radius:46,kind:done?'victory':'endgame'};
 }
 function enterCorridor(g,p){
- resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,side:g.stage==='marsh'?'left':'right',claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=roomGeometry(g.stage,0,'corridor');
+ resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,side:g.stage==='marsh'?'left':'right',claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
  const left=g.room.side==='left';p.x=left?130:830;p.y=535;p.facing=-Math.PI/2;
  g.chest={x:left?85:875,y:80,opened:false,optional:true};g.portal={x:left?830:130,y:105,radius:43,kind:'battle'};
 }
