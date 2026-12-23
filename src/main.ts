@@ -1,3 +1,4 @@
+import {readControls,saveControls,headingVector,manualAim,dragAim} from './control-preferences.mjs';
 import {characterStats} from './character-stats.mjs';
 import {CORRIDOR_HOLD} from './corridor-rest.mjs';
 import {escortNextRoom} from './escort.mjs';
@@ -44,11 +45,12 @@ const setText=(id:string,value:string)=>{const e=$(id);if(e.textContent!==value)
 const styleWidth=(id:string,value:string)=>{const e=$(id);if(e.style.width!==value)e.style.width=value};
 const jobs:Record<string,{name:string,color:number,light:number}>={warrior:{name:'劍士',color:0xca734f,light:0xffdfa6},mage:{name:'法師',color:0x997bd0,light:0xdfc9ff},archer:{name:'弓箭手',color:0x73ac72,light:0xe4ed9b},fox:{name:'九尾狐',color:0xd48665,light:0xffd6a8},cat:{name:'月影貓靈',color:0xb19be3,light:0xf2deff},flower:{name:'森羅花神',color:0x67a778,light:0xf2d5d0},summoner:{name:'御靈召喚師',color:0xa079c8,light:0xe6d2ff}};
 let job='warrior',mode='',state:any=null,id='solo',ws:WebSocket|null=null,sequence=0,aim:{x:number,y:number}|null=null,target:any=null;
-type Point={x:number,y:number};
+type Point={x:number,y:number,direction?:{x:number,y:number},distance?:number};
+let controlPrefs=readControls({getItem:key=>localStorage.getItem(key)}),movementHeading={x:0,y:-1};
 let stick={x:0,y:0},stageId='forest',difficulty='normal',runMode='story';
 const actions=createActionBuffer();
 function queueAction(action:Action,point?:Point){actions.add(action,point)}
-function dragPoint(p:any,delta?:Point){if(!delta||!p)return undefined;const {x,y}=delta,d=Math.hypot(x,y);if(d<14)return undefined;const distance=Math.min(440,Math.max(65,d*5.5));return{x:p.x+x/d*distance,y:p.y+y/d*distance};}
+function dragPoint(p:any,delta?:Point){return dragAim(p,delta);}
 const portrait=()=>matchMedia('(orientation:portrait) and (max-width:650px)').matches;
 function stageInfo(){return stages.find(s=>s.id===(state?.stage||stageId))||stages[0]}
 
@@ -220,12 +222,22 @@ for(const key of ['statMenu','statCamp','statBattle'])$(key).onclick=openCharact
 $('statsClose').onclick=closeCharacterStats;document.querySelectorAll<HTMLButtonElement>('[data-stat-tab]').forEach(b=>b.onclick=()=>{statTab=b.dataset.statTab||'overview';document.querySelectorAll('[data-stat-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderStatsPanel(true);$('characterStatsPanel').querySelector('.panel')?.scrollTo({top:0});});
 function menuPage(page:string){show('titleScreen',page==='title');show('setupScreen',page==='setup');$('menu').querySelector('.panel')?.scrollTo({top:0});}
 $('enterGame').onclick=()=>menuPage('setup');$('setupBack').onclick=()=>menuPage('title');
-function openSettings(){stopMovement();show('settingsPanel',true);$('performanceInfo').textContent='目前目標畫面更新率：'+quality.fps+' FPS（非實測值）｜'+(quality.cheap?'行動裝置低耗能特效':'標準特效品質');}
+function reflectControlPrefs(){
+ for(const el of document.querySelectorAll<HTMLButtonElement>('[data-attack-mode]'))el.setAttribute('aria-pressed',String(el.dataset.attackMode===controlPrefs.attackMode));
+ for(const el of document.querySelectorAll<HTMLButtonElement>('[data-joystick-mode]'))el.setAttribute('aria-pressed',String(el.dataset.joystickMode===controlPrefs.joystick));
+ $('touch').dataset.joystick=controlPrefs.joystick;
+ setText('attackModeHint',controlPrefs.attackMode==='direction'?'方向出招：普攻與點按技能沿地面箭頭，拖曳技能可手動改方向。':'自動鎖定：優先選擇附近可見魔物，保留技能拖曳瞄準。');
+}
+function changeControlPrefs(next:any){stopMovement();aim=null;target=null;controlPrefs=saveControls({setItem:(key,value)=>localStorage.setItem(key,value)}, {...controlPrefs,...next});reflectControlPrefs();}
+for(const b of document.querySelectorAll<HTMLButtonElement>('[data-attack-mode]'))b.onclick=()=>changeControlPrefs({attackMode:b.dataset.attackMode});
+for(const b of document.querySelectorAll<HTMLButtonElement>('[data-joystick-mode]'))b.onclick=()=>changeControlPrefs({joystick:b.dataset.joystickMode});
+reflectControlPrefs();
+function openSettings(){stopMovement();reflectControlPrefs();show('settingsPanel',true);$('performanceInfo').textContent='目前目標畫面更新率：'+quality.fps+' FPS（非實測值）｜'+(quality.cheap?'行動裝置低耗能特效':'標準特效品質');}
 $('openSettings').onclick=openSettings;$('battleSettings').onclick=openSettings;$('settingsClose').onclick=()=>{show('settingsPanel',false);stopMovement()};
 
 function notice(t:string){$('notice').textContent=t;}
 function start(next:string,prepare=true){
- mode=next;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; stopMovement();inputRoom=null;target=null;
+ mode=next;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; movementHeading={x:0,y:-1};stopMovement();inputRoom=null;target=null;
  controls();lastSaved='';show('loadout',false);show('characterStatsPanel',false);show('settingsPanel',false);show('audioBtn',true);show('gear',true);
  show('menu',false); show('result',false);show('chooseFox',false);show('foxPact',false);show('chooseCat',false);show('catPact',false);show('chooseFlower',false);show('flowerPact',false);show('chooseSummoner',false);show('summonerPact',false); show('hud',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.add('hudActive'); show('touch',true); show('leave',true);
  $('modeLabel').textContent=next==='solo'?'單人冒險':'區網合作';
@@ -341,7 +353,12 @@ window.addEventListener('keyup',e=>keys.delete(e.code));
 function stopMovement(){keys.clear();contacts.reset();heldAttack=false;resetStick();actions.reset();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0});}
 window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMovement();});
 const pad=$('stick'), knob=pad.querySelector('i')!;
-const joystick=createJoystick(pad,window,document,(v:{x:number,y:number},travel:number)=>{stick=v;knob.style.transform=travel?'translate('+v.x*travel+'px,'+v.y*travel+'px)':'';},{touchCapable:'ontouchstart' in window||navigator.maxTouchPoints>0});
+const joystick=createJoystick(pad,window,document,(v:{x:number,y:number},travel:number)=>{stick=v;knob.style.transform=travel?'translate('+v.x*travel+'px,'+v.y*travel+'px)':'';},{
+ touchCapable:'ontouchstart' in window||navigator.maxTouchPoints>0,surface:$('stage'),
+ floating:(kind:string,pointerType:string)=>controlPrefs.joystick==='floating'&&(kind==='touch'||pointerType==='touch'||pointerType==='pen'||controlPrefs.attackMode==='direction'),
+ accept:(el:any)=>!!el&&canInteract('dash')&&!el.closest?.('button,input,textarea,select,#hud,#miniMap,#doorLegend,#menu,#result,#ready,#loadout,#routePanel,.overlay'),
+ onOrigin:(point:Point|null)=>{if(point){const r=$('stage').getBoundingClientRect();pad.classList.add('floatingActive');pad.style.left=(point.x-r.left)+'px';pad.style.top=(point.y-r.top)+'px';pad.style.bottom='auto';}else{pad.classList.remove('floatingActive');pad.style.removeProperty('left');pad.style.removeProperty('top');pad.style.removeProperty('bottom');}}
+});
 function resetStick(){joystick.reset();}
 window.addEventListener('pagehide',()=>{stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id))});window.addEventListener('orientationchange',stopMovement);
 function canInteract(action:string){
@@ -392,12 +409,16 @@ $('rescueAction').onclick=()=>{const p=state?.players.find((q:any)=>q.id===id);i
 function feed(t:number,dt:number){
  if (!state||!mode||mode==='camp')return;
  const self=state.players.find((p:any)=>p.id===id);
- const roomKey=mode==='solo'?state.room:null;if(inputRoom!==roomKey){if(inputRoom!==null)actions.reset();inputRoom=roomKey;}
+ const roomKey=mode==='solo'?state.room:null;if(inputRoom!==roomKey){if(inputRoom!==null)actions.reset();inputRoom=roomKey;if(self)movementHeading={x:Math.cos(self.facing||0),y:Math.sin(self.facing||0)};aim=null;}
  if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
- target=chooseCombatTarget(state.enemies,self,state.walls||[],aim);
- const a=target||aim||{x:self.x+(dx||1)*100,y:self.y+dy*100};
- const q=actions.take(action=>readyAction(action,self)),kind=q?skills[self.job]?.[skillActions.indexOf(q.action)]?.kind:'',support=self.job==='flower'?supportPoint(self,kind,q?.point):null,point=support||(q?.point?snapRitualAim(state.enemies,self,state.walls||[],q.point):a);
- const input={dx:dx/n,dy:dy/n,aimX:point.x,aimY:point.y};
+ movementHeading=headingVector(dx,dy,movementHeading);
+ const directional=controlPrefs.attackMode==='direction',q=actions.take(action=>readyAction(action,self)),kind=q?skills[self.job]?.[skillActions.indexOf(q.action)]?.kind:'';
+ target=directional?null:chooseCombatTarget(state.enemies,self,state.walls||[],aim);
+ const a=target||aim||{x:self.x+movementHeading.x*100,y:self.y+movementHeading.y*100};
+ const direct=directional?manualAim(self,movementHeading,kind,q?.point):null;
+ const support=self.job==='flower'?supportPoint(self,kind,direct||q?.point):null;
+ const point=support||direct||(q?.point?snapRitualAim(state.enemies,self,state.walls||[],q.point):a);
+ const input={dx:dx/n,dy:dy/n,aimX:point.x,aimY:point.y,...(direct&&(!support||kind==='bloomField'&&support===direct)?{dirX:direct.dirX,dirY:direct.dirY,dirDistance:direct.dirDistance}:{})};
  if(mode==='solo'){const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);}}
  else if (q||t-previousInput>45){send({type:'input',...input,action:q?.action});previousInput=t;}
  }
@@ -499,13 +520,22 @@ class Arena extends Phaser.Scene{
  labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;roomArt!:RoomArt;discoveryArt!:DiscoveryArt;
  preload(){loadVisuals(this);loadPaintedVfx(this);loadRoomArt(this);loadDiscoveryArt(this);}
  bakeRoom(){const next='room-static-'+(this.bgCounter++%2),old=this.bgImage?.texture.key;if(this.textures.exists(next))this.textures.remove(next);this.bg.generateTexture(next,960,640);if(!this.bgImage)this.bgImage=this.add.image(0,0,next).setOrigin(0).setDepth(-1);else this.bgImage.setTexture(next);if(old&&old!==next&&this.textures.exists(old))this.textures.remove(old);this.bg.clear();}
- create(){this.roomArt=new RoomArt(this);this.discoveryArt=new DiscoveryArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
+ create(){this.roomArt=new RoomArt(this);this.discoveryArt=new DiscoveryArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(controlPrefs.attackMode==='direction'||p.wasTouch&&controlPrefs.joystick==='floating')return;aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
  update(t:number,dt:number){
  feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin();this.paint.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
  if(!state){if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
  const roomKey=roomVisualKey(state);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
  const battleTime=state.time*1000;
+ if(self?.hp>0&&!state.partyLobby&&['playing','explore','passage'].includes(state.phase)){
+  const manual=controlPrefs.attackMode==='direction',drag=contacts.aim?.delta,heading=manual&&drag&&Math.hypot(drag.x,drag.y)>=14?headingVector(drag.x,drag.y,movementHeading):movementHeading;
+  const x=self.x,y=self.y+5,color=manual?0x99e8d1:0xf6ddaa;
+  // Two low-alpha ground chevrons, clear even when the sprite faces an auto target.
+  for(let j=0;j<3;j++){const at=21+j*18,cx=x+heading.x*at,cy=y+heading.y*at,px=-heading.y,py=heading.x,w=9-j;
+   g.lineStyle(3,color,(manual?.69:.44)-j*.07).beginPath().moveTo(cx-heading.x*6+px*w,cy-heading.y*6+py*w).lineTo(cx+heading.x*7,cy+heading.y*7).lineTo(cx-heading.x*6-px*w,cy-heading.y*6-py*w).strokePath();
+  }
+ }
+
  for(const [i,h] of (state.hazards||[]).entries())sustainedMotion(g,h.kind==='lava'?'lava':'poison',h.x,h.y,h.radius,h.ttl,battleTime,quality.cheap,i<(quality.cheap?4:8));
  const label=(x:number,y:number,txt:string,color='#fff0cb',size='19px')=>{let l=this.labels[labelIndex++];if(!l){l=this.add.text(0,0,'',{fontFamily:'system-ui',fontSize:size,fontStyle:'bold',color,stroke:'#17231c',strokeThickness:4}).setOrigin(.5).setDepth(10);this.labels.push(l);}l.setPosition(x,y).setVisible(true);if(l.text!==txt)l.setText(txt);if(l.style.fontSize!==size)l.setFontSize(size);if(l.style.color!==color)l.setColor(color);};
  for(const z of state.terrain?.zones||[]){const c=state.stage==='marsh'?0xafd46d:state.stage==='ruins'?0x9ad9ef:['temple','castle','moonprison'].includes(state.stage)?0xd9a0f6:state.stage==='volcano'?0xff8a49:state.stage==='frost'?0xaee6ff:state.stage==='astral'?0xebcd8c:state.stage==='bloom'?0xa3d784:state.stage==='toxin'?0xc1a1d4:state.stage==='pollen'?0xe9c574:state.stage==='roots'?0xa3b57c:state.stage==='rose'?0xe899c9:0xe8ae73;const opacity=.19+.15*Math.sin(t/100);if(z.inner){g.lineStyle(z.radius-z.inner,c,opacity).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,c,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(c,opacity).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,c,.85).strokeCircle(z.x,z.y,z.radius);}label(z.x,z.y-z.radius-8,z.kind,'#ffdcc0','15px');}
@@ -546,7 +576,7 @@ class Arena extends Phaser.Scene{
 
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}label(chest.x,chest.y-37,'秘藏','#ffe1a3','15px');}
- const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||snapRitualAim(state.enemies,self,state.walls||[],rawAim);if(ap&&self&&aiming){g.lineStyle(3,supportAim?0xbbedb1:0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skills[job][index],mods=mode==='solo'?evolutionFor(self,index)?.mods||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,supportAim?0xbbedb1:0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
+ const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||(controlPrefs.attackMode==='direction'?rawAim:snapRitualAim(state.enemies,self,state.walls||[],rawAim));if(ap&&self&&aiming){g.lineStyle(3,supportAim?0xbbedb1:0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skills[job][index],mods=mode==='solo'?evolutionFor(self,index)?.mods||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,supportAim?0xbbedb1:0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
  for(const p of state.players)for(const [i,tr] of (p.traps||[]).entries())sustainedMotion(g,'trap',tr.x,tr.y,tr.r,tr.ttl,battleTime,quality.cheap,i<(quality.cheap?3:6));for(const e of state.enemies){const a=e.telegraph;if(a&&a.radius){const progress=Math.max(0,Math.min(1,1-a.remaining/Math.max(.01,a.total||a.remaining)));g.lineStyle(3,0xffe1ad,.93).beginPath().arc(a.x,a.y,a.radius,-Math.PI/2,-Math.PI/2+Math.PI*2*progress).strokePath();enemyPreparation(g,e,battleTime);if(['彈跳撞擊','狼牙撲擊','菁英突擊','狐火追魂','九尾幻火・三重','九尾狐火環','熔岩蜥撲擊','餘燼落火','幽甲重斬','鏡光雙擊','熔龍火環','龍息熔流','幻鏡列陣','幻王月刃','影翼俯擊','月鎖束縛','鎖月囚籠','幽鎖追擊','古印震地','古印環震','雙重石印','荊棘刺擊','枯萎毒花','腐化藤環','枯花連爆','枯根侵蝕','交錯伏擊','毒孢噴灑','毒翼落粉','毒花護環','毒花蛇吐息','甲蟲衝撞','花粉星落','琥珀裁決','蜜晶碎爆','古根狼撲擊','根脈束縛','古根震環','薔薇斬擊','幽蘭雙爆','黑薔薇花環','花龍殞落','黑薔薇交錯'].includes(a.pattern))label(a.x,isRoseDragon(state.stage,e)?Math.max(30,a.y-a.radius-8):a.y-a.radius-8,a.pattern,'#ffbca3','14px');for(const z of [a,...(a.extra||[])]){if(z.inner){g.lineStyle(z.radius-z.inner,0xf56e55,.28).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,0xffa272,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(0xf56e55,.28).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,0xffa272,.8).strokeCircle(z.x,z.y,z.radius);}if(isRoseDragon(state.stage,e)){this.over.lineStyle(2,0xffb3c8,.8).strokeCircle(z.x,z.y,z.radius);if(z.inner)this.over.lineStyle(2,0xffcddd,.8).strokeCircle(z.x,z.y,z.inner);}if(/荊棘刺擊|枯萎毒花|腐化藤環|枯花連爆|枯根侵蝕/.test(a.pattern||'')){for(let j=0;j<(quality.cheap?4:6);j++){const theta=j*Math.PI*2/(quality.cheap?4:6),r=z.radius-5,x=z.x+Math.cos(theta)*r,y=z.y+Math.sin(theta)*r;g.fillStyle(0xe6ce9b,.65).fillTriangle(x-3,y+3,x+3,y+3,x,y-7);}}}}}
  for(const boss of state.enemies||[])if(boss.ritual&&boss.hp>0){const dragon=isRoseDragon(state.stage,boss),r=boss.ritual,cores=state.enemies.filter((e:any)=>r.ids.includes(e.id)&&e.hp>0);g.fillStyle(0xc0a8ef,.12).fillCircle(boss.x,boss.y-(dragon?55:20),dragon?103:48);g.lineStyle(3,0xcbb4ff,.83).strokeCircle(boss.x,boss.y-(dragon?55:20),dragon?103:48);
   for(const c of cores){g.lineStyle(2,0xcdb8ef,.78).lineBetween(boss.x,boss.y-(dragon?55:20),c.x,c.y-18);g.lineStyle(2,0xcdb8ef,.75).strokeEllipse(c.x,c.y+4,70,25);label(c.x,c.y-55,'封印核心','#e9caff','14px');}
