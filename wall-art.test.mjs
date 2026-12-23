@@ -14,11 +14,10 @@ test('loaded transparent wall atlas is composited without an opaque rectangle or
  assert.doesNotMatch(wallLoop,/fill(?:Rounded)?Rect\(/);
  assert.doesNotMatch(wallLoop,/fillStyle\(/);
 });
-test('amber flower palace corridor preserves the exact marked obstacle and the blocked walkable boundary',()=>{
- const walls=roomGeometry('pollen',0,'corridor');
- assert(walls.some(w=>w.x===420&&w.y===145&&w.w===120&&w.h===60));
- assert(blocked(480,175,walls,0));assert(!blocked(480,124,walls,0));
- assert(blocked(300,420,walls,0));assert(!blocked(815,420,walls,0));
+test('compact amber corridor has four real side pillars and no wall blocking the direct refuge',()=>{
+ const walls=roomGeometry('pollen',0,'corridor');assert.equal(walls.length,4);
+ assert(blocked(260,170,walls,0));assert(blocked(680,460,walls,0));
+ for(let x=340;x<=620;x+=5)assert(!blocked(x,320,walls,14));
+ assert(!blocked(480,214,walls,14));assert(!blocked(407,452,walls,14));assert(!blocked(553,452,walls,14));
 });
-
 test('all repeated wall tiles overlap internally but never enlarge the wall bounds',()=>{for(const [w,h] of [[627,397],[120,60],[40,167],[95,155],[37,397]]){const t=wallTileLayout(w,h);assert(Math.abs((t.cols-1)*t.dx+t.tw-w)<1e-8);assert(Math.abs((t.rows-1)*t.dy+t.th-h)<1e-8);assert(t.dx<t.tw&&t.dy<t.th);}});

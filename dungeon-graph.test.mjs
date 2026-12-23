@@ -62,7 +62,7 @@ test('walking with live input can traverse the corridor in either direction with
    setInput(g,p.id,{dx:dx/(mag||1),dy:dy/(mag||1)});tick(g);
   }
  };
- walkTo(gate(g,'battle2'));assert.equal(g.graph.current,'battle2');clear(g);enter(g,p,'hall');
+ walkTo(gate(g,'battle2'));assert.equal(g.graph.current,'battle2');clear(g);setInput(g,p.id,{});tick(g);enter(g,p,'hall');
  walkTo(gate(g,'battle1'));assert.equal(g.graph.current,'battle1');
 });
 test('treasure room entrance does not silently open chest; walking to it awards exactly once and keeps the receipt visible state',()=>{

@@ -1,3 +1,6 @@
+import {characterStats} from './character-stats.mjs';
+import {CORRIDOR_HOLD} from './corridor-rest.mjs';
+import {escortNextRoom} from './escort.mjs';
 import {ROSE_DRAGON,isRoseDragon} from './rose-dragon.mjs';
 import {DUNGEON_TREASURES,DUNGEON_SETS,TREASURE_MARK_COST,treasureForItem,treasureOwned,treasureMarks,treasureCount} from './dungeon-treasure.mjs';
 import {renderDungeonTreasures} from './dungeon-treasure-view';
@@ -191,10 +194,39 @@ function renderRelicBook(p:any){
 }
 function lanToken(){try{let t=localStorage.getItem('forest-lan-token');if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('forest-lan-token',t);}return t;}catch{return '';}}
 const keys=new Set<string>();
+let statTab='overview',statsTemporary:any=null,statsCache='';
+const statGroupTabs=['overview','overview','overview','overview','overview','skills','gear','gear','run','skills'];
+function renderStatsPanel(force=false){
+ const g=statsTemporary||state,p=g?.players.find((q:any)=>q.id===(statsTemporary?'preview':id));if(!p)return;
+ const view=characterStats(g,p);if(!view)return;
+ const identity=$('statsIdentity'),identityKey=view.title+'|'+view.subtitle;
+ if(identity.dataset.sig!==identityKey){identity.dataset.sig=identityKey;const b=document.createElement('b'),small=document.createElement('small');b.textContent=view.title;small.textContent=view.subtitle;identity.replaceChildren(b,small);}
+ const summaryEl=$('statsSummary'),summaryKey=JSON.stringify(view.summary);
+ if(summaryEl.dataset.sig!==summaryKey){summaryEl.dataset.sig=summaryKey;summaryEl.replaceChildren(...view.summary.map(([name,value])=>{const item=document.createElement('div'),small=document.createElement('small'),b=document.createElement('b');item.className='statTile';small.textContent=String(name);b.textContent=String(value);item.append(small,b);return item}));}
+ const list=view.groups.filter((_,i)=>statGroupTabs[i]===statTab),sig=statTab+JSON.stringify(list);
+ if(!force&&statsCache===sig)return;statsCache=sig;
+ $('statsGroups').replaceChildren(...list.map(group=>{const section=document.createElement('section'),h=document.createElement('h3');section.className='statGroup';h.textContent=group.title;section.append(h);
+  for(const [name,value,detail] of group.rows){const row=document.createElement('div'),label=document.createElement('span'),v=document.createElement('b');row.className='statRow';label.textContent=String(name);v.textContent=String(value);row.append(label,v);if(detail){const small=document.createElement('small');small.textContent=String(detail);row.append(small)}section.append(row)}
+  if(group.note){const p=document.createElement('p');p.textContent=group.note;section.append(p)}return section;
+ }));
+}
+function openCharacterStats(){
+ stopMovement();statsTemporary=null;
+ if(!state?.players?.some((p:any)=>p.id===id)){statsTemporary=createGame(stageId,false,true,()=>.99);statsTemporary.camp=true;const roster=readRoster();addPlayer(statsTemporary,'preview',job,withRosterUnlocks(roster[job],roster));}
+ statTab='overview';statsCache='';document.querySelectorAll('[data-stat-tab]').forEach(b=>b.setAttribute('aria-pressed',String((b as HTMLElement).dataset.statTab===statTab)));show('characterStatsPanel',true);renderStatsPanel(true);$('characterStatsPanel').querySelector('.panel')?.scrollTo({top:0});
+}
+function closeCharacterStats(){show('characterStatsPanel',false);statsTemporary=null;statsCache='';stopMovement();}
+for(const key of ['statMenu','statCamp','statBattle'])$(key).onclick=openCharacterStats;
+$('statsClose').onclick=closeCharacterStats;document.querySelectorAll<HTMLButtonElement>('[data-stat-tab]').forEach(b=>b.onclick=()=>{statTab=b.dataset.statTab||'overview';document.querySelectorAll('[data-stat-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderStatsPanel(true);$('characterStatsPanel').querySelector('.panel')?.scrollTo({top:0});});
+function menuPage(page:string){show('titleScreen',page==='title');show('setupScreen',page==='setup');$('menu').querySelector('.panel')?.scrollTo({top:0});}
+$('enterGame').onclick=()=>menuPage('setup');$('setupBack').onclick=()=>menuPage('title');
+function openSettings(){stopMovement();show('settingsPanel',true);$('performanceInfo').textContent='目前目標畫面更新率：'+quality.fps+' FPS（非實測值）｜'+(quality.cheap?'行動裝置低耗能特效':'標準特效品質');}
+$('openSettings').onclick=openSettings;$('battleSettings').onclick=openSettings;$('settingsClose').onclick=()=>{show('settingsPanel',false);stopMovement()};
+
 function notice(t:string){$('notice').textContent=t;}
 function start(next:string,prepare=true){
  mode=next;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; stopMovement();inputRoom=null;target=null;
- controls();lastSaved='';show('loadout',false);show('gear',true);
+ controls();lastSaved='';show('loadout',false);show('characterStatsPanel',false);show('settingsPanel',false);show('audioBtn',true);show('gear',true);
  show('menu',false); show('result',false);show('chooseFox',false);show('foxPact',false);show('chooseCat',false);show('catPact',false);show('chooseFlower',false);show('flowerPact',false);show('chooseSummoner',false);show('summonerPact',false); show('hud',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.add('hudActive'); show('touch',true); show('leave',true);
  $('modeLabel').textContent=next==='solo'?'單人冒險':'區網合作';
 }
@@ -202,7 +234,7 @@ function solo(prepare=true){if(job==='summoner'&&!unlockedSummoner()){notice('�
 function leave(reason=''){
  skillGuide.close();
  saveProfile(state?.players.find((p:any)=>p.id===id));audioScene(false,stageId);audioReset();audioDirector.reset();show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;stopMovement();
- show('menu',true);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
+ show('menu',true);menuPage('setup');show('audioBtn',false);show('characterStatsPanel',false);show('settingsPanel',false);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
  $('modeLabel').textContent='RC 1.0';notice(reason);$('join').removeAttribute('disabled');$('solo').removeAttribute('disabled');
 }
 function send(message:object){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(message));}
@@ -240,8 +272,8 @@ summary();function openCamp(section:string){id='solo';state=createGame(stageId,f
 $('restart').onclick=()=>{if(mode==='solo'){saveProfile(state?.players.find((p:any)=>p.id===id));runMode=state.endgameMode||'story';stageId=state.stage;difficulty=difficultyId(state.difficulty??state.hard);solo();}else send({type:'restart'});};
 const seenGuide=()=>{try{localStorage.setItem('forest-guide-seen','1')}catch{}};
 $('help').onclick=()=>show('guidePanel',true);$('guideClose').onclick=()=>{seenGuide();show('guidePanel',false)};$('guideStart').onclick=()=>{seenGuide();show('guidePanel',false);solo();};
-const audioButton=$('audioBtn');function reflectAudio(){audioButton.setAttribute('aria-pressed',String(audioEnabled()));audioButton.textContent=audioEnabled()?'♫':'靜音'}reflectAudio();audioButton.onclick=()=>{audioSet(!audioEnabled());reflectAudio();};
-for(const channel of ['music','sfx'] as const){const slider=$<HTMLInputElement>(channel+'Volume');slider.value=String(Math.round(audioVolumes()[channel]*100));slider.oninput=()=>{audioVolume(channel,Number(slider.value)/100);};}
+const audioButton=$('audioBtn');function reflectAudio(){audioButton.setAttribute('aria-pressed',String(audioEnabled()));audioButton.textContent=audioEnabled()?'♫':'靜音';$('settingsMute').setAttribute('aria-pressed',String(audioEnabled()));$('settingsMute').textContent=audioEnabled()?'音訊開啟':'音訊已靜音';}reflectAudio();const toggleAudio=()=>{audioSet(!audioEnabled());reflectAudio();};audioButton.onclick=toggleAudio;$('settingsMute').onclick=toggleAudio;
+for(const channel of ['music','sfx'] as const){const slider=$<HTMLInputElement>(channel+'Volume');slider.value=String(Math.round(audioVolumes()[channel]*100));$(channel+'Level').textContent=slider.value+'%';slider.oninput=()=>{audioVolume(channel,Number(slider.value)/100);$(channel+'Level').textContent=slider.value+'%';};}
 document.addEventListener('pointerdown',()=>{if(audioEnabled())audioStart()},{passive:true});
 const saveCode=$<HTMLTextAreaElement>('saveCode'),restoreButton=$<HTMLButtonElement>('restoreSave'),saveFile=$<HTMLInputElement>('saveFile'),downloadLink=$<HTMLAnchorElement>('saveDownloadLink');let checkedSave='',exportUrl='',currentFile:File|null=null;
 const backupText=()=>makeBackup(Object.fromEntries(backupJobs.map(j=>[j,readProfile(j)])));
@@ -285,8 +317,9 @@ function drawGraphMap(ctx:CanvasRenderingContext2D,w:number,h:number,compact:boo
  const rooms=new Map(model.rooms.map((n:any)=>[n.id,n]));
  for(const e of model.links){const a=coord(rooms.get(e.a)),b=coord(rooms.get(e.b));ctx.strokeStyle=e.locked?'#caa66e':e.secret?'#c9a4ed':e.walked?'#80b29d':'#53615d';ctx.lineWidth=compact?1.5:2.4;ctx.setLineDash(e.secret||!e.walked?[3,3]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
  ctx.setLineDash([]);const size=compact?8:15;
- for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
+ for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();if(state.escort?.target===n.id&&!state.escort.completed){ctx.strokeStyle='#9ce4d2';ctx.lineWidth=2;ctx.strokeRect(p.x-size/2-3,p.y-size/2-3,size+6,size+6);}if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
 }
+function corridorHint(state:any){const rest=state.room?.rest;return '休整回廊 · '+(state.chest&&!state.chest.opened?'寶箱＋':'')+(rest?.notice||(!rest?.choice?'補給／祝福擇一':rest.receipt+' · 已領取'));}
 function graphGates(){return state?.graph&&!state.detour?state.graph.gates||[]:[];}
 function graphKey(){const m=state?.graph;return m&&!state.detour&&m.current==='battle2'&&!m.keyFound&&m.nodes.battle2.cleared?m.keyPos:null;}
 
@@ -296,14 +329,14 @@ function renderMinimap(p:any){const visible=mode==='solo'&&!!state?.room;show('m
  mctx.clearRect(0,0,144,96);mctx.fillStyle='#304a40';mctx.fillRect(0,0,144,96);mctx.strokeStyle='#8ca096';mctx.strokeRect(1,1,142,94);mctx.fillStyle='#cbbca0';for(const w of state.walls||[])if(!w.secret)mctx.fillRect(w.x*.15,w.y*.15,w.w*.15,w.h*.15);
  const dot=(o:any,col:string,r:number)=>{mctx.fillStyle=col;mctx.beginPath();mctx.arc(o.x*.15,o.y*.15,r,0,Math.PI*2);mctx.fill();};for(const e of state.enemies||[])if(e.hp>0)dot(e,e.kind==='boss'?'#ea997e':'#d67c6a',e.kind==='boss'?4:2);
  for(const gate of [...(state.portals||[]),...(state.portal?[state.portal]:[]),...graphGates()])dot(gate,gate.color?'#'+gate.color.toString(16).padStart(6,'0'):gate.route?'#'+dungeonRoutes[gate.route].color.toString(16).padStart(6,'0'):'#9dece8',3.8);
- const key=graphKey();if(key)dot(key,'#ffdb80',3.5);const r=state.room;if(r?.graphEvent&&!r.claimed){if(r.npc)dot(r.npc,'#c5e8aa',3);for(const o of r.rescue?.points||[])dot(o,'#e5d5a5',2.7);for(const o of r.puzzle?.stones||[])dot(o,'#cdb0ff',2.7);if(r.patrol&&!r.patrol.engaged)dot(r.patrol,'#ec9c72',3);}if(state.graph?.eventClue)dot(state.graph.eventClue,'#e6d2a3',3);if(state.chest&&!state.chest.opened)dot(state.chest,'#f4ce86',3);if(state.room?.object&&!state.room.claimed)dot(state.room.object,'#f4ce86',3);for(const seal of state.room?.seals||[])if(!state.room.claimed)dot(seal,seal.lit?'#90d5bd':'#cdb0ff',2.8);if(state.discovery?.revealed)dot(state.discovery,'#edda9c',3.2);if(state.room?.key&&!state.room.key.found)dot(state.room.key,'#edda9c',3);if(state.room?.chest&&!state.room.chest.opened)dot(state.room.chest,'#edda9c',3);for(const o of state.room?.options||[])if(!state.room.claimed)dot(o,'#cdb0ff',3);dot(p,'#fff3cf',3.5);$('miniText').textContent=state.room.name;
+ const key=graphKey();if(key)dot(key,'#ffdb80',3.5);const r=state.room;if(r?.graphEvent&&!r.claimed){if(r.npc&&!r.rescue?.started)dot(r.npc,'#c5e8aa',3);for(const o of r.puzzle?.stones||[])dot(o,'#cdb0ff',2.7);if(r.patrol&&!r.patrol.engaged)dot(r.patrol,'#ec9c72',3);}if(r?.type==='corridor'&&!r.rest?.choice)for(const o of r.rest?.options||[])dot(o,'#'+o.color.toString(16).padStart(6,'0'),3.5);if(state.escort&&!state.detour&&state.graph?.current===state.escort.room){dot(state.escort.npc,'#9ce4d2',3);if(state.escort.safe&&state.escort.room===state.escort.target)dot(state.escort.safe,'#b9ffe3',5);}if(state.graph?.eventClue)dot(state.graph.eventClue,'#e6d2a3',3);if(state.chest&&!state.chest.opened)dot(state.chest,'#f4ce86',3);if(state.room?.object&&!state.room.claimed)dot(state.room.object,'#f4ce86',3);for(const seal of state.room?.seals||[])if(!state.room.claimed)dot(seal,seal.lit?'#90d5bd':'#cdb0ff',2.8);if(state.discovery?.revealed)dot(state.discovery,'#edda9c',3.2);if(state.room?.key&&!state.room.key.found)dot(state.room.key,'#edda9c',3);if(state.room?.chest&&!state.room.chest.opened)dot(state.room.chest,'#edda9c',3);for(const o of state.room?.options||[])if(!state.room.claimed)dot(o,'#cdb0ff',3);dot(p,'#fff3cf',3.5);$('miniText').textContent=state.room.name;
 }
 $('hudMore').onclick=()=>{ $('retreat').textContent='安全撤離（保留戰利品）';stopMovement();show('hudDetails',true);$('hudMore').setAttribute('aria-expanded','true');$('hudPauseHint').textContent=mode==='multi'?'多人連線不會暫停，請在安全位置查看。':'單人查看詳情時會暫停戰鬥。';};
 $('retreat').onclick=()=>{if(mode!=='solo'||!canRetreat(state,id))return;const b=$('retreat');if(!b.textContent?.startsWith('確認')){b.textContent='確認撤離 · 不計通關';return;}if(retreatExpedition(state,id)){saveProfile(state.players.find((p:any)=>p.id===id));stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');}};
 $('hudClose').onclick=()=>{stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');};
 const map:Record<string,Action>={KeyV:'revive',Space:'attack',KeyQ:'skill',KeyE:'skill1',KeyR:'skill2',KeyF:'skill3',KeyH:'potion',ShiftLeft:'dash',ShiftRight:'dash'};
 const move=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('routePanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
+window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('characterStatsPanel').hidden||!$('settingsPanel').hidden||!$('routePanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
 window.addEventListener('keyup',e=>keys.delete(e.code));
 function stopMovement(){keys.clear();contacts.reset();heldAttack=false;resetStick();actions.reset();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0});}
 window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMovement();});
@@ -313,7 +346,7 @@ function resetStick(){joystick.reset();}
 window.addEventListener('pagehide',()=>{stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id))});window.addEventListener('orientationchange',stopMovement);
 function canInteract(action:string){
  const p=state?.players.find((p:any)=>p.id===id);
- return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||mode==='multi'&&state.party)&&$('loadout').hidden&&$('hudDetails').hidden&&$('routePanel').hidden&&!document.hidden&&
+ return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||mode==='multi'&&state.party)&&$('loadout').hidden&&$('hudDetails').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('routePanel').hidden&&!document.hidden&&
    (state.phase==='playing'||(['passage','explore'].includes(state.phase)&&['dash','potion'].includes(action)))&&
    !(mode==='solo'&&state.phase==='playing'&&readyUntil>performance.now()));
 }
@@ -360,7 +393,7 @@ function feed(t:number,dt:number){
  if (!state||!mode||mode==='camp')return;
  const self=state.players.find((p:any)=>p.id===id);
  const roomKey=mode==='solo'?state.room:null;if(inputRoom!==roomKey){if(inputRoom!==null)actions.reset();inputRoom=roomKey;}
- if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
+ if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
  target=chooseCombatTarget(state.enemies,self,state.walls||[],aim);
  const a=target||aim||{x:self.x+(dx||1)*100,y:self.y+dy*100};
  const q=actions.take(action=>readyAction(action,self)),kind=q?skills[self.job]?.[skillActions.indexOf(q.action)]?.kind:'',support=self.job==='flower'?supportPoint(self,kind,q?.point):null,point=support||(q?.point?snapRitualAim(state.enemies,self,state.walls||[],q.point):a);
@@ -368,10 +401,10 @@ function feed(t:number,dt:number){
  if(mode==='solo'){const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);}}
  else if (q||t-previousInput>45){send({type:'input',...input,action:q?.action});previousInput=t;}
  }
- soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;saveProfile(self);if(!$('loadout').hidden)renderLoadout();
+ soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;saveProfile(self);if(!$('loadout').hidden)renderLoadout();if(!$('characterStatsPanel').hidden)renderStatsPanel();
  const contract=CONTRACTS[state.variation?.contract],runPerk=RUN_PERKS[state.variation?.perk];setText('wave',String(state.endgameMode==='rush'?'十王連戰 · '+state.wave+'/'+RUSH_ROUNDS:state.endgameMode==='abyss'?'無盡深淵 · 第 '+state.wave+' 層':stageInfo().name+' · '+difficultyInfo(state.difficulty??state.hard).name+' · '+(state.graph?'已清 '+graphProgress(state.graph):state.wave)+'/'+(state.totalWaves||3))+(contract?' · '+contract.name:''));setText('runContract',contract?'契約：'+contract.name+' · '+contract.desc:'');setText('runPerk',runPerk?'遠征刻印：'+runPerk.name+' · '+runPerk.desc:'');const gate=state.portal;const dir=(o:any)=>o&&self?(Math.abs(o.x-self.x)<55?'':o.x<self.x?'←':'→')+(Math.abs(o.y-self.y)<55?'':o.y<self.y?'↑':'↓'):'';const branches=state.portals||[],room=state.room,exploring=state.phase==='explore';
  renderMinimap(self);show('retreat',mode==='solo'&&canRetreat(state,id));show('dungeonInfo',mode==='solo');setText('dungeonInfo',String(room?'房間 '+state.rooms.length+' · '+room.name:'地城入口'));
- setText('task',String(branches.length?'岔路：'+branches.map((b:any)=>dir(b)+dungeonRoutes[b.route].name).join('／'):room?.type==='corridor'?'回廊：'+(room.side==='left'?'↑ 左側、再 →':'↑ 右側、再 ←')+(state.chest&&!state.chest.opened?' · 可取秘藏':' · 前往出口'):gate?'✓ '+(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'進入回廊':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口')+' '+dir(gate)+(state.chest&&!state.chest.opened?'（仍可找秘藏）':''):exploring?(room.type==='trap'&&!mechanismReady(room)?'解除封印 '+mechanismSealCount(room)+'/2 '+dir(room.seals.find((s:any)=>!s.lit))+' · 閃避機關':'靠近'+(room.type==='sanctuary'?room.name:'寶箱')+' '+dir(room.object)+(room.type==='trap'?' · 閃避機關':'') ):state.chest&&!state.chest.opened?'秘藏：'+((state.chest.x<480?'西側':'東側')+dir(state.chest))+'，靠近開啟':state.wave===(state.totalWaves||3)?(state.rescue&&!state.rescue.freed?(state.rescue.job==='flower'?'拯救森羅花神的故鄉 · ':'救援月影貓靈 · '):'首領：')+stageInfo().boss:'清除魔物 '+state.enemies.length+' 隻'));
+ setText('task',String(branches.length?'岔路：'+branches.map((b:any)=>dir(b)+dungeonRoutes[b.route].name).join('／'):room?.type==='corridor'?corridorHint(state):gate?'✓ '+(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'進入回廊':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口')+' '+dir(gate)+(state.chest&&!state.chest.opened?'（仍可找秘藏）':''):exploring?(room.type==='trap'&&!mechanismReady(room)?'解除封印 '+mechanismSealCount(room)+'/2 '+dir(room.seals.find((s:any)=>!s.lit))+' · 閃避機關':'靠近'+(room.type==='sanctuary'?room.name:'寶箱')+' '+dir(room.object)+(room.type==='trap'?' · 閃避機關':'') ):state.chest&&!state.chest.opened?'秘藏：'+((state.chest.x<480?'西側':'東側')+dir(state.chest))+'，靠近開啟':state.wave===(state.totalWaves||3)?(state.rescue&&!state.rescue.freed?(state.rescue.job==='flower'?'拯救森羅花神的故鄉 · ':'救援月影貓靈 · '):'首領：')+stageInfo().boss:'清除魔物 '+state.enemies.length+' 隻'));
  if(state.discovery){const d=state.discovery,def=discoveries[d.kind];setText('task',d.revealed?'可選奇遇：'+def.name+' '+dir(d)+' · 或繼續前進':def.hint+' · 靠近探查或前往出口');}
  else if(room?.type==='discovery'&&room.graphEvent){setText('task',room.claimed?(room.notice||'奇遇完成')+' · 可返回':room.patrol?.engaged?'擊退巡邏守衛 · 不計主關通關':(room.notice||'探索奇遇')+' · 可返回');}
  else if(room?.type==='discovery'){setText('task',room.claimed?(room.notice||'奇遇完成')+' · 返回原路':room.event==='secret'?(room.key.found?'持鑰匙找到上鎖寶箱 '+dir(room.chest):'尋找古銅鑰匙 '+dir(room.key)):'靠近並停留選擇 · 可直接返回');}
@@ -381,12 +414,13 @@ function feed(t:number,dt:number){
  if(state.phase==='retreated')setText('task','已結束遠征');
  if(state.graph&&!state.detour&&!state.discovery&&['explore','passage'].includes(state.phase)){
    const m=state.graph,k=graphKey(),nearLock=graphGates().find((o:any)=>o.locked&&self&&Math.hypot(o.x-self.x,o.y-self.y)<95);
-   if(room?.graphEvent){/* preserve event-specific instruction */}
+   if(m.entryGuard?.blocked)setText('task','入口保護 · 鬆開搖桿並離開門邊，再返回');
+   else if(room?.graphEvent){/* preserve event-specific instruction */}
    else if(m.eventClue)setText('task','微弱鈴聲 '+dir(m.eventClue)+' · 可停留探查'+(k?' · 附近有古銅鑰匙':''));
    else if(k)setText('task','古銅鑰匙 '+dir(k)+' · 可回第一間解鎖密庫');
    else if(nearLock)setText('task','上鎖密庫 · 前往第二間魔物廳找鑰匙');
    else if(m.crack)setText('task','密庫裂縫 '+dir(m.crack)+' · 靠近停留探查');
-   else if(room?.type==='corridor')setText('task','回廊 · 通往前後兩間房，可繞路尋寶');
+   else if(room?.type==='corridor')setText('task',corridorHint(state));
    else if((room?.type==='treasure'||room?.type==='trap')&&room.claimed)setText('task','秘藏已領取 · 可返回原路');
    else if(room?.type==='sanctuary'&&room.claimed)setText('task','祝福已取得 · 可返回原路');
    else if((room?.type==='sanctuary'||room?.type==='treasure'||room?.type==='trap')&&!room.claimed){/* keep original collection guidance */}
@@ -395,7 +429,13 @@ function feed(t:number,dt:number){
   }
   const legend=$('doorLegend');show('doorLegend',branches.length>0);if(branches.length){const sig=branches.map((b:any)=>b.route+':'+dir(b)).join('|');if(legend.dataset.sig!==sig){legend.dataset.sig=sig;legend.replaceChildren(...branches.map((b:any)=>{const o=dungeonRoutes[b.route];const e=document.createElement('span');e.style.borderColor='#'+o.color.toString(16).padStart(6,'0');e.textContent=dir(b)+' '+o.name+'｜'+o.desc+(b.training?'＋'+RUN_PERKS[b.training]?.name:'');return e;}));}}
  const tactic=state.enemies?.find((e:any)=>e.hp>0&&e.tactic==='healer')||state.enemies?.find((e:any)=>e.hp>0&&e.tactic==='summoner')||state.enemies?.find((e:any)=>e.hp>0&&e.tactic==='protector');if(tactic&&state.phase==='playing'&&!state.enemies.some((e:any)=>e.kind==='boss'))setText('task',tactic.tactic==='healer'?'優先擊倒治癒者':tactic.tactic==='summoner'?'打斷召喚者的施法':'擊倒護衛或破甲');
- const boss=state.enemies?.find((e:any)=>e.kind==='boss');if(boss?.ritual){const n=state.enemies.filter((e:any)=>boss.ritual.ids.includes(e.id)&&e.hp>0).length;setText('task',boss.ritual.type==='channel'?'打破雙核心 · '+Math.ceil(boss.ritual.remaining)+(boss.ritual.heal?' 秒內阻止治癒':' 秒內阻止環震'):'護盾核心 '+n+'/2 · 擊破解除');}show('bossBar',!!boss);if(boss)setText('bossBar',String((boss.secretGuardian?'古印守衛':stageInfo().boss)+' '+Math.ceil(boss.hp/boss.maxHp*100)+'%'+(boss.ritual?(boss.ritual.type==='channel'?' · 中斷儀式':' · 封印護盾'):boss.phase3?(state.stage==='rose'?' · 黑薔薇終焉':' · 深淵解放'):boss.phase2?' · 覺醒':'')+(boss.recovery>0&&!boss.ritual&&!boss.awakenTime?' · 破綻 +15%':'')));setText('potion',String('✚ 藥水 ×'+(self?.potions??0)));setText('health',String('HP '+Math.ceil(self?.hp??0)+'/'+(self?.maxHp??0)));setText('mana',String('MP '+Math.floor(self?.mp??0)+'/'+(self?.maxMp??0)));styleWidth('hpFill',Math.max(0,Math.min(100,(self?.hp||0)/(self?.maxHp||1)*100))+'%');styleWidth('mpFill',Math.max(0,Math.min(100,(self?.mp||0)/(self?.maxMp||1)*100))+'%');setText('party',String(mode==='multi'?state.players.length+' 人在線':specName(self||{job,profile:{}})));show('teamHealth',mode==='multi'&&state.players.length>1);if(mode==='multi'&&state.players.length>1)setText('teamHealth','隊友 HP · '+state.players.filter((p:any)=>p.id!==id).map((p:any)=>(jobs[p.job]?.name||'隊友')+' '+Math.ceil(100*p.hp/p.maxHp)+'%').join(' · '));
+ const escort=state.escort;if(escort&&!escort.completed&&!state.detour&&state.phase!=='playing'){
+  const next=escortNextRoom(state),gate=graphGates().find((q:any)=>q.to===next);
+  if(escort.waiting)setText('task','護送旅人 · 等待旅人跟上再穿越門');
+  else if(escort.safe&&state.graph.current===escort.target)setText('task','護送旅人 · '+dir(escort.safe)+' 安全撤離點 · 兩人一起抵達');
+  else setText('task','護送旅人 · '+dir(gate)+' 前往 '+(state.graph.nodes[escort.target]?.name||'安全房間'));
+ }else if(escort&&!escort.completed&&state.detour&&state.phase!=='playing')setText('task','旅人在主路等候 · 返回後繼續護送');
+ const boss=state.enemies?.find((e:any)=>e.kind==='boss');if(escort&&!escort.completed&&!state.detour&&state.phase==='playing'&&!boss?.ritual)setText('task','護送旅人 · 清除魔物 '+state.enemies.length+' 隻');if(boss?.ritual){const n=state.enemies.filter((e:any)=>boss.ritual.ids.includes(e.id)&&e.hp>0).length;setText('task',boss.ritual.type==='channel'?'打破雙核心 · '+Math.ceil(boss.ritual.remaining)+(boss.ritual.heal?' 秒內阻止治癒':' 秒內阻止環震'):'護盾核心 '+n+'/2 · 擊破解除');}show('bossBar',!!boss);if(boss)setText('bossBar',String((boss.secretGuardian?'古印守衛':stageInfo().boss)+' '+Math.ceil(boss.hp/boss.maxHp*100)+'%'+(boss.ritual?(boss.ritual.type==='channel'?' · 中斷儀式':' · 封印護盾'):boss.phase3?(state.stage==='rose'?' · 黑薔薇終焉':' · 深淵解放'):boss.phase2?' · 覺醒':'')+(boss.recovery>0&&!boss.ritual&&!boss.awakenTime?' · 破綻 +15%':'')));setText('potion',String('✚ 藥水 ×'+(self?.potions??0)));setText('health',String('HP '+Math.ceil(self?.hp??0)+'/'+(self?.maxHp??0)));setText('mana',String('MP '+Math.floor(self?.mp??0)+'/'+(self?.maxMp??0)));styleWidth('hpFill',Math.max(0,Math.min(100,(self?.hp||0)/(self?.maxHp||1)*100))+'%');styleWidth('mpFill',Math.max(0,Math.min(100,(self?.mp||0)/(self?.maxMp||1)*100))+'%');setText('party',String(mode==='multi'?state.players.length+' 人在線':specName(self||{job,profile:{}})));show('teamHealth',mode==='multi'&&state.players.length>1);if(mode==='multi'&&state.players.length>1)setText('teamHealth','隊友 HP · '+state.players.filter((p:any)=>p.id!==id).map((p:any)=>(jobs[p.job]?.name||'隊友')+' '+Math.ceil(100*p.hp/p.maxHp)+'%').join(' · '));
  show('summonMeter',self?.job==='summoner');if(self?.job==='summoner'){const pack=summonActors(self),boost=Math.max(0,...pack.map(s=>s.boost||0));setText('summonCount',boost>0?'百靈共鳴 '+boost.toFixed(1)+'s · '+pack.length+'/2':'召喚獸 '+pack.length+'/2');styleWidth('summonFill',pack.length*50+'%');setText('summonDetails',pack.length?pack.map(s=>SUMMONS[s.summonKind].name+' HP '+Math.ceil(s.hp/s.maxHp*100)+'%').join(' · '):'召喚獸尚未上場');}show('summonDetails',self?.job==='summoner');
  show('foxMeter',self?.job==='fox');if(self?.job==='fox'){const active=self.foxRelease>0;setText('foxPower',active?'解放 '+self.foxRelease.toFixed(1)+'s':'妖力 '+Math.floor(self.foxPower||0)+'/100');styleWidth('foxFill',(active?Math.min(100,self.foxRelease/12*100):self.foxPower||0)+'%');$('foxMeter').classList.toggle('released',active);}
  setText('level',String(self?.profile?'Lv. '+self.profile.level+' · XP '+self.profile.xp+'/'+xpNeed(self.profile.level):''));setText('loot',String(self?.lastLoot?'獲得 '+self.lastLoot:''));setText('cardLoot',String(self?.lastCard?'獲得卡片 '+self.lastCard:''));setText('boons',String(state.route?.length?'探索路線：'+state.route.join('／'):''));
@@ -430,6 +470,12 @@ function drawDungeonRoom(g:Phaser.GameObjects.Graphics,r:any){
  // Preserve the hand-painted floor rather than covering it with a translucent grid.
  const palette:Record<string,number>={sanctuary:0x42675b,treasure:0x65553e,trap:0x4b4161,elite:0x663e3c,curse:0x563552};const c=palette[r.type];
  if(c){g.lineStyle(2,c,.36).strokeRoundedRect(64,64,832,512,24);}
+ if(r.type==='corridor'&&r.compact){
+  g.fillStyle(0x172e28,.20).fillRoundedRect(320,160,320,365,38);
+  g.lineStyle(2,0xa9d0b8,.33).strokeRoundedRect(320,160,320,365,38);
+  g.lineStyle(2,0xe1d8a4,.43).lineBetween(340,320,620,320);
+  for(let x=370;x<620;x+=55)g.fillStyle(0xc3d4b2,.32).fillCircle(x,320,3);
+ }
  if(r.type==='sanctuary'){
   const colors:Record<string,number>={spring:0x92dcd5,altar:0xe7b776,hunter:0xb7d99a,ward:0xa1c6e5,flame:0xc2a6e4},accent=colors[r.route]||0xb9d4aa;
   // Baked only once per room: delicate inlaid circle rather than a translucent grid.
@@ -463,15 +509,26 @@ class Arena extends Phaser.Scene{
  for(const [i,h] of (state.hazards||[]).entries())sustainedMotion(g,h.kind==='lava'?'lava':'poison',h.x,h.y,h.radius,h.ttl,battleTime,quality.cheap,i<(quality.cheap?4:8));
  const label=(x:number,y:number,txt:string,color='#fff0cb',size='19px')=>{let l=this.labels[labelIndex++];if(!l){l=this.add.text(0,0,'',{fontFamily:'system-ui',fontSize:size,fontStyle:'bold',color,stroke:'#17231c',strokeThickness:4}).setOrigin(.5).setDepth(10);this.labels.push(l);}l.setPosition(x,y).setVisible(true);if(l.text!==txt)l.setText(txt);if(l.style.fontSize!==size)l.setFontSize(size);if(l.style.color!==color)l.setColor(color);};
  for(const z of state.terrain?.zones||[]){const c=state.stage==='marsh'?0xafd46d:state.stage==='ruins'?0x9ad9ef:['temple','castle','moonprison'].includes(state.stage)?0xd9a0f6:state.stage==='volcano'?0xff8a49:state.stage==='frost'?0xaee6ff:state.stage==='astral'?0xebcd8c:state.stage==='bloom'?0xa3d784:state.stage==='toxin'?0xc1a1d4:state.stage==='pollen'?0xe9c574:state.stage==='roots'?0xa3b57c:state.stage==='rose'?0xe899c9:0xe8ae73;const opacity=.19+.15*Math.sin(t/100);if(z.inner){g.lineStyle(z.radius-z.inner,c,opacity).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,c,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(c,opacity).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,c,.85).strokeCircle(z.x,z.y,z.radius);}label(z.x,z.y-z.radius-8,z.kind,'#ffdcc0','15px');}
- const gates=[...(state.portals||[]),...(state.portal?[state.portal]:[]),...graphGates()];for(const gate of gates){const opt=gate.route?dungeonRoutes[gate.route]:null,c=gate.color??opt?.color??0x9dece8,pulse=.5+.5*Math.sin(t/250),r=gate.radius;
+ const escortNext=escortNextRoom(state),gates=[...(state.portals||[]),...(state.portal?[state.portal]:[]),...graphGates()];for(const gate of gates){const opt=gate.route?dungeonRoutes[gate.route]:null,c=gate.color??opt?.color??0x9dece8,pulse=.5+.5*Math.sin(t/250),r=gate.radius;
  // Hand-painted portal with a route-colored entrance indicator.
  if(!this.visuals.gate(g,gate,c,t)){g.fillStyle(c,.10+pulse*.10).fillCircle(gate.x,gate.y,r+12);g.fillStyle(0x182b2d,.98).fillRoundedRect(gate.x-r,gate.y-r-16,r*2,r*2+18,18);g.lineStyle(8,0x77786c,.95).strokeRoundedRect(gate.x-r,gate.y-r-16,r*2,r*2+18,18);g.fillStyle(c,.14+pulse*.18).fillRoundedRect(gate.x-r+8,gate.y-r-8,r*2-16,r*2,14);g.lineStyle(3,c,.9).strokeRoundedRect(gate.x-r+7,gate.y-r-9,r*2-14,r*2,14);g.lineStyle(3,c,.65).strokeEllipse(gate.x,gate.y+10,2*r,32);
  for(let i=0;i<(quality.cheap?3:7);i++){const a=t/600+i*Math.PI/3.5;g.fillStyle(c,.85).fillCircle(gate.x+Math.cos(a)*r*.7,gate.y-10+Math.sin(a)*r*.78,2.5);}}
  if(gate.locked){this.over.fillStyle(0x302a21,.94).fillRoundedRect(gate.x-18,gate.y-41,36,28,5);this.over.lineStyle(4,0xe4c389,.9).strokeRoundedRect(gate.x-10,gate.y-57,20,24,9);this.over.fillStyle(0xe1bd78).fillCircle(gate.x,gate.y-27,4);}
- label(gate.x,gate.y+35,gate.label??opt?.name??(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'回廊入口':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口'),'#'+c.toString(16).padStart(6,'0'),'20px');if(opt)label(gate.x,gate.y+72,opt.desc+(gate.training?'＋'+RUN_PERKS[gate.training]?.name:''),'#fff0cb','13px');
+ label(gate.x,gate.y+35,gate.to&&gate.to===escortNext?'護送路線 → '+(state.graph.nodes[gate.to]?.name||'下一房間'):gate.label??opt?.name??(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'回廊入口':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口'),'#'+c.toString(16).padStart(6,'0'),'20px');if(opt)label(gate.x,gate.y+72,opt.desc+(gate.training?'＋'+RUN_PERKS[gate.training]?.name:''),'#fff0cb','13px');
  }
  this.discoveryArt.render(g,state,self,t,label);if(state.graph&&!state.detour)this.discoveryArt.renderGraph(g,state.graph,graphKey(),self,t,label);this.discoveryArt.end();
- const room=state.room;if(state.phase==='explore'&&room&&!['corridor','discovery'].includes(room.type)){
+ const room=state.room;
+ if(room?.type==='corridor'&&room.rest){
+  const rest=room.rest;
+  for(const o of rest.options){
+   const claimed=!!rest.choice,chosen=rest.choice===o.id,color=o.color;
+   if(!this.visuals.shrine(g,o,o.id,claimed,t)){g.fillStyle(color,claimed?.25:.50).fillEllipse(o.x,o.y-5,55,30);g.lineStyle(2,color,.78).strokeEllipse(o.x,o.y+6,80,26);}
+   label(o.x,o.y-55,(chosen?'✓ ':'')+o.name,'#'+color.toString(16).padStart(6,'0'),'16px');
+   label(o.x,o.y+29,chosen?rest.receipt:claimed?'已擇一':o.detail,claimed?'#afbeb4':'#e4efdb','12px');
+   if(rest.selected===o.id&&!claimed){g.fillStyle(0x142621,.9).fillRoundedRect(o.x-30,o.y+42,60,6,3);g.fillStyle(color,.95).fillRoundedRect(o.x-29,o.y+43,58*Math.min(1,rest.hold/CORRIDOR_HOLD),4,2);}
+  }
+ }
+ if(state.phase==='explore'&&room&&!['corridor','discovery'].includes(room.type)){
   if(!room.claimed&&room.type==='trap'){
    for(const tr of room.traps||[]){drawMechanism(g,tr,t,this.paint);if(tr.warning)label(tr.x,tr.y-(tr.kind==='beam'?22:tr.radius+9),tr.name,'#ffd392','13px');}
    for(const seal of room.seals||[]){drawSeal(g,seal,t,this.paint);label(seal.x,seal.y+38,seal.lit?'✓ 已解除':'靠近解除封印',seal.lit?'#b3e7cb':'#ffe0a7','13px');}
