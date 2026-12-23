@@ -13,7 +13,7 @@ test('shrine requires temple clear, and fox unlock is earned on shrine victory, 
  const g=createGame('shrine',false,true,()=>.1),p=addPlayer(g,'p','warrior',pr);tick(g);assert.equal(g.wave,1);
  for(let room=1;room<=2;room++){forceClear(g);assert(!foxIsUnlocked({warrior:p.profile}));enter(g,p,g.portal);if(g.room.type==='corridor')enter(g,p,g.portal);}
  assert.equal(g.wave,3);assert(g.enemies.some(e=>e.kind==='boss'));
- forceClear(g);assert(foxIsUnlocked({warrior:p.profile,fox:freshProfile()}));assert.equal(p.profile.clears.shrine,1);assert(p.profile.foxUnlocked);assert.equal(g.portal.kind,'victory');enter(g,p,g.portal);assert.equal(g.phase,'won');
+ forceClear(g);assert(foxIsUnlocked({warrior:p.profile,fox:freshProfile()}));assert.equal(p.profile.clears.shrine,1);assert(p.profile.foxUnlocked);assert(p.newUnlocks.fox);assert.equal(g.portal.kind,'victory');enter(g,p,g.portal);assert.equal(g.phase,'won');
 });
 test('fox boss warns with foxfire before damage, ring and phase-two summons',()=>{
  const g=createGame('shrine',false,true,()=>.1),p=addPlayer(g,'p','warrior',{level:20});g.wave=2; // advance via normal fights
