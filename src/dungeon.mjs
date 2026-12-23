@@ -58,3 +58,34 @@ export function chase(o,tx,ty,distance,walls=[],radius=16){
   const s=Math.hypot(o.path.x-c.x,o.path.y-c.y)+Math.abs(turn)*1.5;if(s<score){score=s;best=c;}
  }if(best)Object.assign(o,best);else o.pathTicks=0;
 }
+
+// Ritual objectives occupy the open central lane, not the side obstacles.
+// Keep a shared row and equal clearance on both sides; avoid overlapping the boss.
+export function ritualCorePositions(boss,walls=[]){
+ for(const y of [300,195,410,125,500]){
+  const pair=[{x:340,y},{x:620,y}];
+  if(pair.every(p=>!blocked(p.x,p.y,walls,45)&&Math.hypot(p.x-boss.x,p.y-boss.y)>=100&&sight(480,y,p.x,y,walls)))return pair;
+ }
+ return [freePosition(340,300,walls,45),freePosition(620,300,walls,45)];
+}
+export const CORE_HIT_ASSIST=14;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const coreAimDistance=(e,a)=>Math.min(distance(e,a),Math.hypot(e.x-a.x,e.y-25-a.y));
+export function chooseCombatTarget(enemies,player,walls=[],aim=null){
+ const alive=enemies.filter(e=>e.hp>0),cores=alive.filter(e=>e.ritualAnchor);
+ const visible=alive.filter(e=>(!cores.length||!e.ritual)&&sight(player.x,player.y,e.x,e.y,walls));
+ const visibleCores=visible.filter(e=>e.ritualAnchor);
+ // A tap near the painted crystal locks it; otherwise prioritize the nearest
+ // reachable core, not the immune boss or a stale tap on an unrelated monster.
+ if(visibleCores.length){
+  if(aim){const selected=visibleCores.reduce((a,b)=>coreAimDistance(a,aim)<=coreAimDistance(b,aim)?a:b);if(coreAimDistance(selected,aim)<=64)return selected;}
+  return visibleCores.reduce((a,b)=>distance(a,player)<=distance(b,player)?a:b);
+ }
+ const pool=visible.length?visible:cores.length?cores:alive;
+ return pool.reduce((a,b)=>!a||distance(b,aim||player)<distance(a,aim||player)?b:a,null);
+}
+export function snapRitualAim(enemies,player,walls,point){
+ if(!point)return point;
+ const cores=enemies.filter(e=>e.ritualAnchor&&e.hp>0&&sight(player.x,player.y,e.x,e.y,walls)&&coreAimDistance(e,point)<=48);
+ return cores.length?cores.reduce((a,b)=>coreAimDistance(a,point)<=coreAimDistance(b,point)?a:b):point;
+}
