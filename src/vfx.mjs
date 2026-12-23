@@ -6,8 +6,11 @@ export const FX_ATLASES=[
  ['foxFire','foxClone','foxCharm','foxRelease','moonBlade','moonStep','moonField','moonBurst','moonMark'],
  ['enemyFire','enemyIce','enemyPoison','enemyHeavy','enemyClaw','enemyGhost','enemyChain','enemyRing','enemyWing'],
  ['spin1','spin2','spin3','blast1','blast2','blast3','moon1','moon2','moon3'],
- ['rain1','rain2','rain3','release1','release2','release3','chain1','chain2','chain3']
+ ['rain1','rain2','rain3','release1','release2','release3','chain1','chain2','chain3'],
+ ['sweepA','sweepB','sweepC','sweepD','clawA','clawB','clawC','clawD','frostA','frostB','frostC','frostD','wardA','wardB','wardC','wardD'],
+ ['foxFlameA','foxFlameB','foxFlameC','foxFlameD','charmA','charmB','charmC','charmD','cloneA','cloneB','cloneC','cloneD','crescentA','crescentB','crescentC','crescentD']
 ];
+export const atlasCellSize=i=>i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -21,10 +24,10 @@ export function enemyArt(pattern='',monster='',ring=false){
  if(ring)return 'enemyRing';
  if(/龍息|熔龍/.test(pattern))return 'enemyFire';
  if(/狐火|九尾幻火/.test(pattern))return 'foxFire';
+ if(/熔岩蜥撲擊/.test(pattern))return 'enemyClaw';
  if(/火|熔|燼/.test(pattern))return 'fireBlast';
  if(/冰|霜/.test(pattern))return 'enemyIce';
  if(/毒|孢/.test(pattern)||monster==='spore')return 'enemyPoison';
- if(/熔岩蜥撲擊/.test(pattern))return 'fireBlast';
  if(/狼牙|撲擊/.test(pattern)||monster==='wolf')return 'enemyClaw';
  if(/影翼/.test(pattern)||monster==='shadowbat')return 'enemyWing';
  if(/環刃|火環|月刃|地脈|印記/.test(pattern))return 'enemyRing';
@@ -49,20 +52,43 @@ export function effectArt(f,job){
  if(f.kind==='attack')return job==='warrior'?'slash':job==='cat'?'moonBlade':job==='fox'?'foxFire':job==='mage'?'bolt':'arrow';
  return types[f.kind]||null;
 }
-const animated={spin:['spin1','spin2','spin3'],fireBlast:['blast1','blast2','blast3'],moonBurst:['moon1','moon2','moon3'],rain:['rain1','rain2','rain3'],foxRelease:['release1','release2','release3'],enemyChain:['chain1','chain2','chain3']};
-const directional=new Set(['slash','charge','arrow','backshot','fireShot','bolt','moonBlade','moonStep','enemyClaw','enemyWing','enemyGhost']);
+const animated={slash:['sweepA','sweepB','sweepC','sweepD'],charge:['sweepA','sweepB','sweepC','sweepD'],enemyClaw:['clawA','clawB','clawC','clawD'],ice:['frostA','frostB','frostC','frostD'],enemyIce:['frostA','frostB','frostC','frostD'],moonField:['wardA','wardB','wardC','wardD'],foxFire:['foxFlameA','foxFlameB','foxFlameC','foxFlameD'],foxCharm:['charmA','charmB','charmC','charmD'],foxClone:['cloneA','cloneB','cloneC','cloneD'],moonBlade:['crescentA','crescentB','crescentC','crescentD'],moonStep:['crescentA','crescentB','crescentC','crescentD'],spin:['spin1','spin2','spin3'],fireBlast:['blast1','blast2','blast3'],moonBurst:['moon1','moon2','moon3'],rain:['rain1','rain2','rain3'],foxRelease:['release1','release2','release3'],enemyChain:['chain1','chain2','chain3']};
+const directional=new Set(['slash','charge','arrow','backshot','fireShot','bolt','foxFire','moonBlade','moonStep','enemyClaw','enemyWing','enemyGhost']);
 export const directionAware=art=>directional.has(art);
 export function effectPose(art,progress,reduced=false){
- const p=clamp(safe(progress),0,1),seq=animated[art],key=seq?seq[reduced?1:p<.20?0:p<.76?1:2]:art;
- // A holdable, nonflashing middle pose is used for reduced motion.
- const size=reduced?1:seq ? .86+.18*p : .68+.35*Math.sin(p*Math.PI*.8);
- const alpha=reduced?.72:clamp((1-p)*3,.03,1);
- return {frame:fxFrame(key),key,size,alpha,angle:reduced||directionAware(art)?0:(art==='spin'?p*1.4:art==='foxRelease'||art==='moonField'?p*.7:0)};
+ const p=clamp(safe(progress),0,1),seq=animated[art],idx=seq?.length===4?Math.min(3,Math.floor(p*4)):p<.20?0:p<.76?1:2,key=seq?seq[reduced?1:idx]:art;
+ // The first visible impact must be immediate; its following frames dissipate rather than
+ // sitting on the terrain. Four-frame brush strokes keep their proportions and anchor.
+ const size=reduced?1:seq?.length===4?1:seq?.length===3?.86+.18*p:.78+.22*Math.sin(p*Math.PI);
+ const alpha=reduced?.72:clamp((1-p)*2.6,.02,1);
+ const angle=reduced?0:art==='spin'?p*2.5:art==='slash'?(p-.4)*.7:art==='foxRelease'?p*.8:art==='enemyClaw'?(p-.5)*.16:0;
+ return {frame:fxFrame(key),key,size,alpha,angle};
+}
+const groundLoops={moonField:['wardA','wardB','wardC','wardD']};
+export function sustainPose(art,t,ttl=Infinity,reduced=false){
+ const seconds=Math.max(0,safe(t))/1000,cycle=seconds*(art==='moonField'?5:art==='foxFire'?8:3),p=cycle%1,seq=groundLoops[art];
+ const fade=Number.isFinite(ttl)?clamp(ttl/.45,0,1):1;
+ const key=seq?seq[reduced?1:Math.floor(cycle)%seq.length]:art;
+ return {frame:fxFrame(key),key,size:reduced?1:.96+.04*Math.sin(seconds*4.6),alpha:fade*(reduced?.78:.72+.20*Math.sin(p*Math.PI)),angle:reduced?0:art==='foxRelease'?seconds*.9:art==='trap'||art==='moonField'?0:art==='foxFire'?Math.sin(seconds*4)*.13:Math.sin(seconds*2)*.10};
+}
+// Visual-only motion: directional windup, strike, settle. Timing comes from simulation.
+export function playerCastPose(o,reduced=false){
+ if(reduced||!o.pose)return {lean:0,squash:0,rotation:0,facing:o.facing||0};
+ const q=o.pose,elapsed=clamp(q.duration-q.left,0,q.duration),wind=clamp(q.windup||.05,.01,q.duration*.75),p=elapsed<wind?elapsed/wind:clamp((elapsed-wind)/(q.duration-wind),0,1);
+ const melee=['slash','spin','charge','break','moonStep','moonBlade'].includes(q.kind),drawing=['draw','triple','rain','backshot'].includes(q.kind);
+ const pull=elapsed<wind,release=Math.sin(p*Math.PI),facing=q.facing??o.facing??0;
+ return {facing,lean:pull?-4*p:(melee?13:drawing?6:4)*(1-p),squash:pull?.12*p:-.10*release,rotation:pull?(melee?-.25:-.10)*p:(melee?.36:drawing?.14:.10)*(1-p)};
+}
+export function projectilePose(art,t,reduced=false){
+ const seq=animated[art];if(!['foxFire','moonBlade'].includes(art)||!seq)return null;
+ const key=seq[reduced?1:1+Math.floor(Math.max(0,safe(t))/110)%2];
+ return {frame:fxFrame(key),key,size:1,alpha:1,angle:0};
 }
 export function effectProgress(f){const fallback=f.kind==='hitSpark'||f.kind==='playerImpact'?.2:f.kind==='slash'?.26:f.kind==='enemy'||f.kind==='fire'||f.kind==='rain'?.42:f.kind==='moonBurst'?.7:.45;return clamp(1-safe(f.ttl)/Math.max(.05,safe(f.visualDuration,fallback)),0,1)}
 export function actorAttackPose(o,reduced=false){
- if(reduced)return {lean:0,squash:0,rotation:0};
- if(o.telegraph){const q=o.telegraph,p=clamp(1-safe(q.remaining)/Math.max(.1,safe(q.total,1)),0,1);return {lean:-2-4*p,squash:.05+.12*p,rotation:-.12-.18*p};}
+ const facing=o.telegraph?safe(Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x),safe(o.facing)):safe(o.attackFacing,safe(o.facing));
+ if(reduced)return {lean:0,squash:0,rotation:0,facing};
+ if(o.telegraph){const q=o.telegraph,p=clamp(1-safe(q.remaining)/Math.max(.1,safe(q.total,1)),0,1),melee=!['wisp','phantom','spore','ember','mirror'].includes(o.kind);return {lean:-(melee?7:3)*p,squash:.04+.16*p,rotation:-.10-.18*p,facing};}
  const r=clamp(safe(o.attackPose)/.26,0,1);
- return {lean:14*r,squash:-.11*r,rotation:.26*r};
+ return {lean:14*r,squash:-.11*r,rotation:.26*r,facing};
 }
