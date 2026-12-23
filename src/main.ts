@@ -1,3 +1,4 @@
+import {characterStats} from './character-stats.mjs';
 import {CORRIDOR_HOLD} from './corridor-rest.mjs';
 import {escortNextRoom} from './escort.mjs';
 import {ROSE_DRAGON,isRoseDragon} from './rose-dragon.mjs';
@@ -193,10 +194,39 @@ function renderRelicBook(p:any){
 }
 function lanToken(){try{let t=localStorage.getItem('forest-lan-token');if(!t){t=Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('forest-lan-token',t);}return t;}catch{return '';}}
 const keys=new Set<string>();
+let statTab='overview',statsTemporary:any=null,statsCache='';
+const statGroupTabs=['overview','overview','overview','overview','overview','skills','gear','gear','run','skills'];
+function renderStatsPanel(force=false){
+ const g=statsTemporary||state,p=g?.players.find((q:any)=>q.id===(statsTemporary?'preview':id));if(!p)return;
+ const view=characterStats(g,p);if(!view)return;
+ const identity=$('statsIdentity'),identityKey=view.title+'|'+view.subtitle;
+ if(identity.dataset.sig!==identityKey){identity.dataset.sig=identityKey;const b=document.createElement('b'),small=document.createElement('small');b.textContent=view.title;small.textContent=view.subtitle;identity.replaceChildren(b,small);}
+ const summaryEl=$('statsSummary'),summaryKey=JSON.stringify(view.summary);
+ if(summaryEl.dataset.sig!==summaryKey){summaryEl.dataset.sig=summaryKey;summaryEl.replaceChildren(...view.summary.map(([name,value])=>{const item=document.createElement('div'),small=document.createElement('small'),b=document.createElement('b');item.className='statTile';small.textContent=String(name);b.textContent=String(value);item.append(small,b);return item}));}
+ const list=view.groups.filter((_,i)=>statGroupTabs[i]===statTab),sig=statTab+JSON.stringify(list);
+ if(!force&&statsCache===sig)return;statsCache=sig;
+ $('statsGroups').replaceChildren(...list.map(group=>{const section=document.createElement('section'),h=document.createElement('h3');section.className='statGroup';h.textContent=group.title;section.append(h);
+  for(const [name,value,detail] of group.rows){const row=document.createElement('div'),label=document.createElement('span'),v=document.createElement('b');row.className='statRow';label.textContent=String(name);v.textContent=String(value);row.append(label,v);if(detail){const small=document.createElement('small');small.textContent=String(detail);row.append(small)}section.append(row)}
+  if(group.note){const p=document.createElement('p');p.textContent=group.note;section.append(p)}return section;
+ }));
+}
+function openCharacterStats(){
+ stopMovement();statsTemporary=null;
+ if(!state?.players?.some((p:any)=>p.id===id)){statsTemporary=createGame(stageId,false,true,()=>.99);statsTemporary.camp=true;const roster=readRoster();addPlayer(statsTemporary,'preview',job,withRosterUnlocks(roster[job],roster));}
+ statTab='overview';statsCache='';document.querySelectorAll('[data-stat-tab]').forEach(b=>b.setAttribute('aria-pressed',String((b as HTMLElement).dataset.statTab===statTab)));show('characterStatsPanel',true);renderStatsPanel(true);$('characterStatsPanel').querySelector('.panel')?.scrollTo({top:0});
+}
+function closeCharacterStats(){show('characterStatsPanel',false);statsTemporary=null;statsCache='';stopMovement();}
+for(const key of ['statMenu','statCamp','statBattle'])$(key).onclick=openCharacterStats;
+$('statsClose').onclick=closeCharacterStats;document.querySelectorAll<HTMLButtonElement>('[data-stat-tab]').forEach(b=>b.onclick=()=>{statTab=b.dataset.statTab||'overview';document.querySelectorAll('[data-stat-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderStatsPanel(true);$('characterStatsPanel').querySelector('.panel')?.scrollTo({top:0});});
+function menuPage(page:string){show('titleScreen',page==='title');show('setupScreen',page==='setup');$('menu').querySelector('.panel')?.scrollTo({top:0});}
+$('enterGame').onclick=()=>menuPage('setup');$('setupBack').onclick=()=>menuPage('title');
+function openSettings(){stopMovement();show('settingsPanel',true);$('performanceInfo').textContent='目前目標畫面更新率：'+quality.fps+' FPS（非實測值）｜'+(quality.cheap?'行動裝置低耗能特效':'標準特效品質');}
+$('openSettings').onclick=openSettings;$('battleSettings').onclick=openSettings;$('settingsClose').onclick=()=>{show('settingsPanel',false);stopMovement()};
+
 function notice(t:string){$('notice').textContent=t;}
 function start(next:string,prepare=true){
  mode=next;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; stopMovement();inputRoom=null;target=null;
- controls();lastSaved='';show('loadout',false);show('gear',true);
+ controls();lastSaved='';show('loadout',false);show('characterStatsPanel',false);show('settingsPanel',false);show('audioBtn',true);show('gear',true);
  show('menu',false); show('result',false);show('chooseFox',false);show('foxPact',false);show('chooseCat',false);show('catPact',false);show('chooseFlower',false);show('flowerPact',false);show('chooseSummoner',false);show('summonerPact',false); show('hud',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.add('hudActive'); show('touch',true); show('leave',true);
  $('modeLabel').textContent=next==='solo'?'單人冒險':'區網合作';
 }
@@ -204,7 +234,7 @@ function solo(prepare=true){if(job==='summoner'&&!unlockedSummoner()){notice('�
 function leave(reason=''){
  skillGuide.close();
  saveProfile(state?.players.find((p:any)=>p.id===id));audioScene(false,stageId);audioReset();audioDirector.reset();show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;stopMovement();
- show('menu',true);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
+ show('menu',true);menuPage('setup');show('audioBtn',false);show('characterStatsPanel',false);show('settingsPanel',false);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
  $('modeLabel').textContent='RC 1.0';notice(reason);$('join').removeAttribute('disabled');$('solo').removeAttribute('disabled');
 }
 function send(message:object){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(message));}
@@ -242,8 +272,8 @@ summary();function openCamp(section:string){id='solo';state=createGame(stageId,f
 $('restart').onclick=()=>{if(mode==='solo'){saveProfile(state?.players.find((p:any)=>p.id===id));runMode=state.endgameMode||'story';stageId=state.stage;difficulty=difficultyId(state.difficulty??state.hard);solo();}else send({type:'restart'});};
 const seenGuide=()=>{try{localStorage.setItem('forest-guide-seen','1')}catch{}};
 $('help').onclick=()=>show('guidePanel',true);$('guideClose').onclick=()=>{seenGuide();show('guidePanel',false)};$('guideStart').onclick=()=>{seenGuide();show('guidePanel',false);solo();};
-const audioButton=$('audioBtn');function reflectAudio(){audioButton.setAttribute('aria-pressed',String(audioEnabled()));audioButton.textContent=audioEnabled()?'♫':'靜音'}reflectAudio();audioButton.onclick=()=>{audioSet(!audioEnabled());reflectAudio();};
-for(const channel of ['music','sfx'] as const){const slider=$<HTMLInputElement>(channel+'Volume');slider.value=String(Math.round(audioVolumes()[channel]*100));slider.oninput=()=>{audioVolume(channel,Number(slider.value)/100);};}
+const audioButton=$('audioBtn');function reflectAudio(){audioButton.setAttribute('aria-pressed',String(audioEnabled()));audioButton.textContent=audioEnabled()?'♫':'靜音';$('settingsMute').setAttribute('aria-pressed',String(audioEnabled()));$('settingsMute').textContent=audioEnabled()?'音訊開啟':'音訊已靜音';}reflectAudio();const toggleAudio=()=>{audioSet(!audioEnabled());reflectAudio();};audioButton.onclick=toggleAudio;$('settingsMute').onclick=toggleAudio;
+for(const channel of ['music','sfx'] as const){const slider=$<HTMLInputElement>(channel+'Volume');slider.value=String(Math.round(audioVolumes()[channel]*100));$(channel+'Level').textContent=slider.value+'%';slider.oninput=()=>{audioVolume(channel,Number(slider.value)/100);$(channel+'Level').textContent=slider.value+'%';};}
 document.addEventListener('pointerdown',()=>{if(audioEnabled())audioStart()},{passive:true});
 const saveCode=$<HTMLTextAreaElement>('saveCode'),restoreButton=$<HTMLButtonElement>('restoreSave'),saveFile=$<HTMLInputElement>('saveFile'),downloadLink=$<HTMLAnchorElement>('saveDownloadLink');let checkedSave='',exportUrl='',currentFile:File|null=null;
 const backupText=()=>makeBackup(Object.fromEntries(backupJobs.map(j=>[j,readProfile(j)])));
@@ -306,7 +336,7 @@ $('retreat').onclick=()=>{if(mode!=='solo'||!canRetreat(state,id))return;const b
 $('hudClose').onclick=()=>{stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');};
 const map:Record<string,Action>={KeyV:'revive',Space:'attack',KeyQ:'skill',KeyE:'skill1',KeyR:'skill2',KeyF:'skill3',KeyH:'potion',ShiftLeft:'dash',ShiftRight:'dash'};
 const move=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('routePanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
+window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('characterStatsPanel').hidden||!$('settingsPanel').hidden||!$('routePanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
 window.addEventListener('keyup',e=>keys.delete(e.code));
 function stopMovement(){keys.clear();contacts.reset();heldAttack=false;resetStick();actions.reset();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0});}
 window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMovement();});
@@ -316,7 +346,7 @@ function resetStick(){joystick.reset();}
 window.addEventListener('pagehide',()=>{stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id))});window.addEventListener('orientationchange',stopMovement);
 function canInteract(action:string){
  const p=state?.players.find((p:any)=>p.id===id);
- return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||mode==='multi'&&state.party)&&$('loadout').hidden&&$('hudDetails').hidden&&$('routePanel').hidden&&!document.hidden&&
+ return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||mode==='multi'&&state.party)&&$('loadout').hidden&&$('hudDetails').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('routePanel').hidden&&!document.hidden&&
    (state.phase==='playing'||(['passage','explore'].includes(state.phase)&&['dash','potion'].includes(action)))&&
    !(mode==='solo'&&state.phase==='playing'&&readyUntil>performance.now()));
 }
@@ -363,7 +393,7 @@ function feed(t:number,dt:number){
  if (!state||!mode||mode==='camp')return;
  const self=state.players.find((p:any)=>p.id===id);
  const roomKey=mode==='solo'?state.room:null;if(inputRoom!==roomKey){if(inputRoom!==null)actions.reset();inputRoom=roomKey;}
- if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
+ if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
  target=chooseCombatTarget(state.enemies,self,state.walls||[],aim);
  const a=target||aim||{x:self.x+(dx||1)*100,y:self.y+dy*100};
  const q=actions.take(action=>readyAction(action,self)),kind=q?skills[self.job]?.[skillActions.indexOf(q.action)]?.kind:'',support=self.job==='flower'?supportPoint(self,kind,q?.point):null,point=support||(q?.point?snapRitualAim(state.enemies,self,state.walls||[],q.point):a);
@@ -371,7 +401,7 @@ function feed(t:number,dt:number){
  if(mode==='solo'){const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);}}
  else if (q||t-previousInput>45){send({type:'input',...input,action:q?.action});previousInput=t;}
  }
- soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;saveProfile(self);if(!$('loadout').hidden)renderLoadout();
+ soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;saveProfile(self);if(!$('loadout').hidden)renderLoadout();if(!$('characterStatsPanel').hidden)renderStatsPanel();
  const contract=CONTRACTS[state.variation?.contract],runPerk=RUN_PERKS[state.variation?.perk];setText('wave',String(state.endgameMode==='rush'?'十王連戰 · '+state.wave+'/'+RUSH_ROUNDS:state.endgameMode==='abyss'?'無盡深淵 · 第 '+state.wave+' 層':stageInfo().name+' · '+difficultyInfo(state.difficulty??state.hard).name+' · '+(state.graph?'已清 '+graphProgress(state.graph):state.wave)+'/'+(state.totalWaves||3))+(contract?' · '+contract.name:''));setText('runContract',contract?'契約：'+contract.name+' · '+contract.desc:'');setText('runPerk',runPerk?'遠征刻印：'+runPerk.name+' · '+runPerk.desc:'');const gate=state.portal;const dir=(o:any)=>o&&self?(Math.abs(o.x-self.x)<55?'':o.x<self.x?'←':'→')+(Math.abs(o.y-self.y)<55?'':o.y<self.y?'↑':'↓'):'';const branches=state.portals||[],room=state.room,exploring=state.phase==='explore';
  renderMinimap(self);show('retreat',mode==='solo'&&canRetreat(state,id));show('dungeonInfo',mode==='solo');setText('dungeonInfo',String(room?'房間 '+state.rooms.length+' · '+room.name:'地城入口'));
  setText('task',String(branches.length?'岔路：'+branches.map((b:any)=>dir(b)+dungeonRoutes[b.route].name).join('／'):room?.type==='corridor'?corridorHint(state):gate?'✓ '+(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'進入回廊':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口')+' '+dir(gate)+(state.chest&&!state.chest.opened?'（仍可找秘藏）':''):exploring?(room.type==='trap'&&!mechanismReady(room)?'解除封印 '+mechanismSealCount(room)+'/2 '+dir(room.seals.find((s:any)=>!s.lit))+' · 閃避機關':'靠近'+(room.type==='sanctuary'?room.name:'寶箱')+' '+dir(room.object)+(room.type==='trap'?' · 閃避機關':'') ):state.chest&&!state.chest.opened?'秘藏：'+((state.chest.x<480?'西側':'東側')+dir(state.chest))+'，靠近開啟':state.wave===(state.totalWaves||3)?(state.rescue&&!state.rescue.freed?(state.rescue.job==='flower'?'拯救森羅花神的故鄉 · ':'救援月影貓靈 · '):'首領：')+stageInfo().boss:'清除魔物 '+state.enemies.length+' 隻'));
@@ -384,7 +414,8 @@ function feed(t:number,dt:number){
  if(state.phase==='retreated')setText('task','已結束遠征');
  if(state.graph&&!state.detour&&!state.discovery&&['explore','passage'].includes(state.phase)){
    const m=state.graph,k=graphKey(),nearLock=graphGates().find((o:any)=>o.locked&&self&&Math.hypot(o.x-self.x,o.y-self.y)<95);
-   if(room?.graphEvent){/* preserve event-specific instruction */}
+   if(m.entryGuard?.blocked)setText('task','入口保護 · 鬆開搖桿並離開門邊，再返回');
+   else if(room?.graphEvent){/* preserve event-specific instruction */}
    else if(m.eventClue)setText('task','微弱鈴聲 '+dir(m.eventClue)+' · 可停留探查'+(k?' · 附近有古銅鑰匙':''));
    else if(k)setText('task','古銅鑰匙 '+dir(k)+' · 可回第一間解鎖密庫');
    else if(nearLock)setText('task','上鎖密庫 · 前往第二間魔物廳找鑰匙');
