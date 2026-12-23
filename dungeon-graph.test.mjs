@@ -65,3 +65,25 @@ test('walking with live input can traverse the corridor in either direction with
  walkTo(gate(g,'battle2'));assert.equal(g.graph.current,'battle2');clear(g);enter(g,p,'hall');
  walkTo(gate(g,'battle1'));assert.equal(g.graph.current,'battle1');
 });
+test('treasure room entrance does not silently open chest; walking to it awards exactly once and keeps the receipt visible state',()=>{
+ for(const [difficulty,stones] of [['normal',14],['hard',24]]){
+  const {g,p}=make(difficulty,()=>.75);clear(g);
+  const first=g.graph.nodes.branch1a;assert.equal(first.route,'treasure');
+  const initialMaterials=p.profile.materials,initialItems=p.profile.inventory.length;p.potions=1;
+  enter(g,p,'branch1a');assert.equal(g.room.type,'treasure');
+  assert(Math.hypot(p.x-g.room.object.x,p.y-g.room.object.y)>42);
+  tick(g,25);assert(!g.room.claimed);assert.equal(p.profile.materials,initialMaterials);assert.equal(p.profile.inventory.length,initialItems);assert.equal(p.potions,1);
+  setInput(g,p.id,{dx:0,dy:1});for(let i=0;i<50&&!g.room.claimed;i++)tick(g);
+  assert(g.room.claimed);setInput(g,p.id,{});assert.equal(p.profile.materials,initialMaterials+stones);assert.equal(p.profile.inventory.length,initialItems+1);assert.equal(p.potions,2);
+  assert.match(g.room.rewardText,new RegExp('鍛造石 \\+'+stones));assert.match(g.room.rewardText,/稀有裝備.*藥水 \+1/);
+  const receipt=g.room.rewardText;enter(g,p,'battle1');enter(g,p,'branch1a');
+  assert(g.room.claimed);assert.equal(g.room.rewardText,receipt);at(g,p,g.room.object);assert.equal(p.profile.materials,initialMaterials+stones);assert.equal(p.profile.inventory.length,initialItems+1);assert.equal(p.potions,2);
+ }
+});
+test('sanctuary on same north-entry route does not apply blessing upon entry or twice on return',()=>{
+ const {g,p}=make('normal',()=>.65);clear(g);
+ const first=g.graph.nodes.branch1a;assert.equal(first.route,'flame');
+ enter(g,p,'branch1a');assert.equal(g.room.type,'sanctuary');tick(g,25);assert(!g.room.claimed);assert.equal(p.boons.cooldown,0);
+ at(g,p,g.room.object);assert(g.room.claimed);assert.equal(p.boons.cooldown,.20);
+ enter(g,p,'battle1');enter(g,p,'branch1a');assert(g.room.claimed);at(g,p,g.room.object);assert.equal(p.boons.cooldown,.20);
+});

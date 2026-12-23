@@ -338,6 +338,8 @@ function feed(t:number,dt:number){
    else if(nearLock)setText('task','上鎖密庫 · 前往第二間魔物廳找鑰匙');
    else if(m.crack)setText('task','密庫裂縫 '+dir(m.crack)+' · 靠近停留探查');
    else if(room?.type==='corridor')setText('task','回廊 · 通往前後兩間房，可繞路尋寶');
+   else if((room?.type==='treasure'||room?.type==='trap')&&room.claimed)setText('task','秘藏已領取 · 可返回原路');
+   else if(room?.type==='sanctuary'&&room.claimed)setText('task','祝福已取得 · 可返回原路');
    else if((room?.type==='sanctuary'||room?.type==='treasure'||room?.type==='trap')&&!room.claimed){/* keep original collection guidance */}
    else if(state.portal?.kind==='victory')setText('task','✓ 通關出口 '+dir(state.portal)+' · 仍可返回探索');
    else setText('task','探索 '+m.nodes[m.current].name+' · '+graphGates().map((q:any)=>dir(q)+(q.locked?'鎖門':q.secret?'捷徑':q.label.startsWith('返回')?'返回':q.label.startsWith('探索')?'支線':'前進')).join('／'));
@@ -428,7 +430,12 @@ class Arena extends Phaser.Scene{
    if(!this.visuals.shrine(g,o,room.route,room.claimed,t)&&!room.claimed){g.fillStyle(0x566d65).fillRoundedRect(o.x-28,o.y-10,56,23,6);g.fillStyle(0xbedfd8).fillEllipse(o.x,o.y-11,45,15);g.fillStyle(0xafeee2,.9).fillCircle(o.x,o.y-28,10);}
    label(o.x,o.y-75,room.name+(room.claimed?'・已領取':''),room.claimed?'#b5c6ba':'#f3e8be','18px');
    if(!room.claimed)label(o.x,o.y+40,(dungeonRoutes[room.route]?.desc||'靠近取得祝福')+(room.training?'＋'+RUN_PERKS[room.training]?.name:''),'#d4f1da','14px');
-  }else if(!room.claimed){g.fillStyle(0xf4d58e,.16+.07*Math.sin(t/280)).fillCircle(o.x,o.y,45);g.lineStyle(2,0xf4d58e,.8).strokeCircle(o.x,o.y,40);if(!this.visuals.chest(g,o,true,t)){g.fillStyle(0x6a4129).fillRoundedRect(o.x-24,o.y-17,48,33,5);g.fillStyle(0xe7ba6a).fillRect(o.x-24,o.y-6,48,5).fillRect(o.x-4,o.y-6,8,15);}label(o.x,o.y-54,mechanismReady(room)?'靠近開啟秘藏':'封印未解除 '+mechanismSealCount(room)+'/2',mechanismReady(room)?'#fff0cb':'#d7bbff');}
+  }else{
+   if(!room.claimed){g.fillStyle(0xf4d58e,.16+.07*Math.sin(t/280)).fillCircle(o.x,o.y,45);g.lineStyle(2,0xf4d58e,.8).strokeCircle(o.x,o.y,40);}
+   if(!this.visuals.chest(g,o,true,t,!!room.claimed)){g.fillStyle(room.claimed?0x4f4840:0x6a4129).fillRoundedRect(o.x-24,o.y-17,48,33,5);g.fillStyle(room.claimed?0x8a8170:0xe7ba62).fillRect(o.x-24,o.y-6,48,5).fillRect(o.x-4,o.y-6,8,15);}
+   label(o.x,o.y-54,room.claimed?'✓ 秘藏已領取':mechanismReady(room)?'靠近開啟秘藏':'封印未解除 '+mechanismSealCount(room)+'/2',room.claimed?'#c7d5b6':mechanismReady(room)?'#fff0cb':'#d7bbff');
+   if(room.claimed&&room.rewardText)label(o.x,o.y+30,room.rewardText,'#e0dfbf','14px');
+  }
 
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}label(chest.x,chest.y-37,'秘藏','#ffe1a3','15px');}
