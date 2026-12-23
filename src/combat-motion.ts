@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import {effectProgress} from './vfx.mjs';
 type G=Phaser.GameObjects.Graphics;
-type Sustain='moon'|'guard'|'fox'|'trap'|'poison'|'lava'|'clone'|'charm';
-const palette:Record<Sustain,[number,number]>={moon:[0x9487d7,0xf2dcff],guard:[0x75b8c8,0xcdf4eb],fox:[0xbc694e,0xffdf9b],trap:[0x9e8a52,0xf8e0a4],poison:[0x668e56,0xbfe6a3],lava:[0x9b3d2f,0xffb16e],clone:[0x9273bb,0xe1bcf4],charm:[0x9960a1,0xf9c6ed]};
+type Sustain='moon'|'guard'|'fox'|'trap'|'poison'|'lava'|'clone'|'charm'|'frost';
+const palette:Record<Sustain,[number,number]>={moon:[0x9487d7,0xf2dcff],guard:[0x75b8c8,0xcdf4eb],fox:[0xbc694e,0xffdf9b],trap:[0x9e8a52,0xf8e0a4],poison:[0x668e56,0xbfe6a3],lava:[0x9b3d2f,0xffb16e],clone:[0x9273bb,0xe1bcf4],charm:[0x9960a1,0xf9c6ed],frost:[0x649ab8,0xccecff]};
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const tau=Math.PI*2;
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -101,7 +101,7 @@ export function animatedImpact(g:G,f:any,cheap:boolean){
 export function enemyPreparation(g:G,e:any,t:number){
  const q=e.telegraph;if(!q||q.remaining<=0)return;
  const p=clamp(1-q.remaining/Math.max(.1,q.total||1)),angle=Math.atan2(q.y-e.y,q.x-e.x),boss=e.kind==='boss';
- const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel'].includes(e.kind);
+ const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel','frost_wolf','star_knight'].includes(e.kind);
  const x=e.x+Math.cos(angle)*(boss?24:14),y=e.y-(boss?40:24)+Math.sin(angle)*10;
  const color=/冰|霜/.test(q.pattern)?0xc4e6ff:/毒|孢/.test(q.pattern)?0xc0e2a0:/月|幻|鏡|鎖/.test(q.pattern)?0xd0b7ed:0xffb18c;
  const a=.25+p*.58;

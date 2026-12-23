@@ -182,3 +182,16 @@ header{gap:8px}header strong{white-space:nowrap}#gear{margin-left:auto;font-size
 .chapterSign{flex:0 0 20px;text-align:center;color:#ebd3a0;font-size:20px;line-height:1}.chapterSign::before{content:'＋'}.chapterHeader[aria-expanded=true] .chapterSign::before{content:'−'}
 .chapterBody{display:grid;gap:6px;padding:7px}.chapterBody .stageChoice{width:100%;min-height:48px}
 @media(max-width:650px){.chapterHeader{min-height:52px;padding:8px 10px}.chapterBody{padding:6px}.chapterTitle small{font-size:12px}}
+
+/* Named relics change skills; two cards per role, readable on narrow screens. */
+#loadoutTabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#relicList{display:grid;gap:9px}.relicCard{display:flex;gap:10px;padding:10px;border:1px solid #9f8962;border-radius:10px;background:#273e35}.relicCard.active{border-color:#f5cf80;background:#393e31;box-shadow:inset 0 0 0 1px #a88d58}.relicPortrait{width:86px;height:86px;flex-shrink:0;border:1px solid #b5a077;border-radius:8px;background-color:#20362e;background-image:url('/art/battle/relic-weapons.webp');background-repeat:no-repeat;background-size:400% 300%}.relicCard:not(.discovered) .relicPortrait{filter:saturate(.5);opacity:.72}.relicBody{min-width:0;flex:1;display:grid;gap:5px}.relicBody b{font-size:15px;color:#ffe3a6}.relicBody strong,.relicPower{font-size:13px;color:#f1c87d!important}.relicBody small{font-size:12px;color:#d7e2cf;line-height:1.45}.relicBody button{min-height:36px;text-align:center}.relicCard.active .relicBody button{color:#bce4ab}
+@media(max-width:650px) and (orientation:portrait){#loadoutTabs{grid-template-columns:repeat(3,minmax(0,1fr))}.relicPortrait{width:67px;height:67px}.relicCard{padding:8px;gap:7px}}
+
+#endgameMenu{margin:8px 0;padding:5px 8px;border:1px solid #6f8f77;border-radius:10px;background:#20372e}
+#endgameMenu summary{padding:5px;color:#f1d6a1;font-size:13px;cursor:pointer}
+#runModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+#runModes button{min-height:39px;font-size:12px;padding:5px 3px;white-space:normal}
+#runContract:empty,#runPerk:empty{display:none}#runContract{color:#e8c8a0}#runPerk{color:#bfe9c9}
+
+.stageChoice.frost{background:#315667}.stageChoice.frost[aria-pressed=true]{border-color:#bceeff}.stageChoice.astral{background:#3f3658}.stageChoice.astral[aria-pressed=true]{border-color:#e4ca8d}

@@ -9,7 +9,7 @@ export class RoomArt{
  constructor(private scene:Phaser.Scene){}
  clear(){for(const i of this.items)i.destroy();this.items=[]}
  render(g:Phaser.GameObjects.Graphics,stage:string,room:any,walls:any[]){
-  this.clear();const index=Math.max(0,stages.indexOf(stage)),loaded=this.scene.textures.exists(key);
+  this.clear();const index=Math.max(0,stages.indexOf(stage==='frost'?'ruins':stage==='astral'?'temple':stage)),loaded=this.scene.textures.exists(key),tint=stage==='frost'?0xc4eaff:stage==='astral'?0xd5c5ad:0xffffff;
   for(const w of walls){
    if(w.secret)continue;
    if(!loaded){wallArt(g,w,stage);continue;}
@@ -17,10 +17,10 @@ export class RoomArt{
    g.fillStyle(0x10191b,.40).fillRoundedRect(w.x-3,w.y+5,w.w+6,w.h+8,5);
    g.fillStyle(0x292d35,.94).fillRoundedRect(w.x,w.y,w.w,w.h,4);
    const cols=Math.max(1,Math.round(w.w/95)),rows=Math.max(1,Math.round(w.h/70));
-   const tile=this.scene.add.tileSprite(w.x,w.y,w.w,w.h,key,index).setOrigin(0,0).setTileScale(w.w/(cols*cell),w.h/(rows*cell)).setDepth(-.4);this.items.push(tile);
+   const tile=this.scene.add.tileSprite(w.x,w.y,w.w,w.h,key,index).setOrigin(0,0).setTileScale(w.w/(cols*cell),w.h/(rows*cell)).setDepth(-.4).setTint(tint);this.items.push(tile);
   }
   if(room&&room.type!=='corridor')for(const p of propPositions[(room.variant||0)%3]){
-   if(loaded){const img=this.scene.add.image(p.x,p.y-8,key,index+8).setDisplaySize(43,43).setDepth(-.3);this.items.push(img)}
+   if(loaded){const img=this.scene.add.image(p.x,p.y-8,key,index+8).setDisplaySize(43,43).setDepth(-.3).setTint(tint);this.items.push(img)}
    else {g.fillStyle(0x26332e,.85).fillEllipse(p.x,p.y+4,34,16);g.fillStyle(0x9b926b,.8).fillCircle(p.x,p.y-15,6)}
   }
  }
