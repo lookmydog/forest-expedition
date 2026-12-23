@@ -32,9 +32,16 @@ export class DiscoveryArt{
    if(d.revealed){g.lineStyle(1.6,0xe7ce95,.72).strokeEllipse(d.x,d.y+5,63,24);label(d.x,d.y+30,d.kind==='secret'?'密道已開啟':def.label,'#f5dfac','15px');}
    else {const near=p&&Math.hypot(p.x-d.x,p.y-d.y)<110;g.fillStyle(0xffd697,.30+.15*Math.sin(t*.003)).fillCircle(d.x+3,d.y-27,3);if(near){label(d.x,d.y+31,'停留探查裂縫','#f5dfac','14px');this.hold(g,d.x,d.y+42,d.hold);}}
   }
+  const escort=state.escort;
+  if(escort&&!state.detour&&state.graph?.current===escort.room){
+   const n=escort.npc;this.item(g,'traveler',n.x,n.y,78,escort.completed?.8:1);
+   g.lineStyle(2,0x9ce4d2,.8).strokeEllipse(n.x,n.y+7,44,15);
+   label(n.x,n.y-60,escort.completed?'旅人・已安全抵達':escort.waiting?'旅人・等我一下！':'旅人・護送中','#c9f7de','15px');
+   if(escort.safe&&escort.room===escort.target){const o=escort.safe;this.item(g,'seal',o.x,o.y,78,escort.completed?.65:1);g.lineStyle(3,0x9ce4d2,.9).strokeCircle(o.x,o.y,54);g.fillStyle(0x9ce4d2,.13).fillCircle(o.x,o.y,54);label(o.x,o.y+62,escort.completed?'✓ 護送完成':'安全撤離點 · 等旅人抵達','#b9ffe3','15px');}
+  }
   const r=state.room;if(r?.type!=='discovery')return;
-  if(r.npc){this.item(g,r.npc.art,r.npc.x,r.npc.y,r.rescue?.started?78:112,r.claimed?.72:1);label(r.npc.x,r.npc.y-(r.rescue?.started?61:79),r.rescue?(r.claimed?'旅人已安全抵達':r.rescue.started?'旅人跟隨中':'停留救助旅人'):r.name,'#f4d9ac','16px');}
-  if(r.rescue&&!r.claimed){const z=r.rescue;if(!z.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);for(let i=0;i<z.points.length;i++){const o=z.points[i],done=i<z.progress,active=i===z.progress&&z.started;this.item(g,'seal',o.x,o.y,65,done?.5:active?1:.65);g.lineStyle(2,active?0xf2e5a1:0xa3bb9e,active?.95:.45).strokeEllipse(o.x,o.y+7,88,28);label(o.x,o.y+28,done?'✓ 安全石印 '+(i+1):'安全石印 '+(i+1),active?'#fceab6':'#bedbb9','14px');}}
+  if(r.npc&&!r.rescue?.started){this.item(g,r.npc.art,r.npc.x,r.npc.y,r.rescue?94:112,r.claimed?.72:1);label(r.npc.x,r.npc.y-(r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
+  if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;for(const o of q.stones){const done=q.order.indexOf(o.id)<q.progress,active=q.order[q.progress]===o.id;this.item(g,'seal',o.x,o.y,80,done?.65:1);g.lineStyle(active?3:1.5,done?0x87d6a6:active?0xf9d993:0xa394cd,.85).strokeEllipse(o.x,o.y+6,90,30);label(o.x,o.y+30,(done?'✓ ': '')+o.label,'#f2e3bb','16px');}}
   if(r.patrol&&!r.patrol.engaged&&!r.claimed){const q=r.patrol,key='actor-'+q.kind;
    if(this.scene.textures.exists(key)){let a=this.patrolSprite;if(!a){a=this.scene.add.image(0,0,key).setDepth(1.56).setOrigin(.5,.94);this.patrolSprite=a;}if(a.texture.key!==key)a.setTexture(key);const h=54,w=Math.min(58,h*a.width/a.height);a.setPosition(q.x,q.y+9).setDisplaySize(w,h).setVisible(true);g.fillStyle(0x17241b,.55).fillEllipse(q.x,q.y+7,40,13);}else this.item(g,'guardian',q.x,q.y,88);g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-68,'巡邏守衛','#ffe4bd','15px');}

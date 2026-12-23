@@ -1,3 +1,4 @@
+import {activeEscort,startEscort,followEscort,escortReadyForDoor,placeEscort,prepareEscortSafe,escortCanFinish} from './escort.mjs';
 import {beginTimedDodge,rewardTimedDodge,beginTimedGuard,rewardTimedGuard,tickDefense,clearCombatDepth,nextMeleeChain,bossOpening,openingMultiplier,interruptWindup,tickEnemyDepth,canWindup,meleeOrbit,rangedRetreat} from './combat-depth.mjs';
 import {spaceEntryEnemies} from './entry-spawn.mjs';
 import {ROSE_DRAGON,isRoseDragon,roseHitAssist,roseMoveTarget} from './rose-dragon.mjs';
@@ -340,6 +341,7 @@ function graphSaveRoom(g){
 function graphEnter(g,p,gate){
  const m=g.graph,link=linksFor(m).find(l=>l.edge.id===gate.edgeId&&l.to===gate.to);
  if(!link||g.detour||!['passage','explore'].includes(g.phase)||!nearby(p,gate,gate.radius))return false;
+ if(!escortReadyForDoor(g,p))return false;
  if(link.locked){m.notice='古銅鎖門：先在第二間魔物廳找到鑰匙。';return false;}
  if(link.edge.lock)m.vaultUnlocked=true;
  const old=m.current;graphSaveRoom(g);m.current=link.to;m.gates=[];m.crack=null;m.eventClue=null;m.secretHold=0;m.notice='';
@@ -364,12 +366,14 @@ function graphEnter(g,p,gate){
  if(!saved&&g.phase==='playing')spaceEntryEnemies(g);
  repositionSummons(p,g.walls);p.summonTarget='';p.summonMark=0;
  if(g.phase!=='playing')graphRefreshGates(g);
+ placeEscort(g,p);prepareEscortSafe(g,p);
  return true;
 }
 function graphClear(g){
  const m=g.graph,n=m.nodes[m.current];n.cleared=true;
  g.phase='passage';g.portal=null;g.portals=[];graphRefreshGates(g);
  if(n.type==='battle')offerDiscovery(g,g.players[0]);
+ prepareEscortSafe(g,g.players[0]);
 }
 function graphExplore(g,p,dt){
  const m=g.graph;if(!m||g.detour)return false;
@@ -383,6 +387,7 @@ function graphExplore(g,p,dt){
  if(m.eventClue){const c=m.eventClue;c.hold=nearby(p,c,76)?c.hold+dt:0;if(c.hold>=HOLD_SECONDS){const edge=m.edges.find(e=>e.id===c.edgeId);if(edge){edge.revealed=true;m.notice='發現隱密旅商的入口！';graphRefreshGates(g);return false;}}}
  if(m.crack){m.secretHold=nearby(p,m.crack,70)?Math.min(HOLD_SECONDS,m.secretHold+dt):0;if(m.secretHold>=HOLD_SECONDS&&discoverSecret(m)){m.notice='隱藏捷徑已開啟，可直接返回第二間魔物廳。';graphRefreshGates(g);return false;}}
  const gate=m.gates.find(q=>nearby(p,q,q.radius));
+ if(!gate&&activeEscort(g))g.escort.waiting=false;
  if(gate&&graphEnter(g,p,gate))return true;
  return false;
 }
@@ -425,7 +430,7 @@ function returnDiscovery(g,p){
  const resume=g.detour;if(!resume)return false;
  resetRoom(g,p);g.detour=null;g.phase='passage';g.room=resume.room;g.walls=resume.walls;g.portal=resume.portal;g.portals=resume.portals;g.chest=resume.chest;
  const pos=freePosition(resume.x,resume.y,g.walls,16);p.x=pos.x;p.y=pos.y;repositionSummons(p,g.walls);
- g.rooms.push('返回'+g.room.name);if(g.graph)graphRefreshGates(g);return true;
+ g.rooms.push('返回'+g.room.name);if(g.graph){graphRefreshGates(g);placeEscort(g,p);prepareEscortSafe(g,p);}return true;
 }
 function inspectDiscovery(g,p,dt){
  const d=g.discovery;if(!d)return false;
@@ -451,16 +456,19 @@ function eventLoot(g,p,r,text,stones,rarity){
  if(r.claimed)return;r.claimed=true;r.notice=text;p.profile.materials+=stones;if(rarity!==undefined)drop(p,g,rarity,p.x,p.y);
  g.fx.push({kind:'loot',x:p.x,y:p.y-20,radius:0,ttl:1.3,owner:p.id,text});
 }
+function tickEscort(g,p,dt){
+ followEscort(g,p,dt);prepareEscortSafe(g,p);
+ if(!escortCanFinish(g,p))return;
+ const e=g.escort,origin=g.graph.states[e.origin]?.room;if(!origin||origin.claimed)return;
+ eventLoot(g,p,origin,'旅人已安全撤離・護送完成',g.hard?36:24,2);
+ e.completed=true;e.waiting=false;e.npc={...e.safe,art:'traveler'};g.graph.nodes[e.origin].cleared=true;
+}
 function exploreGraphEvent(g,p,dt){
  const r=g.room;if(r.claimed)return;
  if(r.event==='rescue'){
-  const z=r.rescue;
-  if(!z.started){r.hold=nearby(p,r.npc,44)?r.hold+dt:0;if(r.hold>=HOLD_SECONDS){z.started=true;r.notice='旅人已跟上，依序走向兩個安全石印';}}
-  else{
-   const dx=p.x-r.npc.x,dy=p.y-r.npc.y,d=Math.hypot(dx,dy),s=Math.min(Math.max(0,d-27),125*dt);
-   if(d>0){r.npc.x+=dx/d*s;r.npc.y+=dy/d*s;}
-   const target=z.points[z.progress];if(target&&nearby(p,target,53)&&nearby(r.npc,target,68)){z.progress++;r.notice=z.progress===1?'安全石印 1/2，繼續護送':'安全石印 2/2';if(z.progress===z.points.length)eventLoot(g,p,r,'旅人獲救，留下謝禮',g.hard?24:16,2);}
-  }
+  if(!r.rescue.started){r.hold=nearby(p,r.npc,44)?r.hold+dt:0;if(r.hold>=HOLD_SECONDS)startEscort(g);}
+  else r.notice=r.claimed?'旅人已安全抵達':'旅人跟隨中，請前往下一間主線房';
+
  }else if(r.event==='puzzle'){
    const q=r.puzzle,o=q.stones.find(s=>nearby(p,s,42));
    if(!o){q.last='';}else if(q.last!==o.id&&q.progress<q.order.length){q.last=o.id;if(q.order[q.progress]===o.id){q.progress++;r.notice='石印 '+q.progress+'/3'+(q.progress===3?' · 寶箱已解封':'');}else{q.progress=0;r.notice='石印順序錯誤，重新從日開始';}}
@@ -601,7 +609,7 @@ function stepPassage(g,seconds){
   if(actions.some(a=>a.action==='dash'))beginDodge(g,p,dx,dy,bonus);
   if(!advanceDodge(g,p,dt)){p.walk=mag;moveOnFloor(p,dx*mag*speed*dt,dy*mag*speed*dt,g.walls,14);if(dx||dy)p.facing=Math.atan2(dy,dx);}
   for(const action of actions)if(action.action==='potion'&&p.potions>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));}
-  if(p.job==='summoner')tickSummons(g,p,dt,{tv:talentValue,combat:false});collectChest(g,p);if(g.phase==='explore')exploreRoom(g,p,dt);if(g.phase==='lost'||g.phase==='playing')break;
+  if(p.job==='summoner')tickSummons(g,p,dt,{tv:talentValue,combat:false});collectChest(g,p);if(g.phase==='explore')exploreRoom(g,p,dt);tickEscort(g,p,dt);if(g.phase==='lost'||g.phase==='playing')break;
   if(g.phase==='passage'&&inspectDiscovery(g,p,dt))break;
   if(g.graph&&!g.detour&&graphExplore(g,p,dt))break;
   const branch=g.portals.find(gate=>Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius);if(branch){enterBranch(g,p,branch.route);break;}
@@ -749,7 +757,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    const casting=!!p.cast,castKind=p.cast?.kind;
    if(p.cast&&!rolling&&!charging){p.cast.remaining-=dt;if(p.cast.remaining<=0){const c=p.cast;p.cast=null;launch(p,c);}}
    if(!rolling&&!charging){p.walk=mag;const k=casting?(castKind==='attack'?1:.72):1;move(p,dx*mag*speed*dt*k,dy*mag*speed*dt*k);if(!casting&&(dx||dy))p.facing=Math.atan2(dy,dx);}
-   collectChest(g,p);
+   collectChest(g,p);tickEscort(g,p,dt);
    for(const input of actions){
      const a=input.action;
      if(a==='potion'){if(p.potions>0&&p.hp>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));flash('heal',p.x,p.y,42,p.id,{ttl:.9,text:'回復生命'})}continue}

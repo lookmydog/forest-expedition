@@ -24,12 +24,24 @@ test('one optional connected event per normal expedition; existing graph fog hid
  const stones=p.profile.materials,before=p.profile.inventory.length;option(g,p,'merchantGear');assert(g.room.claimed);assert.equal(p.profile.materials,stones-18);assert.equal(p.profile.inventory.length,before+1);
  enter(g,p,'battle2');enter(g,p,'event2');option(g,p,'merchantGear');assert.equal(p.profile.materials,stones-18);assert.equal(p.profile.inventory.length,before+1);
 });
-test('rescue is a physical two-point escort with reward only when both traveler and player arrive',()=>{
+test('rescue requires following across connected rooms, clearing the destination and both reaching its safe point',()=>{
  const {g,p}=make('rescue');enter(g,p,'event2');const r=g.room,before=p.profile.materials;
- at(g,p,r.rescue.points[0],10);assert.equal(r.rescue.progress,0);assert(!r.rescue.started);hold(g,p,r.npc);assert(r.rescue.started);
- for(const target of r.rescue.points){at(g,p,target,1);assert(!r.claimed);tick(g,100);}
- assert.equal(r.rescue.progress,2);assert(r.claimed);assert.equal(p.profile.materials,before+16);const items=p.profile.inventory.length;
- enter(g,p,'battle2');enter(g,p,'event2');tick(g,100);assert(g.room.claimed);assert.equal(p.profile.materials,before+16);assert.equal(p.profile.inventory.length,items);
+ assert(!g.escort);at(g,p,{x:240,y:290},20);assert(!r.rescue.started);hold(g,p,r.npc);assert(r.rescue.started);assert.equal(g.escort.target,'battle3');
+ const e=g.escort;assert.equal(e.room,'event2');assert(!e.safe);assert(!r.claimed);
+ // Walking alone into the gate doesn't teleport the traveler across the map.
+ const gate=g.graph.gates.find(q=>q.to==='battle2');at(g,p,gate);assert.equal(g.graph.current,'event2');assert(e.waiting);assert.equal(p.profile.materials,before);
+ for(let i=0;i<160&&g.graph.current==='event2';i++)tick(g);
+ assert.equal(g.graph.current,'battle2');assert.equal(e.room,'battle2');assert(Math.hypot(p.x-e.npc.x,p.y-e.npc.y)<100);assert(!e.safe);assert(!r.claimed);
+ const next=g.graph.gates.find(q=>q.to==='battle3');at(g,p,next);for(let i=0;i<160&&g.graph.current==='battle2';i++)tick(g);
+ assert.equal(g.graph.current,'battle3');assert.equal(e.room,'battle3');assert.equal(g.phase,'playing');assert(g.enemies.some(q=>q.kind==='boss'));assert(!e.safe);
+ const rewardBefore=p.profile.materials;assert.equal(rewardBefore,before);p.inv=30;for(const q of g.enemies)q.frozen=30;
+ at(g,p,{x:720,y:455},60);assert(!r.claimed);assert(!e.safe);assert.equal(p.profile.materials,before);
+ clear(g);assert.equal(g.phase,'passage');assert(e.safe);assert(!r.claimed);const clearStones=p.profile.materials,items=p.profile.inventory.length;
+ // Player reaches the safe point first; NPC must walk there too.
+ e.npc.x=90;e.npc.y=100;at(g,p,e.safe);assert(!r.claimed);assert(!e.completed);
+ for(let i=0;i<160&&!e.completed;i++)tick(g);
+ assert(e.completed);assert(r.claimed);assert(g.graph.nodes.event2.cleared);assert.equal(p.profile.materials,clearStones+24);assert.equal(p.profile.inventory.length,items+1);
+ enter(g,p,'battle2');enter(g,p,'event2');hold(g,p,r.npc);assert(r.claimed);assert.equal(p.profile.materials,clearStones+24);assert.equal(p.profile.inventory.length,items+1);
 });
 test('puzzle requires physical order, resets on mistakes and locks chest until correct',()=>{
  const {g,p}=make('puzzle');enter(g,p,'event2');const r=g.room,q=r.puzzle,before=p.profile.materials,stone=id=>q.stones.find(s=>s.id===id);
@@ -65,4 +77,25 @@ test('existing secret detour and guardian altar remain available alongside graph
  for(const [roll,kind] of [[.1,'secret'],[.7,'altar']]){const g=createGame('forest',false,true,()=>roll,{difficulty:'normal',advanced:true,graph:true});assert.equal(g.discoveryPlan.kind,kind);assert(Object.values(g.graph.nodes).some(n=>n.type==='event'));}
  const g=createGame('forest',false,true,()=>.7,{difficulty:'normal',advanced:true,graph:true}),p=addPlayer(g,'p','warrior',{...freshProfile(),level:15});
  g.discoveryPlan={kind:'altar',at:1};tick(g);clear(g);assert(g.discovery);at(g,p,g.discovery);assert(g.detour);assert.equal(g.room.event,'altar');option(g,p,'altarBoss');assert.equal(g.room.type,'hiddenGuardian');assert(g.enemies[0].secretGuardian);
+});
+
+import {activeEscort,followEscort,prepareEscortSafe,escortNextRoom,escortCanFinish} from './src/escort.mjs';
+import {roomGeometry,blocked,routeAround} from './src/dungeon.mjs';
+test('escort destination is reachable and outside portals/obstacles in every combat arena',()=>{
+ const stages=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'];
+ for(const stage of stages)for(let variant=0;variant<3;variant++){
+  const walls=roomGeometry(stage,variant),p={x:390,y:520,hp:1},g={walls,graph:{current:'battle3',nodes:{battle3:{cleared:true}},gates:[{x:90,y:320},{x:870,y:320}]},portal:{x:480,y:90},enemies:[],escort:{room:'battle3',target:'battle3',npc:{x:390,y:520}}};
+  prepareEscortSafe(g,p);const o=g.escort.safe;assert(o,stage);assert(!blocked(o.x,o.y,walls,38),stage);assert(routeAround(p.x,p.y,o.x,o.y,walls,14),stage);assert([...g.graph.gates,g.portal].every(q=>Math.hypot(q.x-o.x,q.y-o.y)>105));
+  p.x=o.x;p.y=o.y;for(let k=0;k<300;k++){followEscort(g,p,.05);assert(!blocked(g.escort.npc.x,g.escort.npc.y,walls,12));if(escortCanFinish(g,p))break;}
+  assert(escortCanFinish(g,p),stage+' '+variant);
+ }
+});
+test('escort path points to real next gate, can return to source, and traveler waits in a detour',()=>{
+ const {g,p}=make('rescue');enter(g,p,'event2');hold(g,p,g.room.npc);
+ assert.equal(escortNextRoom(g),'battle2');const e=g.escort;
+ g.detour={};const before={...e.npc};p.x=850;p.y=570;followEscort(g,p,.1);assert.deepEqual(e.npc,before);assert.equal(activeEscort(g),null);
+ g.detour=null;const gate=g.graph.gates.find(q=>q.to==='battle2');at(g,p,gate);for(let i=0;i<160&&g.graph.current==='event2';i++)tick(g);
+ assert.equal(escortNextRoom(g),'battle3');assert.equal(e.room,'battle2');assert(!e.completed);
+ const back=g.graph.gates.find(q=>q.to==='event2');at(g,p,back);for(let i=0;i<160&&g.graph.current==='battle2';i++)tick(g);
+ assert.equal(g.graph.current,'event2');assert.equal(e.room,'event2');assert.equal(escortNextRoom(g),'battle2');assert(g.room.rescue.started);
 });
