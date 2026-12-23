@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import {effectProgress} from './vfx.mjs';
 type G=Phaser.GameObjects.Graphics;
-type Sustain='moon'|'guard'|'fox'|'trap'|'poison'|'lava'|'clone'|'charm';
-const palette:Record<Sustain,[number,number]>={moon:[0x9487d7,0xf2dcff],guard:[0x75b8c8,0xcdf4eb],fox:[0xbc694e,0xffdf9b],trap:[0x9e8a52,0xf8e0a4],poison:[0x668e56,0xbfe6a3],lava:[0x9b3d2f,0xffb16e],clone:[0x9273bb,0xe1bcf4],charm:[0x9960a1,0xf9c6ed]};
+type Sustain='moon'|'guard'|'fox'|'trap'|'poison'|'lava'|'clone'|'charm'|'frost';
+const palette:Record<Sustain,[number,number]>={moon:[0x9487d7,0xf2dcff],guard:[0x75b8c8,0xcdf4eb],fox:[0xbc694e,0xffdf9b],trap:[0x9e8a52,0xf8e0a4],poison:[0x668e56,0xbfe6a3],lava:[0x9b3d2f,0xffb16e],clone:[0x9273bb,0xe1bcf4],charm:[0x9960a1,0xf9c6ed],frost:[0x649ab8,0xccecff]};
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const tau=Math.PI*2;
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
