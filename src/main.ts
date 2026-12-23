@@ -10,6 +10,7 @@ import {avatar,monster} from './art';
 import {RoomArt,loadRoomArt,drawMechanism,drawSeal} from './room-art';
 import {mechanismReady,mechanismSealCount} from './trap-room.mjs';
 import {PaintedVfx,loadPaintedVfx} from './painted-vfx';
+import {sustainedMotion,castPreparation,rainMotion,animatedImpact,enemyPreparation,projectileTrail} from './combat-motion';
 import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLight} from './visuals';
 import {visualBudget,simulationSlices} from './performance.mjs';
 import {talentTrees,talentState,talentSpent,talentValue} from './talents.mjs';
@@ -311,7 +312,7 @@ function creature(g:Phaser.GameObjects.Graphics,o:any,me:boolean,t:number,painte
  const {x,y}=o;if(o.hp<=0){g.fillStyle(0xe0ddac,.24).fillEllipse(x,y,24,10);return;}
  const player=!!o.job,boss=o.kind==='boss',r=boss?30:player?17:16;if(!painted){if(player)avatar(g,o,t);else monster(g,o,t,state?.stage||'forest');}
  const w=boss?70:36,dy=painted?(player?60:boss?(state?.stage==='shrine'?105:89):52)+(o.hopHeight||0):player?57:r*2.05+13+(o.hopHeight||0);g.fillStyle(0x172621,.95).fillRoundedRect(x-w/2,y-dy,w,6,3);g.fillStyle(player?0xbddd91:o.phase2?0xff726d:0xeab18a).fillRect(x-w/2+1,y-dy+1,(w-2)*Math.max(0,o.hp/o.maxHp),4);
- if(o.awakenTime>0)g.lineStyle(4,0xffab82,.85).strokeCircle(x,y-15,44);if(o.shield>0)g.lineStyle(3,0x9ce5f4,.8).strokeCircle(x,y-12,30);if(me)g.lineStyle(2,0xffe69b,.85).strokeEllipse(x,y+10,35,15);
+ if(o.awakenTime>0)g.lineStyle(4,0xffab82,.85).strokeCircle(x,y-15,44);if(me)g.lineStyle(2,0xffe69b,.85).strokeEllipse(x,y+10,35,15);
 }
 class Arena extends Phaser.Scene{
  labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;roomArt!:RoomArt;
@@ -323,7 +324,8 @@ class Arena extends Phaser.Scene{
  if(!state){if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
  const roomKey=state.stage+':'+state.serial+':'+(state.rooms?.length||0);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
- for(const h of state.hazards||[]){this.paint.ground(h.kind==='lava'?'enemyFire':'poison',h.x,h.y,h.radius,t,.47);g.fillStyle(h.kind==='lava'?0xf36d32:0xa7d774,.3).fillCircle(h.x,h.y,h.radius);g.lineStyle(2,h.kind==='lava'?0xffb05a:0xb5eaa2,.7).strokeCircle(h.x,h.y,h.radius);}
+ const battleTime=state.time*1000;
+ for(const [i,h] of (state.hazards||[]).entries())sustainedMotion(g,h.kind==='lava'?'lava':'poison',h.x,h.y,h.radius,h.ttl,battleTime,quality.cheap,i<(quality.cheap?4:8));
  const label=(x:number,y:number,txt:string,color='#fff0cb',size='19px')=>{let l=this.labels[labelIndex++];if(!l){l=this.add.text(0,0,'',{fontFamily:'system-ui',fontSize:size,fontStyle:'bold',color,stroke:'#17231c',strokeThickness:4}).setOrigin(.5).setDepth(10);this.labels.push(l);}l.setPosition(x,y).setVisible(true);if(l.text!==txt)l.setText(txt);if(l.style.fontSize!==size)l.setFontSize(size);if(l.style.color!==color)l.setColor(color);};
  for(const z of state.terrain?.zones||[]){const c=state.stage==='marsh'?0xafd46d:state.stage==='ruins'?0x9ad9ef:['temple','castle','moonprison'].includes(state.stage)?0xd9a0f6:state.stage==='volcano'?0xff8a49:0xe8ae73;const opacity=.19+.15*Math.sin(t/100);if(z.inner){g.lineStyle(z.radius-z.inner,c,opacity).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,c,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(c,opacity).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,c,.85).strokeCircle(z.x,z.y,z.radius);}label(z.x,z.y-z.radius-8,z.kind,'#ffdcc0','15px');}
  const gates=[...(state.portals||[]),...(state.portal?[state.portal]:[])];for(const gate of gates){const opt=gate.route?dungeonRoutes[gate.route]:null,c=opt?.color??0x9dece8,pulse=.5+.5*Math.sin(t/250),r=gate.radius;
@@ -346,7 +348,7 @@ class Arena extends Phaser.Scene{
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}label(chest.x,chest.y-37,'秘藏','#ffe1a3','15px');}
  const aiming=contacts.aim,ap=dragPoint(self,aiming?.delta);if(ap&&self&&aiming){g.lineStyle(3,0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skills[job][index],mods=mode==='solo'?evolutionFor(self,index)?.mods||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
- for(const p of state.players)for(const tr of p.traps||[]){this.paint.ground('trap',tr.x,tr.y,tr.r,t,.65);g.fillStyle(0xf1c573,.25).fillCircle(tr.x,tr.y,tr.r);g.lineStyle(2,0xf1c573,.7).strokeCircle(tr.x,tr.y,tr.r);g.lineBetween(tr.x-10,tr.y-10,tr.x+10,tr.y+10).lineBetween(tr.x+10,tr.y-10,tr.x-10,tr.y+10);}for(const e of state.enemies){const a=e.telegraph;if(a&&a.radius){this.paint.windup(e);if(['彈跳撞擊','狼牙撲擊','菁英突擊','狐火追魂','九尾幻火・三重','九尾狐火環','熔岩蜥撲擊','餘燼落火','幽甲重斬','鏡光雙擊','熔龍火環','龍息熔流','幻鏡列陣','幻王月刃','影翼俯擊','月鎖束縛','鎖月囚籠','幽鎖追擊'].includes(a.pattern))label(a.x,a.y-a.radius-8,a.pattern,'#ffbca3','14px');for(const z of [a,...(a.extra||[])]){if(z.inner){g.lineStyle(z.radius-z.inner,0xf56e55,.28).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,0xffa272,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(0xf56e55,.28).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,0xffa272,.8).strokeCircle(z.x,z.y,z.radius);}}}}
+ for(const p of state.players)for(const [i,tr] of (p.traps||[]).entries())sustainedMotion(g,'trap',tr.x,tr.y,tr.r,tr.ttl,battleTime,quality.cheap,i<(quality.cheap?3:6));for(const e of state.enemies){const a=e.telegraph;if(a&&a.radius){enemyPreparation(g,e,battleTime);if(['彈跳撞擊','狼牙撲擊','菁英突擊','狐火追魂','九尾幻火・三重','九尾狐火環','熔岩蜥撲擊','餘燼落火','幽甲重斬','鏡光雙擊','熔龍火環','龍息熔流','幻鏡列陣','幻王月刃','影翼俯擊','月鎖束縛','鎖月囚籠','幽鎖追擊'].includes(a.pattern))label(a.x,a.y-a.radius-8,a.pattern,'#ffbca3','14px');for(const z of [a,...(a.extra||[])]){if(z.inner){g.lineStyle(z.radius-z.inner,0xf56e55,.28).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,0xffa272,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(0xf56e55,.28).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,0xffa272,.8).strokeCircle(z.x,z.y,z.radius);}}}}
  for(const e of state.enemies){if(e.leap){const a=e.leap;g.fillStyle(0xe77b62,.16).fillCircle(a.tx,a.ty,a.radius);g.lineStyle(2,0xffb492,.75).strokeCircle(a.tx,a.ty,a.radius);g.lineStyle(1,0xf8bc98,.45).lineBetween(e.x,e.y,a.tx,a.ty);}}
  // Ground streaks age out quickly; the player itself moves continuously.
  for(const f of state.fx||[]){if(!['dodgeTrail','chargeTrail'].includes(f.kind))continue;const charge=f.kind==='chargeTrail',a=Math.max(0,Math.min(1,f.ttl/(charge?.23:.20))),dx=f.dirX||0,dy=f.dirY||0;
@@ -355,8 +357,8 @@ class Arena extends Phaser.Scene{
  }
  // Moving projectiles reflect the actual engine coordinates. No impact before reaching their target.
  for(const q of state.projectiles||[]){if(q.delay>0)continue;
-  const caster=state.players.find((p:any)=>p.id===q.owner);if(this.paint.shot(q,caster?.job,t))continue;projectileParticles(g,q,t,particleBudget);
-  if(q.type==='rain'){const pulse=Math.max(0,q.left/.28);for(let n=0;n<7;n++){const a=n*Math.PI*2/7,xx=q.x+Math.cos(a)*q.radius*.65,yy=q.y+Math.sin(a)*q.radius*.65;g.lineStyle(2,0xd6efb0,.8).lineBetween(xx,yy-75*pulse-16,xx,yy-75*pulse+4);}continue;}
+  const caster=state.players.find((p:any)=>p.id===q.owner);if(this.paint.shot(q,caster?.job,battleTime)){projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
+  if(q.type==='rain'){rainMotion(g,q,quality.cheap);continue;}
   const x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0;
   if(q.type==='moonBlade'){const ang=Math.atan2(dy,dx);g.lineStyle(7,0xb39bff,.60).beginPath().arc(x,y,18,ang-1.25,ang+1.25).strokePath();g.lineStyle(3,0xf3e5ff,.98).beginPath().arc(x,y,19,ang-1.25,ang+1.25).strokePath();g.lineStyle(2,0xbe9cf0,.55).lineBetween(x-dx*26,y-dy*26,x,y);}
   else if(q.type==='fire'){g.fillStyle(0xf59b49,.18).fillCircle(x,y,22);g.fillStyle(0xf87a38,.9).fillCircle(x,y,12);g.fillStyle(0xffd08c).fillCircle(x,y,7);g.fillStyle(0xffefb8).fillCircle(x-dx*2,y-dy*2,3);for(let k=1;k<4;k++)g.fillStyle(0xff9964,.45/k).fillCircle(x-dx*k*9,y-dy*k*9,10-k*2);}
@@ -364,21 +366,27 @@ class Arena extends Phaser.Scene{
   else if(q.type==='bolt'){const fox=state.players.some((p:any)=>p.id===q.owner&&p.job==='fox');g.lineStyle(4,fox?0xffa46a:0xb5bcff,.55).lineBetween(x-dx*22,y-dy*22,x,y);g.fillStyle(fox?0xff8a52:0x888bdf,.65).fillCircle(x,y,9);g.fillStyle(fox?0xffe5a9:0xd9f4ff).fillCircle(x,y,5);}
   else {g.lineStyle(2,0xc49b67).lineBetween(x-dx*23,y-dy*23,x,y);g.fillStyle(0xf6e0a0).fillTriangle(x+dx*6,y+dy*6,x-dx*4-dy*4,y-dy*4+dx*4,x-dx*4+dy*4,y-dy*4-dx*4);g.lineStyle(2,0xf1d5a5,.45).lineBetween(x-dx*30,y-dy*30,x-dx*8,y-dy*8);}
  }
- for(const p of state.players){if(p.foxClone){const c=p.foxClone;g.fillStyle(0xcea5fe,.13).fillCircle(c.x,c.y,c.r);g.lineStyle(2,0xd6b4ff,.65).strokeCircle(c.x,c.y,c.r);this.visuals.actor(g,{...c,job:'fox',hp:1,decoy:true},t,state.stage);label(c.x,c.y-54,'幻影 '+c.ttl.toFixed(1)+'s','#debfff','14px');}}
+ for(const p of state.players){if(p.foxClone){const c=p.foxClone;sustainedMotion(g,'clone',c.x,c.y,c.r,c.ttl,battleTime,quality.cheap);this.visuals.actor(g,{...c,job:'fox',hp:1,decoy:true},t,state.stage);label(c.x,c.y-54,'幻影 '+c.ttl.toFixed(1)+'s','#debfff','14px');}}
  const rescue=state.rescue;if(rescue){const c=rescue.freed?0xd7edca:0xb9abff;
   g.fillStyle(c,.12).fillEllipse(rescue.x,rescue.y+6,82,34);g.lineStyle(2,c,.8).strokeEllipse(rescue.x,rescue.y+6,78,30);
   this.visuals.actor(g,{job:'cat',x:rescue.x,y:rescue.y,hp:1,facing:0},t,state.stage);
   if(!rescue.freed){this.over.lineStyle(3,0xc3b6e8,.8).strokeRoundedRect(rescue.x-40,rescue.y-58,80,67,12);for(let k=-2;k<=2;k++)this.over.lineStyle(2,0xb4a4e1,.78).lineBetween(rescue.x+k*15,rescue.y-57,rescue.x+k*15,rescue.y+7);this.over.fillStyle(0xf1cd8d,.95).fillRoundedRect(rescue.x-6,rescue.y-25,12,16,3);}
   label(rescue.x,rescue.y-75,rescue.freed?'月影貓靈・已救出':'月影貓靈・封印中',rescue.freed?'#e0ffce':'#e6d2ff','16px');
  }
- for(const p of state.players){if(p.shield>0&&!p.moonField)this.paint.ground(p.job==='warrior'?'guardWarrior':'guardMage',p.x,p.y-13,34,t,.45);if(p.foxRelease>0)this.paint.ground('foxRelease',p.x,p.y-10,48,t,.38);const f=p.moonField;if(f){this.paint.ground('moonField',f.x,f.y,f.r,t,.58);const a=Math.min(1,f.ttl),c=0xbca6fa;g.fillStyle(c,.11*a).fillCircle(f.x,f.y,f.r);g.lineStyle(2,c,.7*a).strokeCircle(f.x,f.y,f.r);g.lineStyle(1,0xf3e5ff,.65*a).strokeCircle(f.x,f.y,f.r*.86);for(let j=0;j<4;j++){const ang=j*Math.PI/2;g.lineStyle(2,0xe9d9ff,.75*a).lineBetween(f.x+Math.cos(ang)*f.r*.87,f.y+Math.sin(ang)*f.r*.87,f.x+Math.cos(ang)*f.r,f.y+Math.sin(ang)*f.r);}}}
+ for(const p of state.players){
+  if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))sustainedMotion(g,'guard',p.x,p.y-11,32,p.shield,battleTime,quality.cheap);
+  if(p.foxRelease>0)sustainedMotion(g,'fox',p.x,p.y+5,43,p.foxRelease,battleTime,quality.cheap);
+  const f=p.moonField;if(f){this.paint.ground('moonField',f.x,f.y,f.r,battleTime,.46,f.ttl);sustainedMotion(g,'moon',f.x,f.y,f.r,f.ttl,battleTime,quality.cheap);}
+ }
  const all=[...state.enemies,...state.players].sort((a,b)=>a.y-b.y);for(const o of all){const painted=o.hp>0&&this.visuals.actor(g,o,t,state.stage);creature(painted?this.over:g,o,o.id===id,t,painted);}
  this.visuals.end();g=this.over;
- for(const p of state.players){if(p.foxOrbs){const o=p.foxOrbs;for(let j=0;j<o.count;j++){const a=state.time*3+j*Math.PI*2/o.initial,x=p.x+Math.cos(a)*32,y=p.y-15+Math.sin(a)*17;if(!this.paint.ground('foxFire',x,y,11,t,.95)){g.fillStyle(0xffa24f,.22).fillCircle(x,y,10);g.fillStyle(0xffa55c,.95).fillCircle(x,y,6);g.fillStyle(0xfff0b3).fillCircle(x,y,3);}}}}
- for(const e of state.enemies){if(e.moonMarks>0){for(let j=0;j<e.moonMarks;j++){g.fillStyle(0xe0bdff,.95).fillCircle(e.x+(j-(e.moonMarks-1)/2)*10,e.y+16,3.4);} }if(e.foxCharm>0){g.lineStyle(2,0xfbb1f5,.85).strokeEllipse(e.x,e.y+8,44,16);label(e.x,e.y-62,'♡ 魅惑','#ffd0f8','14px');}if(e.foxVulnerable>0){g.lineStyle(3,0xf4a0e4,.85).strokeEllipse(e.x,e.y+8,78,18);label(e.x,e.y-110,'易傷 +25%','#ffd0f8','15px');}}
+ for(const p of state.players)castPreparation(g,p,battleTime);
+ for(const p of state.players){if(p.foxOrbs){const o=p.foxOrbs;for(let j=0;j<o.count;j++){const a=state.time*3+j*Math.PI*2/o.initial,x=p.x+Math.cos(a)*32,y=p.y-15+Math.sin(a)*17;const fade=Math.min(1,o.ttl/.4),pulse=.72+.28*Math.sin(battleTime*.012+j);g.fillStyle(0xf09956,.20*fade).fillCircle(x,y,9);g.lineStyle(3,0xc289d2,.60*fade).lineBetween(x+Math.sin(a)*12,y-Math.cos(a)*7,x,y);g.fillStyle(0xffa55c,.92*fade).fillEllipse(x,y,8+3*pulse,12+3*pulse);g.fillStyle(0xffefd0,fade).fillCircle(x,y+1,3);}}}
+ for(const e of state.enemies){if(e.moonMarks>0){for(let j=0;j<e.moonMarks;j++){g.fillStyle(0xe0bdff,.95).fillCircle(e.x+(j-(e.moonMarks-1)/2)*10,e.y+16,3.4);} }if(e.foxCharm>0){sustainedMotion(g,'charm',e.x,e.y+6,20,e.foxCharm,battleTime,quality.cheap);label(e.x,e.y-62,'♡ 魅惑','#ffd0f8','14px');}if(e.foxVulnerable>0){g.lineStyle(3,0xf4a0e4,.85).strokeEllipse(e.x,e.y+8,78,18);label(e.x,e.y-110,'易傷 +25%','#ffd0f8','15px');}}
 
  if(target?.hp>0){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.kind==='boss'?76:39,16);}
  for(const f of state.fx||[]){
+ if(animatedImpact(g,f,quality.cheap))continue;
  const caster=state.players.find((p:any)=>p.id===f.owner),painted=this.paint.cast(f,caster?.job||f.job);
  if(painted){if(f.kind==='enemy'&&f.radius){g.lineStyle(1.6,0xf4dbbb,.30).strokeCircle(f.x,f.y,f.radius);if(f.inner)g.strokeCircle(f.x,f.y,f.inner);}if(f.text)label(f.x,f.y-25,f.text,f.kind==='heal'?'#ccf2c0':'#ffe6ba','18px');if(f.kind==='hitSpark'&&f.heavy&&!this.impactSeen.has(f)){this.impactSeen.add(f);if(mode==='solo'&&quality.shake&&Math.hypot((self?.x||0)-f.x,(self?.y||0)-f.y)<320)this.cameras.main.shake(65,.0015);}continue;}
  if(f.kind==='blessing')blessingLight(g,f,t,particleBudget);else skillParticles(g,f,t,particleBudget);

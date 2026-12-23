@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {actorAttackPose} from './vfx.mjs';
+import {actorAttackPose,playerCastPose} from './vfx.mjs';
 import {idlePose} from './idle-motion.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
 const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss'];
@@ -69,10 +69,9 @@ export class BattleVisuals {
   const m=!reduced()?this.foxMotion[key]:null;
   if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key);s.setOrigin(.5,.94);}
   const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(stage==='shrine'?122:91):54)/fw);
-  const pose=o.pose,progress=pose?1-pose.left/pose.duration:0,face=pose?.facing??o.facing??0,flip=player?Math.cos(face)<-.15:false;
-  const attack=player?{lean:0,squash:0,rotation:0}:actorAttackPose(o,reduced()),lean=(player&&pose&&!move&&!reduced()?Math.sin(progress*Math.PI)*5:attack.lean);
-  const idle=idlePose(o,t,reduced());
-  const tilt=move?(move.dx||0)*crouch*14:pose&&player?Math.cos(face)*Math.sin(progress*Math.PI)*13:attack.rotation*Math.cos(face)*57+walk*Math.sin(t*.015)*3;
+  const pose=o.pose,attack=player?playerCastPose(o,reduced()):actorAttackPose(o,reduced()),face=attack.facing??o.facing??0,flip=player?Math.cos(face)<-.15:false;
+  const lean=move?0:attack.lean,idle=idlePose(o,t,reduced());
+  const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*57+walk*Math.sin(t*.015)*3;
   g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,(boss?68:player?38:38)*(1-hop/150),boss?20:12);
   if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23,91,94);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64,24);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74,29);}
   s.setVisible(true).setPosition(o.x+Math.cos(face)*lean,o.y+10+bob-hop+Math.sin(face)*lean).setDisplaySize(visH*fw*(1+.08*crouch+attack.squash*.65)*(m?m.fw/m.width:1)*idle.width,visH*(1-.18*crouch-attack.squash)*(m?m.fh/m.height:1)*idle.height).setFlipX(flip).setAngle(reduced()?0:tilt+idle.tilt*(flip?-1:1)).setAlpha(o.decoy?.43:o.inv>0&&player?.85:1);

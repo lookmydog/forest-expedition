@@ -458,7 +458,7 @@ export function step(g,seconds){
  const living=g.players.filter(p=>p.hp>0);
  function enemyStrike(e,zones,pattern){
   const boss=e.kind==='boss',angry=boss&&e.hp<e.maxHp*.48,wolf=e.kind==='wolf'||e.kind==='lava_lizard',ranged=rangedMonster(e.kind),sentry=armoredMonster(e.kind);
-  e.attackPose=.26;for(const z of zones)flash('enemy',z.x,z.y,z.radius,e.id,{pattern,monster:e.kind,inner:z.inner,ttl:.42,fromX:e.x,fromY:e.y});
+  e.attackPose=.26;e.attackFacing=e.leap?e.facing:Math.atan2(zones[0].y-e.y,zones[0].x-e.x);for(const z of zones)flash('enemy',z.x,z.y,z.radius,e.id,{pattern,monster:e.kind,inner:z.inner,ttl:.42,fromX:e.x,fromY:e.y});
   for(const p of living){const d=p.foxDodgeOrigin;if(d?.ttl>0&&zones.some(z=>{const r=Math.hypot(d.x-z.x,d.y-z.y);return r<z.radius&&r>=(z.inner||0)})&&(p.inv>0||!zones.some(z=>{const r=Math.hypot(p.x-z.x,p.y-z.y);return r<z.radius&&r>=(z.inner||0)})))foxDodgeReward(p);}
   for(const p of living)if(p.hp>0&&zones.some(z=>{const d=Math.hypot(p.x-z.x,p.y-z.y);return d<z.radius&&d>=(z.inner||0)})){
    if(p.inv>0){foxDodgeReward(p);continue;}

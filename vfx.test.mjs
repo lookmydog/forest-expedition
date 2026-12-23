@@ -2,9 +2,9 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
-import {FX_ATLASES,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose} from './src/vfx.mjs';
+import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose} from './src/vfx.mjs';
 test('five classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
- const all=FX_ATLASES.flat();assert.equal(new Set(all).size,54);
+ const all=FX_ATLASES.flat();assert.equal(new Set(all).size,86);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}
   assert(fxFrame(effectArt({kind:'attack'},job)));
@@ -40,6 +40,50 @@ test('enemy visual preparation and strike remain aligned to authoritative damage
  e.telegraph.remaining=.01;step(g,.05);assert(p.hp<hp);assert(e.attackPose>0);const fx=g.fx.find(f=>f.kind==='enemy');assert(fx&&fx.visualDuration===.60&&fx.monster==='sentry');
 });
 
-test('all six packed atlases are present as sub-1MB combined WebP assets',()=>{
+test('all eight packed atlases are present as sub-1MB combined WebP assets',()=>{
  let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');bytes+=b.length;}assert(bytes<1_000_000);
+});
+
+test('new hand-painted four-frame movement sequences show distinct brush poses',()=>{
+ for(const art of ['slash','charge','enemyClaw','ice','enemyIce','moonField']){
+  const seq=[.05,.30,.55,.80].map(p=>effectPose(art,p));
+  assert.equal(new Set(seq.map(s=>s.key)).size,4);
+  assert(seq.every(s=>s.frame.atlas===6));
+  assert.equal(effectPose(art,.05,true).key,effectPose(art,.80,true).key);
+ }
+ assert.equal(atlasCellSize(6),160);
+ assert.equal(atlasCellSize(5),192);
+});
+test('persistent field cycles throughout its lifespan, expires smoothly, and reduced motion stays steady',()=>{
+ const frames=[0,200,400,600,800].map(t=>sustainPose('moonField',t,4));
+ assert.equal(new Set(frames.slice(0,4).map(p=>p.key)).size,4);
+ assert.equal(frames[0].key,frames[4].key);
+ assert(sustainPose('moonField',100,4).alpha>sustainPose('moonField',100,.1).alpha);
+ for(const art of ['trap','guardMage','foxRelease','poison','enemyFire','moonField']){
+  assert.equal(sustainPose(art,250,0).alpha,0);
+  assert.equal(sustainPose(art,0,4,true).key,sustainPose(art,567,4,true).key);
+  assert.equal(sustainPose(art,567,4,true).angle,0);
+ }
+});
+test('player windup and follow-through, enemy lean use their actual aim angles',()=>{
+ const base={pose:{kind:'slash',duration:.3,windup:.1,left:.25,facing:Math.PI/2}};
+ assert(playerCastPose(base).lean<0);
+ assert(playerCastPose({...base,pose:{...base.pose,left:.19}}).lean>0);
+ assert.equal(playerCastPose(base).facing,Math.PI/2);
+ assert.equal(playerCastPose(base,true).lean,0);
+ const e={x:20,y:30,telegraph:{x:20,y:80,total:1,remaining:.2}};
+ assert.equal(actorAttackPose(e).facing,Math.PI/2);
+ assert.equal(actorAttackPose({attackPose:.26,attackFacing:-Math.PI/2}).facing,-Math.PI/2);
+});
+
+test('foxfire, charm, clone burst and moonblade use actual moving hand-painted wisps, not emblems',()=>{
+ for(const art of ['foxFire','foxCharm','foxClone','moonBlade','moonStep']){
+  const seq=[.05,.30,.55,.80].map(p=>effectPose(art,p));
+  assert.equal(new Set(seq.map(s=>s.key)).size,4);assert(seq.every(s=>s.frame.atlas===7));
+ }
+ for(const art of ['foxFire','moonBlade']){
+  assert.notEqual(projectilePose(art,0).key,projectilePose(art,120).key);
+  assert.equal(projectilePose(art,0,true).key,projectilePose(art,120,true).key);
+ }
+ assert.equal(atlasCellSize(7),112);
 });
