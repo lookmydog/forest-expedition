@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import {actorAttackPose,playerCastPose} from './vfx.mjs';
 import {idlePose} from './idle-motion.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
-const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss'];
+const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss'];
 export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
-const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom'];
+const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'];
 type G=Phaser.GameObjects.Graphics;
 const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
@@ -65,7 +65,7 @@ export class BattleVisuals {
   let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.94).setDepth(2+this.used*.001);this.sprites.push(s)}
   const move=o.chargeMotion||o.dodge,phase=move?Math.min(1,move.elapsed/move.duration):0,crouch=move?Math.sin(phase*Math.PI):0,walk=Math.min(1,o.walk||0);
   const bob=reduced()?0:player?Math.sin(t*.019)*walk*2.4:Math.sin(t*.009+o.x*.05)*(walk?2:1);
-  const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):['wolf','lava_lizard','frost_wolf'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel','ice_sprite','astrolabe','star_knight','blight_sprite'].includes(o.kind)?55:45;
+  const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):['wolf','lava_lizard','frost_wolf','root_wolf'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel','ice_sprite','astrolabe','star_knight','blight_sprite','venom_moth','pollen_priest','seed_wisp','orchid_wisp','rose_knight'].includes(o.kind)?55:45;
   const m=!reduced()?this.foxMotion[key]:null;
   if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key,o.ritualAnchor?8:o.secretGuardian?6:undefined);else if(o.ritualAnchor||o.secretGuardian)s.setFrame(o.ritualAnchor?8:6);s.setOrigin(.5,.94);}
   const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(stage==='shrine'?122:91):54)/fw);
@@ -85,7 +85,7 @@ export class BattleVisuals {
   return true
  }
  ambient(g:G,t:number,theme:string){
-  const c=theme==='marsh'?0x9de2a2:theme==='ruins'?0xb9dfff:theme==='temple'?0xd6b6fd:theme==='shrine'?0xffba78:theme==='volcano'?0xff9461:theme==='frost'?0xc0ecff:theme==='astral'?0xffdca2:theme==='bloom'?0xd8edc0:['castle','moonprison'].includes(theme)?0xb7b0ff:0xf0e0a0;
+  const c=theme==='marsh'?0x9de2a2:theme==='ruins'?0xb9dfff:theme==='temple'?0xd6b6fd:theme==='shrine'?0xffba78:theme==='volcano'?0xff9461:theme==='frost'?0xc0ecff:theme==='astral'?0xffdca2:theme==='bloom'?0xd8edc0:theme==='toxin'?0xc9a2dd:theme==='pollen'?0xf5d488:theme==='roots'?0xb3ce95:theme==='rose'?0xf3a8cf:['castle','moonprison'].includes(theme)?0xb7b0ff:0xf0e0a0;
   for(let i=0;i<(reduced()?4:this.quality.ambient);i++){const x=(i*137.31+37)%960+(reduced()?0:Math.sin(t*.00045+i)*11),y=(i*91.7+21)%640+(reduced()?0:Math.cos(t*.0004+i*2)*8),a=.21+.16*Math.sin(t*.0019+i*1.7);if(!this.quality.cheap)g.fillStyle(c,a*.25).fillCircle(x,y,4);g.fillStyle(c,a).fillCircle(x,y,1.3+i%2*.6)}
  }
 }

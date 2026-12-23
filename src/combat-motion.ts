@@ -120,7 +120,7 @@ export function animatedImpact(g:G,f:any,cheap:boolean){
 export function enemyPreparation(g:G,e:any,t:number){
  const q=e.telegraph;if(!q||q.remaining<=0)return;
  const p=clamp(1-q.remaining/Math.max(.1,q.total||1)),angle=Math.atan2(q.y-e.y,q.x-e.x),boss=e.kind==='boss';
- const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel','frost_wolf','star_knight','thornling'].includes(e.kind);
+ const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel','frost_wolf','star_knight','thornling','poisoncap','amber_beetle','root_wolf','rose_knight'].includes(e.kind);
  const x=e.x+Math.cos(angle)*(boss?24:14),y=e.y-(boss?40:24)+Math.sin(angle)*10;
  const color=/冰|霜/.test(q.pattern)?0xc4e6ff:/毒|孢/.test(q.pattern)?0xc0e2a0:/藤|花|刺|根/.test(q.pattern)?0xbcd993:/月|幻|鏡|鎖/.test(q.pattern)?0xd0b7ed:0xffb18c;
  const a=.25+p*.58;
