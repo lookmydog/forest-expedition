@@ -84,13 +84,14 @@ export function sustainPose(art,t,ttl=Infinity,reduced=false){
 export function playerCastPose(o,reduced=false){
  if(reduced||!o.pose)return {lean:0,squash:0,rotation:0,facing:o.facing||0};
  const q=o.pose;
- if(o.job==='warrior'&&q.kind==='slash'&&q.windup===0){
+ if(['warrior','cat'].includes(o.job)&&q.kind==='slash'&&q.windup===0){
   const p=clamp((q.duration-q.left)/q.duration,0,1),sweep=Math.sin(Math.PI*p);
-  return {facing:q.facing??o.facing??0,lean:0,squash:0,rotation:.22*sweep};
+  return {facing:q.facing??o.facing??0,lean:0,squash:0,rotation:(q.chain===2?-.22:q.chain===3?.31:.22)*sweep};
  }
  const elapsed=clamp(q.duration-q.left,0,q.duration),wind=clamp(q.windup||.05,.01,q.duration*.75),p=elapsed<wind?elapsed/wind:clamp((elapsed-wind)/(q.duration-wind),0,1);
  const melee=['slash','spin','charge','break','moonStep','moonBlade'].includes(q.kind),drawing=['draw','triple','rain','backshot'].includes(q.kind);
  const pull=elapsed<wind,release=Math.sin(p*Math.PI),facing=q.facing??o.facing??0;
+ if(o.job==='warrior'&&o.walk>0&&['spin','break','guard'].includes(q.kind))return {facing,lean:0,squash:0,rotation:pull?-.10*p:.20*release};
  return {facing,lean:pull?-4*p:(melee?13:drawing?6:4)*(1-p),squash:pull?.12*p:-.10*release,rotation:pull?(melee?-.25:-.10)*p:(melee?.36:drawing?.14:.10)*(1-p)};
 }
 export function projectilePose(art,t,reduced=false){
