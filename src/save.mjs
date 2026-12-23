@@ -5,18 +5,19 @@ const legacyJobs=['warrior','mage','archer'];
 const v2Jobs=[...legacyJobs,'fox'];
 const v3Jobs=[...v2Jobs,'cat'];
 const v4Jobs=[...v3Jobs,'flower'];
-export const jobs=[...v4Jobs,'summoner'];
-const jobsFor=v=>v===1?legacyJobs:v===2?v2Jobs:v===3?v3Jobs:v===4?v4Jobs:jobs;
+const v5Jobs=[...v4Jobs,'summoner'];
+export const jobs=[...v5Jobs,'lancer'];
+const jobsFor=v=>v===1?legacyJobs:v===2?v2Jobs:v===3?v3Jobs:v===4?v4Jobs:v===5?v5Jobs:jobs;
 const checksum=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0');};
 export const profileKey=j=>'forest-mvp2-profile-'+j;
 export function makeBackup(profiles,now=Date.now()){
- const payload={version:5,date:now,profiles:Object.fromEntries(jobs.map(j=>[j,sanitizeProfile(profiles[j],j)]))};
+ const payload={version:6,date:now,profiles:Object.fromEntries(jobs.map(j=>[j,sanitizeProfile(profiles[j],j)]))};
  return JSON.stringify({app:'forest-expedition',checksum:checksum(JSON.stringify(payload)),payload});
 }
 export function parseBackup(raw){
  if(typeof raw!=='string'||raw.length>500000)throw new Error('備份格式不正確或過大');
  let v;try{v=JSON.parse(raw);}catch{throw new Error('備份內容不完整，請重新複製或選擇檔案');}
- if(v?.app!=='forest-expedition'||![1,2,3,4,5].includes(v.payload?.version)||typeof v.payload.profiles!=='object'||!v.payload.profiles||jobsFor(v.payload.version).some(j=>!v.payload.profiles[j]||typeof v.payload.profiles[j]!=='object'||!Number.isInteger(v.payload.profiles[j].level))||v.checksum!==checksum(JSON.stringify(v.payload)))throw new Error('不是有效的森隙遠征備份，原存檔不變');
+ if(v?.app!=='forest-expedition'||![1,2,3,4,5,6].includes(v.payload?.version)||typeof v.payload.profiles!=='object'||!v.payload.profiles||jobsFor(v.payload.version).some(j=>!v.payload.profiles[j]||typeof v.payload.profiles[j]!=='object'||!Number.isInteger(v.payload.profiles[j].level))||v.checksum!==checksum(JSON.stringify(v.payload)))throw new Error('不是有效的森隙遠征備份，原存檔不變');
  return {version:v.payload.version,date:v.payload.date,profiles:Object.fromEntries(jobs.map(j=>[j,sanitizeProfile(v.payload.profiles[j],j)]))};
 }
 export function restoreBackup(storage,raw){

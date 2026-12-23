@@ -24,7 +24,7 @@ import {talentMoveBonus,moonMarkCap,talentFlatHit,afterTalentHit,afterTalentDama
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const num=v=>Number.isFinite(v)?v:0;
 const unit=(x,y)=>{const l=Math.hypot(x,y);return l>0?[x/l,y/l]:[0,0]};
-const settings={warrior:[145,65,200,105,30,.43],mage:[90,100,200,335,16,.58],archer:[105,80,230,400,21,.4],fox:[112,96,220,340,22,.45],cat:[118,92,246,130,27,.38],flower:[108,115,215,315,20,.5],summoner:[104,112,214,350,22,.52]};
+const settings={warrior:[145,65,200,105,30,.43],mage:[90,100,200,335,16,.58],archer:[105,80,230,400,21,.4],fox:[112,96,220,340,22,.45],cat:[118,92,246,130,27,.38],flower:[108,115,215,315,20,.5],summoner:[104,112,214,350,22,.52],lancer:[125,78,224,155,26,.44]};
 export function basicAttackInfo(job){const v=settings[job];return v?{range:v[3],damage:v[4],cd:v[5]}:null;}
 export const skills={
  warrior:[{name:'旋風斬',icon:'🌀',cost:14,cd:3,damage:50,r:128,kind:'spin'},{name:'突進',icon:'⚡',cost:12,cd:4,damage:42,r:82,kind:'charge'},{name:'破甲',icon:'⚔',cost:16,cd:5,damage:35,r:120,kind:'break'},{name:'格擋',icon:'🛡',cost:14,cd:7,damage:0,r:44,kind:'guard'}],
@@ -33,7 +33,8 @@ export const skills={
  fox:[{name:'狐火追魂',icon:'🔥',cost:16,cd:5.2,damage:25,r:48,kind:'foxOrbit'},{name:'幻影換身',icon:'🍁',cost:14,cd:6.4,damage:58,r:92,kind:'foxClone'},{name:'魅惑之瞳',icon:'♡',cost:20,cd:8,damage:22,r:112,kind:'foxCharm'},{name:'九尾解放',icon:'☾',cost:0,cd:1,damage:0,r:72,kind:'foxRelease'}],
  cat:[{name:'月刃飛舞',icon:'☾',cost:13,cd:2.8,damage:40,r:42,kind:'moonBlade'},{name:'月影疾步',icon:'✦',cost:15,cd:4.8,damage:44,r:64,kind:'moonStep'},{name:'月華結界',icon:'◉',cost:19,cd:8,damage:18,r:108,kind:'moonField'},{name:'月蝕破印',icon:'◈',cost:23,cd:7.2,damage:48,r:145,kind:'moonBurst'}],
  flower:[{name:'花藤飛刺',icon:'❀',cost:14,cd:3.1,damage:46,r:46,kind:'vineBolt'},{name:'森羅治癒',icon:'✚',cost:22,cd:7.2,damage:0,heal:.22,r:120,kind:'healBloom'},{name:'百花結界',icon:'❁',cost:24,cd:10,damage:16,heal:.04,r:125,kind:'bloomField'},{name:'森之甦醒',icon:'✿',cost:28,cd:12,damage:60,heal:.14,r:175,kind:'bloomBurst'}],
- summoner:[{name:'幻夢狼',icon:'狼',cost:18,cd:4.2,damage:28,r:72,kind:'summonWolf'},{name:'星羽靈鳥',icon:'✦',cost:22,cd:4.8,damage:22,r:62,kind:'summonBird'},{name:'古森樹靈',icon:'♜',cost:28,cd:6.0,damage:19,r:75,kind:'summonGolem'},{name:'百靈共鳴',icon:'◈',cost:30,cd:12,damage:35,r:120,kind:'summonResonance'}]
+ summoner:[{name:'幻夢狼',icon:'狼',cost:18,cd:4.2,damage:28,r:72,kind:'summonWolf'},{name:'星羽靈鳥',icon:'✦',cost:22,cd:4.8,damage:22,r:62,kind:'summonBird'},{name:'古森樹靈',icon:'♜',cost:28,cd:6.0,damage:19,r:75,kind:'summonGolem'},{name:'百靈共鳴',icon:'◈',cost:30,cd:12,damage:35,r:120,kind:'summonResonance'}],
+ lancer:[{name:'疾風穿刺',icon:'➤',cost:12,cd:3.2,damage:58,r:205,kind:'lanceThrust'},{name:'迴旋橫掃',icon:'⤺',cost:16,cd:5,damage:44,r:142,kind:'lanceSweep'},{name:'退步回馬槍',icon:'↶',cost:18,cd:6,damage:52,r:168,kind:'lanceRetreat'},{name:'架槍反擊',icon:'⛨',cost:20,cd:8,damage:80,r:175,kind:'lanceParry'}]
 };
 // Shared between damage resolution and the upgrade UI; rank 0 is Lv.1.
 export function skillUpgradeStats(rank){
@@ -47,7 +48,8 @@ export const specialties={
  fox:[{id:'foxfire',name:'狐火巫女',icon:'🔥',desc:'追魂狐火與分身爆炸傷害 +25%、半徑 +20。'},{id:'moonveil',name:'月華狐靈',icon:'☾',desc:'受到傷害減少 10%、九尾解放延長 1 秒。'}],
  cat:[{id:'moonblade',name:'月刃舞姬',icon:'☾',desc:'月刃與疾步傷害 +25%、破印每層額外 +12 傷害。'},{id:'moonkeeper',name:'月華守靈',icon:'✦',desc:'承傷 −10%、月華結界延長 1 秒。'}],
  flower:[{id:'bloomkeeper',name:'森之祭司',icon:'✚',desc:'所有治癒量 +10%、百花結界延長 1 秒。'},{id:'thornwarden',name:'荊棘守護者',icon:'❀',desc:'花藤飛刺與森之甦醒傷害 +25%、承傷 −10%。'}],
- summoner:[{id:'dreamcaller',name:'御夢使',icon:'✦',desc:'召喚獸傷害 +10%、百靈共鳴傷害增益額外 +12%。'},{id:'dreamwarden',name:'夢森守護者',icon:'♜',desc:'古森樹靈承傷 −18%、本體承傷 −8%。'}]
+ summoner:[{id:'dreamcaller',name:'御夢使',icon:'✦',desc:'召喚獸傷害 +10%、百靈共鳴傷害增益額外 +12%。'},{id:'dreamwarden',name:'夢森守護者',icon:'♜',desc:'古森樹靈承傷 −18%、本體承傷 −8%。'}],
+ lancer:[{id:'jade_lancer',name:'翠風槍騎',icon:'➤',desc:'疾風穿刺及回馬槍傷害 +20%。'},{id:'jade_guard',name:'青鋒守衛',icon:'⛨',desc:'承傷 −12%、架槍反擊時間窗 +0.12 秒。'}]
 };
 const specIds=[...Object.values(specialties).flat(),...Object.values(HIDDEN_SPECIALTIES)].map(s=>s.id);
 export function allSpecialties(job){return [...(specialties[job]||[]),...(HIDDEN_SPECIALTIES[job]?[HIDDEN_SPECIALTIES[job]]:[])]}
@@ -96,6 +98,7 @@ export const classSets={
  ...DUNGEON_SETS,
  warrior:{name:'古森誓約',pieces:{weapon:'誓約之刃',armor:'誓約之鎧',accessory:'誓約徽章'},two:'承傷 −8%',three:'傷害 +12%',effects2:{ward:8},effects3:{fierce:12}},
  mage:{name:'星火秘儀',pieces:{weapon:'星火法杖',armor:'星火法袍',accessory:'星火寶墜'},two:'冷卻 −8%',three:'傷害 +10%、MP/秒 +3',effects2:{swift:8},effects3:{fierce:10,focus:3}},
+ lancer:{name:'青鋒誓約',pieces:{weapon:'翠風長槍',armor:'青鋒戰鎧',accessory:'碧玉槍徽'},two:'移速 +6%',three:'傷害 +10%、承傷 −6%',effects2:{speed:6},effects3:{fierce:10,ward:6}},
  archer:{name:'追風獵裝',pieces:{weapon:'追風長弓',armor:'追風皮甲',accessory:'追風指環'},two:'暴擊率 +8%',three:'傷害 +12%、移速 +8%',effects2:{critical:8},effects3:{fierce:12,speed:8}},
  fox:{name:'楓月狐約',pieces:{weapon:'狐火靈珠',armor:'楓月羽衣',accessory:'九尾鈴'},two:'冷卻 −8%',three:'傷害 +10%、MP/秒 +3',effects2:{swift:8},effects3:{fierce:10,focus:3}},
  cat:{name:'月影之約',pieces:{weapon:'月華銀刃',armor:'星紗舞衣',accessory:'銀月鈴鐺'},two:'暴擊率 +8%',three:'傷害 +12%、移速 +8%',effects2:{critical:8},effects3:{fierce:12,speed:8}},
@@ -197,18 +200,18 @@ export function setCount(p){return slots.filter(slot=>p.profile.inventory.some(i
 function gearEffects(p){const effects={fierce:0,swift:0,ward:0,focus:0,critical:0,speed:0};for(const slot of slots){const item=p.profile.inventory.find(i=>i.id===p.profile.equipped[slot]);if(item?.affix&&Object.hasOwn(effects,item.affix))effects[item.affix]+=affixAmount(item);
  const key=p.profile.cardSlots?.[slot],c=monsterCards[key],entry=p.profile.cards?.[key];if(item&&c&&entry&&c.slot===slot)effects[c.effect]+=c.value*entry.rank;
  }const count=setCount(p),set=classSets[p.job];for(const [threshold,values] of [[2,set.effects2],[3,set.effects3]])if(count>=threshold)for(const [key,value] of Object.entries(values))effects[key]+=value;for(const [key,mixed] of Object.entries(MIXED_SETS))if(mixedSetCount(p,key)>=2)for(const [stat,value] of Object.entries(mixed.effects2))effects[stat]+=value;for(const [k,v] of Object.entries(treasureStats(p)))effects[k]+=v;return effects}
-export function combatBonuses(p){const e=gearEffects(p),boons=p.boons||{};return {damage:1+e.fierce/100+(boons.damage||0),cooldown:Math.max(.5,1-e.swift/100-(boons.cooldown||0)),defense:Math.max(.35,1-e.ward/100-(boons.defense||0)-(p.profile.specialty==='guardian'?.20:p.profile.specialty==='dreamwarden'?.08:['moonveil','moonkeeper','thornwarden'].includes(p.profile.specialty)?.10:0)-(talentValue(p,'w_armor')+talentValue(p,'f_ward')+talentValue(p,'c_ward'))/100)*conditionalDefense(p)*treasureDefense(p),regen:e.focus+(boons.regen||0)+talentValue(p,'m_regen')+talentValue(p,'f_regen')+talentValue(p,'c_regen')+talentValue(p,'b_regen')+talentValue(p,'s_regen'),crit:Math.min(.6,e.critical/100+(boons.crit||0)+talentValue(p,'a_crit')/100),speed:(p.profile.specialty==='windstalker'?.10:0)+e.speed/100+(talentValue(p,'w_speed')+talentValue(p,'a_speed')+talentValue(p,'f_speed')+talentValue(p,'c_speed')+talentMoveBonus(p))/100}}
+export function combatBonuses(p){const e=gearEffects(p),boons=p.boons||{};return {damage:1+e.fierce/100+(boons.damage||0),cooldown:Math.max(.5,1-e.swift/100-(boons.cooldown||0)),defense:Math.max(.35,1-e.ward/100-(boons.defense||0)-(p.profile.specialty==='guardian'?.20:p.profile.specialty==='dreamwarden'?.08:p.profile.specialty==='jade_guard'?.12:['moonveil','moonkeeper','thornwarden'].includes(p.profile.specialty)?.10:0)-(talentValue(p,'w_armor')+talentValue(p,'f_ward')+talentValue(p,'c_ward')+talentValue(p,'l_armor')+talentValue(p,'l_harden'))/100)*conditionalDefense(p)*treasureDefense(p),regen:e.focus+(boons.regen||0)+talentValue(p,'m_regen')+talentValue(p,'f_regen')+talentValue(p,'c_regen')+talentValue(p,'b_regen')+talentValue(p,'s_regen'),crit:Math.min(.6,e.critical/100+(boons.crit||0)+talentValue(p,'a_crit')/100),speed:(p.profile.specialty==='windstalker'?.10:0)+e.speed/100+(talentValue(p,'w_speed')+talentValue(p,'a_speed')+talentValue(p,'f_speed')+talentValue(p,'c_speed')+talentValue(p,'l_speed')+talentMoveBonus(p))/100}}
 function stat(p,slot){return p.profile.inventory.find(i=>i.id===p.profile.equipped[slot])?.power||0}
 function stats(p){const [hp,mp]=settings[p.job];p.maxHp=hp+(p.profile.level-1)*8+stat(p,'armor')*3;p.maxMp=mp+(p.profile.level-1)*4+stat(p,'accessory')*2;}
-const basicTalentPercent=p=>talentValue(p,'w_edge')+talentValue(p,'a_aim')+talentValue(p,'f_bolt')+talentValue(p,'c_edge')+talentValue(p,'b_edge')+talentValue(p,'s_lantern');
-const dashCooldown=(g,p,b=combatBonuses(p))=>1.3*b.cooldown*dodgeCooldownFactor(g,p)*(1-(talentValue(p,'w_dodge')+talentValue(p,'a_dodge')+talentValue(p,'f_dodge')+talentValue(p,'c_dodge'))/100);
+const basicTalentPercent=p=>talentValue(p,'w_edge')+talentValue(p,'a_aim')+talentValue(p,'f_bolt')+talentValue(p,'c_edge')+talentValue(p,'b_edge')+talentValue(p,'s_lantern')+talentValue(p,'l_edge');
+const dashCooldown=(g,p,b=combatBonuses(p))=>1.3*b.cooldown*dodgeCooldownFactor(g,p)*(1-(talentValue(p,'w_dodge')+talentValue(p,'a_dodge')+talentValue(p,'f_dodge')+talentValue(p,'c_dodge')+talentValue(p,'l_dodge'))/100);
 export function skillRuntime(g,p,index,bonuses=combatBonuses(p)){
  const base=skills[p.job]?.[index];if(!base)return null;
  const spec=p.profile.specialty,evo=g.expedition?evolutionFor(p,index):null,m=relicSkillMods(p,base.kind,evo?.mods||{}),up=skillUpgradeStats(p.profile.upgrades[index]);
  const cost=effectiveSkillCost(g,p,base.cost+(m.cost||0));
- const r=base.r+(m.r||0)+((spec==='pyromancer'&&base.kind==='fire')||(spec==='ranger'&&base.kind==='trap')?25:0)+(base.kind==='fire'?talentValue(p,'m_blast')+talentValue(p,'f_blast')+(spec==='foxfire'?20:0):base.kind==='trap'?talentValue(p,'a_trap'):0);
- const cd=base.cd*bonuses.cooldown*skillCooldownFactor(g)*(1-talentValue(p,'m_cooldown')/100)*(1-(base.kind==='fire'?talentValue(p,'m_inferno'):0)/100);
- const damage=base.damage*up.damageMultiplier*(m.damage||1)*skillDamageFactor(g,p);
+ const r=base.r+(m.r||0)+(base.kind==='lanceThrust'?talentValue(p,'l_reach'):base.kind==='lanceSweep'?talentValue(p,'l_sweepreach'):0)+((spec==='pyromancer'&&base.kind==='fire')||(spec==='ranger'&&base.kind==='trap')?25:0)+(base.kind==='fire'?talentValue(p,'m_blast')+talentValue(p,'f_blast')+(spec==='foxfire'?20:0):base.kind==='trap'?talentValue(p,'a_trap'):0);
+ const cd=Math.max(.5,base.cd-(base.kind==='lanceParry'?talentValue(p,'l_parrycd'):0))*bonuses.cooldown*skillCooldownFactor(g)*(1-talentValue(p,'m_cooldown')/100)*(1-(base.kind==='fire'?talentValue(p,'m_inferno'):0)/100);
+ const damage=base.damage*up.damageMultiplier*(m.damage||1)*skillDamageFactor(g,p)*(1+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100)*(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?1.2:1);
  return {base,evo,m,up,cost,r,cd,damage};
 }
 export function characterEngineStats(g,p){
@@ -217,7 +220,7 @@ export function characterEngineStats(g,p){
  const neutral={kind:'slime',hp:50,maxHp:100},targetNeutral=conditionalGearDamage(p,neutral,'attack')*treasureDamage(p,neutral,'attack');
  const raw=(baseAttack*specialAttack*(1+talentAttack/100)+level*2+weapon)*b.damage*targetNeutral*(rule(g).damage||1);
  const attack=Math.round(raw),critical=Math.round(raw*1.5),cd=baseCd*b.cooldown,move=baseMove*(p.profile.specialty==='ranger'?1.12:1)*(1+b.speed);
- return {baseHp,baseMp,baseMove,baseReach,baseAttack,baseCd,weapon,armor,accessory,levelHp:level*8,levelMp:level*4,levelAttack:level*2,talentAttack,specialAttack,targetNeutral,attack,critical,cd,move,currentMove:move*(p.terrainSlow>0?.63:1),reach:baseReach+(p.profile.specialty==='marksman'?70:0),dps:(attack*(1-b.crit)+critical*b.crit)/cd,regen:8+accessory*.05+b.regen,potionHeal:Math.ceil(p.maxHp*(rule(g).potion||.42)),dashCd:dashCooldown(g,p,b),gear:gearEffects(p),b,lowHpConditional:conditionalDefense(p)*treasureDefense(p),hazard:treasureHazard(p),healing:healingGearFactor(p)*treasureHealing(p)*(p.profile.specialty==='bloomkeeper'?1.10:p.profile.specialty==='verdant_saint'?1.15:1),moonCap:moonMarkCap(p)};
+ return {baseHp,baseMp,baseMove,baseReach,baseAttack,baseCd,weapon,armor,accessory,levelHp:level*8,levelMp:level*4,levelAttack:level*2,talentAttack,specialAttack,targetNeutral,attack,critical,cd,move,currentMove:move*(p.terrainSlow>0?.63:1),reach:baseReach+(p.profile.specialty==='marksman'?70:0)+talentValue(p,'l_basicreach'),dps:(attack*(1-b.crit)+critical*b.crit)/cd,regen:8+accessory*.05+b.regen,potionHeal:Math.ceil(p.maxHp*(rule(g).potion||.42)),dashCd:dashCooldown(g,p,b),gear:gearEffects(p),b,lowHpConditional:conditionalDefense(p)*treasureDefense(p),hazard:treasureHazard(p),healing:healingGearFactor(p)*treasureHealing(p)*(p.profile.specialty==='bloomkeeper'?1.10:p.profile.specialty==='verdant_saint'?1.15:1),moonCap:moonMarkCap(p)};
 }
 
 export function addPlayer(g,id,job='warrior',profile){
@@ -607,12 +610,12 @@ export const DODGE_DURATION=.32;
 export const DODGE_DISTANCE=118;
 const dodgeCurve=t=>t+.15*Math.sin(Math.PI*t);
 function beginDodge(g,p,dx,dy,bonus){
- if(p.dodge||(p.chargeMotion&&p.job!=='warrior')||p.cooldowns.dash>0||p.hp<=0)return false;
+ if(p.dodge||(p.chargeMotion&&!['warrior','lancer'].includes(p.job))||p.cooldowns.dash>0||p.hp<=0)return false;
  // The swordsman may abandon a charge for survival. Cost and cooldown remain;
  // no landing strike or post-charge shield is awarded for the cancelled motion.
- if(p.job==='warrior')p.chargeMotion=null;
+ if(['warrior','lancer'].includes(p.job))p.chargeMotion=null;
  const [mx,my]=unit(dx||dy?dx:Math.cos(p.facing),dx||dy?dy:Math.sin(p.facing));
- p.cast=null;p.pose=null;if(g.expedition||g.party)beginTimedDodge(p);p.foxDodgeOrigin=p.job==='fox'?{x:p.x,y:p.y,ttl:.50,rewarded:false}:null;p.dodge={dx:mx,dy:my,elapsed:0,duration:DODGE_DURATION,trailAt:-1};p.facing=Math.atan2(my,mx);
+ p.cast=null;p.pose=null;p.lanceParry=null;if(g.expedition||g.party)beginTimedDodge(p);p.foxDodgeOrigin=p.job==='fox'?{x:p.x,y:p.y,ttl:.50,rewarded:false}:null;p.dodge={dx:mx,dy:my,elapsed:0,duration:DODGE_DURATION,trailAt:-1};p.facing=Math.atan2(my,mx);
  if(g.phase==='playing'&&activeRelic(p)==='cat_shadow')queueRelicEffect(p,{kind:'moonBlade',visual:'moonStep',x:p.x,y:p.y,r:72,delay:.35,damage:36,scale:.4,shadow:true,facing:p.facing});
  afterTalentDodge(g,p);p.cooldowns.dash=dashCooldown(g,p,bonus);p.inv=Math.max(p.inv,DODGE_DURATION+.04);
  g.fx.push({kind:'dodgeStart',x:p.x,y:p.y,radius:0,ttl:.10,owner:p.id});
@@ -636,7 +639,7 @@ function foxDodgeReward(p){const d=p.foxDodgeOrigin;if(p.job==='fox'&&d?.ttl>0&&
 function stepPassage(g,seconds){
  const dt=clamp(num(seconds),0,.1);if(g.graph)g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
  for(const p of g.players){if(p.hp<=0)continue;const input=inputMap(g).get(p.id)||{dx:0,dy:0,actions:[]};const bonus=combatBonuses(p),speed=settings[p.job][2]*(p.profile.specialty==='ranger'?1.12:1)*(1+bonus.speed);
-  tickDefense(p,dt);for(const k of Object.keys(p.cooldowns))p.cooldowns[k]=Math.max(0,p.cooldowns[k]-dt);p.foxRelease=Math.max(0,(p.foxRelease||0)-dt);if(p.foxDodgeOrigin)p.foxDodgeOrigin.ttl-=dt;p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.hurtTime=Math.max(0,(p.hurtTime||0)-dt);
+  tickDefense(p,dt);if(p.lanceParry){p.lanceParry.left-=dt;if(p.lanceParry.left<=0)p.lanceParry=null;}for(const k of Object.keys(p.cooldowns))p.cooldowns[k]=Math.max(0,p.cooldowns[k]-dt);p.foxRelease=Math.max(0,(p.foxRelease||0)-dt);if(p.foxDodgeOrigin)p.foxDodgeOrigin.ttl-=dt;p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.hurtTime=Math.max(0,(p.hurtTime||0)-dt);
   const [dx,dy]=unit(input.dx,input.dy),mag=Math.min(1,Math.hypot(input.dx,input.dy)),actions=input.actions.splice(0);
   const dodgeInput=actions.find(a=>a.action==='dash');if(dodgeInput)beginDodge(g,p,dx||dy?dx:dodgeInput.dirX||0,dx||dy?dy:dodgeInput.dirY||0,bonus);
   if(!advanceDodge(g,p,dt)){p.walk=mag;moveOnFloor(p,dx*mag*speed*dt,dy*mag*speed*dt,g.walls,14);if(dx||dy)p.facing=Math.atan2(dy,dx);}
@@ -770,7 +773,7 @@ export function step(g,seconds){
  }
  for(const p of g.players){if(p.hp<=0)continue;
    const [, ,baseSpeed,baseReach,atk,acd]=settings[p.job],bonuses=combatBonuses(p),spec=p.profile.specialty,speed=baseSpeed*(spec==='ranger'?1.12:1)*(1+bonuses.speed)*(p.terrainSlow>0?.63:1),reach=baseReach+(spec==='marksman'?70:0);
-   tickDefense(p,dt);for(const k of Object.keys(p.cooldowns))p.cooldowns[k]=Math.max(0,p.cooldowns[k]-dt);
+   tickDefense(p,dt);if(p.lanceParry){p.lanceParry.left-=dt;if(p.lanceParry.left<=0)p.lanceParry=null;}for(const k of Object.keys(p.cooldowns))p.cooldowns[k]=Math.max(0,p.cooldowns[k]-dt);
    p.hurtTime=Math.max(0,(p.hurtTime||0)-dt);if(p.pose){p.pose.left-=dt;if(p.pose.left<=0)p.pose=null;}p.terrainSlow=Math.max(0,(p.terrainSlow||0)-dt);p.foxRelease=Math.max(0,(p.foxRelease||0)-dt);if(p.foxDodgeOrigin)p.foxDodgeOrigin.ttl-=dt;p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);for(const k of Object.keys(p.procs))p.procs[k]=Math.max(0,p.procs[k]-dt);triggerGearWard(p,flash);treasureTick(p,flash);
    const shieldCard=activeCard(p,'armor');if(g.expedition&&p.hp<p.maxHp*.35&&!p.procs.ward&&['slime','sentry','forest_boss','shrine_boss','haunted','moonprison_boss','frost_boss','star_knight','bloom_boss','amber_beetle','pollen_boss','roots_boss','rose_knight'].includes(shieldCard)){p.shield=Math.max(p.shield,shieldCard==='slime'?1.5:['pollen_boss','roots_boss'].includes(shieldCard)?3.4:['frost_boss','bloom_boss'].includes(shieldCard)?3.2:2.6);p.procs.ward=['forest_boss','shrine_boss','moonprison_boss','frost_boss','bloom_boss','pollen_boss','roots_boss'].includes(shieldCard)?12:16;flash('guard',p.x,p.y,35,p.id,{text:'卡片守護',ttl:.8});}
    p.mp=Math.min(p.maxMp,p.mp+dt*(8+stat(p,'accessory')*.05+bonuses.regen));
@@ -798,9 +801,14 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      if(!directed&&!tx&&!ty){const target=p.job==='flower'&&['skill1','skill2'].includes(a)?lowestAlly(p,280):chooseCombatTarget(g.enemies,p,g.walls);tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
      let [ax,ay]=unit(tx-p.x,ty-p.y);if(!ax&&!ay){ax=Math.cos(p.facing);ay=Math.sin(p.facing)}
      p.facing=Math.atan2(ay,ax);
-     const line=(range,width)=>g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y,along=x*ax+y*ay;return e.hp>0&&along>=0&&along<range+roseHitAssist(g.stage,e)&&Math.abs(x*ay-y*ax)<width+roseHitAssist(g.stage,e)&&sight(p.x,p.y,e.x,e.y,g.walls)}).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
+     const line=(range,width)=>g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y,along=x*ax+y*ay;return e.hp>0&&along>=0&&along<range+roseHitAssist(g.stage,e)+(p.job==='lancer'&&e.ritualAnchor?CORE_HIT_ASSIST:0)&&Math.abs(x*ay-y*ax)<width+roseHitAssist(g.stage,e)+(p.job==='lancer'&&e.ritualAnchor?CORE_HIT_ASSIST:0)&&sight(p.x,p.y,e.x,e.y,g.walls)}).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
      if(a==='attack'){
        p.cooldowns.attack=acd*bonuses.cooldown;
+       if(p.job==='lancer'){
+        pose(p,'lanceThrust',.24,0);const targets=line(reach+talentValue(p,'l_basicreach'),29).slice(0,3);
+        for(const e of targets){const tip=Math.hypot(e.x-p.x,e.y-p.y)>=100;hit(e,p,atk*(tip?1.2+talentValue(p,'l_tip')/100:1),'attack');}
+        flash('lanceThrust',p.x,p.y,reach+talentValue(p,'l_basicreach'),p.id,{facing:p.facing,ttl:.26,job:p.job});continue;
+       }
        if(['warrior','cat'].includes(p.job)&&(g.expedition||g.party)){
         // Instant melee resolution; only the visual swing lingers. Walking,
         // guard and a ready dodge are never gated by a basic-attack cast.
@@ -817,6 +825,15 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      p.mp-=s.cost;if(g.expedition&&['wisp','mirror','locksentinel','ice_sprite','pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory')))p.mp=Math.min(p.maxMp,p.mp+(['pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory'))?8:activeCard(p,'accessory')==='ice_sprite'?7:activeCard(p,'accessory')==='locksentinel'?6:activeCard(p,'accessory')==='mirror'?5:3));p.cooldowns[a]=runtime.cd;const damage=runtime.damage,dist=Math.min(Math.hypot(tx-p.x,ty-p.y),p.job==='warrior'?140:p.job==='cat'?325:430);
      let x=p.x+ax*dist,y=p.y+ay*dist;
      const kind=s.kind;afterTalentCast(g,p,kind,damage,flash);pose(p,kind,kind==='guard'?.42:kind==='fire'?.42:kind==='triple'?.50:.32,kind==='fire'?.18:kind==='triple'?.11:.05);
+      if(kind==='lanceThrust'||kind==='lanceRetreat'){
+       const targets=line(s.r,kind==='lanceThrust'?34:38).slice(0,kind==='lanceThrust'?4:3);
+       for(const e of targets){const hp=e.hp;hit(e,p,damage,kind);if(e.hp<hp&&kind==='lanceThrust'&&(m.dot||talentValue(p,'l_bleed'))){e.dot=Math.max(e.dot||0,(m.dot||0)+talentValue(p,'l_bleed'));e.dotUntil=3;e.dotTick=.8;}}
+       if(kind==='lanceThrust'&&targets.length)p.mp=Math.min(p.maxMp,p.mp+talentValue(p,'l_flow'));
+       flash(kind,p.x,p.y,s.r,p.id,{facing:p.facing,ttl:.44});
+       if(kind==='lanceRetreat'){p.dodge={dx:-ax,dy:-ay,elapsed:0,duration:.29,trailAt:-1,distance:100+(m.back||0)+talentValue(p,'l_back')};p.inv=Math.max(p.inv,.33+(m.inv||0));if(m.guard)p.shield=Math.max(p.shield,m.guard);p.walk=0;break;}continue;
+      }
+      if(kind==='lanceSweep'){for(const e of livingTargets(p.x,p.y,s.r)){hit(e,p,damage,kind);if(!e.ritualAnchor){e.slow=Math.max(e.slow||0,2+(m.slow||0)+talentValue(p,'l_slow'));if(e.kind!=='boss'){delete e.telegraph;e.leap=null;e.hopHeight=0;interruptEnemyTactic(g,e);e.frozen=Math.max(e.frozen||0,m.stun||.25);}}}flash(kind,p.x,p.y,s.r,p.id,{facing:p.facing,ttl:.50});continue;}
+      if(kind==='lanceParry'){p.lanceParry={left:.32+(spec==='jade_guard'?.12:0)+(spec==='jade_master'?.10:0)+(m.window||0)+talentValue(p,'l_window'),damage,r:s.r};p.shield=Math.max(p.shield,1.6+skillUpgradeStats(p.profile.upgrades[index]).guardBonus+(m.guard||0)+talentValue(p,'l_guard'));flash(kind,p.x,p.y,50,p.id,{facing:p.facing,ttl:.50});continue;}
       if(SUMMONS[kind]){const pet=addSummon(g,p,kind,damage,m,p.profile.upgrades[index],talentValue,activeRelic(p));if(pet)flash('summonAppear',pet.x,pet.y,50,p.id,{ttl:.75,text:SUMMONS[kind].name});continue;}
       if(kind==='summonResonance'){if(resonance(p,5,damage/100,m,talentValue,activeRelic(p))){const focus=chooseCombatTarget(directed?g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=440&&(e.x-p.x)*ax+(e.y-p.y)*ay>Math.hypot(e.x-p.x,e.y-p.y)*.70&&sight(p.x,p.y,e.x,e.y,g.walls)):g.enemies,p,g.walls,{x:tx,y:ty});if(focus){markDream(p,focus,talentValue);p.summonMark=Math.max(p.summonMark,...summonActors(p).map(s=>s.boost));}flash(kind,p.x,p.y,100,p.id,{ttl:.9,text:'百靈共鳴'});}continue;}
            if(kind==='vineBolt'){launch(p,{type:'vineBolt',ax,ay,range:370+(m.reach||0),radius:s.r,damage,kind,mods:m});flash('vineBolt',p.x,p.y,45,p.id,{ttl:.4,facing:p.facing});continue;}
@@ -884,8 +901,9 @@ if(kind==='moonBlade'){
   for(const p of living){if(rewardTimedDodge(p,zones))flash('combo',p.x,p.y-46,0,p.id,{ttl:.72,text:'完美閃避 · CD−0.25s'});const d=p.foxDodgeOrigin;if(d?.ttl>0&&zones.some(z=>{const r=Math.hypot(d.x-z.x,d.y-z.y);return r<z.radius&&r>=(z.inner||0)})&&(p.inv>0||!zones.some(z=>{const r=Math.hypot(p.x-z.x,p.y-z.y);return r<z.radius&&r>=(z.inner||0)})))foxDodgeReward(p);}
   for(const p of living)if(p.hp>0&&zones.some(z=>{const d=Math.hypot(p.x-z.x,p.y-z.y);return d<z.radius&&d>=(z.inner||0)})){
    if(p.inv>0){foxDodgeReward(p);continue;}
-   const perfectGuard=rewardTimedGuard(p);if(perfectGuard)flash('combo',p.x,p.y-46,0,p.id,{ttl:.72,text:'精準格擋'});const dmg=Math.round((boss?(angry?34:29):wolf?19:ranged?17:sentry?25:13)*difficultyDamage(g)*(e.elite?1.30:1)*(AFFIXES[e.difficultyAffix]?.damage||1)*(e.phase3?1.15:1)*(g.expedition&&boss&&angry?1.2:1)*(perfectGuard?.10:p.shield>0?.25:1)*combatBonuses(p).defense*enemyDamageFactor(g));
+   const parry=p.job==='lancer'&&p.lanceParry?.left>0?p.lanceParry:null; if(parry)p.lanceParry=null;const perfectGuard=!!parry||rewardTimedGuard(p);if(perfectGuard)flash('combo',p.x,p.y-46,0,p.id,{ttl:.72,text:'精準格擋'});const dmg=Math.round((boss?(angry?34:29):wolf?19:ranged?17:sentry?25:13)*difficultyDamage(g)*(e.elite?1.30:1)*(AFFIXES[e.difficultyAffix]?.damage||1)*(e.phase3?1.15:1)*(g.expedition&&boss&&angry?1.2:1)*(perfectGuard?.10:p.shield>0?.25:1)*combatBonuses(p).defense*enemyDamageFactor(g));
    const wasShielded=p.shield>0;p.hp=Math.max(0,p.hp-dmg);afterTalentDamage(g,p,e,wasShielded,hit,flash);if(['幽鎖追擊','月鎖束縛','鎖月囚籠','霜牙撲擊','冰晶寒刺','寒極震波','冰魄裂晶','荊棘刺擊','枯萎毒花','腐化藤環','枯花連爆','古根狼撲擊','根脈束縛','古根震環','薔薇斬擊'].includes(pattern))p.terrainSlow=Math.max(p.terrainSlow||0,1.6);p.inv=.3;p.hurtTime=.19;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.7,text:'−'+dmg});if(g.expedition)flash('playerImpact',p.x,p.y,18,p.id,{ttl:.20,heavy:boss});
+   if(parry&&p.hp>0){p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*talentValue(p,'l_parryheal')/100));if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=parry.r&&sight(p.x,p.y,e.x,e.y,g.walls)){hit(e,p,parry.damage,'lanceParry');flash('lanceThrust',p.x,p.y,parry.r,p.id,{facing:Math.atan2(e.y-p.y,e.x-p.x),ttl:.44,text:'架槍反擊'});}}
    const counter=talentValue(p,'w_counter');if(counter&&p.hp>0&&p.shield>0&&!p.procs.counter&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=145&&sight(p.x,p.y,e.x,e.y,g.walls)){p.procs.counter=2;hit(e,p,counter,'guard',0);flash('guard',p.x,p.y,46,p.id,{ttl:.60,text:'格擋反擊'});}
   }
   for(const s of liveSummons(g))if(zones.some(z=>{const d=Math.hypot(s.x-z.x,s.y-z.y);return d<z.radius&&d>=(z.inner||0)})){

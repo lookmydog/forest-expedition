@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import {actorAttackPose,playerCastPose} from './vfx.mjs';
 import {idlePose} from './idle-motion.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
-const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss','summoner','summoner-move','summoner-attack','summonWolf','summonWolf-move','summonWolf-attack','summonBird','summonBird-move','summonBird-attack','summonGolem','summonGolem-move','summonGolem-attack'];
+const ACTORS=['lancer','lancer-attack','lancer-sweep','warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss','summoner','summoner-move','summoner-attack','summonWolf','summonWolf-move','summonWolf-attack','summonBird','summonBird-move','summonBird-attack','summonGolem','summonGolem-move','summonGolem-attack'];
 export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
 const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'];
 type G=Phaser.GameObjects.Graphics;
@@ -64,7 +64,7 @@ export class BattleVisuals {
  actor(g:G,o:any,t:number,stage:string){
   const player=!!o.job,boss=o.kind==='boss',dragon=isRoseDragon(stage,o),summon=!!o.summonKind,animatedSummon=summon||o.job==='summoner';
   const base=o.secretGuardian||o.ritualAnchor?'discovery-props':'actor-'+(summon?o.summonKind:player?o.job:boss?stage+'_boss':o.kind);
-  const animated=animatedSummon&&!reduced()?(o.attackPose>0||o.pose||o.cast?'-attack':o.walk>0&&Math.floor(t*.012)%2===0?'-move':summon&&o.summonKind==='summonBird'&&Math.floor(t*.009)%2===0?'-move':''):'';
+  const animated=o.job==='lancer'&&!reduced()&&o.pose?(o.pose.kind==='lanceSweep'?'-sweep':'-attack'):animatedSummon&&!reduced()?(o.attackPose>0||o.pose||o.cast?'-attack':o.walk>0&&Math.floor(t*.012)%2===0?'-move':summon&&o.summonKind==='summonBird'&&Math.floor(t*.009)%2===0?'-move':''):'';
   const key=this.scene.textures.exists(base+animated)?base+animated:base;
   if(!this.scene.textures.exists(key))return false;
   let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.94).setDepth(2+this.used*.001);this.sprites.push(s)}
@@ -73,7 +73,7 @@ export class BattleVisuals {
   const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(dragon?ROSE_DRAGON.height:stage==='shrine'?105:91):summon?(o.summonKind==='summonGolem'?60:o.summonKind==='summonBird'?44:48):['wolf','lava_lizard','frost_wolf','root_wolf'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel','ice_sprite','astrolabe','star_knight','blight_sprite','venom_moth','pollen_priest','seed_wisp','orchid_wisp','rose_knight'].includes(o.kind)?55:45;
   const m=!reduced()?this.foxMotion[key]:null;
   if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key,o.ritualAnchor?8:o.secretGuardian?6:undefined);else if(o.ritualAnchor||o.secretGuardian)s.setFrame(o.ritualAnchor?8:6);s.setOrigin(.5,.94);}
-  const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54)/fw);
+  const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:o.job==='lancer'?105:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54)/fw);
   const pose=o.pose,attack=player?playerCastPose(o,reduced()):actorAttackPose(o,reduced()),face=attack.facing??o.facing??0,flip=player||summon?Math.cos(face)<-.15:false;
   const runningWarrior=player&&o.job==='warrior'&&walk>.01;
   const lean=move||runningWarrior?0:attack.lean,idle=idlePose(o,t,reduced()),squash=runningWarrior?0:attack.squash;

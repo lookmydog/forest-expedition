@@ -23,7 +23,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   for(const e of g.enemies){sprite(e.kind,e.x,e.y,57);if(e.moonMarks){ctx.fillStyle='#edceff';ctx.font='bold 12px system-ui';ctx.fillText('月印 ×'+e.moonMarks,X(e.x)-22,Y(e.y)-54)}if(e.foxCharm)fx(sustainPose('foxCharm',t,e.foxCharm,rm),e.x,e.y-35,50);}
   if(p.shield>0)fx(sustainPose(job==='mage'?'guardMage':'guardWarrior',t,p.shield,rm),p.x,p.y-22,97);
   if(p.foxRelease>0)fx(sustainPose('foxRelease',t,p.foxRelease,rm),p.x,p.y-8,148,0,.9);
-  const pose=playerCastPose(p,rm);const hero=job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);
+  const pose=playerCastPose(p,rm);const hero=job==='lancer'&&p.pose?(p.pose.kind==='lanceSweep'?'lancer-sweep':'lancer-attack'):job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);
   if(p.foxOrbs)for(let n=0;n<p.foxOrbs.count;n++){const a=n*Math.PI*2/p.foxOrbs.count+t/480;fx(sustainPose('foxFire',t,p.foxOrbs.ttl,rm),p.x+Math.cos(a)*55,p.y-20+Math.sin(a)*35,34);}
   for(const pet of p.summons||[]){if(pet.hp<=0)continue;const name=pet.summonKind+(pet.attackPose>0?'-attack':pet.walk?'-move':'');sprite(name,pet.x,pet.y,pet.summonKind==='summonGolem'?75:53,Math.cos(pet.facing)<0);if(pet.boost>0)fx(sustainPose('moonField',t,pet.boost,rm),pet.x,pet.y,62,0,.5);}
   for(const q of g.projectiles){if(q.delay>0||q.type==='rain')continue;const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,40,Math.atan2(q.dy||0,q.dx||0));}

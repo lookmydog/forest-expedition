@@ -44,7 +44,7 @@ const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(
 const show=(id:string,on:boolean)=>{const e=$(id);if(e.hidden===on)e.hidden=!on};
 const setText=(id:string,value:string)=>{const e=$(id);if(e.textContent!==value)e.textContent=value};
 const styleWidth=(id:string,value:string)=>{const e=$(id);if(e.style.width!==value)e.style.width=value};
-const jobs:Record<string,{name:string,color:number,light:number}>={warrior:{name:'劍士',color:0xca734f,light:0xffdfa6},mage:{name:'法師',color:0x997bd0,light:0xdfc9ff},archer:{name:'弓箭手',color:0x73ac72,light:0xe4ed9b},fox:{name:'九尾狐',color:0xd48665,light:0xffd6a8},cat:{name:'月影貓靈',color:0xb19be3,light:0xf2deff},flower:{name:'森羅花神',color:0x67a778,light:0xf2d5d0},summoner:{name:'御靈召喚師',color:0xa079c8,light:0xe6d2ff}};
+const jobs:Record<string,{name:string,color:number,light:number}>={lancer:{name:'長槍手',color:0x57aa91,light:0xc6ffe2},warrior:{name:'劍士',color:0xca734f,light:0xffdfa6},mage:{name:'法師',color:0x997bd0,light:0xdfc9ff},archer:{name:'弓箭手',color:0x73ac72,light:0xe4ed9b},fox:{name:'九尾狐',color:0xd48665,light:0xffd6a8},cat:{name:'月影貓靈',color:0xb19be3,light:0xf2deff},flower:{name:'森羅花神',color:0x67a778,light:0xf2d5d0},summoner:{name:'御靈召喚師',color:0xa079c8,light:0xe6d2ff}};
 let job='warrior',mode='',state:any=null,id='solo',ws:WebSocket|null=null,sequence=0,aim:{x:number,y:number}|null=null,target:any=null;
 type Point={x:number,y:number,direction?:{x:number,y:number},distance?:number};
 let controlPrefs=readControls({getItem:key=>localStorage.getItem(key)}),movementHeading={x:0,y:-1};
@@ -123,7 +123,7 @@ function controls(){
   const s=skills[job][i],evo=mode==='solo'&&p?evolutionFor(p,i):null,cost=effectiveSkillCost(state,p,s.cost+(evo?.mods?.cost||0)),name=mode==='multi'&&job==='warrior'&&i===3?'格擋・嘲諷':evo?.name||s.name,b=document.querySelector<HTMLButtonElement>('[data-action='+skillActions[i]+']')!;
   const view=skillButtonState({skill:s,player:p,index:i,cost,summonAvailable:summonReady(p,s.kind)});
   b.classList.add('skillButton');b.dataset.skillName=name;b.dataset.skillKey=['Q','E','R','F'][i];b.dataset.skillState=view.kind;b.dataset.skillJob=job;
-  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
+  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(job==='lancer'?'<img class="summonSkillIcon" src="/art/battle/lancer-skill-'+i+'.svg" alt="">':job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
   updateSkillButton(b,view);
  }
 }
@@ -179,7 +179,7 @@ function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.
   const rank=pr.upgrades[i],current=skillUpgradeStats(rank),next=skillUpgradeStats(rank+1);
   const row=document.createElement('div');row.className='skillUpgradeRow';
   const info=document.createElement('div'),title=document.createElement('b'),bonus=document.createElement('small'),preview=document.createElement('small');
-  const label=(u:ReturnType<typeof skillUpgradeStats>)=>SUMMONS[s.kind]?'新召喚傷害 +'+u.damagePercent+'% · HP +'+Math.round(u.damagePercent/2)+'%':s.kind==='summonResonance'?'共鳴增傷 '+Math.round(35*u.damageMultiplier)+'%':s.kind==='foxRelease'?'解放時間 +'+(u.damagePercent/32).toFixed(2)+' 秒':s.kind==='guard'?'防護時間 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='healBloom'?'治癒效果 +'+u.damagePercent+'%':['bloomField','bloomBurst'].includes(s.kind)?'傷害／治癒效果 +'+u.damagePercent+'%':'技能傷害 +'+u.damagePercent+'%';
+  const label=(u:ReturnType<typeof skillUpgradeStats>)=>SUMMONS[s.kind]?'新召喚傷害 +'+u.damagePercent+'% · HP +'+Math.round(u.damagePercent/2)+'%':s.kind==='summonResonance'?'共鳴增傷 '+Math.round(35*u.damageMultiplier)+'%':s.kind==='foxRelease'?'解放時間 +'+(u.damagePercent/32).toFixed(2)+' 秒':s.kind==='lanceParry'?'反擊傷害 +'+u.damagePercent+'% · 護盾 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='guard'?'防護時間 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='healBloom'?'治癒效果 +'+u.damagePercent+'%':['bloomField','bloomBurst'].includes(s.kind)?'傷害／治癒效果 +'+u.damagePercent+'%':'技能傷害 +'+u.damagePercent+'%';
   title.textContent=s.icon+' '+s.name+' · Lv.'+current.level+'/4';bonus.textContent='目前 '+label(current);bonus.className='skillUpgradeBonus';
   preview.textContent=current.max?'已達最高等級':('升級至 Lv.'+next.level+'：'+label(next));info.append(title,bonus,preview);
   const button=document.createElement('button');button.textContent=current.max?'已滿級':'強化 · 1 點';button.disabled=!pr.points||current.max;button.onclick=()=>command({type:'upgrade',index:i});row.append(info,button);return row;
@@ -611,7 +611,8 @@ class Arena extends Phaser.Scene{
  }
  // Moving projectiles reflect the actual engine coordinates. No impact before reaching their target.
  for(const q of state.projectiles||[]){if(q.delay>0)continue;
-  const caster=state.players.find((p:any)=>p.id===q.owner);if(this.paint.shot(q,caster?.job,battleTime)){projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
+  if(f.kind.startsWith('lance')){const a=Math.min(1,f.ttl/.28),r=f.radius||35,ang=f.facing||0,c=0x9ef0cd;if(f.kind==='lanceSweep'){g.fillStyle(c,.10*a).fillCircle(f.x,f.y,r);for(let i=0;i<3;i++)g.lineStyle(5-i,c,a*.8).beginPath().arc(f.x,f.y,r*(.76+i*.1),ang+i*2.1,ang+i*2.1+2).strokePath();}else if(f.kind==='lanceParry'){g.lineStyle(4,c,a).strokeCircle(f.x,f.y,r);g.lineStyle(2,0xffe8ad,a).beginPath().arc(f.x,f.y,r+7,ang-1.4,ang+1.4).strokePath();}else{const dx=Math.cos(ang),dy=Math.sin(ang);g.fillStyle(c,.18*a).fillTriangle(f.x-dy*20,f.y+dx*20,f.x+dy*20,f.y-dx*20,f.x+dx*r,f.y+dy*r);g.lineStyle(5,c,a*.9).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);g.lineStyle(2,0xfff3c1,a).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);}if(f.text)label(f.x,f.y-25,f.text,'#e0ffdc','18px');continue;}
+ const caster=state.players.find((p:any)=>p.id===q.owner);if(this.paint.shot(q,caster?.job,battleTime)){projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
   if(q.type==='rain'){rainMotion(g,q,quality.cheap);continue;}
   const x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0;
   if(q.type==='moonBlade'){const ang=Math.atan2(dy,dx);g.lineStyle(7,0xb39bff,.60).beginPath().arc(x,y,18,ang-1.25,ang+1.25).strokePath();g.lineStyle(3,0xf3e5ff,.98).beginPath().arc(x,y,19,ang-1.25,ang+1.25).strokePath();g.lineStyle(2,0xbe9cf0,.55).lineBetween(x-dx*26,y-dy*26,x,y);}
