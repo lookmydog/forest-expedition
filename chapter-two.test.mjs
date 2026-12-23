@@ -38,5 +38,5 @@ test('all six new card/actor art entries are production assets; ten rush rounds 
   assert(monsterCards[key]);assert(cardPowers[key]);const art=readFileSync(new URL('./public/art/battle/'+key+'.webp',import.meta.url));assert(art.length>1000);assert.equal(art.toString('ascii',8,12),'WEBP');
  }
  for(const stage of ['frost','astral']){const art=readFileSync(new URL('./public/art/battle/floor-'+stage+'.webp',import.meta.url));assert(art.length>1000);}
- assert.equal(RUSH_ROUNDS,10);assert.equal(stages.length,10);assert.equal(stages[endgameRound('rush',9).index].id,'frost');assert.equal(stages[endgameRound('rush',10).index].id,'astral');
+ assert.equal(RUSH_ROUNDS,10);assert.equal(stages.length,11);assert.equal(stages[endgameRound('rush',9).index].id,'frost');assert.equal(stages[endgameRound('rush',10).index].id,'astral');
 });

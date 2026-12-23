@@ -41,7 +41,7 @@ test('ten boss rush fights physically advance, awards full completion and record
  for(let i=1;i<=10;i++){assert.equal(g.wave,i);assert(g.enemies.some(e=>e.kind==='boss'));clear(g);assert.equal(p.profile.endgame.rushBest,i);assert.equal(p.profile.endgame.rushClears,i===10?1:0);assert.equal(g.portal.kind,i===10?'victory':'endgame');at(g,p,g.portal);}
  assert.equal(g.phase,'won');assert.equal(p.profile.wins,0);assert.equal(JSON.stringify(p.profile.clears),before);assert(p.profile.endgame.rushTime>0);assert(hiddenSpecialtyUnlocked(p.profile));assert(g.hiddenPromotion);
 });
-test('five hidden promotions are locked before milestone and persist through backup',()=>{
+test('six hidden promotions are locked before milestone and persist through backup',()=>{
  const profiles={};
  for(const job of jobs){const p=playerProfile(),spec=HIDDEN_SPECIALTIES[job];assert(allSpecialties(job).some(s=>s.id===spec.id));const g=createGame('forest',false,true);g.camp=true;const q=addPlayer(g,'p',job,p);
   assert(!changeLoadout(g,'p',{type:'specialty',specialty:spec.id}));q.profile.endgame.abyssBest=8;assert(changeLoadout(g,'p',{type:'specialty',specialty:spec.id}));profiles[job]=q.profile;

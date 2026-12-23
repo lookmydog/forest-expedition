@@ -58,7 +58,7 @@ test('a real dodge away from a telegraphed strike earns妖力 once; empty dodges
 test('room exits remove transient clone and orb effects without removing power',()=>{
  const {g,p,e}=arena();p.foxPower=33;cast(g,p,'skill',e.x,e.y);cast(g,p,'skill1',e.x,e.y);assert(p.foxClone&&p.foxOrbs);forceClear(g);assert.equal(p.foxClone,null);assert.equal(p.foxOrbs,null);assert.equal(p.foxPower,33);
 });
-test('legacy v1 save remains valid and does not overwrite existing fox, v3 saves unlock and talent',()=>{
+test('legacy v1 save remains valid and does not overwrite existing fox, v4 saves unlock and talent',()=>{
  const base={warrior:{...freshProfile(),level:10},mage:freshProfile(),archer:freshProfile()};
  let h=2166136261;const payload={version:1,date:12,profiles:base};for(const ch of JSON.stringify(payload)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}
  const old=JSON.stringify({app:'forest-expedition',checksum:(h>>>0).toString(16).padStart(8,'0'),payload});
@@ -66,5 +66,5 @@ test('legacy v1 save remains valid and does not overwrite existing fox, v3 saves
  const saved={...freshProfile(),level:6,foxUnlocked:true,points:4,talents:{f_bolt:1}};
  const store=new Map([[profileKey('fox'),JSON.stringify(saved)]]),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  restoreBackup(storage,old);assert.equal(JSON.parse(store.get(profileKey('fox'))).level,6);
- const parsed=parseBackup(makeBackup({...base,fox:saved}));assert.equal(parsed.version,3);assert(foxIsUnlocked(parsed.profiles));assert.equal(parsed.profiles.fox.talents.f_bolt,1);assert.equal(sanitizeProfile(saved,'warrior').talents.f_bolt,undefined);
+ const parsed=parseBackup(makeBackup({...base,fox:saved}));assert.equal(parsed.version,4);assert(foxIsUnlocked(parsed.profiles));assert.equal(parsed.profiles.fox.talents.f_bolt,1);assert.equal(sanitizeProfile(saved,'warrior').talents.f_bolt,undefined);
 });

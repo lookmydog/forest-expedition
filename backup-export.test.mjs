@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeBackup,parseBackup,jobs} from './src/save.mjs';
 import {backupFile,setDownloadLink} from './src/backup-export.mjs';
-test('downloaded JSON contains the exact complete five-job backup including Chinese inventory',async()=>{
+test('downloaded JSON contains the exact complete six-job backup including Chinese inventory',async()=>{
  const profiles=Object.fromEntries(jobs.map((j,i)=>[j,{level:5+i,materials:100+i}]));
  const raw=makeBackup(profiles,1234);
  const file=backupFile(raw,new Date('2026-12-23T02:05:00Z'));

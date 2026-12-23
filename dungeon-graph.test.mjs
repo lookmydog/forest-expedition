@@ -43,9 +43,9 @@ test('optional rooms preserve claim state; an elite side branch cannot award sto
  enter(g,p,'battle1');enter(g,p,'hall');enter(g,p,'battle2');clear(g);enter(g,p,'branch2b');assert.equal(g.graph.nodes[g.graph.current].type,'elite');
  clear(g);assert.equal(g.wave,2);assert.equal(p.profile.wins,0);assert.equal(graphProgress(g.graph),2);const mat=p.profile.materials;enter(g,p,'battle2');enter(g,p,'branch2b');assert.equal(g.phase,'passage');assert.equal(g.enemies.length,0);assert.equal(p.profile.materials,mat);assert(g.challenge);
 });
-test('all ten stage corridor gates on floor with a real path; main boss awards once even when revisited, continuation retains graph & difficulty',()=>{
- for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral']){
-  const all=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral'],clears=Object.fromEntries(all.flatMap(n=>[[n,1],[n+':hard',1]]));const g=createGame(stage,false,true,()=>.01,{difficulty:'hard',advanced:true,graph:true}),p=addPlayer(g,'p','warrior',{...freshProfile(),level:32,clears});tick(g);g.discoveryPlan=null;assert.equal(g.phase,'playing');clear(g);enter(g,p,'hall');
+test('all eleven stage corridor gates on floor with a real path; main boss awards once even when revisited, continuation retains graph & difficulty',()=>{
+ for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom']){
+  const all=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom'],clears=Object.fromEntries(all.flatMap(n=>[[n,1],[n+':hard',1]]));const g=createGame(stage,false,true,()=>.01,{difficulty:'hard',advanced:true,graph:true}),p=addPlayer(g,'p','warrior',{...freshProfile(),level:32,clears});tick(g);g.discoveryPlan=null;assert.equal(g.phase,'playing');clear(g);enter(g,p,'hall');
   const [a,b]=g.graph.gates;for(const q of [a,b])assert(!blocked(q.x,q.y,g.walls,14));assert(routeAround(a.x,a.y,b.x,b.y,g.walls,14),'corridor blocked '+stage);
  }
  const {g,p}=make('hard');clear(g);enter(g,p,'hall');enter(g,p,'battle2');clear(g);

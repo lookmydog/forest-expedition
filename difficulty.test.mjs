@@ -48,7 +48,7 @@ test('locked next map cannot silently switch to normal; final stage and victory 
  assert.equal(continueStory(g,'p'),null);clearFinal(g,p);
  assert.match(nextStoryStage(g,p).reason,/先通關本關普通/);assert.equal(continueStory(g,'p'),null);
  p.profile.clears.marsh=1;assert.equal(continueStory(g,'p').difficulty,'hard');
- const last=entry('normal','astral',{...readyProfile(),clears:{frost:1}});clearFinal(last.g,last.p);assert.equal(nextStoryStage(last.g,last.p),null);
+ const tenth=entry('normal','astral',{...readyProfile(),clears:{frost:1}});clearFinal(tenth.g,tenth.p);assert.equal(nextStoryStage(tenth.g,tenth.p).stage.id,'bloom');const last=entry('normal','bloom',{...readyProfile(),clears:{astral:1}});clearFinal(last.g,last.p);assert.equal(nextStoryStage(last.g,last.p),null);
 });
 function bossRoom(d){
  const {g,p}=entry(d,'forest',readyProfile(),'mage');g.walls=[];g.terrain=null;g.wave=g.totalWaves;

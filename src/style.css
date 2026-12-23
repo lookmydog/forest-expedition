@@ -207,3 +207,32 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #mapToggle{pointer-events:auto;font-size:10px;line-height:1.1;min-height:16px;padding:2px 5px;background:#31483c;color:#f1dfb4;border-radius:4px;touch-action:manipulation}#mapToggle[aria-pressed=true]{border-color:#efd39b}#graphMapPanel{display:grid;gap:6px;margin:8px 0;padding:8px;background:#20372f;border:1px solid #69877d;border-radius:9px;text-align:left}#graphMapPanel[hidden]{display:none}#graphMapPanel canvas{width:100%;max-width:320px;height:auto;margin:auto;border:1px solid #607d70;border-radius:5px}#graphMapPanel small{font-size:11px;color:#e0d9bb;line-height:1.5}
 
 #miniMap canvas{pointer-events:auto;cursor:pointer}
+
+/* Compact, independently collapsible roster. The selected job remains visible in
+   its group header without requiring every portrait to occupy the phone screen. */
+#jobGroups{display:grid;gap:8px;margin:10px 0 14px}
+.jobGroup{border:1px solid #526760;border-radius:10px;background:#203936;overflow:hidden;min-width:0}
+.jobGroup summary{display:flex;align-items:center;gap:7px;min-height:40px;padding:8px 10px;cursor:pointer;list-style:none;color:#f7e9c5;text-align:left}
+.jobGroup summary::-webkit-details-marker{display:none}
+.jobGroup summary span{font-weight:700;flex-shrink:0;font-size:13px}
+.jobGroup summary small{margin-left:auto;text-align:right;font-size:11px;color:#b8d4cd;line-height:1.2}
+.jobGroup summary::after{content:'＋';color:#cddfc8;font-weight:700;font-size:16px;flex:0 0 14px;text-align:center}
+.jobGroup[open] summary::after{content:'−'}
+.jobGroup[open] summary{border-bottom:1px solid #526760}
+#jobGroups .jobs{margin:0;padding:7px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#jobGroups .jobs .jobPortrait{max-height:85px;width:min(85px,100%);flex:0 0 auto}
+.jobPortrait.flower{background-image:url('/art/battle/flower-portrait.webp');background-size:cover;background-position:center 28%;background-repeat:no-repeat;border-color:#a0bf8a}
+.jobs button[data-job="flower"]:disabled .jobPortrait{filter:grayscale(.75) brightness(.55)}
+.jobs button[data-job="flower"][aria-pressed=true]{background:#425d45;border-color:#b5dfa2}
+.stageChoice.bloom{background:#3e5b43}
+.stageChoice.bloom[aria-pressed=true]{border-color:#d4ebb5}
+#flowerGuide,#flowerPact{border:1px solid #9ebf87;background:linear-gradient(135deg,#2e4d40,#485f46);color:#e5f0d6;border-radius:10px;padding:10px}
+#flowerGuide{margin:8px 0;text-align:left}
+#flowerPact{display:flex;gap:10px;align-items:center;text-align:left;margin:10px 0}
+#flowerPact[hidden]{display:none}
+#flowerPact img{width:96px;max-width:32%;max-height:140px;object-fit:cover;object-position:50% 22%;border-radius:8px;border:1px solid #c7dfa5}
+#flowerPact b,#flowerGuide b{color:#f1e5be}
+#flowerPact p{margin:4px 0;font-size:12px}
+#chooseFlower{background:#3b634b;border-color:#b0d69a;color:#f7f6d6}
+#teamHealth{color:#c7e9ac}
+#jobGroups .jobGroup{padding:0}

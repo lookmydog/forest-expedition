@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {idlePose} from './src/idle-motion.mjs';
 import {chapterOpenFor,stageChapters} from './src/stage-chapters.mjs';
 import {stages,stageAvailable,freshProfile} from './src/engine.mjs';
-test('all five classes breathe and naturally sway within a subtle grounded range',()=>{
- for(const job of ['warrior','mage','archer','fox','cat']){
+test('all six classes breathe and naturally sway within a subtle grounded range',()=>{
+ for(const job of ['warrior','mage','archer','fox','cat','flower']){
   const actor={job,hp:10,x:123,y:456,walk:0};
   const poses=Array.from({length:100},(_,i)=>idlePose(actor,i*35));
   assert(poses.some(p=>p.height>1.01));assert(poses.some(p=>p.tilt>0.5));assert(poses.some(p=>p.tilt<-.5));
@@ -19,11 +19,11 @@ test('idle poses take a back seat to action, walking, hurt, death and accessibil
 test('chapter list preserves order, progress, lock state, selected map and future expansion',()=>{
  const p={...freshProfile(),clears:{forest:1,marsh:1}};
  const groups=stageChapters(stages,p,'ruins',stageAvailable);
- assert.equal(groups.length,2);assert.equal(groups[0].last,4);assert.equal(groups[1].first,5);assert.equal(groups[1].last,10);assert.equal(groups[0].cleared,2);assert.equal(groups[0].available,3);assert.equal(groups[0].selected.id,'ruins');assert.equal(groups[1].available,0);
+ assert.equal(groups.length,3);assert.equal(groups[0].last,4);assert.equal(groups[1].first,5);assert.equal(groups[1].last,10);assert.equal(groups[0].cleared,2);assert.equal(groups[0].available,3);assert.equal(groups[0].selected.id,'ruins');assert.equal(groups[1].available,0);
  assert.deepEqual(groups.flatMap(g=>g.entries),stages);
  const future=[...stages,...Array.from({length:5},(_,i)=>({id:'next'+i}))];
- const more=stageChapters(future,p,'next4',()=>true);assert.equal(more.length,3);assert.equal(more[2].selected.id,'next4');
+ const more=stageChapters(future,p,'next4',()=>true);assert.equal(more.length,4);assert.equal(more[3].selected.id,'next4');
  assert.equal(chapterOpenFor(groups,undefined,'','warrior:ruins'),'chapter-1');
  assert.equal(chapterOpenFor(groups,null,'warrior:ruins','warrior:ruins'),null);
- assert.equal(chapterOpenFor(more,'chapter-1','warrior:ruins','warrior:next4'),'chapter-3');
+ assert.equal(chapterOpenFor(more,'chapter-1','warrior:ruins','warrior:next4'),'chapter-4');
 });

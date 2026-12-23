@@ -13,7 +13,7 @@ function setup(job='mage',stage='forest'){
  return {g,p,b,cores};
 }
 test('every chapter layout gives equally accessible left and right ritual cores with wall clearance',()=>{
- for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral'])for(let v=0;v<3;v++)for(const boss of [{x:480,y:260},{x:340,y:300},{x:620,y:195},{x:620,y:410}]){
+ for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom'])for(let v=0;v<3;v++)for(const boss of [{x:480,y:260},{x:340,y:300},{x:620,y:195},{x:620,y:410}]){
   const walls=roomGeometry(stage,v),[l,r]=ritualCorePositions(boss,walls);
   assert.equal(l.x,960-r.x);assert.equal(l.y,r.y);
   for(const c of [l,r]){
@@ -30,7 +30,7 @@ test('auto aim prioritizes live accessible cores over immune boss and stale tap;
  l.hp=0;assert.equal(chooseCombatTarget(g.enemies,p,g.walls,l),r);
  assert.notEqual(snapRitualAim(g.enemies,p,g.walls,{x:l.x,y:l.y-10}),l);
 });
-test('all five jobs can hit both cores equally using the ordinary attack input without precise aim',()=>{
+test('all six jobs can hit both cores equally using the ordinary attack input without precise aim',()=>{
  for(const job of jobs)for(const side of [0,1]){
   const {g,p,b,cores}=setup(job),c=cores[side],hp=c.hp,bhp=b.hp;
   p.x=c.x;p.y=c.y+95;

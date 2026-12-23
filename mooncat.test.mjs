@@ -29,12 +29,12 @@ test('crescent projectile pierces and marks, then moonstep moves gradually and m
 test('moonfield really pulses, protects within, consumes marks for damage and recovers MP',()=>{
  const {g,p,e}=arena();p.y=400;cast(g,p,'skill2',480,400);assert(p.moonField);tick(g,2);assert(e.moonMarks===1);assert(p.shield>0);tick(g,45);assert(e.moonMarks===3);p.moonField=null;p.mp=70;const hp=e.hp,mp=p.mp;cast(g,p,'skill3',480,370);assert.equal(e.moonMarks,0);assert(hp-e.hp>=144);assert(p.mp>mp-23);tick(g,190);assert(!e.moonMarks);
 });
-test('v2 backup imports without erasing an existing cat profile, v3 roundtrip keeps all five',()=>{
+test('v2 backup imports without erasing an existing cat profile, v4 roundtrip keeps all six',()=>{
  const profiles={warrior:{level:5},mage:{level:1},archer:{level:1},fox:{level:3,foxUnlocked:true}};
  const payload={version:2,date:12,profiles};let h=2166136261;for(const ch of JSON.stringify(payload)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}
  const legacy=JSON.stringify({app:'forest-expedition',payload,checksum:(h>>>0).toString(16).padStart(8,'0')});
  const map=new Map([[profileKey('cat'),JSON.stringify({level:10,catUnlocked:true})]]);
  restoreBackup({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},legacy);
  assert.equal(JSON.parse(map.get(profileKey('cat'))).level,10);
- const result=parseBackup(makeBackup({...profiles,cat:{level:10,catUnlocked:true}}));assert.equal(result.version,3);assert.equal(result.profiles.cat.level,10);assert(catIsUnlocked(result.profiles));
+ const result=parseBackup(makeBackup({...profiles,cat:{level:10,catUnlocked:true}}));assert.equal(result.version,4);assert.equal(result.profiles.cat.level,10);assert(catIsUnlocked(result.profiles));
 });

@@ -1,13 +1,13 @@
 import Phaser from 'phaser';
 const outline=0x182529,shadow=0x111b22;
-const palettes:Record<string,number[]>={warrior:[0xb66c4b,0xf1cd92,0x643b39],mage:[0x8979c8,0xd9d2fc,0x474374],archer:[0x67906b,0xe4d599,0x345c4d],fox:[0xd48665,0xffd6a8,0x623a45],cat:[0xab9ed5,0xf3dcff,0x55436e]};
+const palettes:Record<string,number[]>={warrior:[0xb66c4b,0xf1cd92,0x643b39],mage:[0x8979c8,0xd9d2fc,0x474374],archer:[0x67906b,0xe4d599,0x345c4d],fox:[0xd48665,0xffd6a8,0x623a45],cat:[0xab9ed5,0xf3dcff,0x55436e],flower:[0x70a978,0xf7d1d1,0x426a50]};
 type G=Phaser.GameObjects.Graphics;
 const ell=(g:G,c:number,x:number,y:number,w:number,h:number)=>g.fillStyle(c).fillEllipse(x,y,w,h);
 const box=(g:G,c:number,x:number,y:number,w:number,h:number,r=4)=>g.fillStyle(c).fillRoundedRect(x,y,w,h,r);
 const tri=(g:G,c:number,x:number,y:number,a:number,b:number,m:number,n:number)=>g.fillStyle(c).fillTriangle(x,y,a,b,m,n);
 export function avatar(g:G,o:any,t:number){
  const roll=o.dodge,motion=o.chargeMotion||roll,phase=motion?motion.elapsed/motion.duration:0,crouch=motion?Math.sin(Math.PI*Math.min(1,phase)):0,charge=!!o.chargeMotion;
- const [base,light,dark]=palettes[o.job],get=(slot:string)=>o.profile?.inventory?.find((i:any)=>i.id===o.profile?.equipped?.[slot]),armor=get('armor'),weapon=get('weapon'),acc=get('accessory'),rarity=armor?.rarity||0,spec=o.profile?.specialty,rank=weapon?.rank||0;
+ const [base,light,dark]=(palettes[o.job]||palettes.warrior),get=(slot:string)=>o.profile?.inventory?.find((i:any)=>i.id===o.profile?.equipped?.[slot]),armor=get('armor'),weapon=get('weapon'),acc=get('accessory'),rarity=armor?.rarity||0,spec=o.profile?.specialty,rank=weapon?.rank||0;
  const accents=[0xc9b890,0x9ed0ac,0xd0a3f1,0xffd17f],trim=accents[rarity],blade=accents[weapon?.rarity||0],c=spec==='guardian'?0x647f8d:spec==='vanguard'?0xb55042:spec==='pyromancer'?0x955f54:spec==='storm'?0x6d84c9:spec==='marksman'?0x49796d:spec==='ranger'?0x648955:base;
  const pose=o.pose,p=pose?1-pose.left/pose.duration:0,wind=pose?pose.windup/pose.duration:0,cast=!!pose&&!motion,pre=cast&&p<wind,swipe=cast?Math.max(0,Math.min(1,(p-wind)/Math.max(.01,1-wind))):0;
  const face=pose?.facing??o.facing??0,fx=Math.cos(face),fy=Math.sin(face),f=fx>=0?1:-1;
@@ -38,7 +38,7 @@ export function avatar(g:G,o:any,t:number){
    const swinging=cast&&['slash','spin','break'].includes(pose.kind),swingAngle=charge?face:swinging?face+(pre?-1.22:1.5*swipe-.95):Math.atan2(-25,f*13);
    const hx=x+Math.cos(swingAngle)*11,hy=y-13+Math.sin(swingAngle)*10,tipX=hx+Math.cos(swingAngle)*(38+rank*1.3),tipY=hy+Math.sin(swingAngle)*(38+rank*1.3);
    ell(g,0xd6b79b,hx,hy,8,8);g.lineStyle(6,outline).lineBetween(hx,hy,tipX,tipY);g.lineStyle(3,blade).lineBetween(hx,hy,tipX,tipY);g.lineStyle(1,0xfff3d4,.95).lineBetween(hx,hy,tipX,tipY);g.lineStyle(3,trim).lineBetween(hx-Math.sin(swingAngle)*6,hy+Math.cos(swingAngle)*6,hx+Math.sin(swingAngle)*6,hy-Math.cos(swingAngle)*6);
- }else if(o.job==='mage'){
+ }else if(o.job==='mage'||o.job==='flower'){
    tri(g,outline,x-18,y-29+b,x+18,y-29+b,x+4,y-51+b);tri(g,c,x-14,y-31+b,x+14,y-31+b,x+4,y-47+b);box(g,trim,x-18,y-31+b,36,4,2);
    const staffX=x+f*(cast?21+6*Math.sin(p*Math.PI):19),staffY=y-(cast?42+5*Math.sin(p*Math.PI):36);
    g.lineStyle(5,outline).lineBetween(staffX,y+8,staffX,staffY);g.lineStyle(3,0x846848).lineBetween(staffX,y+8,staffX,staffY);tri(g,blade,staffX-7,staffY,staffX+7,staffY,staffX,staffY-13-rank);ell(g,0xf5e8ff,staffX,staffY-4,6,7);
@@ -54,7 +54,7 @@ export function avatar(g:G,o:any,t:number){
  if(acc){g.fillStyle(accents[acc.rarity]||trim).fillCircle(x+f*4,y-9+b,3);if(acc.rarity>=2)g.lineStyle(1.5,accents[acc.rarity],.5).strokeEllipse(o.x,o.y+9,33,12);}
  if(o.hurtTime>0)g.fillStyle(0xff806a,.20).fillEllipse(x,y-12,28,36);
 }
-const mobs:Record<string,[number,number,number]>={slime:[0x6da55b,0xd8eaa3,0x326e54],wolf:[0x82929b,0xe2d8bd,0x3d505d],spore:[0xac77bf,0xf2d4c9,0x674466],wisp:[0x70b2cb,0xe1f6fb,0x4a6592],sentry:[0x8c959a,0xe3decc,0x515866],phantom:[0x9b88cf,0xe4dafb,0x554673],boss:[0xad8066,0xf0cca4,0x584a46],forest_boss:[0x7c9b60,0xe1d4a0,0x4d6146],marsh_boss:[0xad77b6,0xf4c9ab,0x604768],ruins_boss:[0x92b9e5,0xe2f1ff,0x53698f],temple_boss:[0x9b80c9,0xe2c8f3,0x553f72]};
+const mobs:Record<string,[number,number,number]>={slime:[0x6da55b,0xd8eaa3,0x326e54],wolf:[0x82929b,0xe2d8bd,0x3d505d],spore:[0xac77bf,0xf2d4c9,0x674466],wisp:[0x70b2cb,0xe1f6fb,0x4a6592],sentry:[0x8c959a,0xe3decc,0x515866],phantom:[0x9b88cf,0xe4dafb,0x554673],boss:[0xad8066,0xf0cca4,0x584a46],forest_boss:[0x7c9b60,0xe1d4a0,0x4d6146],marsh_boss:[0xad77b6,0xf4c9ab,0x604768],ruins_boss:[0x92b9e5,0xe2f1ff,0x53698f],temple_boss:[0x9b80c9,0xe2c8f3,0x553f72],thornling:[0x72834c,0xcdd5a0,0x475944],blight_sprite:[0x9d748f,0xf0c9d8,0x674d62],bloom_boss:[0x736447,0xe9cb97,0x424c37]};
 export function monster(g:G,o:any,t:number,stage:string){
  const boss=o.kind==='boss',id=boss?stage+'_boss':o.kind,[c,l,d]=mobs[id]||mobs.slime,x=o.x,y=o.y,r=boss?30:17,b=Math.sin(t*.007+x*.06)*(o.walk?2.2:1.1),hop=o.hopHeight||0,cy=y-r*.55+b-hop;
  ell(g,shadow,x,y+r*.45,r*2.7*(1-hop/110),r*.72*(1-hop/100));
