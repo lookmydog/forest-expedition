@@ -1,3 +1,4 @@
+import {skillButtonState} from './skill-button.mjs';
 import {readControls,saveControls,headingVector,dragAim,movementStartAllowed,combatDirection} from './control-preferences.mjs';
 import {characterStats} from './character-stats.mjs';
 import {CORRIDOR_HOLD} from './corridor-rest.mjs';
@@ -116,7 +117,27 @@ function renderStageChapters(p:any,foxUnlocked:boolean,catUnlocked:boolean,flowe
  });
  list.replaceChildren(...sections);sync();
 }
-function controls(){const p=state?.players.find((q:any)=>q.id===id);for(let i=0;i<4;i++){const s=skills[job][i],evo=mode==='solo'&&p?evolutionFor(p,i):null,cost=effectiveSkillCost(state,p,s.cost+(evo?.mods?.cost||0)),name=mode==='multi'&&job==='warrior'&&i===3?'格擋・嘲諷':evo?.name||s.name,b=document.querySelector<HTMLButtonElement>('[data-action='+skillActions[i]+']')!;b.innerHTML='<span class="skillIcon">'+(job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><span>'+name+'</span><small>'+['Q','E','R','F'][i]+' · '+(s.kind==='foxRelease'?'100 妖力':cost+' MP')+'</small>';b.setAttribute('aria-label',name+' '+(s.kind==='foxRelease'?'100 妖力':cost+' MP'));}}
+function controls(){
+ const p=state?.players.find((q:any)=>q.id===id);
+ for(let i=0;i<4;i++){
+  const s=skills[job][i],evo=mode==='solo'&&p?evolutionFor(p,i):null,cost=effectiveSkillCost(state,p,s.cost+(evo?.mods?.cost||0)),name=mode==='multi'&&job==='warrior'&&i===3?'格擋・嘲諷':evo?.name||s.name,b=document.querySelector<HTMLButtonElement>('[data-action='+skillActions[i]+']')!;
+  const view=skillButtonState({skill:s,player:p,index:i,cost,summonAvailable:summonReady(p,s.kind)});
+  b.classList.add('skillButton');b.dataset.skillName=name;b.dataset.skillKey=['Q','E','R','F'][i];b.dataset.skillState=view.kind;b.dataset.skillJob=job;
+  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
+  updateSkillButton(b,view);
+ }
+}
+function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButtonState>){
+ const resource=b.querySelector<HTMLElement>('.skillResource')!,status=b.querySelector<HTMLElement>('.skillStatus')!;
+ if(resource.textContent!==view.resource)resource.textContent=view.resource;
+ if(status.textContent!==view.status)status.textContent=view.status;
+ if(status.hidden===!!view.status)status.hidden=!view.status;
+ if(b.dataset.skillState!==view.kind)b.dataset.skillState=view.kind;
+ const title=b.dataset.skillName+' · '+b.dataset.skillKey+' · '+view.resource;
+ if(b.title!==title)b.title=title;
+ const label=title+(view.detail?' · '+view.detail:'');
+ if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
+}
 function command(cmd:any){if(mode==='solo'||mode==='camp'){changeLoadout(state,id,cmd);saveProfile(state.players.find((p:any)=>p.id===id));}else send(cmd);lastLoadout='';renderLoadout();}
 function openGear(){stopMovement();show('loadout',true);lastLoadout='';renderLoadout();}
 function loadoutSection(section:string){show('skillsSection',section==='skills');show('talentsSection',section==='talents');show('gearSection',section==='gear');show('relicSection',section==='relics');show('treasureSection',section==='treasures');show('cardsSection',section==='cards');document.querySelectorAll('[data-section]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.section===section)));$('loadout').querySelector('.panel')?.scrollTo({top:0});}
@@ -466,7 +487,7 @@ function feed(t:number,dt:number){
  if(ended&&$('result').hidden){stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');audioScene(false,state.stage);}show('result',ended);renderParty(self,boss);
  show('routePanel',false);
  const summonerPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.summoner;show('chooseSummoner',summonerPact);show('summonerPact',summonerPact);const flowerPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.flower;show('chooseFlower',flowerPact);show('flowerPact',flowerPact);const catPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.cat;show('chooseCat',catPact);show('catPact',catPact);const foxPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.fox;show('chooseFox',foxPact);show('foxPact',foxPact);setText('resultText',String(state.phase==='won'?(state.endgameMode==='rush'?'十王連戰完成！':summonerPact?'第三章通關・夢貘御靈召喚師加入！':flowerPact?'森羅花神的故鄉已拯救！':catPact?'月影貓靈已救出！':foxPact?'九尾狐認可了你的實力，狐火之約已締結！':state.stage==='astral'?'第二章・異界深處已通關！':state.stage==='bloom'?'森羅花境・花之故鄉已甦醒！':state.stage==='rose'?'第三章・花境復甦已通關！':stageInfo().boss+'已擊退！'):state.phase==='retreated'?'已安全撤離 · 戰利品保留':'此次遠征結束'));
- document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,cost=i>=0?effectiveSkillCost(state,self,skills[job][i].cost+(mode==='solo'&&self?evolutionFor(self,i)?.mods?.cost||0:0)):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!readyAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const label=b.querySelector('small')!;const labelValue=self?.job==='summoner'&&!summonReady(self,skills[job][i].kind)?(i===3?'需召喚獸':'已召喚'):self?.job==='fox'&&i===3?(self.foxRelease>0?'解放 '+self.foxRelease.toFixed(1)+'s':self.foxPower>=100?'解放就緒':Math.floor(self.foxPower||0)+' 妖力'):action==='skill1'&&self?.chargeMotion?'衝刺中':self?.cast&&cd>.035?'施放中':cd>.035?cd.toFixed(1)+'s':(self?.mp??0)<cost?'魔力不足':cost+' MP';if(label.textContent!==labelValue)label.textContent=labelValue;}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
+ document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,cost=i>=0?effectiveSkillCost(state,self,skills[job][i].cost+(mode==='solo'&&self?evolutionFor(self,i)?.mods?.cost||0:0)):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!readyAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=skills[job][i];updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)}));}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let seed=1018;
 function rng(){seed=(Math.imul(seed,1664525)+1013904223)|0;return (seed>>>0)/4294967296;}
