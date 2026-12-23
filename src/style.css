@@ -295,3 +295,17 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #rescueAction{position:absolute;left:max(4%,16px);bottom:max(30%,186px);min-height:44px;pointer-events:auto;background:#506b3b;color:#e8ffbf;border-color:#b6d58a;z-index:3;font-size:12px;font-weight:700;max-width:140px}
 @media(max-width:650px) and (orientation:portrait){#rescueAction{bottom:184px;left:12px;min-height:42px}#partyStrip{font-size:10px}}
 @media(max-height:465px) and (orientation:landscape){#rescueAction{bottom:max(39%,140px);min-height:40px}}
+
+/* Grounded in the existing equipment visual language; stage emblems reuse boss art. */
+.stageTreasureHint{color:#f0d399;font-size:11px}
+#treasureCamp{border-color:#c5a96e;color:#f4db9f}
+#loadoutTabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:650px) and (orientation:portrait){#loadoutTabs{grid-template-columns:repeat(3,minmax(0,1fr))}.campActions .camp{padding:7px 3px;font-size:12px}}
+.treasureGroup{border:1px solid #8b8b65;padding:8px!important;border-radius:9px;background:#273a30;margin:7px 0}
+.treasureGroup summary{min-height:36px;line-height:36px;font-weight:700}
+.treasurePerks{display:grid;gap:3px;margin:4px 0 7px;color:#b8c3ae}
+.treasurePerks .active{color:#bde0a6;font-weight:700}
+.treasureCard{display:flex;gap:9px;padding:8px;margin:5px 0;border:1px solid #788b72;background:#1d3028;border-radius:8px}
+.treasureCard.held{border-color:#d6b17b}.treasureCard img{width:64px;height:72px;object-fit:contain;align-self:start;border:1px solid #71694d;background:#17241d;border-radius:7px}
+.treasureBody{min-width:0;flex:1;display:grid;gap:5px;font-size:13px}.treasureBody b{color:#eecf94}.treasureBody strong{line-height:1.35;color:#d0e4ad;font-size:12px}.treasureBody small{font-size:11px;color:#c0d0ba;line-height:1.4}
+.treasureBody button{min-height:36px;padding:5px 8px;font-size:12px}.treasureMarkProgress{height:5px;background:#14251e;border-radius:3px;overflow:hidden}.treasureMarkProgress i{display:block;height:100%;background:#dab978}

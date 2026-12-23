@@ -1,3 +1,4 @@
+import {treasureForItem} from './dungeon-treasure.mjs';
 // Every item has an actual skill-changing effect. Two weapons per role compete for
 // the same slot; no blanket raw-stat increase over existing rarity-3 equipment.
 export const RELICS={
@@ -48,7 +49,7 @@ export function craftRelicReason(g,p,key){
  if(!p.profile.clears.temple&&!p.profile.clears['temple:hard'])return '需完成月蝕神殿';
  if(p.profile.inventory.some(i=>itemRelic(i,p.job)===key))return '已持有';
  if(p.profile.materials<RELIC_COST)return '鍛造石不足';
- if(p.profile.inventory.length>=60&&!p.profile.inventory.some(i=>!i.relic&&!Object.values(p.profile.equipped).includes(i.id)))return '背包已滿，請先整理';
+ if(p.profile.inventory.length>=60&&!p.profile.inventory.some(i=>!i.relic&&!treasureForItem(i)&&!Object.values(p.profile.equipped).includes(i.id)))return '背包已滿，請先整理';
  return '';
 }
 export const safeRelicEquip=g=>g.camp===true||g.wave===0||['won','lost','retreated'].includes(g.phase);
