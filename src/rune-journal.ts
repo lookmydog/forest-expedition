@@ -13,7 +13,7 @@ function questCard(title:string,q:any,known:string,lexicon:boolean,source:string
  return card;
 }
 export function renderRuneJournal(root:HTMLElement,known:string,state:any){
- const nodes:HTMLElement[]=[element('p','muted','森語刻文由 26 個符號構成。靠近古籍或石碑停留閱讀；找到的字母永久保留，問號代表尚未辨識。')];
+ const nodes:HTMLElement[]=[element('p','muted','森語刻文由 26 個符號構成。靠近古籍或石碑停留閱讀；找到的字母永久保留，問號代表尚未辨識；可比對古籍中的完整字形與中文詞義，不必一次學會所有字母。')];
  const m=state?.graph;
  if(m){nodes.push(questCard('委託・失落的精靈密庫',m.runeVault,known,m.runeLexicon,m.runeVault.order.length===3&&!m.runeVault.partSeen?'第一間魔物廳閱讀首段石碑，再找第二間後段':'清除第二間魔物廳，閱讀密庫石碑','返回第一間魔物廳，依古文啟動祭壇'));
   if(m.runeEvent)nodes.push(questCard('支線・精靈星印殿',m.runeEvent,known,m.runeLexicon,'在星印殿外側魔物廳閱讀星印石碑','進入精靈星印殿，依序啟動祭壇'));}

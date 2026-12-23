@@ -15,7 +15,7 @@ export function runeQuest(index=0,roll=0,variant=0){
 }
 export function readingLetters(index,quests){
  const extra=ALPHABET.slice((index*2)%26,(index*2)%26+2);
- return cleanLetters(quests.flatMap(q=>q.choices).join('')+extra);
+ return cleanLetters(extra+quests.map(q=>[...new Set(q.order.join(''))].slice(0,2).join('')).join(''));
 }
 export function altarObjects(q,positions=[{x:280,y:190},{x:480,y:260},{x:680,y:190}]){
  return q.choices.map((word,i)=>({...positions[i],id:word,label:RUNE_WORDS[word],kind:'altar'}));

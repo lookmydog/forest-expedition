@@ -354,7 +354,7 @@ function graphDoorPoint(g,door){
 function refreshRuneObjects(g){
  const m=g.graph,n=m.nodes[m.current];m.runeObjects=[];
  const add=(o)=>{const pos=freePosition(o.x,o.y,g.walls,35);m.runeObjects.push({...o,...pos});};
- if(n.id==='hall'&&!m.runeLexicon)add({id:'lexicon',kind:'tablet',label:'精靈古籍',inscription:'ELF',x:480,y:345});
+ if(n.id==='hall'&&!m.runeLexicon)add({id:'lexicon',kind:'tablet',label:'精靈古籍',inscription:'ELF',x:480,y:385});
  if(n.id==='battle2'&&n.cleared&&!m.runeVault.endSeen&&!m.runeVault.seen)add({id:'vaultClue',kind:'tablet',label:m.runeVault.order.length===3?'密庫石碑・後段':'密庫石碑',inscription:m.runeVault.order[m.runeVault.order.length===3?1:0],x:480,y:390});
  if(n.id==='battle1'&&n.cleared&&m.runeVault.order.length===3&&!m.runeVault.partSeen)add({id:'vaultPart',kind:'tablet',label:'密庫石碑・首段',inscription:m.runeVault.order[0],x:480,y:420});
  if(n.cleared&&m.runeEvent&&!m.runeEvent.seen&&m.edges.some(e=>e.event&&e.a===n.id&&m.nodes[e.b]?.route==='puzzle'))add({id:'eventClueRune',kind:'tablet',label:'星印石碑',inscription:m.runeEvent.order[0],x:480,y:190});
@@ -412,12 +412,14 @@ function graphEnter(g,p,gate){
   if(o.type==='trap')Object.assign(g.room,mechanismLayout(g.room.variant,g.room.object));
   g.rooms.push(n.name);g.route.push(n.name);
  }
+ // Compute props before choosing arrival so entering a room cannot read a tablet or activate an altar by standing still.
+ if(g.phase!=='playing')refreshRuneObjects(g);
  // Spawn just inside the entry doorway, outside its trigger, with floor clearance.
  const incoming=linksFor(m).find(l=>l.to===old&&l.edge.id===gate.edgeId);
  if(incoming){
   const point=graphDoorPoint(g,incoming.door),gates=linksFor(m).map(l=>({...graphDoorPoint(g,l.door),radius:41}));
   if(n.type==='boss'&&n.cleared)gates.push({...freePosition(480,90,g.walls,45),radius:43});
-  const objects=[g.chest,g.room.object,g.room.npc,...(g.room.rest?.options||[]),...(g.room.options||[]),...(g.room.altars||[]),g.room.tablet].filter(Boolean);
+  const objects=[g.chest,g.room.object,g.room.npc,...(g.room.rest?.options||[]),...(g.room.options||[]),...(g.room.altars||[]),g.room.tablet,...(m.runeObjects||[])].filter(Boolean);
   const pos=safeGraphArrival(point,g.walls,gates,objects);p.x=pos.x;p.y=pos.y;p.facing=Math.atan2(pos.y-point.y,pos.x-point.x);
   startEntryGuard(m,incoming.edge.id,point,pos,moving);
  }else m.entryGuard=null;
@@ -552,7 +554,7 @@ function exploreDiscovery(g,p,dt){
  if(r.graphEvent&&(r.event==='rescue'||r.event==='puzzle'||r.event==='patrol')){exploreGraphEvent(g,p,dt);return;}
  if(r.event==='secret'&&!r.claimed){
   const q=r.puzzle,o=holdRune(q,p,[r.tablet,...r.altars],dt,!q.solved&&!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);
-  if(o?.kind==='tablet'){q.seen=true;q.notice='';learnLetters(p.profile,q.choices.join(''));r.notice='已記錄石碑 · 對照古文圖鑑';}
+  if(o?.kind==='tablet'){q.seen=true;q.notice='';learnLetters(p.profile,readingLetters(Math.max(0,stages.findIndex(s=>s.id===g.stage)),[q]));r.notice='已記錄石碑 · 對照古文圖鑑';}
   else if(o){activateRune(q,o.id);r.notice=q.notice;}
   if(q.solved&&nearby(p,r.chest,44)){r.chest.opened=true;eventLoot(g,p,r,'精靈密室解謎完成',g.hard?32:20,2);p.potions=Math.min(3,p.potions+1);}
   return;

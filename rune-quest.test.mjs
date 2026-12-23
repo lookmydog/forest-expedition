@@ -12,7 +12,7 @@ test('all 26 original alphabet glyphs unique, same lookup as designed',()=>{
 });
 test('chapter 1 one word, chapter 2 two, chapter 3 three; complete letters attainable without randomness',()=>{
  let letters='';for(let i=0;i<15;i++){const q=runeQuest(i,.67);assert.equal(q.order.length,i<4?1:i<10?2:3);assert.equal(new Set(q.order).size,q.order.length);assert(q.order.every(w=>q.choices.includes(w)));letters=cleanLetters(letters+readingLetters(i,[q]));}
- assert.equal(letters,ALPHABET);
+ assert.equal(letters,ALPHABET);assert(readingLetters(0,[runeQuest()]).length<=4);
 });
 test('reading required, wrong order resets without penalty, successful sequence cannot repeat',()=>{
  const q=runeQuest(10,.7);assert(!activateRune(q,q.order[0]));q.seen=true;assert(!activateRune(q,q.order[0],false));assert.equal(q.progress,0);
@@ -35,7 +35,7 @@ test('every stage has safe reachable quest props and main boss route remains unl
   g.discoveryPlan=null;const tick=(n=1)=>{for(let i=0;i<n;i++)step(g,.05);};const at=(o,n=1)=>{p.x=o.x;p.y=o.y;setInput(g,p.id,{});tick(n);};
   const clear=()=>{g.enemies.forEach(e=>e.hp=0);tick();};const enter=id=>{const gate=g.graph.gates.find(o=>o.to===id);assert(gate&&!gate.locked);at(gate);assert.equal(g.graph.current,id);};
   const check=()=>{for(const o of g.graph.runeObjects){assert(!blocked(o.x,o.y,g.walls,18),stage.id);assert(g.graph.gates.every(gate=>Math.hypot(o.x-gate.x,o.y-gate.y)>83),stage.id);assert(routeAround(p.x,p.y,o.x,o.y,g.walls,14),stage.id);}};
-  tick();clear();check();if(g.graph.runeVault.order.length===3)at(g.graph.runeObjects.find(o=>o.id==='vaultPart'),17);enter('hall');check();at(g.graph.runeObjects.find(o=>o.id==='lexicon'),17);enter('battle2');clear();check();at(g.graph.runeObjects.find(o=>o.id==='vaultClue'),17);enter('hall');enter('battle1');check();
+  tick();clear();check();if(g.graph.runeVault.order.length===3)at(g.graph.runeObjects.find(o=>o.id==='vaultPart'),17);enter('hall');check();const book=g.graph.runeObjects.find(o=>o.id==='lexicon');assert(Math.hypot(p.x-book.x,p.y-book.y)>58);tick(20);assert(!g.graph.runeLexicon);at(book,17);enter('battle2');clear();check();at(g.graph.runeObjects.find(o=>o.id==='vaultClue'),17);enter('hall');enter('battle1');check();
   for(const word of g.graph.runeVault.order)at(g.graph.runeObjects.find(o=>o.id===word),17);
   assert(g.graph.vaultUnlocked,stage.id);enter('vault');assert(!g.room.claimed);
  }
