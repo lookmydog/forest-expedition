@@ -2,7 +2,7 @@
 // Every combat layout preserves the starting zone and a passable central route.
 const rect=(x,y,w,h)=>({x,y,w,h});
 export function roomGeometry(stage,variant=0,type='normal'){
- if(type==='corridor'){let walls=[rect(38,205,627,397),rect(665,205,95,155),rect(38,38,40,167),rect(885,205,37,397)];if(stage==='marsh')walls=walls.map(w=>({...w,x:960-w.x-w.w}));if(stage==='ruins')walls.push(rect(390,145,130,60));if(stage==='temple')walls.push(rect(390,38,135,65));if(stage==='shrine')walls.push(rect(388,150,105,55));if(stage==='volcano')walls.push(rect(370,150,140,55));if(stage==='castle')walls.push(rect(470,38,120,72));if(stage==='moonprison')walls.push(rect(360,145,120,60));return walls;}
+ if(type==='corridor'){let walls=[rect(38,205,627,397),rect(665,205,95,155),rect(38,38,40,167),rect(885,205,37,397)];if(stage==='marsh')walls=walls.map(w=>({...w,x:960-w.x-w.w}));if(stage==='ruins')walls.push(rect(390,145,130,60));if(stage==='temple')walls.push(rect(390,38,135,65));if(stage==='shrine')walls.push(rect(388,150,105,55));if(stage==='volcano')walls.push(rect(370,150,140,55));if(stage==='castle')walls.push(rect(470,38,120,72));if(stage==='moonprison')walls.push(rect(360,145,120,60));if(stage==='frost')walls.push(rect(410,38,120,68));if(stage==='astral')walls.push(rect(420,150,124,55));return walls;}
  if(type==='sanctuary'||type==='treasure'||type==='trap')return [];
  const n=variant%3;
  if(stage==='forest')return n===0?[rect(130,275,100,58),rect(730,275,100,58)]:n===1?[rect(130,305,130,48),rect(700,305,130,48)]:[rect(170,320,65,105),rect(725,320,65,105)];
@@ -10,6 +10,8 @@ export function roomGeometry(stage,variant=0,type='normal'){
  if(stage==='shrine')return n===0?[rect(158,268,76,110),rect(726,268,76,110)]:n===1?[rect(154,350,120,58),rect(686,245,120,58)]:[rect(180,245,96,80),rect(684,365,96,80)];
  if(stage==='volcano')return n===0?[rect(130,245,146,78),rect(680,350,138,82)]:n===1?[rect(170,325,80,112),rect(700,210,88,106)]:[rect(125,295,145,68),rect(690,295,145,68)];
  if(stage==='moonprison')return n===0?[rect(155,265,85,105),rect(720,265,85,105)]:n===1?[rect(145,360,130,64),rect(685,255,130,64)]:[rect(165,245,95,76),rect(695,365,95,76)];
+ if(stage==='frost')return n===0?[rect(145,245,95,128),rect(720,365,95,78)]:n===1?[rect(125,310,135,68),rect(700,310,135,68)]:[rect(170,220,85,88),rect(705,390,85,88)];
+ if(stage==='astral')return n===0?[rect(145,265,100,90),rect(715,265,100,90)]:n===1?[rect(155,385,118,60),rect(687,245,118,60)]:[rect(165,235,82,150),rect(713,235,82,150)];
  if(stage==='castle')return n===0?[rect(160,250,85,128),rect(715,250,85,128)]:n===1?[rect(130,365,130,60),rect(700,250,130,60)]:[rect(145,245,110,84),rect(705,365,110,84)];
  if(stage==='ruins')return n===0?[rect(130,260,150,70),rect(680,260,150,70)]:n===1?[rect(130,365,150,65),rect(680,365,150,65)]:[rect(200,300,70,110),rect(690,300,70,110)];
  return n===0?[rect(130,265,98,98),rect(732,265,98,98)]:n===1?[rect(175,340,70,104),rect(715,340,70,104)]:[rect(175,250,100,75),rect(685,250,100,75)];

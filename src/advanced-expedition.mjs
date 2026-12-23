@@ -4,7 +4,7 @@ export const CONTRACTS={
  arcane:{name:'星潮',desc:'技能消耗 MP −15%；敵人攻擊傷害＋12%。',cost:.85,enemyDamage:1.12},
  wind:{name:'疾風',desc:'閃避冷卻 −25%；藥水回復量由 42% 降至 30%。',dash:.75,potion:.30},
  fury:{name:'赤誓',desc:'我方傷害＋12%；敵人攻擊傷害＋15%。',damage:1.12,enemyDamage:1.15},
- horde:{name:'魔潮藏寶',desc:'非首領房（八王連戰每房）多一隻魔物；一般通關／連戰＋20 鍛造石，深淵每層＋3。',extra:true,reward:20},
+ horde:{name:'魔潮藏寶',desc:'非首領房（十王連戰每房）多一隻魔物；一般通關／連戰＋20 鍛造石，深淵每層＋3。',extra:true,reward:20},
  vitality:{name:'生息',desc:'轉場回復 30% 最大生命；敵人 HP＋10%。',heal:.30,hp:1.10}
 };
 export const RUN_PERKS={
@@ -25,13 +25,14 @@ export const skillDamageFactor=(g,p)=>(perk(g).skillDamage||1)*(p?.profile?.spec
 export const skillCooldownFactor=g=>perk(g).skillCd||1;
 export const dodgeCooldownFactor=(g,p)=>(rule(g).dash||1)*(perk(g).dash||1)*(p?.profile?.specialty==='windstalker'?.85:1);
 export const enemyDamageFactor=g=>(rule(g).enemyDamage||1)*(g?.endgameDamageScale||1);
-export const ENDGAME_MODES={story:'一般遠征',rush:'八王連戰',abyss:'無盡深淵'};
+export const RUSH_ROUNDS=10;
+export const ENDGAME_MODES={story:'一般遠征',rush:'十王連戰',abyss:'無盡深淵'};
 export const emptyEndgame=()=>({abyssBest:0,rushBest:0,rushClears:0,rushTime:0});
 export function sanitizeEndgame(v){
  const n=x=>Number.isFinite(x)?Math.max(0,Math.min(999999,Math.floor(x))):0;
- return {abyssBest:n(v?.abyssBest),rushBest:Math.min(8,n(v?.rushBest)),rushClears:n(v?.rushClears),rushTime:n(v?.rushTime)};
+ return {abyssBest:n(v?.abyssBest),rushBest:Math.min(RUSH_ROUNDS,n(v?.rushBest)),rushClears:n(v?.rushClears),rushTime:n(v?.rushTime)};
 }
-export function endgameAvailable(p){return !!(p?.level>=25&&(p.clears?.moonprison||p.clears?.['moonprison:hard']))}
+export function endgameAvailable(p){return !!(p?.level>=25&&(p.clears?.astral||p.clears?.['astral:hard']))}
 export function hiddenSpecialtyUnlocked(p){return !!(p?.level>=25&&(p.endgame?.abyssBest>=8||p.endgame?.rushClears>0))}
 export const HIDDEN_SPECIALTIES={
  warrior:{id:'seal_saint',name:'守印劍聖',icon:'✦',desc:'突進傷害＋15%，到達時形成至少 1.2 秒護盾。',hidden:true},
@@ -41,10 +42,10 @@ export const HIDDEN_SPECIALTIES={
  cat:{id:'eclipse_dancer',name:'月蝕舞姬',icon:'✦',desc:'月蝕破印每層額外＋16 傷害，回魔上限提升至 24。',hidden:true}
 };
 export function endgameRound(mode,wave){
- const i=(wave-1)%8,boss=mode==='rush'||wave%3===0;
+ const i=(wave-1)%RUSH_ROUNDS,boss=mode==='rush'||wave%3===0;
  return {index:i,boss,factor:mode==='rush'?1.42+i*.19:Math.min(500,1.15+(wave-1)*.20),damageScale:Math.min(3,1+(wave-1)*.065)};
 }
 // Advanced boss puzzle: all damage prevention is tied to real destructible
 // cores. The countdown ring and its actual hit region share coordinates.
-export function bossRitual(stage,secret=false){return secret||['forest','ruins','shrine','moonprison'].includes(stage)?'shield':'channel'}
+export function bossRitual(stage,secret=false){return secret||['forest','ruins','shrine','moonprison','frost'].includes(stage)?'shield':'channel'}
 export function ritualZones(boss){return [{x:boss.x,y:boss.y,radius:235,inner:64}]}

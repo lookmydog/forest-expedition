@@ -193,3 +193,5 @@ header{gap:8px}header strong{white-space:nowrap}#gear{margin-left:auto;font-size
 #runModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
 #runModes button{min-height:39px;font-size:12px;padding:5px 3px;white-space:normal}
 #runContract:empty,#runPerk:empty{display:none}#runContract{color:#e8c8a0}#runPerk{color:#bfe9c9}
+
+.stageChoice.frost{background:#315667}.stageChoice.frost[aria-pressed=true]{border-color:#bceeff}.stageChoice.astral{background:#3f3658}.stageChoice.astral[aria-pressed=true]{border-color:#e4ca8d}

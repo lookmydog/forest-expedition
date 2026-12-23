@@ -54,6 +54,12 @@ export const cardPowers={
  castle_boss:'滿星：暴擊附帶幻鏡爆發，每 4 秒一次。',
  shadowbat:'滿星：暴擊附帶影翼傷害，每 4 秒一次。',
  locksentinel:'滿星：每次施放技能額外回復 6 MP。',
- moonprison_boss:'滿星：受重傷時獲得月鎖護盾，每 12 秒一次。'
+ moonprison_boss:'滿星：受重傷時獲得月鎖護盾，每 12 秒一次。',
+ frost_wolf:'滿星：普攻附帶寒傷及 1.5 秒減速，每 5 秒一次。',
+ ice_sprite:'滿星：每次施放技能額外回復 7 MP。',
+ frost_boss:'滿星：受重傷時獲得 3.2 秒冰魄護盾，每 12 秒一次。',
+ astrolabe:'滿星：擊殺魔物回復 18 MP。',
+ star_knight:'滿星：受重傷時獲得護盾，每 16 秒一次。',
+ astral_boss:'滿星：暴擊附帶星冕爆發，每 4 秒一次。'
 };
 export function activeCard(p,slot){const key=p.profile.cardSlots?.[slot];return p.profile.cards?.[key]?.rank===3&&p.profile.inventory.some(i=>i.id===p.profile.equipped[slot])?key:'';}

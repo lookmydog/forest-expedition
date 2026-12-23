@@ -19,7 +19,7 @@ export function itemRelic(item,job){
  return item?.slot==='weapon'&&item?.rarity===3&&Object.hasOwn(RELICS,key)&&(!job||RELICS[key].job===job)?key:'';
 }
 export function activeRelic(p){if(!p?.talentsEnabled)return '';return itemRelic(p.profile.inventory.find(i=>i.id===p.profile.equipped.weapon),p.job)}
-export function relicBossEligible(stage,hard){return hard?['ruins','temple','shrine','volcano','castle','moonprison'].includes(stage):['shrine','volcano','castle','moonprison'].includes(stage)}
+export function relicBossEligible(stage,hard){return hard?['ruins','temple','shrine','volcano','castle','moonprison','frost','astral'].includes(stage):['shrine','volcano','castle','moonprison','frost','astral'].includes(stage)}
 export function chooseRelic(profile,job,random=Math.random){
  const available=relicKeys(job),missing=available.filter(k=>!profile.inventory.some(i=>itemRelic(i,job)===k)),pool=missing.length?missing:available;
  const roll=random();return pool[Math.max(0,Math.min(pool.length-1,Math.floor((Number.isFinite(roll)?roll:0)*pool.length)))]||'';

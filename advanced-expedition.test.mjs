@@ -6,7 +6,7 @@ import {makeBackup,parseBackup,jobs} from './src/save.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
 const clear=g=>{g.enemies.forEach(e=>e.hp=0);tick(g)};
 const at=(g,p,point)=>{Object.assign(p,{x:point.x,y:point.y});setInput(g,p.id,{});tick(g)};
-function playerProfile(level=30){return {...freshProfile(),level,clears:{forest:1,marsh:1,ruins:1,temple:1,shrine:1,volcano:1,castle:1,moonprison:1}}}
+function playerProfile(level=30){return {...freshProfile(),level,clears:{forest:1,marsh:1,ruins:1,temple:1,shrine:1,volcano:1,castle:1,moonprison:1,frost:1,astral:1}}}
 function storyBoss(stage){const g=createGame(stage,false,true,()=>.99,{advanced:true}),p=addPlayer(g,'p','mage',playerProfile());tick(g);g.walls=[];g.terrain=null;g.enemies=[{...g.enemies[0],id:'boss',kind:'boss',x:480,y:260,hp:390,maxHp:1000,phase2:false,cd:999,frozen:0}];p.x=480;p.y=350;tick(g);return {g,p,b:g.enemies[0]};}
 test('advanced shield puzzle uses two real damageable cores; boss immune until both broken, no core loot',()=>{
  const {g,p,b}=storyBoss('forest');assert.equal(b.ritual.type,'shield');assert.equal(g.enemies.filter(e=>e.ritualAnchor).length,2);
@@ -36,9 +36,9 @@ test('locked endgame rejects entry; abyss scales and records each floor without 
  for(let i=1;i<=8;i++){assert.equal(g.wave,i);if(i%3===0)assert(g.enemies.some(e=>e.kind==='boss'));clear(g);assert.equal(p.profile.endgame.abyssBest,i);assert(g.portal.kind==='endgame');if(i<8)at(g,p,g.portal);}
  assert(endgameRound('abyss',8).factor>endgameRound('abyss',1).factor);assert.equal(JSON.stringify(p.profile.clears),prior);assert.equal(p.profile.wins,0);assert(hiddenSpecialtyUnlocked(p.profile));assert(g.hiddenPromotion);assert(retreatExpedition(g,p.id));assert.equal(p.profile.endgame.abyssBest,8);assert.equal(g.phase,'retreated');assert(first>0);
 });
-test('eight boss rush fights physically advance, awards full completion and record only at final, never story clears',()=>{
+test('ten boss rush fights physically advance, awards full completion and record only at final, never story clears',()=>{
  const {g,p}=end('rush'),before=JSON.stringify(p.profile.clears);
- for(let i=1;i<=8;i++){assert.equal(g.wave,i);assert(g.enemies.some(e=>e.kind==='boss'));clear(g);assert.equal(p.profile.endgame.rushBest,i);assert.equal(p.profile.endgame.rushClears,i===8?1:0);assert.equal(g.portal.kind,i===8?'victory':'endgame');at(g,p,g.portal);}
+ for(let i=1;i<=10;i++){assert.equal(g.wave,i);assert(g.enemies.some(e=>e.kind==='boss'));clear(g);assert.equal(p.profile.endgame.rushBest,i);assert.equal(p.profile.endgame.rushClears,i===10?1:0);assert.equal(g.portal.kind,i===10?'victory':'endgame');at(g,p,g.portal);}
  assert.equal(g.phase,'won');assert.equal(p.profile.wins,0);assert.equal(JSON.stringify(p.profile.clears),before);assert(p.profile.endgame.rushTime>0);assert(hiddenSpecialtyUnlocked(p.profile));assert(g.hiddenPromotion);
 });
 test('five hidden promotions are locked before milestone and persist through backup',()=>{

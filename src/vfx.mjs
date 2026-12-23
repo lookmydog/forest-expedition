@@ -26,7 +26,8 @@ export function enemyArt(pattern='',monster='',ring=false){
  if(/狐火|九尾幻火/.test(pattern))return 'foxFire';
  if(/熔岩蜥撲擊/.test(pattern))return 'enemyClaw';
  if(/火|熔|燼/.test(pattern))return 'fireBlast';
- if(/冰|霜/.test(pattern))return 'enemyIce';
+ if(/星墜|星環裁決/.test(pattern))return ring?'enemyRing':'enemyGhost';
+ if(/冰|霜|寒極/.test(pattern))return 'enemyIce';
  if(/毒|孢/.test(pattern)||monster==='spore')return 'enemyPoison';
  if(/狼牙|撲擊/.test(pattern)||monster==='wolf')return 'enemyClaw';
  if(/影翼/.test(pattern)||monster==='shadowbat')return 'enemyWing';
