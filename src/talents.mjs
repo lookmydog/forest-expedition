@@ -1,0 +1,103 @@
+// Each class has three linked branches. A rank is always one shared skill point.
+// The 21 possible talent ranks exceed the 17 spare points after maxing four skills.
+export const TALENT_UNLOCK=5;
+const n=(id,name,description,max,perRank,unit,requires=null,sign='+')=>({id,name,description,max,perRank,unit,requires,sign});
+const branch=(id,name,icon,description,nodes)=>({id,name,icon,description,nodes});
+export const talentTrees={
+ warrior:[
+  branch('blade','劍鋒之道','⚔','普攻、旋斬、破陣傷害。',[
+   n('w_edge','鋒刃精進','普攻基礎傷害提高',3,6,'%'),
+   n('w_whirl','旋風熟練','旋風斬基礎傷害提高',2,8,'%','w_edge'),
+   n('w_breaker','破陣威勢','突進與破甲基礎傷害提高',2,10,'%','w_whirl')]),
+  branch('shield','守護之道','🛡','承傷、格擋與反擊。',[
+   n('w_armor','堅韌護甲','承受傷害降低',3,3,'%',null,'−'),
+   n('w_guard','盾牆持續','格擋維持時間延長',2,.35,' 秒','w_armor'),
+   n('w_counter','格擋反擊','格擋中受敵人直接攻擊，反擊 145 距離內的攻擊者（2 秒冷卻）',2,16,' 基礎傷害','w_guard')]),
+  branch('charge','疾行之道','✦','閃避、速度、突進。',[
+   n('w_dodge','輕捷步伐','閃避冷卻縮短',3,6,'%',null,'−'),
+   n('w_speed','追擊步法','移動速度提高',2,4,'%','w_dodge'),
+   n('w_charge','勢如破竹','突進最大與額外距離延長',2,18,' 距離','w_speed')])],
+ mage:[
+  branch('fire','星火之道','🔥','火球傷害與爆炸範圍。',[
+   n('m_fire','火焰精通','火球基礎傷害提高',3,7,'%'),
+   n('m_blast','爆炎擴散','火球爆炸半徑提高',2,12,' 距離','m_fire'),
+   n('m_inferno','焰心聚能','火球冷卻縮短',2,8,'%','m_blast','−')]),
+  branch('frost','霜雷之道','❄','冰凍與元素連攜。',[
+   n('m_ice','凝霜','冰凍持續時間延長',3,.25,' 秒'),
+   n('m_storm','雷霆共鳴','雷擊命中冰凍敵人時額外基礎傷害',2,10,' 傷害','m_ice'),
+   n('m_chain','雷光迴響','雷擊向附近敵人額外連鎖（最多額外 5 名）',2,1,' 名','m_storm')]),
+  branch('mana','秘法之道','◈','魔力續航、施法與護盾。',[
+   n('m_regen','魔力循環','每秒 MP 回復提高',3,1,' MP/秒'),
+   n('m_cooldown','迅捷施法','主動技能冷卻縮短（不含普攻與閃避）',2,5,'%','m_regen','−'),
+   n('m_guard','星光結界','魔法護盾持續時間延長',2,.4,' 秒','m_cooldown')])],
+ archer:[
+  branch('mark','神射之道','➶','普攻傷害、暴擊與貫穿。',[
+   n('a_aim','精準射擊','普攻基礎傷害提高',3,6,'%'),
+   n('a_crit','銳眼','暴擊機率提高',2,3,'%','a_aim'),
+   n('a_pierce','貫穿訓練','普通箭矢額外貫穿敵人',2,1,' 名','a_crit')]),
+  branch('wind','疾風之道','↶','閃避、移動、後跳。',[
+   n('a_dodge','踏風','閃避冷卻縮短',3,6,'%',null,'−'),
+   n('a_speed','疾行術','移動速度提高',2,4,'%','a_dodge'),
+   n('a_back','迴風射擊','後跳射擊退後距離延長',2,20,' 距離','a_speed')]),
+  branch('trap','狩獵之道','✥','陷阱、箭雨與凍結。',[
+   n('a_trap','陷阱佈置','陷阱半徑提高',3,8,' 距離'),
+   n('a_rain','箭雨猛攻','箭雨基礎傷害提高',2,10,'%','a_trap'),
+   n('a_bind','定身羅網','陷阱凍結時間延長（首領免疫額外凍結）',2,.35,' 秒','a_rain')])],
+ fox:[
+  branch('foxfire','狐火之道','🔥','靈火普攻、狐火傷害與範圍。',[
+   n('f_bolt','靈火精通','普攻基礎傷害提高',3,6,'%'),
+   n('f_fire','灼魂之焰','狐火追魂基礎傷害提高',2,9,'%','f_bolt'),
+   n('f_blast','九尾炎華','狐火爆炸半徑提高',2,12,' 距離','f_fire')]),
+  branch('moon','月華之道','☾','魔力續航、承傷與九尾解放。',[
+   n('f_regen','月露凝神','每秒 MP 回復提高',3,1,' MP/秒'),
+   n('f_ward','月之庇佑','承受傷害降低',2,4,'%','f_regen','−'),
+   n('f_guard','月華流轉','九尾解放持續時間延長',2,.45,' 秒','f_ward')]),
+  branch('maple','楓影之道','🍁','閃避、移速、退步。',[
+   n('f_dodge','楓葉輕步','閃避冷卻縮短',3,6,'%',null,'−'),
+   n('f_speed','流風狐影','移動速度提高',2,4,'%','f_dodge'),
+   n('f_back','九尾飛躍','幻影換身退後距離延長',2,20,' 距離','f_speed')])],
+ cat:[
+  branch('crescent','月刃之道','☾','普攻、月刃與破印傷害。',[
+   n('c_edge','銀刃熟練','普攻基礎傷害提高',3,6,'%'),
+   n('c_blade','弦月利刃','月刃傷害提高',2,10,'%','c_edge'),
+   n('c_burst','月蝕共鳴','破印傷害提高',2,12,'%','c_blade')]),
+  branch('sanctuary','月華之道','◉','魔力、護佑與結界。',[
+   n('c_regen','月露','每秒 MP 回復提高',3,1,' MP/秒'),
+   n('c_ward','月紗','承受傷害降低',2,4,'%','c_regen','−'),
+   n('c_field','銀華擴散','結界半徑提高',2,14,' 距離','c_ward')]),
+  branch('shadow','月影之道','✦','閃避、移速及疾步。',[
+   n('c_dodge','無聲貓步','閃避冷卻縮短',3,6,'%',null,'−'),
+   n('c_speed','踏月','移動速度提高',2,4,'%','c_dodge'),
+   n('c_step','影舞','疾步最大距離延長',2,20,' 距離','c_speed')])]
+
+};
+const nodesByJob=Object.fromEntries(Object.entries(talentTrees).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));
+const lookup=Object.fromEntries(Object.entries(nodesByJob).flatMap(([job,nodes])=>nodes.map(node=>[node.id,{...node,job}])));
+const rank=(profile,id)=>Math.max(0,Math.min(lookup[id]?.max||0,Math.floor(Number.isFinite(profile?.talents?.[id])?profile.talents[id]:0)));
+const fmt=v=>String(Math.round(v*100)/100);
+const effect=(node,r)=>node.sign+fmt(node.perRank*r)+node.unit;
+export const talentSpent=(profile,job)=> (Object.hasOwn(nodesByJob,job)?nodesByJob[job]:[]).reduce((sum,node)=>sum+rank(profile,node.id),0);
+export function talentState(profile,job,id){
+ const node=typeof id==='string'&&Object.hasOwn(lookup,id)?lookup[id]:null;if(!node||node.job!==job)return {rank:0,max:0,canBuy:false,reason:'未知天賦',current:'',next:null};
+ const r=rank(profile,id),req=node.requires&&lookup[node.requires];
+ const total=(profile?.upgrades||[]).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.max(0,Math.min(3,Math.floor(v))):0),0)+talentSpent(profile,job);
+ const reason=r>=node.max?'已滿級':(profile?.level||1)<TALENT_UNLOCK?'角色 Lv.5 解鎖':req&&rank(profile,req.id)<req.max?'先將 '+req.name+' 升至 Lv.'+req.max:(profile?.points||0)<1||total>=Math.max(0,(profile?.level||1)-1)?'需要 1 技能點':'';
+ return {rank:r,max:node.max,canBuy:!reason,reason,current:effect(node,r),next:r>=node.max?null:effect(node,r+1)};
+}
+// Preserve valid saves without reallocating previously spent points. Reject unknown,
+// cross-job and orphan ranks, and cap valid allocations to earned unspent budget.
+export function sanitizeTalents(raw,job,level,points,upgrades){
+ const out={};if(level<TALENT_UNLOCK||!raw||typeof raw!=='object')return out;
+ if(!Object.hasOwn(nodesByJob,job)){const owners=new Set(Object.keys(raw).filter(id=>Object.hasOwn(lookup,id)).map(id=>lookup[id].job));if(owners.size!==1)return out;job=[...owners][0];}
+ let budget=Math.max(0,level-1-points-upgrades.reduce((a,b)=>a+b,0));
+ for(const node of nodesByJob[job]){
+  if(node.requires&&out[node.requires]!==lookup[node.requires].max)continue;
+  const value=Math.min(budget,rank({talents:raw},node.id));if(value>0){out[node.id]=value;budget-=value;}
+ }
+ return out;
+}
+// Only a solo expedition participant has talent effects enabled. The LAN
+// mode intentionally remains the existing ruleset, without passive bonuses.
+export function talentValue(p,id){
+ const node=lookup[id];if(!p?.talentsEnabled||!node||node.job!==p.job)return 0;return rank(p.profile,id)*node.perRank;
+}

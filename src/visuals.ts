@@ -1,0 +1,124 @@
+import Phaser from 'phaser';
+import {actorAttackPose} from './vfx.mjs';
+import {idlePose} from './idle-motion.mjs';
+import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
+const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss'];
+export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
+const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'];
+type G=Phaser.GameObjects.Graphics;
+const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
+const reduced=()=>motionQuery.matches;
+export function loadVisuals(scene:Phaser.Scene){
+ for(const key of ACTORS)scene.load.image('actor-'+key,'/art/battle/'+key+'.webp');
+ for(const key of MAPS)scene.load.image('floor-'+key,'/art/battle/floor-'+key+'.webp');
+ for(const key of Object.keys(BLESSINGS))scene.load.image('blessing-'+key,'/art/battle/blessing-'+key+'.webp');
+ scene.load.image('painted-gate','/art/battle/portal.webp');
+ scene.load.image('painted-chest','/art/battle/chest.webp');
+ scene.load.image('royal-chest','/art/battle/chest-royal.webp');
+}
+const col=(k:string)=>({moonBlade:0xe5caff,moonStep:0xc4affb,moonField:0xc4affb,moonBurst:0xe6d5ff,foxfire:0xffb56d,foxOrbit:0xffc27d,foxClone:0xd6afff,foxCharm:0xf6a7e2,foxRelease:0xffdea0,fire:0xff9d49,ice:0x8fdfff,lightning:0xc3abff,bolt:0xb9c6ff,guard:0x8ee9db,break:0xff9b83,rain:0xd8ef9d,arrow:0xe7efb1,trap:0xe7c27b,spin:0xffd58b,slash:0xffe4ae,charge:0xffcd80,heal:0x99f4bf,combo:0xd5bbff,level:0xffe9a0} as Record<string,number>)[k]||0xffe8b7;
+export class BattleVisuals {
+ sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;
+ constructor(private scene:Phaser.Scene,private quality:any){this.floor=scene.add.image(480,320,'floor-forest').setDisplaySize(960,640).setDepth(-2);if(!reduced()){for(const key of ['actor-fox','actor-shrine_boss']){try{const atlas=bakeFoxAtlas(scene,key,key==='actor-shrine_boss');if(atlas)this.foxMotion[key]=atlas;}catch{ /* static sprite fallback */ }}}}
+ stage(key:string){const k='floor-'+key;if(!this.scene.textures.exists(k)){this.floor.setVisible(false);return false}this.floor.setVisible(true).setTexture(k).setDisplaySize(960,640);return true}
+ begin(){this.used=0;this.gateUsed=0;this.chestUsed=0;this.shrineUsed=0}
+ end(){for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);for(let i=this.gateUsed;i<this.gates.length;i++)this.gates[i].setVisible(false);for(let i=this.chestUsed;i<this.chests.length;i++)this.chests[i].setVisible(false);for(let i=this.shrineUsed;i<this.shrines.length;i++)this.shrines[i].setVisible(false)}
+ gate(g:G,o:any,c:number,t:number){
+  if(!this.scene.textures.exists('painted-gate'))return false;
+  const i=this.gateUsed++;let s=this.gates[i];if(!s){s=this.scene.add.image(0,0,'painted-gate').setOrigin(.5,.91).setDepth(1.5);this.gates.push(s)}
+  const r=o.radius,pulse=this.quality.cheap?.65:.5+.5*Math.sin(t/350),h=Math.min(113,2.35*r),w=h*s.width/s.height;
+  g.fillStyle(0x10232c,.48).fillEllipse(o.x,o.y+12,r*2,23);g.fillStyle(c,.12).fillEllipse(o.x,o.y+9,r*1.8,24);g.lineStyle(3,c,.82).strokeEllipse(o.x,o.y+9,r*1.8,24);
+  s.setVisible(true).setPosition(o.x,o.y+12).setDisplaySize(w,h).setTint(Phaser.Display.Color.GetColor(Math.min(255,165+(c>>16)*.36),Math.min(255,165+((c>>8)&255)*.36),Math.min(255,165+(c&255)*.36)));
+  // Route colors stay visible on a distinct ring and glowing inset, even with particles off.
+  g.fillStyle(c,.18+pulse*.13).fillEllipse(o.x,o.y-17,r*.82,r*1.3);
+  if(!this.quality.cheap)for(let j=0;j<4;j++){const a=t*.001+j*Math.PI/2;g.fillStyle(c,.72).fillCircle(o.x+Math.cos(a)*r*.70,o.y+5+Math.sin(a)*12,2)}
+  return true;
+ }
+ chest(g:G,o:any,royal:boolean,t:number){
+  const key=royal?'royal-chest':'painted-chest';if(!this.scene.textures.exists(key))return false;
+  const i=this.chestUsed++;let s=this.chests[i];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.83).setDepth(1.5);this.chests.push(s)}
+  if(s.texture.key!==key)s.setTexture(key);
+  const width=royal?61:46,height=width*s.height/s.width,radius=royal?38:32,c=royal?0xe5b4ff:0xffd18a;
+  g.fillStyle(0x112024,.45).fillEllipse(o.x,o.y+10,width,16);
+  g.fillStyle(c,.10).fillEllipse(o.x,o.y+8,radius*1.9,24);g.lineStyle(2,c,.72).strokeEllipse(o.x,o.y+8,radius*1.9,24);
+  s.setVisible(true).setPosition(o.x,o.y+9).setDisplaySize(width,height);
+  if(!this.quality.cheap){const a=t*.002;g.fillStyle(c,.6).fillCircle(o.x+Math.cos(a)*radius*.66,o.y-15-Math.sin(a)*8,2.2)}
+  return true;
+ }
+ shrine(g:G,o:any,route:string,claimed:boolean,t:number){
+  const key='blessing-'+route,style=BLESSINGS[route];if(!style||!this.scene.textures.exists(key))return false;
+  const i=this.shrineUsed++;let s=this.shrines[i];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.88).setDepth(1.5);this.shrines.push(s)}
+  if(s.texture.key!==key)s.setTexture(key);
+  const c=style.color,w=96,h=w*s.height/s.width,pulse=reduced()?.5:.5+.5*Math.sin(t*.0025);
+  g.fillStyle(0x102521,.55).fillEllipse(o.x,o.y+14,89,29);
+  if(!claimed){g.fillStyle(c,.12+pulse*.06).fillEllipse(o.x,o.y+10,104,36);g.lineStyle(2,c,.85).strokeEllipse(o.x,o.y+10,92,28);g.lineStyle(1,0xffe9bc,.65).strokeEllipse(o.x,o.y+10,102,34);
+   // Engraved four cardinal runes; no new emitters or full-screen filters.
+   for(let j=0;j<4;j++){const a=j*Math.PI/2,x=o.x+Math.cos(a)*44,y=o.y+10+Math.sin(a)*14;g.fillStyle(c,.88).fillTriangle(x-3,y,x,y-4,x+3,y);g.fillTriangle(x-3,y,x,y+4,x+3,y);}
+   for(let j=0;j<(this.quality.cheap?3:6);j++){const a=reduced()?j*2.4:t*.0015+j*2.4,xx=o.x+Math.cos(a)*34,yy=o.y-22-(reduced()?j*5:((t*.013+j*15)%43));g.fillStyle(c,.70).fillCircle(xx,yy,1.8);}
+  }
+  s.setVisible(true).setPosition(o.x,o.y+12).setDisplaySize(w,h).setAlpha(claimed?.68:1);
+  if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
+ }
+ actor(g:G,o:any,t:number,stage:string){
+  const player=!!o.job,boss=o.kind==='boss',key='actor-'+(player?o.job:boss?stage+'_boss':o.kind);
+  if(!this.scene.textures.exists(key))return false;
+  let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.94).setDepth(2+this.used*.001);this.sprites.push(s)}
+  const move=o.chargeMotion||o.dodge,phase=move?Math.min(1,move.elapsed/move.duration):0,crouch=move?Math.sin(phase*Math.PI):0,walk=Math.min(1,o.walk||0);
+  const bob=reduced()?0:player?Math.sin(t*.019)*walk*2.4:Math.sin(t*.009+o.x*.05)*(walk?2:1);
+  const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):['wolf','lava_lizard'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel'].includes(o.kind)?55:45;
+  const m=!reduced()?this.foxMotion[key]:null;
+  if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key);s.setOrigin(.5,.94);}
+  const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(stage==='shrine'?122:91):54)/fw);
+  const pose=o.pose,progress=pose?1-pose.left/pose.duration:0,face=pose?.facing??o.facing??0,flip=player?Math.cos(face)<-.15:false;
+  const attack=player?{lean:0,squash:0,rotation:0}:actorAttackPose(o,reduced()),lean=(player&&pose&&!move&&!reduced()?Math.sin(progress*Math.PI)*5:attack.lean);
+  const idle=idlePose(o,t,reduced());
+  const tilt=move?(move.dx||0)*crouch*14:pose&&player?Math.cos(face)*Math.sin(progress*Math.PI)*13:attack.rotation*Math.cos(face)*57+walk*Math.sin(t*.015)*3;
+  g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,(boss?68:player?38:38)*(1-hop/150),boss?20:12);
+  if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23,91,94);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64,24);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74,29);}
+  s.setVisible(true).setPosition(o.x+Math.cos(face)*lean,o.y+10+bob-hop+Math.sin(face)*lean).setDisplaySize(visH*fw*(1+.08*crouch+attack.squash*.65)*(m?m.fw/m.width:1)*idle.width,visH*(1-.18*crouch-attack.squash)*(m?m.fh/m.height:1)*idle.height).setFlipX(flip).setAngle(reduced()?0:tilt+idle.tilt*(flip?-1:1)).setAlpha(o.decoy?.43:o.inv>0&&player?.85:1);
+  if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffc4ae);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
+  if(player&&o.profile){
+   const inv=o.profile.inventory||[],w=inv.find((i:any)=>i.id===o.profile.equipped?.weapon),rarity=w?.rarity||0;
+   if(rarity>=1){const c=rarity===3?0xffc67c:rarity===2?0xd6b1ff:0x97e5b1;g.lineStyle(2,c,.65).strokeEllipse(o.x,o.y+8,39,14)}
+   const specColor=({guardian:0x8bd3ea,vanguard:0xffa16e,pyromancer:0xff8c4d,storm:0xbbbbff,marksman:0xe5d79a,ranger:0x97db91,foxfire:0xffa66c,moonveil:0xffd8c4} as Record<string,number>)[o.profile.specialty];if(specColor){g.fillStyle(specColor,.13).fillEllipse(o.x,o.y+7,42,16);for(let i=0;i<(this.quality.cheap?1:3);i++){const a=(this.quality.cheap?0:t*.002)+i*Math.PI*2/3;g.fillStyle(specColor,.85).fillCircle(o.x+Math.cos(a)*21,o.y+8+Math.sin(a)*7,2)}}
+  }
+  if(o.elite||o.phase2){g.lineStyle(3,o.phase2?0xff7367:0xffcb7a,.85).strokeEllipse(o.x,o.y+8,boss?72:45,18)}
+  return true
+ }
+ ambient(g:G,t:number,theme:string){
+  const c=theme==='marsh'?0x9de2a2:theme==='ruins'?0xb9dfff:theme==='temple'?0xd6b6fd:theme==='shrine'?0xffba78:theme==='volcano'?0xff9461:['castle','moonprison'].includes(theme)?0xb7b0ff:0xf0e0a0;
+  for(let i=0;i<(reduced()?4:this.quality.ambient);i++){const x=(i*137.31+37)%960+(reduced()?0:Math.sin(t*.00045+i)*11),y=(i*91.7+21)%640+(reduced()?0:Math.cos(t*.0004+i*2)*8),a=.21+.16*Math.sin(t*.0019+i*1.7);if(!this.quality.cheap)g.fillStyle(c,a*.25).fillCircle(x,y,4);g.fillStyle(c,a).fillCircle(x,y,1.3+i%2*.6)}
+ }
+}
+const hash=(n:number)=>{const r=Math.sin(n*78.233+12.9898)*43758.5453;return r-Math.floor(r)};
+// Deterministic finite-lived particles: no emitters or persistent per-entity allocations.
+export function skillParticles(g:G,f:any,t:number,budget:{left:number,burst:number,trail:number,cheap:boolean}){
+ const type=f.kind==='hitSpark'?(f.kindOfHit||'slash'):f.kind;
+ if(!['fire','ice','lightning','guard','break','rain','trap','spin','slash','charge','combo','heal','level','hitSpark','playerImpact','dash','dodgeTrail','chargeTrail','foxOrbit','foxClone','foxCharm','foxRelease','foxfire','moonBlade','moonStep','moonField','moonBurst'].includes(type)&&f.kind!=='hitSpark')return;
+ const duration=f.kind==='hitSpark'||f.kind==='playerImpact'?.20:type==='heal'||type==='level'?1.2:type==='fire'||type==='rain'?.42:type==='dodgeTrail'?.20:type==='chargeTrail'?.23:.33;
+ const a=Math.min(1,Math.max(0,f.ttl/duration)),p=1-a,r=Math.min(120,Math.max(10,f.radius||20)),c=col(type),n=Math.min(budget.left,reduced()?4:budget.burst);
+ if(n<=0)return;budget.left-=n;
+ if(!['dodgeTrail','chargeTrail'].includes(type)){if(!budget.cheap)g.fillStyle(c,a*.055).fillCircle(f.x,f.y,r*.85);g.lineStyle(2,c,a*.24).strokeCircle(f.x,f.y,r*(.32+p*.64));}
+ for(let i=0;i<n;i++){
+  const seed=i+f.x*.23+f.y*.71,ang=hash(seed)*Math.PI*2,dir=f.facing??0;
+  const theta=['slash','charge','break'].includes(type)?dir+(hash(seed)*2-1)*1.15:ang;
+  const speed=.25+hash(seed+8)*.85,rr=r*(.15+p*.9)*speed,x=f.x+Math.cos(theta)*rr,y=f.y+Math.sin(theta)*rr-(type==='fire'||type==='heal'||type==='level'?p*20:0),size=1.2+hash(seed+3)*2.8;
+  if(type==='ice'){g.fillStyle(c,a*.85).fillTriangle(x-size,y+size,x+size,y+size,x,y-size*2);g.lineStyle(1,0xf0fcff,a*.8).lineBetween(x,y-size*2,x,y+size);}
+  else if(type==='lightning'){g.lineStyle(size*.65,c,a*.85).lineBetween(x-5,y-9,x+3,y-3).lineBetween(x+3,y-3,x,y+4);}
+  else if(type==='slash'||type==='spin'||type==='charge'||type==='break'||type==='rain'||type==='dash'){g.lineStyle(size*.55,c,a*.85).lineBetween(x-Math.cos(theta)*9,y-Math.sin(theta)*9,x,y);g.fillStyle(0xffffe8,a*.92).fillCircle(x,y,size*.5);}
+  else {if(!budget.cheap)g.fillStyle(c,a*.18).fillCircle(x,y,size*2.4);g.fillStyle(c,a*.8).fillCircle(x,y,size);g.fillStyle(0xfff8df,a*.65).fillCircle(x,y,size*.4);}
+ }
+}
+export function projectileParticles(g:G,q:any,t:number,budget:{left:number,burst:number,trail:number,cheap:boolean}){
+ if(q.delay>0||q.type==='rain')return;
+ const c=col(q.type),x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0,n=Math.min(budget.left,reduced()?2:budget.trail);budget.left-=n;
+ for(let i=0;i<n;i++){const age=((t*.008+i*.61)%n)/n,along=age*42,side=Math.sin(i*7+t*.008)*age*8,xx=x-dx*along-dy*side,yy=y-dy*along+dx*side;g.fillStyle(c,(1-age)*.7).fillCircle(xx,yy,1.2+(1-age)*2.8);}
+}
+
+export function blessingLight(g:G,f:any,t:number,budget:{left:number,burst:number,trail:number,cheap:boolean}){
+ const c=BLESSINGS[f.route]?.color||0xe6d5a3,p=Math.max(0,Math.min(1,1-f.ttl/1.45)),a=1-p;
+ const r=25+38*p;g.lineStyle(3,c,a*.8).strokeEllipse(f.x,f.y+8,r*2,r*.65);g.lineStyle(1,0xfff3d6,a*.75).strokeEllipse(f.x,f.y+8,r*2.25,r*.76);
+ // Bounded rising petals, shared with the existing frame particle budget.
+ const n=Math.min(budget.left,reduced()?3:budget.cheap?5:10);budget.left-=n;
+ for(let j=0;j<n;j++){const q=j*2.39996,xx=f.x+Math.cos(q+p*.6)*r*.70,yy=f.y-12-p*55+Math.sin(q)*12;g.fillStyle(c,a*.8).fillTriangle(xx-3,yy,xx,yy-6,xx+3,yy);g.fillTriangle(xx-3,yy,xx,yy+4,xx+3,yy);}
+}

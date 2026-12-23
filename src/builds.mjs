@@ -1,0 +1,59 @@
+// Two freely swappable evolutions for each active skill.
+const option=(id,name,desc,mods)=>({id,name,desc,mods});
+export const evolutions={
+ warrior:[
+ [option('sweep','裂風旋斬','範圍大幅擴大，可清理群怪。',{r:60,damage:.9}),option('rend','裂傷旋斬','命中後造成持續流血。',{dot:11,duration:3})],
+ [option('rush','長槍衝鋒','更遠的突進，撞擊路線上的敵人。',{charge:80,pierce:true}),option('bulwark','盾擊衝鋒','突進後獲得短時間護盾。',{guard:1.8})],
+ [option('shatter','碎甲震波','更久破甲並擴大範圍。',{armor:4,r:35}),option('quake','截斷重擊','命中使敵人凍結般停滯 1 秒，可中斷一般攻擊。',{stun:1.1})],
+ [option('aegis','鐵壁守護','格擋時間延長。',{guard:1.5}),option('counter','反擊號令','格擋同時重創周圍敵人。',{burst:35,r:45})]
+ ],
+ mage:[
+ [option('inferno','燎原火球','留下燃燒效果，持續傷害。',{dot:13,duration:3}),option('nova','星爆火球','擴大爆炸，攻擊更多魔物。',{r:65,damage:1.12,cost:5})],
+ [option('frost','極寒領域','冰凍範圍與持續時間增加。',{r:42,freeze:1.3}),option('shard','冰晶裂片','冰凍後額外造成冰霜傷害。',{dot:10,duration:3,damage:1.15})],
+ [option('chain','連鎖雷霆','雷擊向附近敵人連鎖。',{chain:3}),option('thunder','雷神轟擊','傷害增加但耗魔較高。',{damage:1.65,cost:8})],
+ [option('mana','星紋護盾','施盾回復 12 MP。',{mp:12}),option('pulse','魔力震盪','施盾時向外爆發魔法。',{burst:40,r:55})]
+ ],
+ archer:[
+ [option('pierce','貫穿矢','箭矢可貫穿最多 3 名敵人。',{pierce:true}),option('venom','毒羽三連','命中附加持續毒傷。',{dot:12,duration:3})],
+ [option('stormrain','箭矢風暴','箭雨範圍更廣。',{r:64,damage:1.1}),option('pin','釘地箭雨','箭雨使敵人短暫停滯。',{stun:1.6})],
+ [option('snare','藤蔓陷阱','陷阱加大，命中凍結 1.5 秒。',{r:35,freeze:1.5}),option('bomb','爆裂陷阱','陷阱高傷並施加灼傷。',{damage:1.5,dot:10,duration:3})],
+ [option('escape','疾風後跳','後跳距離更遠，免傷延長。',{back:65,inv:.45}),option('scatter','散射後跳','後跳射擊貫穿更多敵人。',{pierce:true,r:25})]
+ ],
+ fox:[
+ [option('fox_embers','焚魂狐火','追魂狐火命中後追加燃燒。',{dot:14,duration:3}),option('fox_burst','九尾燎原','每團狐火爆炸範圍增大、傷害增加。',{r:45,damage:1.15,cost:4})],
+ [option('fox_leap','楓月幻步','換身退後距離增加、免傷延長。',{back:55,inv:.4}),option('fox_pierce','狐影爆裂','分身爆炸範圍 +30，傷害 +15%。',{r:30,damage:1.15})],
+ [option('fox_bond','惑心結界','魅惑範圍增加，持續時間延長 1.2 秒。',{r:30,freeze:1.2}),option('fox_ring','惑魂共鳴','魅惑造成的初始與互攻傷害提高 50%。',{damage:1.5})],
+ [option('fox_veil','月下真身','九尾解放延長 1.4 秒。',{guard:1.4}),option('fox_bless','月華回響','解放時回復 12 MP。',{mp:12})]
+ ],
+ cat:[
+ [option('cat_double','雙月刃','月刃命中疊加 2 層月印。',{}),option('cat_far','遠月銀刃','月刃延長射程、提高傷害。',{reach:85,damage:1.25})],
+ [option('cat_swift','影步流光','疾步最大距離增加 60。',{charge:60}),option('cat_shield','月影護行','疾步結束獲得 1.6 秒護盾。',{guard:1.6})],
+ [option('cat_circle','長夜月華','月華結界延長 2 秒、半徑增加 25。',{duration:2,r:25}),option('cat_frost','凝月之境','結界每次脈衝凍結普通敵人。',{freeze:true,damage:1.12})],
+ [option('cat_eclipse','緋月破印','破印每層額外增加 18 傷害。',{mark:18}),option('cat_ring','銀月鎖陣','範圍 +45，破印凍結一般魔物。',{r:45,stun:1.2})]
+ ]
+};
+export const evolutionLevel=i=>[5,7,9,11][i];
+export function evolutionFor(p,i){return evolutions[p.job]?.[i]?.find(o=>o.id===p.profile?.evolutions?.[i])||null;}
+export const cardPowers={
+ slime:'滿星：受重傷時自動獲得短暫護盾，每 16 秒一次。',
+ wolf:'滿星：普攻附帶流血，每 5 秒一次。',
+ spore:'滿星：擊殺魔物回復 8 MP。',
+ wisp:'滿星：每次施放技能額外回復 3 MP。',
+ sentry:'滿星：受重傷時自動獲得較長護盾，每 16 秒一次。',
+ phantom:'滿星：暴擊時附加幻影傷害，每 4 秒一次。',
+ forest_boss:'滿星：受重傷時自動獲得較長護盾，每 12 秒一次。',
+ marsh_boss:'滿星：擊殺魔物回復 15 MP。',
+ ruins_boss:'滿星：暴擊附加星晶爆發，每 4 秒一次。',
+ temple_boss:'滿星：普攻附帶強化流血，每 5 秒一次。',
+ shrine_boss:'滿星：受重傷時獲得狐火護盾，每 12 秒一次。',
+ lava_lizard:'滿星：普攻附帶灼傷，每 5 秒一次。',
+ ember:'滿星：擊殺魔物回復 12 MP。',
+ volcano_boss:'滿星：普攻附帶強化灼傷，每 5 秒一次。',
+ haunted:'滿星：受重傷時獲得護盾，每 16 秒一次。',
+ mirror:'滿星：每次施放技能額外回復 5 MP。',
+ castle_boss:'滿星：暴擊附帶幻鏡爆發，每 4 秒一次。',
+ shadowbat:'滿星：暴擊附帶影翼傷害，每 4 秒一次。',
+ locksentinel:'滿星：每次施放技能額外回復 6 MP。',
+ moonprison_boss:'滿星：受重傷時獲得月鎖護盾，每 12 秒一次。'
+};
+export function activeCard(p,slot){const key=p.profile.cardSlots?.[slot];return p.profile.cards?.[key]?.rank===3&&p.profile.inventory.some(i=>i.id===p.profile.equipped[slot])?key:'';}
