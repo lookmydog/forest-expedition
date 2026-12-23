@@ -246,7 +246,11 @@ export function changeLoadout(g,id,cmd){
 export function removePlayer(g,id){g.players=g.players.filter(p=>p.id!==id);inputMap(g).delete(id)}
 export function setInput(g,id,v){if(!g.players.some(p=>p.id===id)||!v)return;
  const m=inputMap(g),old=m.get(id)||{actions:[]};const dx=clamp(num(v.dx),-1,1),dy=clamp(num(v.dy),-1,1);
- if(['attack','skill','skill1','skill2','skill3','dash','potion',...(g.party?['revive']:[])].includes(v.action)&&old.actions.length<4)old.actions.push({action:v.action,aimX:num(v.aimX),aimY:num(v.aimY)});
+ if(['attack','skill','skill1','skill2','skill3','dash','potion',...(g.party?['revive']:[])].includes(v.action)&&old.actions.length<4){
+  const [dirX,dirY]=unit(clamp(num(v.dirX),-1,1),clamp(num(v.dirY),-1,1));
+  const directed=!!(dirX||dirY)&&Number.isFinite(v.dirDistance)&&v.dirDistance>0;
+  old.actions.push({action:v.action,aimX:num(v.aimX),aimY:num(v.aimY),...(directed?{dirX,dirY,dirDistance:clamp(v.dirDistance,24,440)}:{})});
+ }
  m.set(id,{dx,dy,aimX:num(v.aimX),aimY:num(v.aimY),actions:old.actions})}
 function spawn(g,variant='normal'){
  g.projectiles=[];for(const p of g.players){clearCombatDepth(p);p.chargeMotion=null;p.cast=null;p.pose=null;p.bloomField=null;}
@@ -634,7 +638,7 @@ function stepPassage(g,seconds){
  for(const p of g.players){if(p.hp<=0)continue;const input=inputMap(g).get(p.id)||{dx:0,dy:0,actions:[]};const bonus=combatBonuses(p),speed=settings[p.job][2]*(p.profile.specialty==='ranger'?1.12:1)*(1+bonus.speed);
   tickDefense(p,dt);for(const k of Object.keys(p.cooldowns))p.cooldowns[k]=Math.max(0,p.cooldowns[k]-dt);p.foxRelease=Math.max(0,(p.foxRelease||0)-dt);if(p.foxDodgeOrigin)p.foxDodgeOrigin.ttl-=dt;p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.hurtTime=Math.max(0,(p.hurtTime||0)-dt);
   const [dx,dy]=unit(input.dx,input.dy),mag=Math.min(1,Math.hypot(input.dx,input.dy)),actions=input.actions.splice(0);
-  if(actions.some(a=>a.action==='dash'))beginDodge(g,p,dx,dy,bonus);
+  const dodgeInput=actions.find(a=>a.action==='dash');if(dodgeInput)beginDodge(g,p,dx||dy?dx:dodgeInput.dirX||0,dx||dy?dy:dodgeInput.dirY||0,bonus);
   if(!advanceDodge(g,p,dt)){p.walk=mag;moveOnFloor(p,dx*mag*speed*dt,dy*mag*speed*dt,g.walls,14);if(dx||dy)p.facing=Math.atan2(dy,dx);}
   for(const action of actions)if(action.action==='potion'&&p.potions>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));}
   if(p.job==='summoner')tickSummons(g,p,dt,{tv:talentValue,combat:false});collectChest(g,p);if(g.phase==='explore')exploreRoom(g,p,dt);tickEscort(g,p,dt);if(g.phase==='lost'||g.phase==='playing')break;
@@ -780,7 +784,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    const i=inputMap(g).get(p.id)||{dx:0,dy:0,actions:[]};
    const mag=Math.min(1,Math.hypot(i.dx,i.dy));const [dx,dy]=unit(i.dx,i.dy),actions=i.actions.splice(0);
    if(rescueInput(g,p,actions,mag,flash))continue;
-   if(actions.some(a=>a.action==='dash'))beginDodge(g,p,dx,dy,bonuses);
+   const dodgeInput=actions.find(a=>a.action==='dash');if(dodgeInput)beginDodge(g,p,dx||dy?dx:dodgeInput.dirX||0,dx||dy?dy:dodgeInput.dirY||0,bonuses);
    const charging=advanceCharge(p,dt),rolling=advanceDodge(g,p,dt);
    const casting=!!p.cast,castKind=p.cast?.kind;
    if(p.cast&&!rolling&&!charging){p.cast.remaining-=dt;if(p.cast.remaining<=0){const c=p.cast;p.cast=null;launch(p,c);}}
@@ -790,8 +794,8 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      const a=input.action;
      if(a==='potion'){if(p.potions>0&&p.hp>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));flash('heal',p.x,p.y,42,p.id,{ttl:.9,text:'回復生命'})}continue}
      if(a==='dash'||rolling||charging||casting||p.cast||p.chargeMotion||p.cooldowns[a]>0)continue;
-     let tx=input.aimX,ty=input.aimY;
-     if(!tx&&!ty){const target=p.job==='flower'&&['skill1','skill2'].includes(a)?lowestAlly(p,280):chooseCombatTarget(g.enemies,p,g.walls);tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
+     let tx=input.aimX,ty=input.aimY;const directed=Number.isFinite(input.dirDistance);if(directed){tx=p.x+input.dirX*input.dirDistance;ty=p.y+input.dirY*input.dirDistance;}
+     if(!directed&&!tx&&!ty){const target=p.job==='flower'&&['skill1','skill2'].includes(a)?lowestAlly(p,280):chooseCombatTarget(g.enemies,p,g.walls);tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
      let [ax,ay]=unit(tx-p.x,ty-p.y);if(!ax&&!ay){ax=Math.cos(p.facing);ay=Math.sin(p.facing)}
      p.facing=Math.atan2(ay,ax);
      const line=(range,width)=>g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y,along=x*ax+y*ay;return e.hp>0&&along>=0&&along<range+roseHitAssist(g.stage,e)&&Math.abs(x*ay-y*ax)<width+roseHitAssist(g.stage,e)&&sight(p.x,p.y,e.x,e.y,g.walls)}).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
@@ -814,7 +818,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      let x=p.x+ax*dist,y=p.y+ay*dist;
      const kind=s.kind;afterTalentCast(g,p,kind,damage,flash);pose(p,kind,kind==='guard'?.42:kind==='fire'?.42:kind==='triple'?.50:.32,kind==='fire'?.18:kind==='triple'?.11:.05);
       if(SUMMONS[kind]){const pet=addSummon(g,p,kind,damage,m,p.profile.upgrades[index],talentValue,activeRelic(p));if(pet)flash('summonAppear',pet.x,pet.y,50,p.id,{ttl:.75,text:SUMMONS[kind].name});continue;}
-      if(kind==='summonResonance'){if(resonance(p,5,damage/100,m,talentValue,activeRelic(p))){const focus=chooseCombatTarget(g.enemies,p,g.walls,{x:tx,y:ty});if(focus){markDream(p,focus,talentValue);p.summonMark=Math.max(p.summonMark,...summonActors(p).map(s=>s.boost));}flash(kind,p.x,p.y,100,p.id,{ttl:.9,text:'百靈共鳴'});}continue;}
+      if(kind==='summonResonance'){if(resonance(p,5,damage/100,m,talentValue,activeRelic(p))){const focus=chooseCombatTarget(directed?g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=440&&(e.x-p.x)*ax+(e.y-p.y)*ay>Math.hypot(e.x-p.x,e.y-p.y)*.70&&sight(p.x,p.y,e.x,e.y,g.walls)):g.enemies,p,g.walls,{x:tx,y:ty});if(focus){markDream(p,focus,talentValue);p.summonMark=Math.max(p.summonMark,...summonActors(p).map(s=>s.boost));}flash(kind,p.x,p.y,100,p.id,{ttl:.9,text:'百靈共鳴'});}continue;}
            if(kind==='vineBolt'){launch(p,{type:'vineBolt',ax,ay,range:370+(m.reach||0),radius:s.r,damage,kind,mods:m});flash('vineBolt',p.x,p.y,45,p.id,{ttl:.4,facing:p.facing});continue;}
       if(kind==='healBloom'){const q=lowestAlly(p,280),r=s.r+talentValue(p,'b_reach'),heal=(s.heal+talentValue(p,'b_heal')/100)*(m.heal||1)*skillUpgradeStats(p.profile.upgrades[index]).damageMultiplier;healTeam(p,q.x,q.y,r,heal,kind);p.cooldowns[a]=Math.max(1,p.cooldowns[a]-talentValue(p,'b_recover'));flash('healBloom',q.x,q.y,r,p.id,{ttl:.7});continue;}
       if(kind==='bloomField'){const r=s.r+talentValue(p,'b_fieldsize'),q=lowestAlly(p,280);if(!sight(p.x,p.y,x,y,g.walls)||Math.hypot(x-p.x,y-p.y)>280){x=q.x;y=q.y;}p.bloomField={x,y,r,ttl:5+(m.duration||0)+(spec==='bloomkeeper'||spec==='verdant_saint'?1:0)+talentValue(p,'b_fieldlife'),tick:0,heal:(s.heal+talentValue(p,'b_fieldheal')/100)*(m.heal||1)*skillUpgradeStats(p.profile.upgrades[index]).damageMultiplier,damage};flash('bloomField',x,y,r,p.id,{ttl:.6});continue;}
