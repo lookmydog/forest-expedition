@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware} from './vfx.mjs';
+import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  for(let i=0;i<FX_ATLASES.length;i++)scene.load.spritesheet('vfx-'+i,'/art/battle/vfx-'+i+'.webp',{frameWidth:atlasCellSize(i),frameHeight:atlasCellSize(i)});
@@ -30,11 +30,11 @@ export class PaintedVfx {
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
  }
  cast(f:any,job:string,showHit=true){
-  // Spear uses exact directional line and ring geometry, drawn by the battle renderer.
-  if(f.kind.startsWith('lance'))return false;
   const art=effectArt(f,job);if(!art||!showHit||f.kind==='moonField'||f.kind==='lightning'&&Number.isFinite(f.fromX)&&!Number.isFinite(f.toX)||f.kind==='enemy'&&f.inner)return false;
   if((f.kind==='hitSpark'||f.kind==='playerImpact')&&this.counts.impact>=Math.floor(this.limits.impact*.38))return false;
   const progress=effectProgress(f),r=Math.max(13,f.radius||22),direction=directionAware(art),angle=Number.isFinite(f.facing)?f.facing:Number.isFinite(f.fromX)?Math.atan2(f.y-f.fromY,f.x-f.fromX):0;
+  const lance=lancerFxLayout(f);
+  if(lance)return this.draw('impact',art,lance.x,lance.y,lance.size,.92,lance.angle,progress,f.text==='架槍反擊'?0xffe4b3:undefined);
   let x=f.x,y=f.y,size=Math.min(310,r*1.95),opacity=.84;
   if(f.kind==='slash'||f.kind==='attack'&&['warrior','cat'].includes(job)){x+=Math.cos(angle)*r*.40;y+=Math.sin(angle)*r*.40-12;size=r*1.53;}
   if(f.kind==='hitSpark'||f.kind==='playerImpact'){size=f.crit?47:Math.max(18,r*1.25);opacity=.72;}
