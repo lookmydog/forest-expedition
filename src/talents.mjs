@@ -82,7 +82,14 @@ export const talentTrees={
   branch('bloom','森羅結界','❁','結界、魔力與團隊守護。',[
    n('b_regen','花靈凝神','每秒 MP 回復提高',3,1,' MP/秒'),
    n('b_fieldsize','繁花擴散','百花結界半徑提高',2,12,' 距離','b_regen'),
-   n('b_fieldlife','花期延續','百花結界持續時間延長',2,.5,' 秒','b_fieldsize')])]
+   n('b_fieldlife','花期延續','百花結界持續時間延長',2,.5,' 秒','b_fieldsize')])],
+ summoner:[
+  branch('dreambeast','夢獸之道','狼','幻夢狼傷害、耐久、追擊。',[
+   n('s_wolfdamage','夢牙精進','幻夢狼基礎傷害提高',3,7,'%'),n('s_wolfhp','夢獸強韌','幻夢狼最大 HP 提高',2,8,'%','s_wolfdamage'),n('s_wolfspeed','幻影追獵','幻夢狼速度提高',2,5,'%','s_wolfhp')]),
+  branch('dreamstar','星羽之道','✦','本體夢火與星羽射擊。',[
+   n('s_lantern','夢燈精通','本體普攻基礎傷害提高',3,6,'%'),n('s_birddmg','星羽銳化','星羽靈鳥基礎傷害提高',2,8,'%','s_lantern'),n('s_regen','夢息回流','每秒 MP 回復提高',2,1,' MP/秒','s_birddmg')]),
+  branch('dreamguard','古森之道','♜','樹靈防禦與召喚共鳴。',[
+   n('s_golemhp','古根茁壯','古森樹靈最大 HP 提高',3,8,'%'),n('s_golemguard','樹皮護甲','樹靈承受傷害降低',2,5,'%','s_golemhp','−'),n('s_resonance','百靈延續','百靈共鳴持續時間延長',2,.5,' 秒','s_golemguard')])]
 };
 extendTalentTrees(talentTrees);
 const nodesByJob=Object.fromEntries(Object.entries(talentTrees).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));

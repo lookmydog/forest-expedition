@@ -241,3 +241,13 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .stageChoice.pollen{background:#65512d}.stageChoice.pollen[aria-pressed=true]{border-color:#f2d58b}
 .stageChoice.roots{background:#3f513a}.stageChoice.roots[aria-pressed=true]{border-color:#b9d498}
 .stageChoice.rose{background:#60354c}.stageChoice.rose[aria-pressed=true]{border-color:#f3a8cf}
+
+.jobPortrait.summoner{background-image:url('/art/battle/summoner-portrait.webp');background-size:cover;background-position:center 24%;background-repeat:no-repeat;border-color:#bc9edb}
+.jobs button[data-job="summoner"]:disabled .jobPortrait{filter:grayscale(.75) brightness(.55)}
+.jobs button[data-job="summoner"][aria-pressed=true]{background:#55436d;border-color:#dfc5f6}
+#summonerPact{border:1px solid #b998da;background:linear-gradient(135deg,#392b52,#605076);color:#f4eafa;border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;text-align:left;margin:10px 0}
+#summonerPact[hidden]{display:none}
+#summonerPact img{width:96px;max-width:32%;max-height:140px;object-fit:cover;object-position:50% 25%;border-radius:8px;border:1px solid #d9b8ef}
+#summonerPact p{margin:4px 0;font-size:12px}
+#summonFill{background:linear-gradient(90deg,#746398,#caa7e7)}
+.summonSkillIcon{width:31px;height:31px;object-fit:contain;vertical-align:middle}

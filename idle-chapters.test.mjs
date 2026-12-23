@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {idlePose} from './src/idle-motion.mjs';
 import {chapterOpenFor,stageChapters} from './src/stage-chapters.mjs';
 import {stages,stageAvailable,freshProfile} from './src/engine.mjs';
-test('all six classes breathe and naturally sway within a subtle grounded range',()=>{
- for(const job of ['warrior','mage','archer','fox','cat','flower']){
+test('all seven classes breathe and naturally sway within a subtle grounded range',()=>{
+ for(const job of ['warrior','mage','archer','fox','cat','flower','summoner']){
   const actor={job,hp:10,x:123,y:456,walk:0};
   const poses=Array.from({length:100},(_,i)=>idlePose(actor,i*35));
   assert(poses.some(p=>p.height>1.01));assert(poses.some(p=>p.tilt>0.5));assert(poses.some(p=>p.tilt<-.5));

@@ -11,11 +11,11 @@ function arena(job,key){
 }
 function cast(g,p,action,x=p.x+80,y=p.y,n=1){p.mp=p.maxMp;p.cooldowns[action]=0;setInput(g,p.id,{action,aimX:x,aimY:y});tick(g,n);setInput(g,p.id,{});}
 test('twelve named weapons are mutually exclusive within each of six classes, canonical on save, legacy unchanged',()=>{
- assert.equal(Object.keys(RELICS).length,12);
+ assert.equal(Object.keys(RELICS).length,14);
  for(const job of jobs){assert.equal(relicKeys(job).length,2);const key=relicKeys(job)[0];const p=sanitizeProfile(profile(job,key),job);assert.equal(p.inventory[0].name,RELICS[key].name);assert.equal(p.inventory[0].power,22);assert(p.relicBook[key]);
   const bad=sanitizeProfile({...profile(job,key),inventory:[{...gear(key),slot:'armor'}]},job);assert.equal(itemRelic(bad.inventory[0],job),'');
  }
- const restored=parseBackup(makeBackup(Object.fromEntries(jobs.map(j=>[j,profile(j,relicKeys(j)[0])]))));assert.equal(restored.version,4);assert.equal(restored.profiles.fox.inventory[0].relic,'fox_split');assert(restored.profiles.cat.relicBook.cat_shadow);
+ const restored=parseBackup(makeBackup(Object.fromEntries(jobs.map(j=>[j,profile(j,relicKeys(j)[0])]))));assert.equal(restored.version,5);assert.equal(restored.profiles.fox.inventory[0].relic,'fox_split');assert(restored.profiles.cat.relicBook.cat_shadow);
  const old=sanitizeProfile({...freshProfile(),inventory:[{id:'old',slot:'weapon',rarity:3,rank:5,affix:'fierce',set:'warrior'}],equipped:{weapon:'old'}},'warrior');assert.equal(old.inventory[0].name,'誓約之刃');assert.equal(old.inventory[0].power,37);assert.equal(old.inventory[0].relic,undefined);
 });
 test('ordinary eligible bosses have 6-clear pity, deep 4-clear pity, guardian guarantees missing option',()=>{

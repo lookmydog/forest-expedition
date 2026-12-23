@@ -13,8 +13,8 @@ function battle(job,profile=build(job,{})){
 }
 const action=(g,p,a,x=p.x,y=p.y)=>{setInput(g,p.id,{action:a,aimX:x,aimY:y});step(g,.05);setInput(g,p.id,{})};
 const wait=(g,n)=>{for(let i=0;i<n;i++)step(g,.05)};
-test('all 126 talent nodes can be learned in linked order at Lv60, gated and capped',()=>{
- assert.equal(Object.values(talentTrees).flatMap(branches=>branches.flatMap(b=>b.nodes)).length,126);
+test('all 147 talent nodes can be learned in linked order at Lv60, gated and capped',()=>{
+ assert.equal(Object.values(talentTrees).flatMap(branches=>branches.flatMap(b=>b.nodes)).length,147);
  for(const job of jobs){
   const [g,p]=prep(job,{level:60,points:59});
   for(const b of talentTrees[job]){

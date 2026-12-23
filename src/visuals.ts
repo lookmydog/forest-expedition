@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {actorAttackPose,playerCastPose} from './vfx.mjs';
 import {idlePose} from './idle-motion.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
-const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss'];
+const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss','summoner','summoner-move','summoner-attack','summonWolf','summonWolf-move','summonWolf-attack','summonBird','summonBird-move','summonBird-attack','summonGolem','summonGolem-move','summonGolem-attack'];
 export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
 const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'];
 type G=Phaser.GameObjects.Graphics;
@@ -61,22 +61,25 @@ export class BattleVisuals {
   if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
  }
  actor(g:G,o:any,t:number,stage:string){
-  const player=!!o.job,boss=o.kind==='boss',key=o.secretGuardian||o.ritualAnchor?'discovery-props':'actor-'+(player?o.job:boss?stage+'_boss':o.kind);
+  const player=!!o.job,boss=o.kind==='boss',summon=!!o.summonKind,animatedSummon=summon||o.job==='summoner';
+  const base=o.secretGuardian||o.ritualAnchor?'discovery-props':'actor-'+(summon?o.summonKind:player?o.job:boss?stage+'_boss':o.kind);
+  const animated=animatedSummon&&!reduced()?(o.attackPose>0||o.pose||o.cast?'-attack':o.walk>0&&Math.floor(t*.012)%2===0?'-move':summon&&o.summonKind==='summonBird'&&Math.floor(t*.009)%2===0?'-move':''):'';
+  const key=this.scene.textures.exists(base+animated)?base+animated:base;
   if(!this.scene.textures.exists(key))return false;
   let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.94).setDepth(2+this.used*.001);this.sprites.push(s)}
   const move=o.chargeMotion||o.dodge,phase=move?Math.min(1,move.elapsed/move.duration):0,crouch=move?Math.sin(phase*Math.PI):0,walk=Math.min(1,o.walk||0);
   const bob=reduced()?0:player?Math.sin(t*.019)*walk*2.4:Math.sin(t*.009+o.x*.05)*(walk?2:1);
-  const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):['wolf','lava_lizard','frost_wolf','root_wolf'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel','ice_sprite','astrolabe','star_knight','blight_sprite','venom_moth','pollen_priest','seed_wisp','orchid_wisp','rose_knight'].includes(o.kind)?55:45;
+  const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):summon?(o.summonKind==='summonGolem'?60:o.summonKind==='summonBird'?44:48):['wolf','lava_lizard','frost_wolf','root_wolf'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel','ice_sprite','astrolabe','star_knight','blight_sprite','venom_moth','pollen_priest','seed_wisp','orchid_wisp','rose_knight'].includes(o.kind)?55:45;
   const m=!reduced()?this.foxMotion[key]:null;
   if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key,o.ritualAnchor?8:o.secretGuardian?6:undefined);else if(o.ritualAnchor||o.secretGuardian)s.setFrame(o.ritualAnchor?8:6);s.setOrigin(.5,.94);}
-  const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(stage==='shrine'?122:91):54)/fw);
-  const pose=o.pose,attack=player?playerCastPose(o,reduced()):actorAttackPose(o,reduced()),face=attack.facing??o.facing??0,flip=player?Math.cos(face)<-.15:false;
+  const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(stage==='shrine'?122:91):summon?68:54)/fw);
+  const pose=o.pose,attack=player?playerCastPose(o,reduced()):actorAttackPose(o,reduced()),face=attack.facing??o.facing??0,flip=player||summon?Math.cos(face)<-.15:false;
   const lean=move?0:attack.lean,idle=idlePose(o,t,reduced());
   const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*57+walk*Math.sin(t*.015)*3;
   g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,(boss?68:player?38:38)*(1-hop/150),boss?20:12);
   if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23,91,94);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64,24);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74,29);}
   s.setVisible(true).setPosition(o.x+Math.cos(face)*lean,o.y+10+bob-hop+Math.sin(face)*lean).setDisplaySize(visH*fw*(1+.08*crouch+attack.squash*.65)*(m?m.fw/m.width:1)*idle.width,visH*(1-.18*crouch-attack.squash)*(m?m.fh/m.height:1)*idle.height).setFlipX(flip).setAngle(reduced()?0:tilt+idle.tilt*(flip?-1:1)).setAlpha(o.decoy?.43:o.inv>0&&player?.85:1);
-  if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffc4ae);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
+  if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffc4ae);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
   if(player&&o.profile){
    const inv=o.profile.inventory||[],w=inv.find((i:any)=>i.id===o.profile.equipped?.weapon),rarity=w?.rarity||0;
    if(rarity>=1){const c=rarity===3?0xffc67c:rarity===2?0xd6b1ff:0x97e5b1;g.lineStyle(2,c,.65).strokeEllipse(o.x,o.y+8,39,14)}

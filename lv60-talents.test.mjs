@@ -26,7 +26,7 @@ test('Lv.30 continues leveling, Lv.60 is real cap, points and saves are preserve
  const old=makeBackup({warrior:profile});assert.deepEqual(parseBackup(old).profiles.warrior.upgrades,profile.upgrades);assert.equal(parseBackup(old).profiles.warrior.points,17);
  const h=createGame('forest',false,true),q=addPlayer(h,'p','warrior',{level:59,xp:xpNeed(59)-1,points:58});tick(h);h.enemies[0].hp=0;tick(h);assert.equal(q.profile.level,60);assert.equal(q.profile.points,59);h.enemies[0].hp=0;tick(h);assert.equal(q.profile.level,60);assert.equal(q.profile.points,59);
 });
-test('all 72 advanced nodes gate at 15/30/45, require full parent, preserve all 126 node ranks across backup',()=>{
+test('all 84 advanced nodes gate at 15/30/45, require full parent, preserve all 147 node ranks across backup',()=>{
  for(const [job,branches] of Object.entries(talentTrees)){
   assert.equal(branches.length,3);assert.equal(branches.flatMap(b=>b.nodes).length,21);assert.equal(talentSpent(full(job),job),57);
   for(const b of branches){
