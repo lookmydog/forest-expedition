@@ -12,7 +12,9 @@ export const RELICS={
  cat_shadow:{job:'cat',name:'殘月雙影刃',title:'月影殘像',desc:'閃避留下殘像，0.35 秒後突襲原地敵人，造成基礎 36 傷害並施加月印。',frame:8},
  cat_ward:{job:'cat',name:'月守儀刃',title:'月華庇護',desc:'月華結界每次脈衝時，若自己位於圈內，回復 2% 最大生命（至少 1）。',frame:9},
  flower_mercy:{job:'flower',name:'晨露聖枝',title:'春息庇護',desc:'森羅治癒的實際回復量提高 15%。',frame:2},
- flower_seed:{job:'flower',name:'生命花杖',title:'森羅生息',desc:'百花結界每次脈衝額外回復圈內盟友 1.5% 最大生命。',frame:3}
+ flower_seed:{job:'flower',name:'生命花杖',title:'森羅生息',desc:'百花結界每次脈衝額外回復圈內盟友 1.5% 最大生命。',frame:3},
+ dream_guard:{job:'summoner',name:'琥珀夢燈',title:'魂靈護佑',desc:'召喚獸最大 HP 提高 18%。',frame:2,art:'dream_guard'},
+ dream_command:{job:'summoner',name:'星夜御靈燈',title:'百靈號令',desc:'百靈共鳴傷害增益額外 +12%。',frame:3,art:'dream_command'}
 };
 export const RELIC_COST=220;
 export const relicKeys=job=>Object.keys(RELICS).filter(k=>RELICS[k].job===job);
@@ -21,7 +23,7 @@ export function itemRelic(item,job){
  return item?.slot==='weapon'&&item?.rarity===3&&Object.hasOwn(RELICS,key)&&(!job||RELICS[key].job===job)?key:'';
 }
 export function activeRelic(p){if(!p?.talentsEnabled)return '';return itemRelic(p.profile.inventory.find(i=>i.id===p.profile.equipped.weapon),p.job)}
-export function relicBossEligible(stage,hard){return hard?['ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom'].includes(stage):['shrine','volcano','castle','moonprison','frost','astral','bloom'].includes(stage)}
+export function relicBossEligible(stage,hard){return hard?['ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'].includes(stage):['shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'].includes(stage)}
 export function chooseRelic(profile,job,random=Math.random){
  const available=relicKeys(job),missing=available.filter(k=>!profile.inventory.some(i=>itemRelic(i,job)===k)),pool=missing.length?missing:available;
  const roll=random();return pool[Math.max(0,Math.min(pool.length-1,Math.floor((Number.isFinite(roll)?roll:0)*pool.length)))]||'';

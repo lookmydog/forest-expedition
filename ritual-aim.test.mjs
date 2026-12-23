@@ -30,7 +30,7 @@ test('auto aim prioritizes live accessible cores over immune boss and stale tap;
  l.hp=0;assert.equal(chooseCombatTarget(g.enemies,p,g.walls,l),r);
  assert.notEqual(snapRitualAim(g.enemies,p,g.walls,{x:l.x,y:l.y-10}),l);
 });
-test('all six jobs can hit both cores equally using the ordinary attack input without precise aim',()=>{
+test('all seven jobs can hit both cores equally using the ordinary attack input without precise aim',()=>{
  for(const job of jobs)for(const side of [0,1]){
   const {g,p,b,cores}=setup(job),c=cores[side],hp=c.hp,bhp=b.hp;
   p.x=c.x;p.y=c.y+95;

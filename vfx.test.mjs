@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose} from './src/vfx.mjs';
-test('five classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
+test('seven classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
  const all=FX_ATLASES.flat();assert.equal(new Set(all).size,86);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}

@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
 const ws=new WebSocketServer({server,path:'/ws',maxPayload:1024,perMessageDeflate:false});
 const rooms=new Map(),profiles=new Map(),activeProfiles=new Set();
 const savePath=process.env.LAN_PROFILE_PATH||fileURLToPath(new URL('./lan-profiles.json',import.meta.url));let dirty=false;
-try{const saved=JSON.parse(readFileSync(savePath,'utf8'));for(const [key,value] of Object.entries(saved))if(/^[a-f0-9]{48}:(warrior|mage|archer|flower)$/.test(key))profiles.set(key,sanitizeProfile(value));}catch(e){if(e.code!=='ENOENT')console.warn('Unable to read saved profiles:',e.message);}
+try{const saved=JSON.parse(readFileSync(savePath,'utf8'));for(const [key,value] of Object.entries(saved))if(/^[a-f0-9]{48}:(warrior|mage|archer|flower|summoner)$/.test(key))profiles.set(key,sanitizeProfile(value));}catch(e){if(e.code!=='ENOENT')console.warn('Unable to read saved profiles:',e.message);}
 function cacheProfile(room,id){const u=room.users.get(id),p=room.game.players.find(x=>x.id===id);if(!u?.key||!p)return;const old=profiles.get(u.key);if(JSON.stringify(old)!==JSON.stringify(p.profile)){profiles.set(u.key,structuredClone(p.profile));dirty=true}}
 function flush(){if(!dirty)return;try{writeFileSync(savePath+'.tmp',JSON.stringify(Object.fromEntries(profiles)),{mode:0o600});renameSync(savePath+'.tmp',savePath);dirty=false}catch(e){console.error('Unable to save progress:',e.message)}}
 setInterval(flush,2000).unref();
@@ -42,7 +42,7 @@ ws.on('connection',s=>{
    if(!/^[A-Z0-9]{3,12}$/.test(code))return fail(s,'房間碼需為 3～12 位英文字母或數字');
    if(!rooms.has(code)){if(rooms.size>=100)return fail(s,'房間數已滿');rooms.set(code,{game:createGame(),users:new Map(),host:id})}
    const r=rooms.get(code);if(r.users.size>=4)return fail(s,'房間已滿（最多 4 人）');
-   job=['warrior','mage','archer','flower'].includes(m.job)?m.job:'warrior';
+   job=['warrior','mage','archer','flower','summoner'].includes(m.job)?m.job:'warrior';
    const key=typeof m.token==='string'&&/^[a-f0-9]{48}$/.test(m.token)?m.token+':'+job:null;
    if(key&&activeProfiles.has(key))return fail(s,'同一角色已在房間中，請先離開原連線。');
    room=r;if(key)activeProfiles.add(key);room.users.set(id,{s,job,key});addPlayer(room.game,id,job,key?profiles.get(key):undefined);send(s,{type:'joined',id,room:code});send(s,{type:'state',state:room.game});

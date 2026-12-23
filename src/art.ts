@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 const outline=0x182529,shadow=0x111b22;
-const palettes:Record<string,number[]>={warrior:[0xb66c4b,0xf1cd92,0x643b39],mage:[0x8979c8,0xd9d2fc,0x474374],archer:[0x67906b,0xe4d599,0x345c4d],fox:[0xd48665,0xffd6a8,0x623a45],cat:[0xab9ed5,0xf3dcff,0x55436e],flower:[0x70a978,0xf7d1d1,0x426a50]};
+const palettes:Record<string,number[]>={warrior:[0xb66c4b,0xf1cd92,0x643b39],mage:[0x8979c8,0xd9d2fc,0x474374],archer:[0x67906b,0xe4d599,0x345c4d],fox:[0xd48665,0xffd6a8,0x623a45],cat:[0xab9ed5,0xf3dcff,0x55436e],flower:[0x70a978,0xf7d1d1,0x426a50],summoner:[0x9975c5,0xe9d5ff,0x52406e]};
 type G=Phaser.GameObjects.Graphics;
 const ell=(g:G,c:number,x:number,y:number,w:number,h:number)=>g.fillStyle(c).fillEllipse(x,y,w,h);
 const box=(g:G,c:number,x:number,y:number,w:number,h:number,r=4)=>g.fillStyle(c).fillRoundedRect(x,y,w,h,r);
@@ -38,7 +38,7 @@ export function avatar(g:G,o:any,t:number){
    const swinging=cast&&['slash','spin','break'].includes(pose.kind),swingAngle=charge?face:swinging?face+(pre?-1.22:1.5*swipe-.95):Math.atan2(-25,f*13);
    const hx=x+Math.cos(swingAngle)*11,hy=y-13+Math.sin(swingAngle)*10,tipX=hx+Math.cos(swingAngle)*(38+rank*1.3),tipY=hy+Math.sin(swingAngle)*(38+rank*1.3);
    ell(g,0xd6b79b,hx,hy,8,8);g.lineStyle(6,outline).lineBetween(hx,hy,tipX,tipY);g.lineStyle(3,blade).lineBetween(hx,hy,tipX,tipY);g.lineStyle(1,0xfff3d4,.95).lineBetween(hx,hy,tipX,tipY);g.lineStyle(3,trim).lineBetween(hx-Math.sin(swingAngle)*6,hy+Math.cos(swingAngle)*6,hx+Math.sin(swingAngle)*6,hy-Math.cos(swingAngle)*6);
- }else if(o.job==='mage'||o.job==='flower'){
+ }else if(o.job==='mage'||o.job==='flower'||o.job==='summoner'){
    tri(g,outline,x-18,y-29+b,x+18,y-29+b,x+4,y-51+b);tri(g,c,x-14,y-31+b,x+14,y-31+b,x+4,y-47+b);box(g,trim,x-18,y-31+b,36,4,2);
    const staffX=x+f*(cast?21+6*Math.sin(p*Math.PI):19),staffY=y-(cast?42+5*Math.sin(p*Math.PI):36);
    g.lineStyle(5,outline).lineBetween(staffX,y+8,staffX,staffY);g.lineStyle(3,0x846848).lineBetween(staffX,y+8,staffX,staffY);tri(g,blade,staffX-7,staffY,staffX+7,staffY,staffX,staffY-13-rank);ell(g,0xf5e8ff,staffX,staffY-4,6,7);

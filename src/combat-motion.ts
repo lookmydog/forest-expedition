@@ -47,7 +47,7 @@ export function castPreparation(g:G,p:any,t:number){
  const col=p.job==='flower'?0xb9e4a0:p.job==='fox'?0xffbf81:p.job==='mage'?0xbec9f9:p.job==='archer'?0xe5eab2:0xffe5ad;
  if(p.job==='archer'){
   const pull=12+progress*10;g.lineStyle(1.8,col,.78).lineBetween(x-Math.cos(a)*pull,y-Math.sin(a)*pull,x+Math.cos(a)*10,y+Math.sin(a)*10);
- }else if(p.job==='mage'||p.job==='fox'||p.job==='flower'){
+ }else if(p.job==='mage'||p.job==='fox'||p.job==='flower'||p.job==='summoner'){
   const r=3+7*progress,phase=reduced()?0:t*.007;
   g.fillStyle(col,.18).fillCircle(x,y,r*2);g.fillStyle(col,.92).fillCircle(x,y,r*.6);
   for(let j=0;j<3;j++){const a=phase+j*tau/3;g.lineStyle(1.6,col,.75).beginPath().arc(x,y,r*1.4,a,a+.6).strokePath();}

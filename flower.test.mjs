@@ -47,12 +47,12 @@ test('vine is a real moving damaging and slowing projectile, healing upgrades an
  const full={level:60,points:2,talents:Object.fromEntries(talentTrees.flower.flatMap(b=>b.nodes).map(n=>[n.id,n.max]))};const a=arena(true,full);assert.equal(talentValue(a.p,'b_heal'),6);
  a.q.hp=10;a.p.hp=a.p.maxHp;cast(a.g,a.p,'skill1',a.q.x,a.q.y);assert(a.q.hp>base.q.hp);assert(a.q.shield>0);
 });
-test('v3 backups preserve existing flower slot on restore; v4 roundtrip new class and all 41 cards',()=>{
+test('v3 backups preserve existing flower slot on restore; v5 roundtrip new class and all 41 cards',()=>{
  const storage=new Map(),mem={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
  mem.setItem(profileKey('flower'),JSON.stringify({level:13,flowerUnlocked:true}));
  const payload={version:3,date:123,profiles:Object.fromEntries(jobs.slice(0,5).map(j=>[j,{level:5}]))};let hash=2166136261;for(const ch of JSON.stringify(payload)){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619);}
  const legacy=JSON.stringify({app:'forest-expedition',checksum:(hash>>>0).toString(16).padStart(8,'0'),payload});assert.equal(parseBackup(legacy).version,3);restoreBackup(mem,legacy);assert.equal(JSON.parse(mem.getItem(profileKey('flower'))).level,13);
- const out=parseBackup(makeBackup({flower:{level:13,flowerUnlocked:true,clears:{bloom:1}}}));assert.equal(out.version,4);assert.equal(out.profiles.flower.level,13);assert(flowerIsUnlocked(out.profiles));assert.equal(Object.keys(monsterCards).length,41);
+ const out=parseBackup(makeBackup({flower:{level:13,flowerUnlocked:true,clears:{bloom:1}}}));assert.equal(out.version,5);assert.equal(out.profiles.flower.level,13);assert(flowerIsUnlocked(out.profiles));assert.equal(Object.keys(monsterCards).length,41);
 });
 test('new boss has actual safe inner ring and alternating poisonous multi-hit patterns',()=>{
  const b={kind:'boss',pattern:2,x:400,y:300,hp:300,maxHp:1000},t={x:550,y:400};const a=lateTelegraph('bloom',b,t);assert.equal(a.pattern,'腐化藤環');assert(a.inner>0&&a.radius>a.inner);b.pattern=3;const c=lateTelegraph('bloom',b,t);assert.equal(c.pattern,'枯花連爆');assert.equal(c.extra.length,3);assert.equal(lateGround('bloom',t,true).length,2);

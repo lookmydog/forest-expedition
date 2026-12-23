@@ -37,7 +37,13 @@ export const evolutions={
   [option('flower_wideheal','花雨普照','治癒範圍 +45。',{r:45}),option('flower_deepheal','春息回生','治癒量 +30%、耗魔 +5。',{heal:1.30,cost:5})],
   [option('flower_longfield','四季花庭','結界維持時間 +2 秒、半徑 +15。',{duration:2,r:15}),option('flower_fertile','豐饒花田','每次脈衝治癒量 +35%。',{heal:1.35})],
   [option('flower_resurge','森羅復甦','脈衝治癒量 +35%。',{heal:1.35}),option('flower_bind','群花束縛','脈衝範圍 +35、一般敵人定身 1.2 秒。',{r:35,stun:1.2})]
- ]
+ ],
+ summoner:[
+  [option('dream_feral','月影獵狼','幻夢狼傷害 +25%。',{damage:1.25}),option('dream_sturdy','夢狼堅韌','幻夢狼最大 HP +35%。',{hp:1.35})],
+  [option('dream_swiftwing','星羽疾射','靈鳥攻擊間隔縮短 22%。',{interval:.78}),option('dream_pierce','穿星之羽','羽刃可額外貫穿 2 名敵人。',{pierce:2})],
+  [option('dream_bark','古木堅壁','樹靈承傷 −25%。',{defense:.75}),option('dream_taunt','森之挑戰','樹靈嘲諷距離 +100、傷害 +15%。',{taunt:100,damage:1.15})],
+  [option('dream_long','長夢共鳴','共鳴持續時間 +2 秒。',{duration:2}),option('dream_restore','夢境復甦','共鳴時回復存活召喚獸 30% 最大 HP。',{heal:.30})]
+  ]
 };
 export const evolutionLevel=i=>[5,7,9,11][i];
 export function evolutionFor(p,i){return evolutions[p.job]?.[i]?.find(o=>o.id===p.profile?.evolutions?.[i])||null;}
