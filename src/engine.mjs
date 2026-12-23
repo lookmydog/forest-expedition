@@ -1,3 +1,4 @@
+import {mechanismLayout,mechanismPhase,mechanismContains,mechanismReady} from './trap-room.mjs';
 import {lateStage,rangedMonster,armoredMonster,leapingMonster,lateTelegraph,lateGround} from './late-dungeons.mjs';
 import {roomGeometry,moveOnFloor,sight,freePosition,chase,blocked} from './dungeon.mjs';
 import {evolutions,evolutionLevel,evolutionFor,activeCard} from './builds.mjs';
@@ -210,7 +211,7 @@ function enterBranch(g,p,choice){
  g.route.push(o.name);resetRoom(g,p);
  if(choice==='elite'||choice==='curse'){if(choice==='curse')g.challenge=true;startBattle(g,p,choice);return true;}
  g.phase='explore';g.room={type:o.type,route:choice,name:o.name,variant:Math.floor(Math.random()*3),claimed:false,clock:0,object:{x:pick([260,480,700]),y:150}};
- if(o.type==='trap')g.room.traps=[{x:325,y:350,radius:65,offset:0},{x:480,y:270,radius:78,offset:.8},{x:635,y:350,radius:65,offset:1.6},{x:g.room.object.x,y:g.room.object.y,radius:55,offset:2.4}];
+ if(o.type==='trap')Object.assign(g.room,mechanismLayout(g.room.variant,g.room.object));
  g.rooms.push(o.name);return true;
 }
 // No remotely selectable branch: the player has to reach its doorway.
@@ -239,14 +240,15 @@ function collectChest(g,p){if(g.chest&&!g.chest.opened&&Math.hypot(p.x-g.chest.x
 function exploreRoom(g,p,dt){
  const room=g.room;if(!room||g.phase!=='explore'||room.type==='corridor')return;
  room.clock+=dt;
- if(room.type==='trap'){
+ if(room.type==='trap'&&!room.claimed){
   g.time+=dt;
-  for(const t of room.traps){const cycle=(room.clock+t.offset)%3.2;t.warning=cycle<.8;t.active=cycle>=.8&&cycle<1.2;if(t.active&&p.inv<=0&&Math.hypot(p.x-t.x,p.y-t.y)<t.radius){
-   const dmg=Math.max(1,Math.ceil(14*combatBonuses(p).defense*(p.shield>0?.25:1)));p.hp=Math.max(0,p.hp-dmg);p.inv=.7;g.fx.push({kind:'hurt',x:p.x,y:p.y-20,radius:0,ttl:.7,owner:p.id,text:'−'+dmg});
+  for(const seal of room.seals||[])if(!seal.lit&&Math.hypot(p.x-seal.x,p.y-seal.y)<38){seal.lit=true;g.fx.push({kind:'blessing',x:seal.x,y:seal.y,radius:25,ttl:1.1,owner:p.id,text:'封印解除'});}
+  for(const t of room.traps){Object.assign(t,mechanismPhase(t,room.clock));if(t.active&&p.inv<=0&&mechanismContains(t,p.x,p.y)){
+   const dmg=Math.max(1,Math.ceil(Math.max(14,p.maxHp*.075)*(g.hard?1.2:1)*combatBonuses(p).defense*(p.shield>0?.25:1)));p.hp=Math.max(0,p.hp-dmg);p.inv=.7;p.hurtTime=.16;g.fx.push({kind:'hurt',x:p.x,y:p.y-20,radius:0,ttl:.7,owner:p.id,text:'−'+dmg});
   }}
   if(!p.hp){g.phase='lost';return;}
  }
- if(!room.claimed&&Math.hypot(p.x-room.object.x,p.y-room.object.y)<42){
+ if(!room.claimed&&mechanismReady(room)&&Math.hypot(p.x-room.object.x,p.y-room.object.y)<42){
   room.claimed=true;
   if(room.type==='sanctuary'){applyBlessing(p,room.route);g.fx.push({kind:'blessing',route:room.route,x:p.x,y:p.y,radius:36,ttl:1.45,owner:p.id,text:'取得 '+room.name+' 祝福'});}
   else{const rarity=room.type==='trap'?2:1;p.profile.materials+=(g.hard?24:14);drop(p,g,rarity,p.x,p.y);p.potions=Math.min(3,p.potions+1);}

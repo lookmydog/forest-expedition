@@ -6,7 +6,9 @@ import {makeBackup,parseBackup,restoreBackup,jobs as backupJobs} from './save.mj
 import {backupFile,setDownloadLink} from './backup-export.mjs';
 import {stageChapters,chapterOpenFor} from './stage-chapters.mjs';
 import {audioEnabled,audioSet,audioStart,audioScene,audioEffect} from './audio.mjs';
-import {avatar,monster,wallArt} from './art';
+import {avatar,monster} from './art';
+import {RoomArt,loadRoomArt,drawMechanism,drawSeal} from './room-art';
+import {mechanismReady,mechanismSealCount} from './trap-room.mjs';
 import {PaintedVfx,loadPaintedVfx} from './painted-vfx';
 import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLight} from './visuals';
 import {visualBudget,simulationSlices} from './performance.mjs';
@@ -207,7 +209,7 @@ function renderMinimap(p:any){const visible=mode==='solo'&&!!state?.room;show('m
  mctx.clearRect(0,0,144,96);mctx.fillStyle='#304a40';mctx.fillRect(0,0,144,96);mctx.strokeStyle='#8ca096';mctx.strokeRect(1,1,142,94);mctx.fillStyle='#172b2b';for(const w of state.walls||[])mctx.fillRect(w.x*.15,w.y*.15,w.w*.15,w.h*.15);
  const dot=(o:any,col:string,r:number)=>{mctx.fillStyle=col;mctx.beginPath();mctx.arc(o.x*.15,o.y*.15,r,0,Math.PI*2);mctx.fill();};for(const e of state.enemies||[])if(e.hp>0)dot(e,e.kind==='boss'?'#ea997e':'#d67c6a',e.kind==='boss'?4:2);
  for(const gate of [...(state.portals||[]),...(state.portal?[state.portal]:[])])dot(gate,gate.route?'#'+dungeonRoutes[gate.route].color.toString(16).padStart(6,'0'):'#9dece8',3.8);
- if(state.chest&&!state.chest.opened)dot(state.chest,'#f4ce86',3);if(state.room?.object&&!state.room.claimed)dot(state.room.object,'#f4ce86',3);dot(p,'#fff3cf',3.5);$('miniText').textContent=state.room.name;
+ if(state.chest&&!state.chest.opened)dot(state.chest,'#f4ce86',3);if(state.room?.object&&!state.room.claimed)dot(state.room.object,'#f4ce86',3);for(const seal of state.room?.seals||[])if(!state.room.claimed)dot(seal,seal.lit?'#90d5bd':'#cdb0ff',2.8);dot(p,'#fff3cf',3.5);$('miniText').textContent=state.room.name;
 }
 $('hudMore').onclick=()=>{stopMovement();show('hudDetails',true);$('hudMore').setAttribute('aria-expanded','true');$('hudPauseHint').textContent=mode==='multi'?'多人連線不會暫停，請在安全位置查看。':'單人查看詳情時會暫停戰鬥。';};
 $('hudClose').onclick=()=>{stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');};
@@ -256,7 +258,7 @@ function feed(t:number,dt:number){
  soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;saveProfile(self);if(!$('loadout').hidden)renderLoadout();
  setText('wave',String(stageInfo().name+(state.hard?' 深層':'')+' · '+state.wave+'/'+(state.totalWaves||3)));const gate=state.portal;const dir=(o:any)=>o&&self?(Math.abs(o.x-self.x)<55?'':o.x<self.x?'←':'→')+(Math.abs(o.y-self.y)<55?'':o.y<self.y?'↑':'↓'):'';const branches=state.portals||[],room=state.room,exploring=state.phase==='explore';
  renderMinimap(self);show('dungeonInfo',mode==='solo');setText('dungeonInfo',String(room?'房間 '+state.rooms.length+' · '+room.name:'地城入口'));
- setText('task',String(branches.length?'岔路：'+branches.map((b:any)=>dir(b)+dungeonRoutes[b.route].name).join('／'):room?.type==='corridor'?'回廊：'+(room.side==='left'?'↑ 左側、再 →':'↑ 右側、再 ←')+(state.chest&&!state.chest.opened?' · 可取秘藏':' · 前往出口'):gate?'✓ '+(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'進入回廊':'下一間入口')+' '+dir(gate)+(state.chest&&!state.chest.opened?'（仍可找秘藏）':''):exploring?'靠近'+(room.type==='sanctuary'?room.name:'寶箱')+' '+dir(room.object)+(room.type==='trap'?' · 閃避發光機關':''):state.chest&&!state.chest.opened?'秘藏：'+((state.chest.x<480?'西側':'東側')+dir(state.chest))+'，靠近開啟':state.wave===(state.totalWaves||3)?(state.stage==='moonprison'&&self?.job!=='cat'?'救援月影貓靈 · ':'首領：')+stageInfo().boss:'清除魔物 '+state.enemies.length+' 隻'));
+ setText('task',String(branches.length?'岔路：'+branches.map((b:any)=>dir(b)+dungeonRoutes[b.route].name).join('／'):room?.type==='corridor'?'回廊：'+(room.side==='left'?'↑ 左側、再 →':'↑ 右側、再 ←')+(state.chest&&!state.chest.opened?' · 可取秘藏':' · 前往出口'):gate?'✓ '+(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'進入回廊':'下一間入口')+' '+dir(gate)+(state.chest&&!state.chest.opened?'（仍可找秘藏）':''):exploring?(room.type==='trap'&&!mechanismReady(room)?'解除封印 '+mechanismSealCount(room)+'/2 '+dir(room.seals.find((s:any)=>!s.lit))+' · 閃避機關':'靠近'+(room.type==='sanctuary'?room.name:'寶箱')+' '+dir(room.object)+(room.type==='trap'?' · 閃避機關':'') ):state.chest&&!state.chest.opened?'秘藏：'+((state.chest.x<480?'西側':'東側')+dir(state.chest))+'，靠近開啟':state.wave===(state.totalWaves||3)?(state.stage==='moonprison'&&self?.job!=='cat'?'救援月影貓靈 · ':'首領：')+stageInfo().boss:'清除魔物 '+state.enemies.length+' 隻'));
  const legend=$('doorLegend');show('doorLegend',branches.length>0);if(branches.length){const sig=branches.map((b:any)=>b.route+':'+dir(b)).join('|');if(legend.dataset.sig!==sig){legend.dataset.sig=sig;legend.replaceChildren(...branches.map((b:any)=>{const o=dungeonRoutes[b.route];const e=document.createElement('span');e.style.borderColor='#'+o.color.toString(16).padStart(6,'0');e.textContent=dir(b)+' '+o.name+'｜'+o.desc;return e;}));}}
  const boss=state.enemies?.find((e:any)=>e.kind==='boss');show('bossBar',!!boss);if(boss)setText('bossBar',String(stageInfo().boss+' '+Math.ceil(boss.hp/boss.maxHp*100)+'%'+(boss.phase2?' · 覺醒':'')));setText('potion',String('✚ 藥水 ×'+(self?.potions??0)));setText('health',String('HP '+Math.ceil(self?.hp??0)+'/'+(self?.maxHp??0)));setText('mana',String('MP '+Math.floor(self?.mp??0)+'/'+(self?.maxMp??0)));styleWidth('hpFill',Math.max(0,Math.min(100,(self?.hp||0)/(self?.maxHp||1)*100))+'%');styleWidth('mpFill',Math.max(0,Math.min(100,(self?.mp||0)/(self?.maxMp||1)*100))+'%');setText('party',String(mode==='multi'?state.players.length+' 人在線':specName(self||{job,profile:{}})));
  show('foxMeter',self?.job==='fox');if(self?.job==='fox'){const active=self.foxRelease>0;setText('foxPower',active?'解放 '+self.foxRelease.toFixed(1)+'s':'妖力 '+Math.floor(self.foxPower||0)+'/100');styleWidth('foxFill',(active?Math.min(100,self.foxRelease/12*100):self.foxPower||0)+'%');$('foxMeter').classList.toggle('released',active);}
@@ -289,12 +291,9 @@ function forest(g:Phaser.GameObjects.Graphics,theme='forest',painted=false){
 
 }
 function drawDungeonRoom(g:Phaser.GameObjects.Graphics,r:any){
- const special=['sanctuary','treasure','trap'].includes(r.type),palette:Record<string,number>={sanctuary:0x42675b,treasure:0x65553e,trap:0x4b4161,elite:0x663e3c,curse:0x563552};
- const c=palette[r.type]??0x46584b;if(special||r.type==='elite'||r.type==='curse'){g.fillStyle(c,r.type==='sanctuary'?.28:.62).fillRoundedRect(46,46,868,548,18);g.lineStyle(7,0x242d29,.7).strokeRoundedRect(52,52,856,536,16);}
- // Differing floor plans are decorative; hazards are separately shown and simulated.
- if(r.type!=='sanctuary'&&(special||r.type==='elite'||r.type==='curse')){for(let x=80;x<920;x+=80)for(let y=80;y<590;y+=68){g.lineStyle(1,0xb9b0a0,.15).strokeRect(x,y,78,66);} }
- const patterns=[[{x:140,y:300},{x:820,y:300}],[{x:200,y:180},{x:760,y:440}],[{x:240,y:440},{x:720,y:180}]];
- for(const o of patterns[r.variant??0]){g.fillStyle(0x172723,.42).fillEllipse(o.x,o.y+8,85,25);g.fillStyle(c,.8).fillRoundedRect(o.x-18,o.y-25,36,34,5);g.lineStyle(2,0xb3b4a3,.55).strokeRoundedRect(o.x-18,o.y-25,36,34,5);g.fillStyle(r.type==='trap'?0xac86d4:0xdbbe83,.85).fillCircle(o.x,o.y-28,6);}
+ // Preserve the hand-painted floor rather than covering it with a translucent grid.
+ const palette:Record<string,number>={sanctuary:0x42675b,treasure:0x65553e,trap:0x4b4161,elite:0x663e3c,curse:0x563552};const c=palette[r.type];
+ if(c){g.lineStyle(2,c,.36).strokeRoundedRect(64,64,832,512,24);}
  if(r.type==='sanctuary'){
   const colors:Record<string,number>={spring:0x92dcd5,altar:0xe7b776,hunter:0xb7d99a,ward:0xa1c6e5,flame:0xc2a6e4},accent=colors[r.route]||0xb9d4aa;
   // Baked only once per room: delicate inlaid circle rather than a translucent grid.
@@ -306,7 +305,7 @@ function drawDungeonRoom(g:Phaser.GameObjects.Graphics,r:any){
   }
   g.lineStyle(2,accent,.18).strokeEllipse(480,320,220,160);
  }
- if(r.type==='treasure'||r.type==='trap'){g.lineStyle(3,r.type==='trap'?0xb29ad8:0xd5b573,.38).strokeRect(110,102,740,426);g.strokeRect(125,117,710,396);}
+
 }
 function creature(g:Phaser.GameObjects.Graphics,o:any,me:boolean,t:number,painted=false){
  const {x,y}=o;if(o.hp<=0){g.fillStyle(0xe0ddac,.24).fillEllipse(x,y,24,10);return;}
@@ -315,14 +314,14 @@ function creature(g:Phaser.GameObjects.Graphics,o:any,me:boolean,t:number,painte
  if(o.awakenTime>0)g.lineStyle(4,0xffab82,.85).strokeCircle(x,y-15,44);if(o.shield>0)g.lineStyle(3,0x9ce5f4,.8).strokeCircle(x,y-12,30);if(me)g.lineStyle(2,0xffe69b,.85).strokeEllipse(x,y+10,35,15);
 }
 class Arena extends Phaser.Scene{
- labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;
- preload(){loadVisuals(this);loadPaintedVfx(this);}
+ labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;roomArt!:RoomArt;
+ preload(){loadVisuals(this);loadPaintedVfx(this);loadRoomArt(this);}
  bakeRoom(){const next='room-static-'+(this.bgCounter++%2),old=this.bgImage?.texture.key;if(this.textures.exists(next))this.textures.remove(next);this.bg.generateTexture(next,960,640);if(!this.bgImage)this.bgImage=this.add.image(0,0,next).setOrigin(0).setDepth(-1);else this.bgImage.setTexture(next);if(old&&old!==next&&this.textures.exists(old))this.textures.remove(old);this.bg.clear();}
- create(){this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
+ create(){this.roomArt=new RoomArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
  update(t:number,dt:number){
  feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin();this.paint.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
- if(!state){if(this.theme!=='forest'){forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
- const roomKey=state.stage+':'+state.serial+':'+(state.rooms?.length||0);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);for(const wall of state.walls||[])wallArt(this.bg,wall,state.stage);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
+ if(!state){if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
+ const roomKey=state.stage+':'+state.serial+':'+(state.rooms?.length||0);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
  for(const h of state.hazards||[]){this.paint.ground(h.kind==='lava'?'enemyFire':'poison',h.x,h.y,h.radius,t,.47);g.fillStyle(h.kind==='lava'?0xf36d32:0xa7d774,.3).fillCircle(h.x,h.y,h.radius);g.lineStyle(2,h.kind==='lava'?0xffb05a:0xb5eaa2,.7).strokeCircle(h.x,h.y,h.radius);}
  const label=(x:number,y:number,txt:string,color='#fff0cb',size='19px')=>{let l=this.labels[labelIndex++];if(!l){l=this.add.text(0,0,'',{fontFamily:'system-ui',fontSize:size,fontStyle:'bold',color,stroke:'#17231c',strokeThickness:4}).setOrigin(.5).setDepth(10);this.labels.push(l);}l.setPosition(x,y).setVisible(true);if(l.text!==txt)l.setText(txt);if(l.style.fontSize!==size)l.setFontSize(size);if(l.style.color!==color)l.setColor(color);};
@@ -334,12 +333,15 @@ class Arena extends Phaser.Scene{
  label(gate.x,gate.y+49,opt?.name??(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'回廊入口':'下一間入口'),'#'+c.toString(16).padStart(6,'0'),'20px');if(opt)label(gate.x,gate.y+72,opt.desc,'#fff0cb','14px');
  }
  const room=state.room;if(state.phase==='explore'&&room&&room.type!=='corridor'){
-  for(const tr of room.traps||[]){const color=tr.active?0xff755b:tr.warning?0xeead6c:0x807b99;g.fillStyle(color,tr.active?.35:tr.warning?.18:.08).fillCircle(tr.x,tr.y,tr.radius);g.lineStyle(tr.active?5:2,color,.85).strokeCircle(tr.x,tr.y,tr.radius);if(tr.active)for(let k=0;k<8;k++){const a=k*Math.PI/4+t/400;g.fillTriangle(tr.x+Math.cos(a)*tr.radius*.7,tr.y+Math.sin(a)*tr.radius*.7,tr.x+Math.cos(a+.13)*tr.radius*.5,tr.y+Math.sin(a+.13)*tr.radius*.5,tr.x+Math.cos(a)*tr.radius,tr.y+Math.sin(a)*tr.radius-18);}}
+  if(!room.claimed&&room.type==='trap'){
+   for(const tr of room.traps||[]){drawMechanism(g,tr,t,this.paint);if(tr.warning)label(tr.x,tr.y-(tr.kind==='beam'?22:tr.radius+9),tr.name,'#ffd392','13px');}
+   for(const seal of room.seals||[]){drawSeal(g,seal,t,this.paint);label(seal.x,seal.y+38,seal.lit?'✓ 已解除':'靠近解除封印',seal.lit?'#b3e7cb':'#ffe0a7','13px');}
+  }
   const o=room.object;if(room.type==='sanctuary'){
    if(!this.visuals.shrine(g,o,room.route,room.claimed,t)&&!room.claimed){g.fillStyle(0x566d65).fillRoundedRect(o.x-28,o.y-10,56,23,6);g.fillStyle(0xbedfd8).fillEllipse(o.x,o.y-11,45,15);g.fillStyle(0xafeee2,.9).fillCircle(o.x,o.y-28,10);}
    label(o.x,o.y-75,room.name+(room.claimed?'・已領取':''),room.claimed?'#b5c6ba':'#f3e8be','18px');
    if(!room.claimed)label(o.x,o.y+40,dungeonRoutes[room.route]?.desc||'靠近取得祝福','#d4f1da','15px');
-  }else if(!room.claimed){g.fillStyle(0xf4d58e,.16+.07*Math.sin(t/280)).fillCircle(o.x,o.y,45);g.lineStyle(2,0xf4d58e,.8).strokeCircle(o.x,o.y,40);if(!this.visuals.chest(g,o,true,t)){g.fillStyle(0x6a4129).fillRoundedRect(o.x-24,o.y-17,48,33,5);g.fillStyle(0xe7ba6a).fillRect(o.x-24,o.y-6,48,5).fillRect(o.x-4,o.y-6,8,15);}label(o.x,o.y-54,'靠近開啟秘藏');}
+  }else if(!room.claimed){g.fillStyle(0xf4d58e,.16+.07*Math.sin(t/280)).fillCircle(o.x,o.y,45);g.lineStyle(2,0xf4d58e,.8).strokeCircle(o.x,o.y,40);if(!this.visuals.chest(g,o,true,t)){g.fillStyle(0x6a4129).fillRoundedRect(o.x-24,o.y-17,48,33,5);g.fillStyle(0xe7ba6a).fillRect(o.x-24,o.y-6,48,5).fillRect(o.x-4,o.y-6,8,15);}label(o.x,o.y-54,mechanismReady(room)?'靠近開啟秘藏':'封印未解除 '+mechanismSealCount(room)+'/2',mechanismReady(room)?'#fff0cb':'#d7bbff');}
 
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}label(chest.x,chest.y-37,'秘藏','#ffe1a3','15px');}
