@@ -52,7 +52,7 @@ test('v3 backups preserve existing flower slot on restore; v5 roundtrip new clas
  mem.setItem(profileKey('flower'),JSON.stringify({level:13,flowerUnlocked:true}));
  const payload={version:3,date:123,profiles:Object.fromEntries(jobs.slice(0,5).map(j=>[j,{level:5}]))};let hash=2166136261;for(const ch of JSON.stringify(payload)){hash^=ch.charCodeAt(0);hash=Math.imul(hash,16777619);}
  const legacy=JSON.stringify({app:'forest-expedition',checksum:(hash>>>0).toString(16).padStart(8,'0'),payload});assert.equal(parseBackup(legacy).version,3);restoreBackup(mem,legacy);assert.equal(JSON.parse(mem.getItem(profileKey('flower'))).level,13);
- const out=parseBackup(makeBackup({flower:{level:13,flowerUnlocked:true,clears:{bloom:1}}}));assert.equal(out.version,5);assert.equal(out.profiles.flower.level,13);assert(flowerIsUnlocked(out.profiles));assert.equal(Object.keys(monsterCards).length,41);
+ const out=parseBackup(makeBackup({flower:{level:13,flowerUnlocked:true,clears:{bloom:1}}}));assert.equal(out.version,6);assert.equal(out.profiles.flower.level,13);assert(flowerIsUnlocked(out.profiles));assert.equal(Object.keys(monsterCards).length,41);
 });
 test('new boss has actual safe inner ring and alternating poisonous multi-hit patterns',()=>{
  const b={kind:'boss',pattern:2,x:400,y:300,hp:300,maxHp:1000},t={x:550,y:400};const a=lateTelegraph('bloom',b,t);assert.equal(a.pattern,'腐化藤環');assert(a.inner>0&&a.radius>a.inner);b.pattern=3;const c=lateTelegraph('bloom',b,t);assert.equal(c.pattern,'枯花連爆');assert.equal(c.extra.length,3);assert.equal(lateGround('bloom',t,true).length,2);

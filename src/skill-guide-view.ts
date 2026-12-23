@@ -1,5 +1,5 @@
 import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,tickSkillPreview} from './skill-guide.mjs';
-import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose} from './vfx.mjs';
+import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose,lancerFxLayout} from './vfx.mjs';
 const path='/art/battle/';
 const images=new Map<string,HTMLImageElement>();
 let onAssetReady=()=>{};
@@ -23,12 +23,12 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   for(const e of g.enemies){sprite(e.kind,e.x,e.y,57);if(e.moonMarks){ctx.fillStyle='#edceff';ctx.font='bold 12px system-ui';ctx.fillText('月印 ×'+e.moonMarks,X(e.x)-22,Y(e.y)-54)}if(e.foxCharm)fx(sustainPose('foxCharm',t,e.foxCharm,rm),e.x,e.y-35,50);}
   if(p.shield>0)fx(sustainPose(job==='mage'?'guardMage':'guardWarrior',t,p.shield,rm),p.x,p.y-22,97);
   if(p.foxRelease>0)fx(sustainPose('foxRelease',t,p.foxRelease,rm),p.x,p.y-8,148,0,.9);
-  const pose=playerCastPose(p,rm);const hero=job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);
+  const pose=playerCastPose(p,rm);const hero=job==='lancer'&&p.pose?(p.pose.kind==='lanceSweep'?'lancer-sweep':'lancer-attack'):job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);
   if(p.foxOrbs)for(let n=0;n<p.foxOrbs.count;n++){const a=n*Math.PI*2/p.foxOrbs.count+t/480;fx(sustainPose('foxFire',t,p.foxOrbs.ttl,rm),p.x+Math.cos(a)*55,p.y-20+Math.sin(a)*35,34);}
   for(const pet of p.summons||[]){if(pet.hp<=0)continue;const name=pet.summonKind+(pet.attackPose>0?'-attack':pet.walk?'-move':'');sprite(name,pet.x,pet.y,pet.summonKind==='summonGolem'?75:53,Math.cos(pet.facing)<0);if(pet.boost>0)fx(sustainPose('moonField',t,pet.boost,rm),pet.x,pet.y,62,0,.5);}
   for(const q of g.projectiles){if(q.delay>0||q.type==='rain')continue;const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,40,Math.atan2(q.dy||0,q.dx||0));}
-  for(const f of g.fx){const art=effectArt(f,job);if(art&&f.kind!=='damage'){const size=Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),f.x,f.y-14,size,f.facing||0);}
-   if(f.text&&['damage','heal','combo','summonAppear'].includes(f.kind)){ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#12221b';ctx.lineWidth=3;const y=Y(f.y)-35-(1-f.ttl)*14;ctx.strokeText(String(f.text),X(f.x),y);ctx.fillStyle=f.kind==='heal'?'#b5edaf':'#ffe0a2';ctx.fillText(String(f.text),X(f.x),y);ctx.textAlign='left';}}
+  for(const f of g.fx){const art=effectArt(f,job);if(art&&f.kind!=='damage'){const lance=lancerFxLayout(f);const size=lance?Math.min(205,lance.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),lance?.x??f.x,lance?.y??f.y-14,size,lance?.angle??f.facing??0);}
+   if(f.text&&['damage','heal','combo','summonAppear','lanceThrust'].includes(f.kind)){ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#12221b';ctx.lineWidth=3;const y=Y(f.y)-35-(1-f.ttl)*14;ctx.strokeText(String(f.text),X(f.x),y);ctx.fillStyle=f.kind==='heal'?'#b5edaf':'#ffe0a2';ctx.fillText(String(f.text),X(f.x),y);ctx.textAlign='left';}}
   ctx.fillStyle='#111c19d9';ctx.fillRect(0,180,480,30);ctx.font='12px system-ui';ctx.fillStyle='#e9e2c9';ctx.fillText('HP '+Math.ceil(p.hp)+'/'+p.maxHp+'   MP '+Math.ceil(p.mp)+'/'+p.maxMp,12,198);ctx.fillStyle='#f0d1a4';ctx.textAlign='right';ctx.fillText('累積傷害 '+Math.round(g.enemies.reduce((n:number,e:any)=>n+e.maxHp-e.hp,0)),468,198);ctx.textAlign='left';
  }
  onAssetReady=()=>{if(!panel.hidden&&!frame)paint()};

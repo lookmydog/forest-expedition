@@ -36,5 +36,5 @@ test('v2 backup imports without erasing an existing cat profile, v5 roundtrip ke
  const map=new Map([[profileKey('cat'),JSON.stringify({level:10,catUnlocked:true})]]);
  restoreBackup({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)},legacy);
  assert.equal(JSON.parse(map.get(profileKey('cat'))).level,10);
- const result=parseBackup(makeBackup({...profiles,cat:{level:10,catUnlocked:true}}));assert.equal(result.version,5);assert.equal(result.profiles.cat.level,10);assert(catIsUnlocked(result.profiles));
+ const result=parseBackup(makeBackup({...profiles,cat:{level:10,catUnlocked:true}}));assert.equal(result.version,6);assert.equal(result.profiles.cat.level,10);assert(catIsUnlocked(result.profiles));
 });

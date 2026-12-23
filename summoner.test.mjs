@@ -61,7 +61,7 @@ test('stage 15 victory unlocks summoner globally only once, supports old rose cl
  const run=(p0)=>{const g=createGame('rose',false,true,()=>.01,{advanced:true,difficulty:'normal'}),p=addPlayer(g,'p','mage',p0);tick(g);g.wave=g.totalWaves;g.enemies.forEach(e=>e.hp=0);tick(g);return p;};
  const p=run(profile);assert(p.newUnlocks.summoner);assert(p.profile.summonerUnlocked);assert(summonerIsUnlocked({mage:p.profile}));assert(withRosterUnlocks(freshProfile(),{mage:p.profile}).summonerUnlocked);
  const retry=run(p.profile);assert(!retry.newUnlocks.summoner);assert(summonerIsUnlocked({warrior:sanitizeProfile({level:50,clears:{'rose:hard':1}})}));assert(!summonerIsUnlocked({mage:{clears:{roots:1}}}));
- const current=parseBackup(makeBackup({mage:p.profile,summoner:{level:8,summonerUnlocked:true}}));assert.equal(current.version,5);assert.equal(current.profiles.summoner.level,8);
+ const current=parseBackup(makeBackup({mage:p.profile,summoner:{level:8,summonerUnlocked:true}}));assert.equal(current.version,6);assert.equal(current.profiles.summoner.level,8);
  const map=new Map([[profileKey('summoner'),JSON.stringify({level:12,summonerUnlocked:true})]]),store={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
  const payload={version:4,date:123,profiles:Object.fromEntries(jobs.slice(0,6).map(j=>[j,{level:5,clears:j==='mage'?{rose:1}:{}}]))};let h=2166136261;for(const c of JSON.stringify(payload)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}const raw=JSON.stringify({app:'forest-expedition',checksum:(h>>>0).toString(16).padStart(8,'0'),payload});
  restoreBackup(store,raw);assert.equal(JSON.parse(map.get(profileKey('summoner'))).level,12);assert.equal(JSON.parse(map.get(profileKey('mage'))).summonerUnlocked,true);

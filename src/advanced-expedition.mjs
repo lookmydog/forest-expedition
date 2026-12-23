@@ -42,7 +42,8 @@ export const HIDDEN_SPECIALTIES={
  fox:{id:'nine_seer',name:'九曜狐仙',icon:'✦',desc:'妖力獲取＋25%，九尾解放延長 1.5 秒。',hidden:true},
  cat:{id:'eclipse_dancer',name:'月蝕舞姬',icon:'✦',desc:'月蝕破印每層額外＋16 傷害，回魔上限提升至 24。',hidden:true},
  flower:{id:'verdant_saint',name:'森羅聖女',icon:'✿',desc:'治癒量＋15%、百花結界延長 1 秒。',hidden:true},
- summoner:{id:'dream_sovereign',name:'夢境主宰',icon:'☾',desc:'百靈共鳴傷害增益額外 +15%。',hidden:true}
+ summoner:{id:'dream_sovereign',name:'夢境主宰',icon:'☾',desc:'百靈共鳴傷害增益額外 +15%。',hidden:true},
+ lancer:{id:'jade_master',name:'青鋒槍聖',icon:'➤',desc:'精準架槍時間窗 +0.10 秒。',hidden:true}
 };
 export function endgameRound(mode,wave){
  const i=(wave-1)%RUSH_ROUNDS,boss=mode==='rush'||wave%3===0;

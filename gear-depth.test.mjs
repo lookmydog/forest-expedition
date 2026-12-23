@@ -20,7 +20,7 @@ test('deterministic workshop craft and special reforge are stage/camp/cost check
 });
 test('existing seven jobs and all new affix/set/relic IDs survive v5 round-trip, invalid low-rarity affix stripped',()=>{
  const source=Object.fromEntries(jobs.map(job=>[job,{...build(relicKeys(job)[2],[gear('a','armor',{set:'iron_roots',affix:'resolve',rank:2}),gear('b','accessory',{set:'iron_roots',affix:'soulwell'})]),relicBook:{[relicKeys(job)[0]]:true}}]));
- const v=parseBackup(makeBackup(source));assert.equal(v.version,5);
+ const v=parseBackup(makeBackup(source));assert.equal(v.version,6);
  for(const job of jobs){const p=v.profiles[job];assert.equal(p.inventory[0].relic,relicKeys(job)[2]);assert(p.relicBook[relicKeys(job)[0]]);assert.equal(p.inventory[1].set,'iron_roots');assert.equal(p.inventory[1].affix,'resolve');assert.equal(p.inventory[1].rank,2);assert.equal(p.inventory[1].power,28);}
  assert.equal(sanitizeProfile(build('',[gear('bad','weapon',{rarity:1,affix:'opening'})]),'mage').inventory[0].affix,'');
  const old=sanitizeProfile(build('',[gear('legacy','armor',{set:'mage',affix:'ward'})]),'mage');assert.equal(old.inventory[0].name,'星火法袍');assert.equal(old.inventory[0].affix,'ward');

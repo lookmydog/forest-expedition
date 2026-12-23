@@ -357,3 +357,7 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #touch .actions .skillButton[data-skill-state=active] .skillStatus{color:#f9dfa3;border-color:#e2c689}
 #touch .actions .skillButton[data-skill-job=fox][data-action=skill3] .skillResource{color:#edcfff}
 #touch .actions .skillButton.aiming{border-color:#b9ffe0}
+
+.jobPortrait.lancer{background-image:url(/art/battle/lancer-portrait.webp);background-size:cover;background-position:center 25%;background-repeat:no-repeat;border-color:#9ccbb3}
+#baseJobGroup .jobs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:410px){#baseJobGroup .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}

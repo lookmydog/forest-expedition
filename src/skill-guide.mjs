@@ -2,7 +2,7 @@
 import {skills,skillUpgradeStats,basicAttackInfo,createGame,addPlayer,freshProfile,step,setInput} from './engine.mjs';
 import {evolutions,evolutionLevel,evolutionFor} from './builds.mjs';
 import {SUMMONS} from './summoner.mjs';
-export const GUIDE_JOBS={warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師'};
+export const GUIDE_JOBS={warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
 export const JOB_GUIDES={
  warrior:'近戰破陣：先破甲再輸出，善用突進與格擋。',
  mage:'遠程法術：先冰凍，再雷擊觸發冰雷連攜。',
@@ -10,9 +10,14 @@ export const JOB_GUIDES={
  fox:'命中與成功閃避累積妖力；滿 100 才能九尾解放。',
  cat:'普攻與前三招命中累積月印，基礎最多 3 層、維持 9 秒；破印消耗月印。',
  flower:'治癒自己及存活隊友；無法復活倒下的隊友。',
+ lancer:'保持槍尖距離：普攻可穿刺最多三敵，100 距離外傷害 +20%。橫掃控場，退步回馬槍拉開距離，精準架槍反擊。',
  summoner:'最多同時兩隻夢靈；重複召同種不扣魔，第三種替換最早的夢靈。無持續耗魔；存活者跨房同行，死亡後可重召。'
 };
 const desc={
+ lanceThrust:['直線穿刺，命中最多四敵，牆壁阻擋。','射程 205。'],
+ lanceSweep:['環身橫掃，減速敵人並中斷普通敵人攻擊。','減速 2 秒；普通敵人短暫停滯。'],
+ lanceRetreat:['向前刺擊最多三敵，接著向後撤步，可被牆擋住。','後撤 100，免傷 0.33 秒。'],
+ lanceParry:['架槍後首個命中可精準格擋並反擊 175 距離內的可視攻擊者。','反擊時間窗 0.32 秒；護盾基礎 1.6 秒。'],
  spin:['自身周圍旋斬，適合清怪。','施放時短暫免傷 0.35 秒。'],
  charge:['朝目標連續衝鋒，撞牆會停止，落點造成傷害。','移動期間短暫免傷；基礎最大距離 150。'],
  break:['向前方範圍斬擊，使敵人承受傷害增加 25%。','破甲基礎 5 秒。'],
@@ -41,7 +46,7 @@ const desc={
  summonGolem:['高血量樹靈嘲諷附近普通魔物，揮臂攻擊。首領仍主要攻擊玩家。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
  summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、攻擊間隔 ×0.65。']
 };
-const basics={warrior:'近戰斬擊，命中前方最多四個敵人。',mage:'遠程魔彈，不消耗 MP。',archer:'遠程射箭，不消耗 MP。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
+const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。',mage:'遠程魔彈，不消耗 MP。',archer:'遠程射箭，不消耗 MP。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>3)return null;
@@ -57,6 +62,7 @@ export function guideEntry(job,index,profile=freshProfile()){
  else if(s.heal)damage=(s.damage?damage+'；':'')+'治癒 '+round(s.heal*100)+'% 最大 HP'+(s.kind==='bloomField'?'／秒':'');
  let upgrade='目前 Lv.'+rank.level+'：傷害 +'+rank.damagePercent+'%';
  if(s.kind==='guard')upgrade='目前 Lv.'+rank.level+'：護盾時間 '+round(2.6+rank.guardBonus)+' 秒（基礎＋強化）';
+ else if(s.kind==='lanceParry')upgrade='目前 Lv.'+rank.level+'：反擊傷害 +'+rank.damagePercent+'%、護盾 '+round(1.6+rank.guardBonus)+' 秒';
  else if(s.kind==='foxRelease')upgrade='目前 Lv.'+rank.level+'：解放時間 '+round(9+rank.damagePercent/32)+' 秒（基礎＋強化）';
  else if(pet)upgrade='目前 Lv.'+rank.level+'：新召喚傷害 +'+rank.damagePercent+'%、HP +'+round(rank.damagePercent/2)+'%';
  else if(s.kind==='summonResonance')upgrade='目前 Lv.'+rank.level+'：增傷 '+round(s.damage*rank.damageMultiplier)+'%（基礎＋強化）';
@@ -68,9 +74,10 @@ export function skillPreviewArena(job,index){
  const entry=guideEntry(job,index);if(!entry)return null;
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,freshProfile());step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
  p.x=390;p.y=320;p.facing=0;p.mp=p.maxMp;p.hp=Math.round(p.maxHp*.55);
- const kind=entry.kind,near=['spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat'].includes(job);
- const e=g.enemies[0];Object.assign(e,{x:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
+ const kind=entry.kind,near=['spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat','lancer'].includes(job);
+ const e=g.enemies[0];Object.assign(e,{x:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
  if(kind==='foxCharm'){const other={...e,id:'guide-other',x:620,y:370};g.enemies.push(other);}
+ if(kind==='lanceParry'){e.frozen=0;e.cd=999;e.telegraph={remaining:.36,x:p.x,y:p.y,radius:90,pattern:'突襲'};}
  if(kind==='moonBurst'){e.moonMarks=3;e.moonOwner=p.id;e.moonMarkTime=9;}
  if(kind==='foxRelease')p.foxPower=100;
  if(kind==='summonResonance'){for(const a of ['skill','skill1']){setInput(g,p.id,{action:a,aimX:e.x,aimY:e.y});step(g,.05);}p.mp=p.maxMp;g.fx=[];}
