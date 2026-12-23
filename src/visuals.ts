@@ -60,14 +60,14 @@ export class BattleVisuals {
   if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
  }
  actor(g:G,o:any,t:number,stage:string){
-  const player=!!o.job,boss=o.kind==='boss',key='actor-'+(player?o.job:boss?stage+'_boss':o.kind);
+  const player=!!o.job,boss=o.kind==='boss',key=o.secretGuardian?'discovery-props':'actor-'+(player?o.job:boss?stage+'_boss':o.kind);
   if(!this.scene.textures.exists(key))return false;
   let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.94).setDepth(2+this.used*.001);this.sprites.push(s)}
   const move=o.chargeMotion||o.dodge,phase=move?Math.min(1,move.elapsed/move.duration):0,crouch=move?Math.sin(phase*Math.PI):0,walk=Math.min(1,o.walk||0);
   const bob=reduced()?0:player?Math.sin(t*.019)*walk*2.4:Math.sin(t*.009+o.x*.05)*(walk?2:1);
   const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):['wolf','lava_lizard'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel'].includes(o.kind)?55:45;
   const m=!reduced()?this.foxMotion[key]:null;
-  if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key);s.setOrigin(.5,.94);}
+  if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key,o.secretGuardian?6:undefined);else if(o.secretGuardian)s.setFrame(6);s.setOrigin(.5,.94);}
   const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(stage==='shrine'?122:91):54)/fw);
   const pose=o.pose,attack=player?playerCastPose(o,reduced()):actorAttackPose(o,reduced()),face=attack.facing??o.facing??0,flip=player?Math.cos(face)<-.15:false;
   const lean=move?0:attack.lean,idle=idlePose(o,t,reduced());
