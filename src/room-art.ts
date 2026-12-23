@@ -11,6 +11,7 @@ export class RoomArt{
  render(g:Phaser.GameObjects.Graphics,stage:string,room:any,walls:any[]){
   this.clear();const index=Math.max(0,stages.indexOf(stage)),loaded=this.scene.textures.exists(key);
   for(const w of walls){
+   if(w.secret)continue;
    if(!loaded){wallArt(g,w,stage);continue;}
    // Hitbox is unchanged. The opaque shadow and painted top remain entirely inside or next to the same rectangle.
    g.fillStyle(0x10191b,.40).fillRoundedRect(w.x-3,w.y+5,w.w+6,w.h+8,5);
