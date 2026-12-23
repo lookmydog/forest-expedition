@@ -342,3 +342,18 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 @media(orientation:portrait) and (max-width:650px){#touch .actions{--arc-s:clamp(44px,12.5vw,58px);right:8px;bottom:8px}}
 @media(max-width:360px) and (orientation:portrait){#touch .actions{--arc-s:43px;right:5px;bottom:6px}#touch .actions button span:not(.skillIcon){font-size:9px}}
 @media(max-height:465px) and (orientation:landscape){#touch .actions{--arc-s:clamp(43px,11.8vmin,54px);right:10px;bottom:7px}}
+
+/* Icon-first skill controls: one large image plus a separate permanent cost
+   strip. No name text or status is allowed to shrink the icon or cost. */
+#touch .actions .skillButton{overflow:visible;isolation:isolate;font-variant-numeric:tabular-nums}
+#touch .actions .skillButton .skillIcon{position:absolute;inset:2px 1px auto;height:calc(100% - 14px);display:grid;place-items:center;font-size:clamp(21px,calc(var(--arc-s)*.56),32px);line-height:1;pointer-events:none;color:#f6e9c2}
+#touch .actions .skillButton .summonSkillIcon{width:100%;height:100%;max-width:calc(var(--arc-s)*.74);max-height:calc(var(--arc-s)*.69);object-fit:contain}
+#touch .actions .skillButton .skillResource{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);z-index:2;max-width:100%;min-width:0;padding:1px 2px;line-height:1.08;font-size:clamp(10px,calc(var(--arc-s)*.23),13px);white-space:nowrap;letter-spacing:-.02em;font-weight:800;opacity:1;color:#c9effe;background:#142529e8;border-radius:5px;pointer-events:none}
+#touch .actions .skillButton .skillStatus{position:absolute;left:50%;top:39%;transform:translate(-50%,-50%);z-index:1;white-space:nowrap;max-width:none;font-size:clamp(10px,calc(var(--arc-s)*.24),13px);line-height:1.1;font-weight:800;color:#fff5da;background:#182921e8;border:1px solid #bcccaa80;border-radius:5px;padding:2px;pointer-events:none}
+#touch .actions .skillButton[aria-disabled=true]{opacity:1;border-color:#778f81}
+#touch .actions .skillButton[aria-disabled=true] .skillIcon{opacity:.43}
+#touch .actions .skillButton[data-skill-state=blocked] .skillStatus{color:#ffd0b1;border-color:#eb997c}
+#touch .actions .skillButton[data-skill-state=summoned] .skillStatus,#touch .actions .skillButton[data-skill-state=ready] .skillStatus{color:#ccf4b4;border-color:#80ba83}
+#touch .actions .skillButton[data-skill-state=active] .skillStatus{color:#f9dfa3;border-color:#e2c689}
+#touch .actions .skillButton[data-skill-job=fox][data-action=skill3] .skillResource{color:#edcfff}
+#touch .actions .skillButton.aiming{border-color:#b9ffe0}
