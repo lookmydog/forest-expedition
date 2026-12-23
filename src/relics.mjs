@@ -24,11 +24,11 @@ export function chooseRelic(profile,job,random=Math.random){
  const available=relicKeys(job),missing=available.filter(k=>!profile.inventory.some(i=>itemRelic(i,job)===k)),pool=missing.length?missing:available;
  const roll=random();return pool[Math.max(0,Math.min(pool.length-1,Math.floor((Number.isFinite(roll)?roll:0)*pool.length)))]||'';
 }
-export function rollRelic(profile,job,{stage,hard=false,guardian=false}={},random=Math.random){
+export function rollRelic(profile,job,{stage,hard=false,guardian=false,difficulty}={},random=Math.random){
  if(!guardian&&!relicBossEligible(stage,hard))return '';
  if(guardian){profile.relicPity=0;return chooseRelic(profile,job,random)}
  const pity=(profile.relicPity||0)+1;
- if(pity>=(hard?4:6)||random()<(hard?.30:.15)){profile.relicPity=0;return chooseRelic(profile,job,random);}
+ if(pity>=(difficulty==='abyss'?2:difficulty==='nightmare'?3:hard?4:6)||random()<(difficulty==='abyss'?.50:difficulty==='nightmare'?.40:hard?.30:.15)){profile.relicPity=0;return chooseRelic(profile,job,random);}
  profile.relicPity=pity;return '';
 }
 export function craftRelicReason(g,p,key){

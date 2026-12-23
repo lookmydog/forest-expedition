@@ -1,3 +1,4 @@
+import {hasAnyClear} from './difficulty.mjs';
 // Optional, per-run variations. Names and descriptions match the actual modifiers.
 export const CONTRACTS={
  calm:{name:'平穩遠征',desc:'無額外祝福或詛咒。'},
@@ -32,7 +33,7 @@ export function sanitizeEndgame(v){
  const n=x=>Number.isFinite(x)?Math.max(0,Math.min(999999,Math.floor(x))):0;
  return {abyssBest:n(v?.abyssBest),rushBest:Math.min(RUSH_ROUNDS,n(v?.rushBest)),rushClears:n(v?.rushClears),rushTime:n(v?.rushTime)};
 }
-export function endgameAvailable(p){return !!(p?.level>=25&&(p.clears?.astral||p.clears?.['astral:hard']))}
+export function endgameAvailable(p){return !!(p?.level>=25&&hasAnyClear(p,'astral'))}
 export function hiddenSpecialtyUnlocked(p){return !!(p?.level>=25&&(p.endgame?.abyssBest>=8||p.endgame?.rushClears>0))}
 export const HIDDEN_SPECIALTIES={
  warrior:{id:'seal_saint',name:'守印劍聖',icon:'✦',desc:'突進傷害＋15%，到達時形成至少 1.2 秒護盾。',hidden:true},
