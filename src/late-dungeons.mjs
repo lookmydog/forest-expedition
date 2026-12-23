@@ -40,9 +40,9 @@ export function lateTelegraph(stage,e,target){
  }
  if(stage==='rose'){
   const x=target.x,y=target.y,phase3=!!e.phase3;
-  if(n%3===0)return {...circle(e.x,e.y,phase3?245:218,92),remaining:phase3?1.24:1.5,pattern:'黑薔薇花環',extra:angry?[circle(x,y,48)]:[]};
-  if(n%3===1)return {...circle(x,y,72),remaining:1.4,pattern:'花龍殞落',extra:[circle(x-108,y-68,54),circle(x+108,y+68,54),...(phase3?[circle(x+108,y-68,50),circle(x-108,y+68,50)]:[])]};
-  return {...circle(x,y,64),remaining:1.36,pattern:'黑薔薇交錯',extra:[circle(x-120,y,54),circle(x+120,y,54),...(phase3?[circle(x,y-115,50),circle(x,y+115,50)]:[])]};
+  if(n%3===0)return {...circle(e.x,e.y,phase3?310:282,112),remaining:phase3?1.65:1.85,pattern:'黑薔薇花環',extra:angry?[circle(x,y,60)]:[]};
+  if(n%3===1)return {...circle(x,y,phase3?104:94),remaining:1.8,pattern:'花龍殞落',extra:[circle(x-142,y-88,70),circle(x+142,y+88,70),...(phase3?[circle(x+142,y-88,65),circle(x-142,y+88,65)]:[])]};
+  return {...circle(x,y,phase3?92:84),remaining:1.75,pattern:'黑薔薇交錯',extra:[circle(x-154,y,70),circle(x+154,y,70),...(phase3?[circle(x,y-147,65),circle(x,y+147,65)]:[])]};
  }
  if(stage==='bloom'){
   if(n%2===0)return {...circle(e.x,e.y,218,83),remaining:1.45,pattern:'腐化藤環',extra:angry?[circle(target.x,target.y,48)]:[]};
