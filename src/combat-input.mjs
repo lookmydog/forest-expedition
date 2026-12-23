@@ -31,7 +31,7 @@ export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled
  };
  if(touchCapable)for(const t of ['touchstart','touchmove','touchend','touchcancel'])win.addEventListener(t,reconcile,{capture:true,passive:true});
  for(const b of buttons){
-  if(touchCapable)b.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();for(const t of Array.from(e.changedTouches||[]))begin(b,'touch',t.identifier,t);},{passive:false});
+  if(touchCapable)b.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault();for(const t of Array.from(e.changedTouches||[])){const target=t.target||e.target;if(target===b||b.contains?.(target))begin(b,'touch',t.identifier,t);}},{passive:false});
   b.addEventListener('pointerdown',e=>{
    if(touchCapable&&e.pointerType==='touch'||e.pointerType==='mouse'&&e.button!==0)return;
    if(e.cancelable)e.preventDefault();begin(b,'pointer',e.pointerId,e);try{b.setPointerCapture(e.pointerId)}catch{}

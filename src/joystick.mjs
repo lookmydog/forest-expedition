@@ -15,7 +15,7 @@ export function createJoystick(pad,win,doc,onChange,{touchCapable=false,surface=
   report({x:rawX/len*amount,y:rawY/len*amount},travel);
  };
  const insidePad=target=>target===pad||!!pad.contains?.(target);
- const allowed=(target,kind,pointerType)=>accept(target)&&((floating(kind,pointerType))||insidePad(target));
+ const allowed=(target,kind,pointerType,point)=>accept(target,point,kind,pointerType)&&((floating(kind,pointerType))||insidePad(target));
  const contact=(kind,id,x,y,isFloating)=>{
   const r=pad.getBoundingClientRect(),travel=r.width*.30;
   active={kind,id,cx:isFloating?x:r.left+r.width/2,cy:isFloating?y:r.top+r.height/2,travel,floating:isFloating};
@@ -34,7 +34,7 @@ export function createJoystick(pad,win,doc,onChange,{touchCapable=false,surface=
  if(touchCapable){
   surface.addEventListener('touchstart',e=>{
    reconcile(e);if(active)return;
-   const t=changed(e).find(t=>allowed(t.target||e.target,'touch','touch'));if(!t)return;
+   const t=changed(e).find(t=>allowed(t.target||e.target,'touch','touch',t));if(!t)return;
    if(e.cancelable)e.preventDefault();
    contact('touch',t.identifier,t.clientX,t.clientY,floating('touch','touch'));
   },{passive:false});
@@ -44,7 +44,7 @@ export function createJoystick(pad,win,doc,onChange,{touchCapable=false,surface=
   win.addEventListener('touchcancel',e=>reconcile(e,{end:true}),{capture:true,passive:true});
  }
  surface.addEventListener('pointerdown',e=>{
-  if((touchCapable&&e.pointerType==='touch')||active||(e.pointerType==='mouse'&&e.button!==0)||!allowed(e.target,'pointer',e.pointerType))return;
+  if((touchCapable&&e.pointerType==='touch')||active||(e.pointerType==='mouse'&&e.button!==0)||!allowed(e.target,'pointer',e.pointerType,e))return;
   const isFloating=floating('pointer',e.pointerType);
   if(e.cancelable)e.preventDefault();
   contact('pointer',e.pointerId,e.clientX,e.clientY,isFloating);

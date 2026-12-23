@@ -1,4 +1,4 @@
-import {readControls,saveControls,headingVector,manualAim,dragAim} from './control-preferences.mjs';
+import {readControls,saveControls,headingVector,dragAim,movementStartAllowed,combatDirection} from './control-preferences.mjs';
 import {characterStats} from './character-stats.mjs';
 import {CORRIDOR_HOLD} from './corridor-rest.mjs';
 import {escortNextRoom} from './escort.mjs';
@@ -353,10 +353,10 @@ window.addEventListener('keyup',e=>keys.delete(e.code));
 function stopMovement(){keys.clear();contacts.reset();heldAttack=false;resetStick();actions.reset();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0});}
 window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMovement();});
 const pad=$('stick'), knob=pad.querySelector('i')!;
-const joystick=createJoystick(pad,window,document,(v:{x:number,y:number},travel:number)=>{stick=v;knob.style.transform=travel?'translate('+v.x*travel+'px,'+v.y*travel+'px)':'';},{
+const joystick=createJoystick(pad,window,document,(v:{x:number,y:number},travel:number)=>{stick=v;movementHeading=headingVector(v.x,v.y,movementHeading);knob.style.transform=travel?'translate('+v.x*travel+'px,'+v.y*travel+'px)':'';},{
  touchCapable:'ontouchstart' in window||navigator.maxTouchPoints>0,surface:$('stage'),
  floating:(kind:string,pointerType:string)=>controlPrefs.joystick==='floating'&&(kind==='touch'||pointerType==='touch'||pointerType==='pen'||controlPrefs.attackMode==='direction'),
- accept:(el:any)=>!!el&&canInteract('dash')&&!el.closest?.('button,input,textarea,select,#hud,#miniMap,#doorLegend,#menu,#result,#ready,#loadout,#routePanel,.overlay'),
+ accept:(el:any,point:PointerEvent|Touch,_kind:string,pointerType:string)=>!!el&&canInteract('dash')&&!el.closest?.('button,input,textarea,select,#hud,#miniMap,#doorLegend,#menu,#result,#ready,#loadout,#routePanel,.overlay')&&(controlPrefs.joystick!=='floating'||movementStartAllowed($('stage').getBoundingClientRect(),point,pointerType)),
  onOrigin:(point:Point|null)=>{if(point){const r=$('stage').getBoundingClientRect();pad.classList.add('floatingActive');pad.style.left=(point.x-r.left)+'px';pad.style.top=(point.y-r.top)+'px';pad.style.bottom='auto';}else{pad.classList.remove('floatingActive');pad.style.removeProperty('left');pad.style.removeProperty('top');pad.style.removeProperty('bottom');}}
 });
 function resetStick(){joystick.reset();}
@@ -415,7 +415,7 @@ function feed(t:number,dt:number){
  const directional=controlPrefs.attackMode==='direction',q=actions.take(action=>readyAction(action,self)),kind=q?skills[self.job]?.[skillActions.indexOf(q.action)]?.kind:'';
  target=directional?null:chooseCombatTarget(state.enemies,self,state.walls||[],aim);
  const a=target||aim||{x:self.x+movementHeading.x*100,y:self.y+movementHeading.y*100};
- const direct=directional?manualAim(self,movementHeading,kind,q?.point):null;
+ const direct=combatDirection(self,movementHeading,kind,q?.action,directional,q?.point);
  const support=self.job==='flower'?supportPoint(self,kind,direct||q?.point):null;
  const point=support||direct||(q?.point?snapRitualAim(state.enemies,self,state.walls||[],q.point):a);
  const input={dx:dx/n,dy:dy/n,aimX:point.x,aimY:point.y,...(direct&&(!support||kind==='bloomField'&&support===direct)?{dirX:direct.dirX,dirY:direct.dirY,dirDistance:direct.dirDistance}:{})};

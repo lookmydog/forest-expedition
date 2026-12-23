@@ -21,3 +21,15 @@ export function dragAim(p,delta){
  const direction={x:delta.x/d,y:delta.y/d},distance=Math.min(440,Math.max(65,d*5.5));
  return {x:p.x+direction.x*distance,y:p.y+direction.y*distance,direction,distance};
 }
+
+// Only a new mobile contact in the left half may anchor the floating stick.
+// Existing owners travel freely across the stage and never become actions.
+export function movementStartAllowed(rect,point,pointerType){
+ if(pointerType!=='touch'&&pointerType!=='pen')return true;
+ return Number.isFinite(point?.clientX)&&point.clientX>=rect.left&&point.clientX<rect.left+rect.width*.5;
+}
+// Dodging follows movement even in auto-lock mode, never the enemy-facing aim.
+export function combatDirection(p,heading,kind,action,directional,explicit){
+ if(action==='dash')return manualAim(p,heading);
+ return directional?manualAim(p,heading,kind,explicit):null;
+}
