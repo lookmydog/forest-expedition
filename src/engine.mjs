@@ -1,3 +1,4 @@
+import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,hasAnyClear,affixFor,AFFIXES} from './difficulty.mjs';
 import {CONTRACTS,RUN_PERKS,runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,skillCooldownFactor,dodgeCooldownFactor,enemyDamageFactor,emptyEndgame,sanitizeEndgame,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones,RUSH_ROUNDS} from './advanced-expedition.mjs';
 import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,safeRelicEquip,queueRelicEffect} from './relics.mjs';
 import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,nearby,optionAffordability} from './exploration.mjs';
@@ -97,11 +98,11 @@ export function sanitizeProfile(v,job){
  p.foxUnlocked=v.foxUnlocked===true;p.catUnlocked=v.catUnlocked===true;
  p.endgame=sanitizeEndgame(v.endgame);p.specialty=job?specialtyAllowed(p,job,v.specialty)?v.specialty:'none':specIds.includes(v.specialty)&&p.level>=4&&(!Object.values(HIDDEN_SPECIALTIES).some(q=>q.id===v.specialty)||hiddenSpecialtyUnlocked(p))?v.specialty:'none';
  p.materials=clamp(Math.floor(num(v.materials)),0,999999);
- for(const stage of stages)for(const hard of [false,true]){const key=stage.id+(hard?':hard':'');const count=clamp(Math.floor(num(v.clears?.[key])),0,999999);if(count)p.clears[key]=count;const best=num(v.best?.[key]);if(best>0)p.best[key]=clamp(best,1,999999);const rc=num(v.bestRC?.[key]);if(rc>0)p.bestRC[key]=clamp(rc,1,999999)}
+ for(const stage of stages)for(const difficulty of DIFFICULTY_IDS){const key=difficultyKey(stage.id,difficulty);const count=clamp(Math.floor(num(v.clears?.[key])),0,999999);if(count)p.clears[key]=count;const best=num(v.best?.[key]);if(best>0)p.best[key]=clamp(best,1,999999);const rc=num(v.bestRC?.[key]);if(rc>0)p.bestRC[key]=clamp(rc,1,999999)}
  // MVP2 wins belong to the original forest; keep its unlock without losing progress.
  if(!v.clears&&p.wins)p.clears.forest=p.wins;
- if(p.clears.shrine||p.clears['shrine:hard'])p.foxUnlocked=true;
- if(p.clears.moonprison||p.clears['moonprison:hard'])p.catUnlocked=true;
+ if(hasAnyClear(p,'shrine'))p.foxUnlocked=true;
+ if(hasAnyClear(p,'moonprison'))p.catUnlocked=true;
  for(const key of Object.keys(monsterCards)){
   const c=v.cards?.[key];if(c&&Number.isInteger(c.rank)&&c.rank>=1&&c.rank<=3)p.cards[key]={rank:c.rank,copies:clamp(Math.floor(num(c.copies)),0,9999)};
   const pity=clamp(Math.floor(num(v.cardPity?.[key])),0,monsterCards[key].boss?2:4);if(pity)p.cardPity[key]=pity;
@@ -122,18 +123,40 @@ export function sanitizeProfile(v,job){
 }
 const inputs=new WeakMap();let serial=0;
 function inputMap(g){let m=inputs.get(g);if(!m){m=new Map();inputs.set(g,m)}return m}
-export function foxIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.foxUnlocked===true||p?.clears?.shrine>0||p?.clears?.['shrine:hard']>0)}
-export function catIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.catUnlocked===true||p?.clears?.moonprison>0||p?.clears?.['moonprison:hard']>0)}
+export function foxIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.foxUnlocked===true||hasAnyClear(p,'shrine'))}
+export function catIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.catUnlocked===true||hasAnyClear(p,'moonprison'))}
 // The roster is shared by all five local profiles, while their gear and stages stay separate.
 export function withRosterUnlocks(profile,profiles){return {...profile,foxUnlocked:foxIsUnlocked({...profiles,current:profile}),catUnlocked:catIsUnlocked({...profiles,current:profile})}}
-export function stageAvailable(profile,stageId,hard=false){const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
+export function stageAvailable(profile,stageId,hard=false){if(typeof hard==='string')return !difficultyReason(profile,stageId,hard,stages);const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
 export const doorCount=roll=>roll<.60?1:roll<.85?2:3;
 export const createGame=(stageId='forest',hard=false,expedition=false,random=Math.random,options={})=>{
  const endgameMode=expedition&&['rush','abyss'].includes(options.mode)?options.mode:'',advanced=!!expedition&&!!options.advanced;
- const totalWaves=endgameMode==='rush'?RUSH_ROUNDS:endgameMode==='abyss'?0:expedition&&hard?5:3;
- return {expedition:!!expedition,advanced,endgameMode,totalWaves,variation:expedition&&options.variation?runVariation(random):null,doorCounts:expedition&&!endgameMode?Array.from({length:hard?4:2},()=>doorCount(random())):[],discoveryPlan:expedition&&!endgameMode?discoveryPlan(random,hard?5:3):null,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
+ const tiered=!!expedition&&!endgameMode&&typeof options.difficulty==='string';
+ const difficulty=difficultyId(tiered?options.difficulty:hard),tier=difficultyInfo(difficulty);
+ if(tiered)hard=difficulty!=='normal';
+ const totalWaves=endgameMode==='rush'?RUSH_ROUNDS:endgameMode==='abyss'?0:tiered?tier.waves:expedition&&hard?5:3;
+ return {expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,variation:expedition&&options.variation?runVariation(random):null,doorCounts:expedition&&!endgameMode?Array.from({length:totalWaves-1},()=>doorCount(random())):[],discoveryPlan:expedition&&!endgameMode?discoveryPlan(random,totalWaves):null,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
 };
 
+export function nextStoryStage(g,p){
+ if(!g?.expedition||g.endgameMode||g.phase!=='won'||!p||p.hp<=0)return null;
+ const next=stages[stages.findIndex(s=>s.id===g.stage)+1];if(!next)return null;
+ const difficulty=difficultyId(g.difficulty??g.hard);
+ const reason=difficultyReason(p.profile,next.id,difficulty,stages);
+ return {stage:next,difficulty,reason};
+}
+export function continueStory(g,id,random=Math.random){
+ const old=g?.players?.find(p=>p.id===id),next=nextStoryStage(g,old);
+ if(!next||next.reason||g.players.length!==1)return null;
+ const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty});
+ const p=addPlayer(fresh,id,old.job,old.profile);
+ p.hp=clamp(old.hp,1,p.maxHp);p.mp=clamp(old.mp,0,p.maxMp);p.potions=old.potions;p.foxPower=old.foxPower;
+ Object.assign(p.cooldowns,old.cooldowns);
+ return fresh;
+}
+const difficultyHP=g=>g.tiered?difficultyInfo(g.difficulty).hp:g.hard?(g.expedition?1.65:1.55):1;
+const difficultyDamage=g=>g.tiered?difficultyInfo(g.difficulty).damage:g.hard?(g.expedition?1.42:1.25):1;
+const bossHpFloor=(g,e)=>g.expedition&&e.kind==='boss'?(e.phase2?g.tiered&&g.difficulty==='abyss'&&!e.phase3?Math.ceil(e.maxHp*.21):0:Math.ceil(e.maxHp*.47)):0;
 export const upgradeCost=item=>12+item.rarity*5+item.rank*9;
 export function setCount(p){return slots.filter(slot=>p.profile.inventory.some(i=>i.id===p.profile.equipped[slot]&&i.set===p.job)).length}
 function gearEffects(p){const effects={fierce:0,swift:0,ward:0,focus:0,critical:0,speed:0};for(const slot of slots){const item=p.profile.inventory.find(i=>i.id===p.profile.equipped[slot]);if(item?.affix&&Object.hasOwn(effects,item.affix))effects[item.affix]+=affixAmount(item);
@@ -170,18 +193,19 @@ export function setInput(g,id,v){if(!g.players.some(p=>p.id===id)||!v)return;
 function spawn(g,variant='normal'){
  g.projectiles=[];for(const p of g.players){p.chargeMotion=null;p.cast=null;p.pose=null;}
  g.room=g.expedition?{type:variant,name:variant==='elite'?'菁英守衛廳':variant==='curse'?'詛咒首領殿':g.wave===g.totalWaves-1?'首領殿':'魔物廳',variant:Math.floor(Math.random()*3)}:null;g.portals=[];g.portal=null;g.chest=null;
- g.wave++;if(g.expedition)g.walls=roomGeometry(g.stage,g.room.variant,variant);const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+idx*(g.expedition?.75:.52))*(g.hard?(g.expedition?1.65:1.55):1)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
+ g.wave++;if(g.expedition)g.walls=roomGeometry(g.stage,g.room.variant,variant);const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
  if(variant==='elite')kinds.push(kinds[0]);if(rule(g).extra&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));if(g.expedition&&g.hard&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));
  if(g.expedition)g.rooms.push(g.room.name);
- g.enemies=kinds.map((kind,i)=>{const hp=Math.round(({slime:72,wolf:96,spore:82,wisp:104,sentry:160,phantom:115,lava_lizard:106,ember:96,haunted:135,mirror:109,shadowbat:99,locksentinel:128,frost_wolf:115,ice_sprite:108,astrolabe:118,star_knight:155,boss:515})[kind]*factor*(g.expedition&&kind==='boss'?(g.hard?1.65:1.80):1));return {id:'w'+g.wave+'-'+i,kind,elite:variant==='elite',x:g.expedition&&g.room?.variant===1?240+(i%3)*240:480+(i-(kinds.length-1)/2)*Math.min(155,720/kinds.length),y:g.expedition&&g.room?.variant===1?165+Math.floor(i/3)*125:g.expedition&&g.room?.variant===2?150+(i%3)*75:190+(i%2)*50+Math.floor(i/3)*55,hp,maxHp:hp,cd:.5+i*.24,slow:0,armor:0,frozen:0,pattern:0}});
- if(g.expedition)for(const e of g.enemies){Object.assign(e,freePosition(e.x,e.y,g.walls,e.kind==='boss'?28:17));e.phase2=false;e.dot=0;e.dotTick=0;e.eliteSkill=e.elite?'charge':null;}
+ g.enemies=kinds.map((kind,i)=>{const hp=Math.round(({slime:72,wolf:96,spore:82,wisp:104,sentry:160,phantom:115,lava_lizard:106,ember:96,haunted:135,mirror:109,shadowbat:99,locksentinel:128,frost_wolf:115,ice_sprite:108,astrolabe:118,star_knight:155,boss:515})[kind]*factor*(g.expedition&&kind==='boss'?(g.tiered?1.80:g.hard?1.65:1.80):1));return {id:'w'+g.wave+'-'+i,kind,elite:variant==='elite',x:g.expedition&&g.room?.variant===1?240+(i%3)*240:480+(i-(kinds.length-1)/2)*Math.min(155,720/kinds.length),y:g.expedition&&g.room?.variant===1?165+Math.floor(i/3)*125:g.expedition&&g.room?.variant===2?150+(i%3)*75:190+(i%2)*50+Math.floor(i/3)*55,hp,maxHp:hp,cd:.5+i*.24,slow:0,armor:0,frozen:0,pattern:0}});
+ if(g.tiered&&g.hard){const elites=g.enemies.filter(e=>e.kind!=='boss');if(elites.length){const e=elites[0];e.elite=true;if(['nightmare','abyss'].includes(g.difficulty)){e.difficultyAffix=affixFor();const factor=AFFIXES[e.difficultyAffix].hp||1;e.hp=e.maxHp=Math.round(e.maxHp*factor);}}}
+ if(g.expedition)for(const e of g.enemies){Object.assign(e,freePosition(e.x,e.y,g.walls,e.kind==='boss'?28:17));e.phase2=false;e.phase3=false;e.dot=0;e.dotTick=0;e.eliteSkill=e.elite?'charge':null;}
  g.rescue=g.stage==='moonprison'&&g.expedition&&g.wave===g.totalWaves&&g.players.every(p=>p.job!=='cat'&&!p.profile.catUnlocked)?{...freePosition(480,87,g.walls,26),freed:false}:null;
  g.hazards=[];g.terrain=g.expedition&&(g.hard||g.stage!=='forest')?{next:g.hard?4.8:7.5,zones:[]}:null;
  if(g.wave===2){g.chest={...freePosition(g.stage==='marsh'?835:125,g.stage==='ruins'?110:525,g.walls,24),opened:false};}
 }
 function award(p,e,g){
  if(e.ritualAnchor)return;
- const profile=p.profile;if(g.expedition){const c=activeCard(p,'accessory');if(['spore','marsh_boss','ember','astrolabe'].includes(c))p.mp=Math.min(p.maxMp,p.mp+(c==='spore'?8:c==='ember'?12:c==='astrolabe'?18:15));}profile.kills++;profile.xp+=Math.round(({slime:16,wolf:24,spore:25,wisp:30,sentry:42,phantom:38,lava_lizard:48,ember:48,haunted:55,mirror:55,shadowbat:60,locksentinel:65,frost_wolf:72,ice_sprite:74,astrolabe:80,star_knight:85,boss:100})[e.kind]*(g.hard?1.6:1)*(g.stage==='forest'?1:1.35));
+ const profile=p.profile;if(g.expedition){const c=activeCard(p,'accessory');if(['spore','marsh_boss','ember','astrolabe'].includes(c))p.mp=Math.min(p.maxMp,p.mp+(c==='spore'?8:c==='ember'?12:c==='astrolabe'?18:15));}profile.kills++;profile.xp+=Math.round(({slime:16,wolf:24,spore:25,wisp:30,sentry:42,phantom:38,lava_lizard:48,ember:48,haunted:55,mirror:55,shadowbat:60,locksentinel:65,frost_wolf:72,ice_sprite:74,astrolabe:80,star_knight:85,boss:100})[e.kind]*(g.tiered?difficultyInfo(g.difficulty).xp:g.hard?1.6:1)*(g.stage==='forest'?1:1.35));
  while(profile.level<MAX_LEVEL&&profile.xp>=xpNeed(profile.level)){profile.xp-=xpNeed(profile.level);profile.level++;profile.points++;const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-old)+Math.ceil(p.maxHp*.18));p.mp=p.maxMp;g.fx.push({kind:'level',x:p.x,y:p.y,radius:38,ttl:1.2,owner:p.id,text:'LEVEL UP!'})}
  if(profile.level===MAX_LEVEL)profile.xp=Math.min(profile.xp,xpNeed(MAX_LEVEL)-1);
  if(e.secretGuardian)return;
@@ -189,13 +213,13 @@ function award(p,e,g){
  awardCard(p,g,cardKey,e.x,e.y);
  // Guaranteed boss drop, and every second regular kill.
  if(e.kind==='boss'||profile.kills%2===0){
- const roll=Math.max(0,Math.random()-(g.hard?.16:0)-(lateStage(g.stage)?.20:g.stage==='ruins'?.12:g.stage==='marsh'?.06:0)),rarity=e.kind==='boss'?(roll<.30?3:2):roll<.025?3:roll<.12?2:roll<.48?1:0;
- const relic=g.expedition&&e.kind==='boss'?rollRelic(profile,p.job,{stage:g.stage,hard:g.hard}):'';drop(p,g,relic?3:rarity,e.x,e.y,e.kind==='boss',relic);
+ const roll=Math.max(0,Math.random()-(g.tiered?difficultyInfo(g.difficulty).loot:g.hard?.16:0)-(lateStage(g.stage)?.20:g.stage==='ruins'?.12:g.stage==='marsh'?.06:0)),rarity=e.kind==='boss'?(roll<.30?3:2):roll<.025?3:roll<.12?2:roll<.48?1:0;
+ const relic=g.expedition&&e.kind==='boss'?rollRelic(profile,p.job,{stage:g.stage,hard:g.hard,difficulty:g.tiered?g.difficulty:undefined}):'';drop(p,g,relic?3:rarity,e.x,e.y,e.kind==='boss',relic);
  }
 }
 function awardCard(p,g,key,x,y){
  const card=monsterCards[key],pr=p.profile;if(!card)return;
- const pity=(pr.cardPity[key]||0)+1,guarantee=card.boss?3:5,chance=card.boss?.30:.18;
+ const pity=(pr.cardPity[key]||0)+1,guarantee=card.boss?3:5,chance=(card.boss?.30:.18)+(g.tiered?difficultyInfo(g.difficulty).card:0);
  if(pity<guarantee&&Math.random()>=chance){pr.cardPity[key]=pity;return;}
  delete pr.cardPity[key];
  if(!pr.cards[key])pr.cards[key]={rank:1,copies:0};else if(pr.cards[key].rank<3)pr.cards[key].copies++;else {pr.materials+=card.boss?12:4;}
@@ -298,7 +322,7 @@ function inspectDiscovery(g,p,dt){
  return false;
 }
 function startHiddenGuardian(g,p){
- const stage=stages.find(s=>s.id===g.stage),idx=stages.indexOf(stage),hp=Math.round(720*(1+idx*.68)*(g.hard?1.40:1));
+ const stage=stages.find(s=>s.id===g.stage),idx=stages.indexOf(stage),hp=Math.round(720*(1+idx*.68)*(g.tiered?difficultyInfo(g.difficulty).hp:g.hard?1.40:1));
  // A genuine optional two-phase boss, using existing authoritative enemy AI.
  resetRoom(g,p);g.room={type:'hiddenGuardian',name:'古印守衛之殿',variant:1,claimed:false};g.rooms.push(g.room.name);g.route.push('古印守衛');g.phase='playing';
  g.walls=roomGeometry(g.stage,1,'normal');g.enemies=[{id:'secret-guardian-'+g.serial,kind:'boss',secretGuardian:true,x:480,y:175,hp,maxHp:hp,cd:.6,slow:0,armor:0,frozen:0,pattern:0,phase2:false,dot:0,dotTick:0}];
@@ -369,7 +393,7 @@ function exploreRoom(g,p,dt){
   g.time+=dt;
   for(const seal of room.seals||[])if(!seal.lit&&Math.hypot(p.x-seal.x,p.y-seal.y)<38){seal.lit=true;g.fx.push({kind:'blessing',x:seal.x,y:seal.y,radius:25,ttl:1.1,owner:p.id,text:'封印解除'});}
   for(const t of room.traps){Object.assign(t,mechanismPhase(t,room.clock));if(t.active&&p.inv<=0&&mechanismContains(t,p.x,p.y)){
-   const dmg=Math.max(1,Math.ceil(Math.max(14,p.maxHp*.075)*(g.hard?1.2:1)*combatBonuses(p).defense*(p.shield>0?.25:1)));p.hp=Math.max(0,p.hp-dmg);p.inv=.7;p.hurtTime=.16;g.fx.push({kind:'hurt',x:p.x,y:p.y-20,radius:0,ttl:.7,owner:p.id,text:'−'+dmg});
+   const dmg=Math.max(1,Math.ceil(Math.max(14,p.maxHp*.075)*(g.tiered?difficultyDamage(g):g.hard?1.2:1)*combatBonuses(p).defense*(p.shield>0?.25:1)));p.hp=Math.max(0,p.hp-dmg);p.inv=.7;p.hurtTime=.16;g.fx.push({kind:'hurt',x:p.x,y:p.y-20,radius:0,ttl:.7,owner:p.id,text:'−'+dmg});
   }}
   if(!p.hp){g.phase='lost';return;}
  }
@@ -429,7 +453,7 @@ export function step(g,seconds){
  if(g.phase==='passage'||g.phase==='explore')return stepPassage(g,seconds);
  if(g.phase!=='playing'||!g.players.length)return g;
  let dt=clamp(num(seconds),0,.1);g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
- if(g.wave===0){if(g.endgameMode){if(!endgameAvailable(g.players[0].profile)){g.phase='lost';return g;}spawnEndgame(g,g.players[0]);}else spawn(g);}
+ if(g.wave===0){if(g.tiered&&!stageAvailable(g.players[0].profile,g.stage,g.difficulty)){g.phase='lost';return g;}if(g.endgameMode){if(!endgameAvailable(g.players[0].profile)){g.phase='lost';return g;}spawnEndgame(g,g.players[0]);}else spawn(g);}
  // Visual linger only: hit resolution remains synchronous to the original
  // simulation event; longer painted frames improve readability at 30 fps.
  const linger={slash:.42,spin:.68,charge:.60,break:.62,fire:.70,ice:.70,lightning:.65,guard:.56,rain:.70,trap:.58,foxfire:.50,foxOrbit:.58,foxClone:.66,foxCharm:.72,foxRelease:.88,moonBlade:.48,moonStep:.57,moonField:.54,moonBurst:.85,enemy:.60};
@@ -438,7 +462,7 @@ export function step(g,seconds){
  function hit(e,p,dmg,kind='attack',statScale=1,source=p){if(e.hp<=0||e.awakenTime>0||e.ritual)return;const bonuses=combatBonuses(p),spec=p.profile.specialty;let boosted=dmg*(e.armor>0?1.25:1)*(e.kind==='boss'&&e.foxVulnerable>0?1.25:1)+(kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24):0);
  if(spec==='vanguard'&&kind==='attack')boosted*=1.20;if(spec==='vanguard'&&kind==='charge')boosted*=1.30;if(spec==='seal_saint'&&kind==='charge')boosted*=1.15;if(spec==='pyromancer'&&kind==='fire')boosted*=1.40;if(spec==='foxfire'&&['fire','foxOrbit','foxClone'].includes(kind))boosted*=1.25;if(spec==='marksman'&&kind==='triple')boosted*=1.25;if(spec==='moonblade'&&['moonBlade','moonStep'].includes(kind))boosted*=1.25;
  const talentDamage=kind==='attack'?talentValue(p,'w_edge')+talentValue(p,'a_aim')+talentValue(p,'f_bolt')+talentValue(p,'c_edge'):kind==='moonBlade'?talentValue(p,'c_blade'):kind==='moonBurst'?talentValue(p,'c_burst'):kind==='spin'?talentValue(p,'w_whirl'):['charge','break'].includes(kind)?talentValue(p,'w_breaker'):['fire','foxOrbit'].includes(kind)?talentValue(p,'m_fire')+talentValue(p,'f_fire'):kind==='rain'?talentValue(p,'a_rain'):0;boosted*=1+talentDamage/100;if(kind==='lightning'&&e.frozen>0)boosted+=talentValue(p,'m_storm');
- const crit=bonuses.crit>0&&Math.random()<bonuses.crit;const value=Math.round((boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*(rule(g).damage||1)*(crit?1.5:1));let extra=talentFlatHit(p,e,kind,crit,g.time);if(g.expedition){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}const hpBefore=e.hp;if(g.expedition&&e.kind==='boss'&&!e.phase2){e.hp=Math.min(e.hp,Math.max(Math.ceil(e.maxHp*.47),e.hp-value-extra));}else e.hp=Math.max(0,e.hp-value-extra);e.hit=.18;if(g.expedition&&e.hp<hpBefore){
+ const crit=bonuses.crit>0&&Math.random()<bonuses.crit;const value=Math.round((boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*(rule(g).damage||1)*(crit?1.5:1));let extra=talentFlatHit(p,e,kind,crit,g.time);if(g.expedition){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}const hpBefore=e.hp;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-value-extra));e.hit=.18;if(g.expedition&&e.hp<hpBefore){
   foxGain(p,kind==='attack'?7:4);
   if(p.job==='cat'&&['attack','moonBlade','moonStep','moonField'].includes(kind)){e.moonMarks=Math.min(moonMarkCap(p),(e.moonMarks||0)+(kind==='moonStep'?2+talentValue(p,'c_stepmark'):kind==='moonBlade'&&p.profile.evolutions[0]==='cat_double'?2:1));e.moonMarkTime=9; e.moonOwner=p.id;}const [kx,ky]=unit(e.x-source.x,e.y-source.y),heavy=crit||['spin','charge','break','fire','lightning','rain','moonStep','moonBurst'].includes(kind),push=e.kind==='boss'?0:e.ritualAnchor?0:e.kind==='sentry'?3:heavy?17:7;
   if(push){e.recoil={dx:kx,dy:ky,left:push,time:.12};e.stagger=Math.max(e.stagger||0,e.kind==='sentry'?.025:heavy?.10:.035);}
@@ -604,9 +628,9 @@ export function step(g,seconds){
  }
  updateProjectiles();
  const living=g.players.filter(p=>p.hp>0);
- function beginRitual(e){
-  const type=bossRitual(g.stage,e.secretGuardian),ids=[];
-  for(const [j,pos] of ritualCorePositions(e,g.walls).entries()){const id=e.id+'-core-'+j,hp=Math.max(90,Math.round(e.maxHp*.11));ids.push(id);g.enemies.push({id,kind:'sentry',ritualAnchor:true,...pos,hp,maxHp:hp,cd:999,slow:0,armor:0,frozen:999,pattern:0});}
+ function beginRitual(e,phase=2){
+  const base=bossRitual(g.stage,e.secretGuardian),type=phase===3?(base==='shield'?'channel':'shield'):base,ids=[];
+  for(const [j,pos] of ritualCorePositions(e,g.walls).entries()){const id=e.id+'-core-'+phase+'-'+j,baseHp=Math.max(90,Math.round(e.maxHp*.11)),level=g.players[0]?.profile.level||1,hp=g.tiered?Math.min(baseHp,type==='channel'?120+6*level:200+12*level):baseHp;ids.push(id);g.enemies.push({id,kind:'sentry',ritualAnchor:true,...pos,hp,maxHp:hp,cd:999,slow:0,armor:0,frozen:999,pattern:0});}
   e.ritual={type,ids,remaining:type==='channel'?5:0};e.cd=1;delete e.telegraph;
   flash('combo',e.x,e.y,48,e.id,{ttl:1.4,text:type==='channel'?'破壞核心，阻止儀式！':'破壞雙核心解除護盾'});
  }
@@ -622,18 +646,19 @@ export function step(g,seconds){
   for(const p of living){const d=p.foxDodgeOrigin;if(d?.ttl>0&&zones.some(z=>{const r=Math.hypot(d.x-z.x,d.y-z.y);return r<z.radius&&r>=(z.inner||0)})&&(p.inv>0||!zones.some(z=>{const r=Math.hypot(p.x-z.x,p.y-z.y);return r<z.radius&&r>=(z.inner||0)})))foxDodgeReward(p);}
   for(const p of living)if(p.hp>0&&zones.some(z=>{const d=Math.hypot(p.x-z.x,p.y-z.y);return d<z.radius&&d>=(z.inner||0)})){
    if(p.inv>0){foxDodgeReward(p);continue;}
-   const dmg=Math.round((boss?(angry?34:29):wolf?19:ranged?17:sentry?25:13)*(g.hard?(g.expedition?1.42:1.25):1)*(e.elite?1.30:1)*(g.expedition&&boss&&angry?1.2:1)*(p.shield>0?.25:1)*combatBonuses(p).defense*enemyDamageFactor(g));
+   const dmg=Math.round((boss?(angry?34:29):wolf?19:ranged?17:sentry?25:13)*difficultyDamage(g)*(e.elite?1.30:1)*(AFFIXES[e.difficultyAffix]?.damage||1)*(e.phase3?1.15:1)*(g.expedition&&boss&&angry?1.2:1)*(p.shield>0?.25:1)*combatBonuses(p).defense*enemyDamageFactor(g));
    const wasShielded=p.shield>0;p.hp=Math.max(0,p.hp-dmg);afterTalentDamage(g,p,e,wasShielded,hit,flash);if(['幽鎖追擊','月鎖束縛','鎖月囚籠','霜牙撲擊','冰晶寒刺','寒極震波','冰魄裂晶'].includes(pattern))p.terrainSlow=Math.max(p.terrainSlow||0,1.6);p.inv=.3;p.hurtTime=.19;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.7,text:'−'+dmg});if(g.expedition)flash('playerImpact',p.x,p.y,18,p.id,{ttl:.20,heavy:boss});
    const counter=talentValue(p,'w_counter');if(counter&&p.hp>0&&p.shield>0&&!p.procs.counter&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=145&&sight(p.x,p.y,e.x,e.y,g.walls)){p.procs.counter=2;hit(e,p,counter,'guard',0);flash('guard',p.x,p.y,46,p.id,{ttl:.60,text:'格擋反擊'});}
   }
   if(pattern==='毒霧'){const z=zones[0];g.hazards.push({x:z.x,y:z.y,radius:z.radius,ttl:4,tick:0});}
   if(['龍息熔流','餘燼落火'].includes(pattern)) for(const z of zones)g.hazards.push({x:z.x,y:z.y,radius:z.radius*.85,ttl:3.2,tick:.65,kind:'lava'});
-  e.cd=angry?(g.expedition?.48:.75):boss?1.1:e.elite?.72:.95;
+  e.cd=(angry?(g.expedition?.48:.75):boss?1.1:e.elite?.72:.95)*(AFFIXES[e.difficultyAffix]?.cooldown||1)*(e.phase3?.78:1);
  }
  for(const e of g.enemies){
   if(e.hp<=0)continue;
-  e.attackPose=Math.max(0,(e.attackPose||0)-dt);e.awakenTime=Math.max(0,(e.awakenTime||0)-dt);if(e.dotUntil>0){e.dotUntil-=dt;e.dotTick-=dt;if(e.dotTick<=0){e.dotTick=.8;if(!e.awakenTime&&!e.ritual){e.hp=Math.max(g.expedition&&e.kind==='boss'&&!e.phase2?Math.ceil(e.maxHp*.47):0,e.hp-(e.dot||0));flash('damage',e.x,e.y-20,0,e.id,{ttl:.6,text:String(e.dot||0)});}if(!e.hp)continue;}}
-  if(g.expedition&&e.kind==='boss'&&!e.phase2&&e.hp<e.maxHp*.48){e.phase2=true;e.awakenTime=1.0;e.cd=.9;delete e.telegraph;flash('enemy',e.x,e.y,90,e.id,{ttl:1,text:'第二階段・覺醒'});if(g.advanced)beginRitual(e);else {const kind=g.stage==='forest'?'wolf':g.stage==='marsh'?'spore':g.stage==='ruins'?'wisp':g.stage==='volcano'?'ember':g.stage==='castle'?'mirror':g.stage==='moonprison'?'locksentinel':g.stage==='frost'?'ice_sprite':g.stage==='astral'?'star_knight':'phantom';for(let j=0;j<(g.hard?2:1);j++){const pos=freePosition(e.x+(j?100:-100),e.y+70,g.walls);g.enemies.push({id:e.id+'-reinforce-'+j,kind,...pos,hp:Math.round(e.maxHp*.14),maxHp:Math.round(e.maxHp*.14),cd:1.5,slow:0,armor:0,frozen:0,pattern:0});}}}
+  e.attackPose=Math.max(0,(e.attackPose||0)-dt);e.awakenTime=Math.max(0,(e.awakenTime||0)-dt);if(e.dotUntil>0){e.dotUntil-=dt;e.dotTick-=dt;if(e.dotTick<=0){e.dotTick=.8;if(!e.awakenTime&&!e.ritual){e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-(e.dot||0)));flash('damage',e.x,e.y-20,0,e.id,{ttl:.6,text:String(e.dot||0)});}if(!e.hp)continue;}}
+  if(g.expedition&&e.kind==='boss'&&!e.phase2&&e.hp<e.maxHp*.48){e.phase2=true;e.awakenTime=1.0;e.cd=.9;delete e.telegraph;flash('enemy',e.x,e.y,90,e.id,{ttl:1,text:'第二階段・覺醒'});if(g.advanced&&(!g.tiered||e.secretGuardian||['nightmare','abyss'].includes(g.difficulty)))beginRitual(e);else {const kind=g.stage==='forest'?'wolf':g.stage==='marsh'?'spore':g.stage==='ruins'?'wisp':g.stage==='volcano'?'ember':g.stage==='castle'?'mirror':g.stage==='moonprison'?'locksentinel':g.stage==='frost'?'ice_sprite':g.stage==='astral'?'star_knight':'phantom';for(let j=0;j<(g.hard?2:1);j++){const pos=freePosition(e.x+(j?100:-100),e.y+70,g.walls);g.enemies.push({id:e.id+'-reinforce-'+j,kind,...pos,hp:Math.round(e.maxHp*.14),maxHp:Math.round(e.maxHp*.14),cd:1.5,slow:0,armor:0,frozen:0,pattern:0});}}}
+  if(g.tiered&&g.difficulty==='abyss'&&e.kind==='boss'&&e.phase2&&!e.phase3&&!e.ritual&&!(e.awakenTime>0)&&e.hp<e.maxHp*.22){e.phase3=true;e.awakenTime=1;e.cd=.65;delete e.telegraph;flash('enemy',e.x,e.y,90,e.id,{ttl:1.1,text:'第三階段・深淵解放'});beginRitual(e,3);}
   if(e.ritualAnchor){e.hit=Math.max(0,(e.hit||0)-dt);e.walk=0;continue;}if(processRitual(e)){e.hit=Math.max(0,(e.hit||0)-dt);continue;}
   e.hit=Math.max(0,(e.hit||0)-dt);e.stagger=Math.max(0,(e.stagger||0)-dt);if(e.recoil?.time>0){const a=e.recoil,part=Math.min(a.left,a.left*dt/a.time);move(e,a.dx*part,a.dy*part);a.left-=part;a.time=Math.max(0,a.time-dt);}e.armor=Math.max(0,e.armor-dt);e.frozen=Math.max(0,e.frozen-dt);
   e.moonMarkTime=Math.max(0,(e.moonMarkTime||0)-dt);if(!e.moonMarkTime)e.moonMarks=0;
@@ -659,22 +684,22 @@ export function step(g,seconds){
     const frost=g.stage==='ruins'&&boss&&shock;const fox=boss&&g.stage==='shrine';const ring=(g.stage==='temple'||fox)&&boss&&shock;
     e.telegraph={x:shock&&!poison&&!frost?e.x:target.x,y:shock&&!poison&&!frost?e.y:target.y,radius:ring?185:poison?77:frost?76:shock?(angry?155:130):boss?(angry?111:91):ranged?55:wolf?57:48,remaining:shock?1.15:boss?(angry?.72:.98):ranged?1.0:wolf?.63:.8,pattern:ring?(fox?'九尾狐火環':'月蝕環刃'):fox?'狐火追魂':poison?'毒霧':frost?'連環冰爆':shock?'震地':sentry?'石像重擊':'突襲',inner:ring?75:0};
     if(g.expedition&&!boss&&leapingMonster(e.kind)){e.telegraph.pattern=wolf?'狼牙撲擊':'彈跳撞擊';e.telegraph.remaining=wolf?.66:.82;e.telegraph.radius=wolf?61:53;e.ai='windup';}
-    if(g.expedition&&e.elite&&e.pattern%2===0){e.telegraph.pattern='菁英突擊';e.telegraph.radius=88;e.telegraph.remaining=.9;e.telegraph.extra=[{x:clamp(target.x+90,40,920),y:target.y,radius:55}];}if(g.expedition&&boss&&angry&&e.pattern%3===0&&!frost&&!ring){e.telegraph.pattern='連環追擊';e.telegraph.extra=[{x:clamp(target.x-90,40,920),y:target.y,radius:60},{x:clamp(target.x+90,40,920),y:target.y,radius:60}];}if(fox&&!ring){e.telegraph.pattern=angry?'九尾幻火・三重':'狐火追魂';e.telegraph.radius=angry?88:74;e.telegraph.extra=[{x:clamp(target.x+95,40,920),y:clamp(target.y-65,40,600),radius:56},...(angry?[{x:clamp(target.x-95,40,920),y:clamp(target.y+65,40,600),radius:64}]:[])];}if(frost)e.telegraph.extra=[{x:clamp(target.x-101,40,920),y:clamp(target.y+60,40,600),radius:66},{x:clamp(target.x+101,40,920),y:clamp(target.y-60,40,600),radius:66}];const special=e.secretGuardian?guardianTelegraph(e,target):lateTelegraph(g.stage,e,target);if(special)e.telegraph=special;e.telegraph.total=e.telegraph.remaining;continue}
-  if((d>=range*(g.expedition&&ranged?.83:.52)||!sight(e.x,e.y,target.x,target.y,g.walls))&&d>0){const s=(boss?78:wolf?122:ranged?78:sentry?62:82)*(e.elite?1.18:1)*(e.slow>0?.45:1)*dt;let tx=target.x,ty=target.y;
+    if(g.expedition&&e.elite&&e.pattern%2===0){e.telegraph.pattern='菁英突擊';e.telegraph.radius=88;e.telegraph.remaining=.9;e.telegraph.extra=[{x:clamp(target.x+90,40,920),y:target.y,radius:55}];}if(g.expedition&&boss&&angry&&e.pattern%3===0&&!frost&&!ring){e.telegraph.pattern='連環追擊';e.telegraph.extra=[{x:clamp(target.x-90,40,920),y:target.y,radius:60},{x:clamp(target.x+90,40,920),y:target.y,radius:60}];}if(fox&&!ring){e.telegraph.pattern=angry?'九尾幻火・三重':'狐火追魂';e.telegraph.radius=angry?88:74;e.telegraph.extra=[{x:clamp(target.x+95,40,920),y:clamp(target.y-65,40,600),radius:56},...(angry?[{x:clamp(target.x-95,40,920),y:clamp(target.y+65,40,600),radius:64}]:[])];}if(frost)e.telegraph.extra=[{x:clamp(target.x-101,40,920),y:clamp(target.y+60,40,600),radius:66},{x:clamp(target.x+101,40,920),y:clamp(target.y-60,40,600),radius:66}];const special=e.secretGuardian?guardianTelegraph(e,target):lateTelegraph(g.stage,e,target);if(special)e.telegraph=special;if(boss&&g.tiered&&['nightmare','abyss'].includes(g.difficulty)&&e.pattern%(e.phase3?2:3)===0){const x=target.x,y=target.y,extra={x:clamp(x+(e.pattern%2?105:-105),55,905),y:clamp(y+70,55,585),radius:52};e.telegraph.extra=[...(e.telegraph.extra||[]),extra];}e.telegraph.total=e.telegraph.remaining;continue}
+  if((d>=range*(g.expedition&&ranged?.83:.52)||!sight(e.x,e.y,target.x,target.y,g.walls))&&d>0){const s=(boss?78:wolf?122:ranged?78:sentry?62:82)*(e.elite?1.18:1)*(AFFIXES[e.difficultyAffix]?.speed||1)*(e.phase3?1.12:1)*(e.slow>0?.45:1)*dt;let tx=target.x,ty=target.y;
    if(g.expedition&&wolf&&d>125){const sign=(String(e.id).charCodeAt(String(e.id).length-1)%2)?1:-1,offset=Math.min(112,Math.max(0,(d-110)*.7));tx=clamp(tx-y/d*offset*sign,45,915);ty=clamp(ty+x/d*offset*sign,45,595);e.ai='flank';}else e.ai='approach';
    const px=e.x,py=e.y;if(g.walls.length)chase(e,tx,ty,s,g.walls,boss?26:16);else{const [mx,my]=unit(tx-e.x,ty-e.y);move(e,mx*s,my*s);}e.walk=Math.hypot(e.x-px,e.y-py)>.15?1:0;
   }else e.walk=0;
  }
  if(g.terrain){const t=g.terrain;t.next-=dt;
-  if(t.next<=0&&living.some(p=>p.hp>0)){const p=living.find(p=>p.hp>0),kind=({forest:'藤蔓束縛',marsh:'毒沼湧泉',ruins:'冰霜裂縫',temple:'月蝕地脈',shrine:'狐火地脈',volcano:'熔岩地裂',castle:'幻鏡裂隙',moonprison:'鎖月印記',frost:'霜晶裂隙',astral:'星墜印記'})[g.stage];const pos=freePosition(p.x,p.y,g.walls,10);t.zones=[{...pos,radius:['temple','shrine'].includes(g.stage)?100:75,inner:['temple','shrine'].includes(g.stage)?37:0,remaining:1.25,kind}];if(g.hard)t.zones.push({...freePosition(clamp(p.x+100,40,920),clamp(p.y-85,40,600),g.walls,10),radius:52,inner:0,remaining:1.65,kind});const special=lateGround(g.stage,pos,g.hard);if(special)t.zones=special;t.next=g.hard?7.6:11;}
-  for(const z of t.zones){z.remaining-=dt;if(z.remaining<=0){flash('enemy',z.x,z.y,z.radius,'terrain',{pattern:z.kind,inner:z.inner});for(const p of living){const d=Math.hypot(p.x-z.x,p.y-z.y);if(p.hp>0&&d<z.radius&&d>=(z.inner||0)){if(p.inv>0){foxDodgeReward(p);continue;}const damage=Math.max(1,Math.round((g.hard?19:12)*combatBonuses(p).defense*(p.shield>0?.3:1)));p.hp=Math.max(0,p.hp-damage);p.inv=.35;p.hurtTime=.19;if(['forest','ruins','frost'].includes(g.stage))p.terrainSlow=2;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.75,text:'−'+damage});}}if(g.stage==='marsh'||g.stage==='volcano')g.hazards.push({x:z.x,y:z.y,radius:z.radius,ttl:3.4,tick:.5,kind:g.stage==='volcano'?'lava':'poison'});}}
+  if(t.next<=0&&living.some(p=>p.hp>0)){const p=living.find(p=>p.hp>0),kind=({forest:'藤蔓束縛',marsh:'毒沼湧泉',ruins:'冰霜裂縫',temple:'月蝕地脈',shrine:'狐火地脈',volcano:'熔岩地裂',castle:'幻鏡裂隙',moonprison:'鎖月印記',frost:'霜晶裂隙',astral:'星墜印記'})[g.stage];const pos=freePosition(p.x,p.y,g.walls,10);t.zones=[{...pos,radius:['temple','shrine'].includes(g.stage)?100:75,inner:['temple','shrine'].includes(g.stage)?37:0,remaining:1.25,kind}];if(g.hard)t.zones.push({...freePosition(clamp(p.x+100,40,920),clamp(p.y-85,40,600),g.walls,10),radius:52,inner:0,remaining:1.65,kind});const special=lateGround(g.stage,pos,g.hard);if(special)t.zones=special;t.next=g.tiered&&g.difficulty==='abyss'?5.8:g.tiered&&g.difficulty==='nightmare'?6.7:g.hard?7.6:11;}
+  for(const z of t.zones){z.remaining-=dt;if(z.remaining<=0){flash('enemy',z.x,z.y,z.radius,'terrain',{pattern:z.kind,inner:z.inner});for(const p of living){const d=Math.hypot(p.x-z.x,p.y-z.y);if(p.hp>0&&d<z.radius&&d>=(z.inner||0)){if(p.inv>0){foxDodgeReward(p);continue;}const damage=Math.max(1,Math.round((g.tiered?12*difficultyDamage(g):g.hard?19:12)*combatBonuses(p).defense*(p.shield>0?.3:1)));p.hp=Math.max(0,p.hp-damage);p.inv=.35;p.hurtTime=.19;if(['forest','ruins','frost'].includes(g.stage))p.terrainSlow=2;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.75,text:'−'+damage});}}if(g.stage==='marsh'||g.stage==='volcano')g.hazards.push({x:z.x,y:z.y,radius:z.radius,ttl:3.4,tick:.5,kind:g.stage==='volcano'?'lava':'poison'});}}
   t.zones=t.zones.filter(z=>z.remaining>0);
  }
- for(const h of g.hazards){h.ttl-=dt;h.tick-=dt;if(h.tick<=0){h.tick=.7;for(const p of living)if(p.hp>0&&p.inv<=0&&Math.hypot(p.x-h.x,p.y-h.y)<h.radius){const dmg=Math.max(1,Math.round((p.shield>0?2:h.kind==='lava'?10:7)*combatBonuses(p).defense));p.hp=Math.max(0,p.hp-dmg);p.hurtTime=.19;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.7,text:'−'+dmg})}}}
+ for(const h of g.hazards){h.ttl-=dt;h.tick-=dt;if(h.tick<=0){h.tick=.7;for(const p of living)if(p.hp>0&&p.inv<=0&&Math.hypot(p.x-h.x,p.y-h.y)<h.radius){const dmg=Math.max(1,Math.round((p.shield>0?2:h.kind==='lava'?10:7)*(g.tiered?difficultyDamage(g):1)*combatBonuses(p).defense));p.hp=Math.max(0,p.hp-dmg);p.hurtTime=.19;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.7,text:'−'+dmg})}}}
  g.hazards=g.hazards.filter(h=>h.ttl>0);
  for(const e of g.enemies)if(e.hp<=0)for(const p of g.players)award(p,e,g);
  g.enemies=g.enemies.filter(e=>e.hp>0);
  if(!g.players.some(p=>p.hp>0))g.phase='lost';
- else if(!g.enemies.length){if(g.endgameMode){finishEndgame(g,g.players[0]);return g;}if(g.room?.type==='hiddenGuardian'&&g.detour){finishHiddenGuardian(g,g.players[0]);return g;}if(g.wave>=g.totalWaves){g.phase='won';for(const p of g.players){const pr=p.profile,key=g.stage+(g.hard?':hard':'');pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;if(g.expedition&&g.stage==='moonprison'){if(!pr.catUnlocked&&p.job!=='cat'){p.newUnlocks.cat=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'月影貓靈已救出！'});}}pr.catUnlocked=true;}if(g.expedition&&g.stage==='shrine'){if(!pr.foxUnlocked&&p.job!=='fox'){p.newUnlocks.fox=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'九尾狐已解鎖！'});}pr.foxUnlocked=true;}if(g.expedition)pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));else pr.best[key]=Math.min(pr.best[key]||Infinity,Math.max(1,Math.ceil(g.time)));pr.materials+=(rule(g).reward||0)+(g.hard?(g.expedition?38:24):12)+(g.stage==='astral'?90:g.stage==='frost'?75:g.stage==='moonprison'?60:g.stage==='castle'?48:g.stage==='volcano'?36:g.stage==='shrine'?25:g.stage==='temple'?18:g.stage==='ruins'?10:g.stage==='marsh'?5:0);if(g.challenge){pr.materials+=20;drop(p,g,2,p.x,p.y)}}if(g.expedition&&g.players.length===1)openPassage(g,'victory');}else if(g.expedition&&g.players.length===1){if(g.room?.type==='elite')for(const p of g.players){drop(p,g,2,p.x,p.y);p.profile.materials+=10;}openPassage(g,'next');}else{for(const p of g.players){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.mp=p.maxMp}spawn(g)}}
+ else if(!g.enemies.length){if(g.endgameMode){finishEndgame(g,g.players[0]);return g;}if(g.room?.type==='hiddenGuardian'&&g.detour){finishHiddenGuardian(g,g.players[0]);return g;}if(g.wave>=g.totalWaves){g.phase='won';for(const p of g.players){const pr=p.profile,key=difficultyKey(g.stage,g.difficulty??g.hard);pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;if(g.expedition&&g.stage==='moonprison'){if(!pr.catUnlocked&&p.job!=='cat'){p.newUnlocks.cat=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'月影貓靈已救出！'});}}pr.catUnlocked=true;}if(g.expedition&&g.stage==='shrine'){if(!pr.foxUnlocked&&p.job!=='fox'){p.newUnlocks.fox=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'九尾狐已解鎖！'});}pr.foxUnlocked=true;}if(g.expedition)pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));else pr.best[key]=Math.min(pr.best[key]||Infinity,Math.max(1,Math.ceil(g.time)));pr.materials+=(rule(g).reward||0)+(g.tiered?12+difficultyInfo(g.difficulty).stones:g.hard?(g.expedition?38:24):12)+(g.stage==='astral'?90:g.stage==='frost'?75:g.stage==='moonprison'?60:g.stage==='castle'?48:g.stage==='volcano'?36:g.stage==='shrine'?25:g.stage==='temple'?18:g.stage==='ruins'?10:g.stage==='marsh'?5:0);if(g.challenge){pr.materials+=20;drop(p,g,2,p.x,p.y)}}if(g.expedition&&g.players.length===1)openPassage(g,'victory');}else if(g.expedition&&g.players.length===1){if(g.room?.type==='elite')for(const p of g.players){drop(p,g,2,p.x,p.y);p.profile.materials+=10;}openPassage(g,'next');}else{for(const p of g.players){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.mp=p.maxMp}spawn(g)}}
  return g;
 }
