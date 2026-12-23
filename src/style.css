@@ -309,3 +309,5 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .treasureCard.held{border-color:#d6b17b}.treasureCard img{width:64px;height:72px;object-fit:contain;align-self:start;border:1px solid #71694d;background:#17241d;border-radius:7px}
 .treasureBody{min-width:0;flex:1;display:grid;gap:5px;font-size:13px}.treasureBody b{color:#eecf94}.treasureBody strong{line-height:1.35;color:#d0e4ad;font-size:12px}.treasureBody small{font-size:11px;color:#c0d0ba;line-height:1.4}
 .treasureBody button{min-height:36px;padding:5px 8px;font-size:12px}.treasureMarkProgress{height:5px;background:#14251e;border-radius:3px;overflow:hidden}.treasureMarkProgress i{display:block;height:100%;background:#dab978}
+
+.audioSettings{margin:8px 0;padding:8px 10px;border:1px solid #54716b;border-radius:8px}.audioSettings label{display:grid;grid-template-columns:5em 1fr;align-items:center;gap:10px;margin-top:8px}.audioSettings input[type=range]{width:100%;accent-color:#d8c28b;padding:0}.audioSettings p{margin:5px 0 0}

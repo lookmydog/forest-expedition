@@ -29,6 +29,8 @@ function cacheProfile(room,id){const u=room.users.get(id),p=room.game.players.fi
 function flush(){if(!dirty)return;try{writeFileSync(savePath+'.tmp',JSON.stringify(Object.fromEntries(profiles)),{mode:0o600});renameSync(savePath+'.tmp',savePath);dirty=false}catch(e){console.error('Unable to save progress:',e.message)}}
 setInterval(flush,2000).unref();
 process.on('SIGINT',()=>{flush();server.close();process.exit(0)});process.on('SIGTERM',()=>{flush();server.close();process.exit(0)});
+let audioSerial=0;
+function stampAudio(game){for(const f of game.fx||[])if(f.audioId==null)f.audioId=++audioSerial;}
 const send=(s,msg)=>{if(s.readyState===WebSocket.OPEN&&s.bufferedAmount<128*1024)s.send(JSON.stringify(msg))};
 const fail=(s,message)=>send(s,{type:'error',message});
 ws.on('connection',s=>{
@@ -63,7 +65,7 @@ ws.on('connection',s=>{
 let prev=performance.now();
 setInterval(()=>{const now=performance.now(),dt=(now-prev)/1000;prev=now;
  for(const room of rooms.values()){
-  if(room.autoStart&&Date.now()>=room.autoStart){room.game.partyLobby=false;room.autoStart=0;}step(room.game,dt);for(const [uid,{s}] of room.users){cacheProfile(room,uid);send(s,{type:'state',state:room.game})}
+  if(room.autoStart&&Date.now()>=room.autoStart){room.game.partyLobby=false;room.autoStart=0;}step(room.game,dt);stampAudio(room.game);for(const [uid,{s}] of room.users){cacheProfile(room,uid);send(s,{type:'state',state:room.game})}
  }
 },50).unref();
 const port=Number(process.env.PORT||8787),host=process.env.HOST||'0.0.0.0';
