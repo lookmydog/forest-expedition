@@ -4,7 +4,7 @@
 
 ## 目前進度
 地牢新增四類戰術魔物與五種可選奇遇，詳見 [戰術魔物與地牢奇遇](docs/tactical-dungeon-events.md)。
-第三章第 11 關「森羅花境」及治癒職業森羅花神，六職業、29 張卡、126 個天賦。詳見 [第三章花神救援](docs/chapter-three-flower.md)、[四級難易度](docs/story-difficulties.md)、[連通地牢](docs/connected-dungeons.md)。以下 RC 1.0 與各版說明保留歷史紀錄。
+第三章完整第 11–15 關「花境復甦」、治癒職業森羅花神，六職業、41 張卡、126 個天賦。第 12–15 關詳見 [第三章終章](docs/chapter-three-finale.md)。詳見 [第三章花神救援](docs/chapter-three-flower.md)、[四級難易度](docs/story-difficulties.md)、[連通地牢](docs/connected-dungeons.md)。以下 RC 1.0 與各版說明保留歷史紀錄。
 
 ## RC 1.0 新內容
 詳細內容與發布驗收限制請見 [RELEASE_NOTES.md](RELEASE_NOTES.md)。

@@ -28,8 +28,11 @@ export function enemyArt(pattern='',monster='',ring=false){
  if(/火|熔|燼/.test(pattern))return 'fireBlast';
  if(/星墜|星環裁決/.test(pattern))return ring?'enemyRing':'enemyGhost';
  if(/冰|霜|寒極/.test(pattern))return 'enemyIce';
- if(/荊棘刺擊/.test(pattern))return 'enemyClaw';
+ if(/荊棘刺擊|薔薇斬擊|甲蟲衝撞|古根狼撲擊/.test(pattern))return 'enemyClaw';
  if(/腐化藤環/.test(pattern))return 'enemyRing';
+ if(/幽蘭|種燈|花粉星落|蜜晶/.test(pattern))return 'enemyGhost';
+ if(/深根束縛|根脈束縛/.test(pattern))return 'enemyChain';
+ if(/黑薔薇|花龍|古根震環/.test(pattern))return ring?'enemyRing':'enemyGhost';
  if(/枯花連爆|枯根侵蝕/.test(pattern))return 'enemyPoison';
  if(/毒|孢/.test(pattern)||monster==='spore')return 'enemyPoison';
  if(/狼牙|撲擊/.test(pattern)||monster==='wolf')return 'enemyClaw';

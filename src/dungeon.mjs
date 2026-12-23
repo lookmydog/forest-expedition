@@ -2,7 +2,7 @@
 // Every combat layout preserves the starting zone and a passable central route.
 const rect=(x,y,w,h)=>({x,y,w,h});
 export function roomGeometry(stage,variant=0,type='normal'){
- if(type==='corridor'){let walls=[rect(38,205,627,397),rect(665,205,95,155),rect(38,38,40,167),rect(885,205,37,397)];if(stage==='marsh')walls=walls.map(w=>({...w,x:960-w.x-w.w}));if(stage==='ruins')walls.push(rect(390,145,130,60));if(stage==='temple')walls.push(rect(390,38,135,65));if(stage==='shrine')walls.push(rect(388,150,105,55));if(stage==='volcano')walls.push(rect(370,150,140,55));if(stage==='castle')walls.push(rect(470,38,120,72));if(stage==='moonprison')walls.push(rect(360,145,120,60));if(stage==='frost')walls.push(rect(410,38,120,68));if(stage==='astral')walls.push(rect(420,150,124,55));if(stage==='bloom')walls.push(rect(402,38,135,64));return walls;}
+ if(type==='corridor'){let walls=[rect(38,205,627,397),rect(665,205,95,155),rect(38,38,40,167),rect(885,205,37,397)];if(stage==='marsh')walls=walls.map(w=>({...w,x:960-w.x-w.w}));if(stage==='ruins')walls.push(rect(390,145,130,60));if(stage==='temple')walls.push(rect(390,38,135,65));if(stage==='shrine')walls.push(rect(388,150,105,55));if(stage==='volcano')walls.push(rect(370,150,140,55));if(stage==='castle')walls.push(rect(470,38,120,72));if(stage==='moonprison')walls.push(rect(360,145,120,60));if(stage==='frost')walls.push(rect(410,38,120,68));if(stage==='astral')walls.push(rect(420,150,124,55));if(stage==='bloom')walls.push(rect(402,38,135,64));if(stage==='toxin')walls.push(rect(360,38,120,60));if(stage==='pollen')walls.push(rect(420,145,120,60));if(stage==='roots')walls.push(rect(470,38,125,64));if(stage==='rose')walls.push(rect(380,145,130,60));return walls;}
  if(type==='sanctuary'||type==='treasure'||type==='trap')return [];
  const n=variant%3;
  if(stage==='forest')return n===0?[rect(130,275,100,58),rect(730,275,100,58)]:n===1?[rect(130,305,130,48),rect(700,305,130,48)]:[rect(170,320,65,105),rect(725,320,65,105)];
@@ -12,6 +12,10 @@ export function roomGeometry(stage,variant=0,type='normal'){
  if(stage==='moonprison')return n===0?[rect(155,265,85,105),rect(720,265,85,105)]:n===1?[rect(145,360,130,64),rect(685,255,130,64)]:[rect(165,245,95,76),rect(695,365,95,76)];
  if(stage==='frost')return n===0?[rect(145,245,95,128),rect(720,365,95,78)]:n===1?[rect(125,310,135,68),rect(700,310,135,68)]:[rect(170,220,85,88),rect(705,390,85,88)];
  if(stage==='bloom')return n===0?[rect(145,270,100,95),rect(720,270,100,95)]:n===1?[rect(160,345,120,65),rect(690,250,120,65)]:[rect(170,240,80,130),rect(705,355,80,90)];
+ if(stage==='toxin')return n===0?[rect(125,250,138,76),rect(705,355,110,78)]:n===1?[rect(152,345,106,82),rect(690,240,118,72)]:[rect(170,280,75,125),rect(714,280,76,124)];
+ if(stage==='pollen')return n===0?[rect(143,260,110,85),rect(707,260,110,85)]:n===1?[rect(152,375,100,66),rect(705,230,102,80)]:[rect(145,290,120,68),rect(695,290,120,68)];
+ if(stage==='roots')return n===0?[rect(130,250,115,120),rect(715,340,115,75)]:n===1?[rect(165,340,85,96),rect(710,220,90,96)]:[rect(140,295,135,68),rect(685,295,135,68)];
+ if(stage==='rose')return n===0?[rect(144,265,100,105),rect(716,265,100,105)]:n===1?[rect(140,360,135,58),rect(685,235,135,58)]:[rect(170,240,76,140),rect(714,240,76,140)];
  if(stage==='astral')return n===0?[rect(145,265,100,90),rect(715,265,100,90)]:n===1?[rect(155,385,118,60),rect(687,245,118,60)]:[rect(165,235,82,150),rect(713,235,82,150)];
  if(stage==='castle')return n===0?[rect(160,250,85,128),rect(715,250,85,128)]:n===1?[rect(130,365,130,60),rect(700,250,130,60)]:[rect(145,245,110,84),rect(705,365,110,84)];
  if(stage==='ruins')return n===0?[rect(130,260,150,70),rect(680,260,150,70)]:n===1?[rect(130,365,150,65),rect(680,365,150,65)]:[rect(200,300,70,110),rect(690,300,70,110)];

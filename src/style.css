@@ -236,3 +236,8 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #chooseFlower{background:#3b634b;border-color:#b0d69a;color:#f7f6d6}
 #teamHealth{color:#c7e9ac}
 #jobGroups .jobGroup{padding:0}
+
+.stageChoice.toxin{background:#4b385c}.stageChoice.toxin[aria-pressed=true]{border-color:#d3b4ee}
+.stageChoice.pollen{background:#65512d}.stageChoice.pollen[aria-pressed=true]{border-color:#f2d58b}
+.stageChoice.roots{background:#3f513a}.stageChoice.roots[aria-pressed=true]{border-color:#b9d498}
+.stageChoice.rose{background:#60354c}.stageChoice.rose[aria-pressed=true]{border-color:#f3a8cf}

@@ -9,7 +9,7 @@ export class RoomArt{
  constructor(private scene:Phaser.Scene){}
  clear(){for(const i of this.items)i.destroy();this.items=[]}
  render(g:Phaser.GameObjects.Graphics,stage:string,room:any,walls:any[]){
-  this.clear();const index=Math.max(0,stages.indexOf(stage==='frost'?'ruins':stage==='astral'?'temple':stage==='bloom'?'forest':stage)),loaded=this.scene.textures.exists(key),tint=stage==='frost'?0xc4eaff:stage==='astral'?0xd5c5ad:stage==='bloom'?0xd2cab3:0xffffff;
+  this.clear();const index=Math.max(0,stages.indexOf(stage==='frost'?'ruins':stage==='astral'?'temple':['bloom','roots'].includes(stage)?'forest':stage==='toxin'?'marsh':stage==='pollen'?'ruins':stage==='rose'?'shrine':stage)),loaded=this.scene.textures.exists(key),tint=stage==='frost'?0xc4eaff:stage==='astral'?0xd5c5ad:stage==='bloom'?0xd2cab3:stage==='toxin'?0xc1b0d9:stage==='pollen'?0xe6cd97:stage==='roots'?0xaec89c:stage==='rose'?0xd6a2bb:0xffffff;
   for(const w of walls){
    if(w.secret)continue;
    if(!loaded){wallArt(g,w,stage);continue;}

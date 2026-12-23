@@ -19,12 +19,12 @@ export function assignEnemyTactics(g,stageIndex){
  if(!g.hard&&g.wave===1&&stageIndex<3)return;
  const cycle=['healer','protector','summoner','ambusher'];
  const offset=stageIndex>=4?(g.room?.variant||0):0;
- const roles=[cycle[(stageIndex+g.wave+1+offset)%4]];
+ const roles=[g.stage==='pollen'?'healer':cycle[(stageIndex+g.wave+1+offset)%4]];
  if(g.hard&&enemies.length>=4&&stageIndex>=2)roles.push(cycle[(stageIndex+g.wave+2+offset)%4]);
  const candidates=[...enemies];
  for(let role of roles){
   if(role==='ambusher'&&!candidates.some(e=>rangedMonster(e.kind)))role=candidates.some(e=>armoredMonster(e.kind))?'protector':'summoner';
-  const preferred=candidates.find(e=>role==='protector'?armoredMonster(e.kind):rangedMonster(e.kind));
+  const preferred=(g.stage==='pollen'&&role==='healer'?candidates.find(e=>e.kind==='pollen_priest'):null)||candidates.find(e=>role==='protector'?armoredMonster(e.kind):rangedMonster(e.kind));
   if(enemies.some(e=>e.tactic===role))continue;
   const e=preferred||candidates.at(-1);if(!e)break;
   candidates.splice(candidates.indexOf(e),1);

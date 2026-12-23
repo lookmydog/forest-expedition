@@ -1,3 +1,4 @@
+import {CHAPTER_THREE_POWERS} from './chapter-three.mjs';
 // Two freely swappable evolutions for each active skill.
 const option=(id,name,desc,mods)=>({id,name,desc,mods});
 export const evolutions={
@@ -69,6 +70,7 @@ export const cardPowers={
  astral_boss:'滿星：暴擊附帶星冕爆發，每 4 秒一次。',
  thornling:'滿星：普攻附帶荊棘流血，每 5 秒一次。',
  blight_sprite:'滿星：擊殺魔物回復 20 MP。',
- bloom_boss:'滿星：受重傷時獲得 3.2 秒花神護盾，每 12 秒一次。'
+ bloom_boss:'滿星：受重傷時獲得 3.2 秒花神護盾，每 12 秒一次。',
+ ...CHAPTER_THREE_POWERS
 };
 export function activeCard(p,slot){const key=p.profile.cardSlots?.[slot];return p.profile.cards?.[key]?.rank===3&&p.profile.inventory.some(i=>i.id===p.profile.equipped[slot])?key:'';}
