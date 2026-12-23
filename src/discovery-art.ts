@@ -20,6 +20,10 @@ export class DiscoveryArt{
   const p=Math.max(0,Math.min(1,value/HOLD_SECONDS));
   if(!p)return;g.fillStyle(0x15201d,.9).fillRoundedRect(x-28,y,56,5,2);g.fillStyle(0xe8ce96,.94).fillRoundedRect(x-27,y+1,54*p,3,1);
  }
+ renderGraph(g:G,graph:any,graphKey:any,p:any,t:number,label:Label){
+  if(graphKey){this.item(g,'key',graphKey.x,graphKey.y,54);g.lineStyle(2,0xe6c380,.8).strokeEllipse(graphKey.x,graphKey.y+6,52,20);label(graphKey.x,graphKey.y+30,'古銅鑰匙','#f5d9a1','15px');}
+  const crack=graph.crack;if(crack){this.item(g,'wall',crack.x,crack.y,95);if(p&&Math.hypot(p.x-crack.x,p.y-crack.y)<120){label(crack.x,crack.y+34,'停留探查裂縫','#f5dfac','14px');this.hold(g,crack.x,crack.y+46,graph.secretHold);}}
+ }
  render(g:G,state:any,p:any,t:number,label:Label){
   const d=state.discovery;if(d){const def=discoveries[d.kind];if(!def)return;
    const art=d.revealed?(d.kind==='secret'?'seal':def.art):'wall',size=d.kind==='secret'?95:81;
