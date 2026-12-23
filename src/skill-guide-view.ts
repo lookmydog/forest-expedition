@@ -1,0 +1,53 @@
+import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,tickSkillPreview} from './skill-guide.mjs';
+import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose} from './vfx.mjs';
+const path='/art/battle/';
+const images=new Map<string,HTMLImageElement>();
+let onAssetReady=()=>{};
+function getImage(name:string){let i=images.get(name);if(!i){i=new Image();i.onload=()=>onAssetReady();i.src=path+name+'.webp';images.set(name,i);}return i;}
+function ready(i:HTMLImageElement){return i.complete&&i.naturalWidth>0}
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const text=(tag:string,value:string,cls='')=>{const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n};
+export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:string)=>boolean){
+ const $=(id:string)=>document.getElementById(id)!;
+ const panel=$('skillGuidePanel'),canvas=$('skillGuideCanvas') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
+ const tabs=$('skillGuideJobs'),list=$('skillGuideList'),content=$('skillGuideContent'),evoContent=$('skillGuideEvolution'),play=$('skillGuidePlay') as HTMLButtonElement,close=$('skillGuideClose') as HTMLButtonElement;
+ let job='warrior',index=0,demo:any=null,frame=0,last=0,returnFocus:HTMLElement|null=null;
+ const X=(x:number)=>(x-245)*.9+15,Y=(y:number)=>(y-320)*.72+108;
+ function sprite(name:string,x:number,y:number,size:number,flip=false,alpha=1,rot=0){const i=getImage(name);if(!ready(i))return;const h=size,w=size*i.naturalWidth/i.naturalHeight;ctx.save();ctx.translate(X(x),Y(y));ctx.scale(flip?-1:1,1);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.drawImage(i,-w/2,-h+.16*h,w,h);ctx.restore();}
+ function fx(pose:any,x:number,y:number,size:number,angle=0,alpha=1){const r=pose?.frame;if(!r)return;const i=getImage('vfx-'+r.atlas);if(!ready(i))return;const n=atlasCellSize(r.atlas),cols=Math.floor(i.naturalWidth/n),s=size*(pose.size||1);ctx.save();ctx.translate(X(x),Y(y));ctx.rotate(angle+(pose.angle||0));ctx.globalAlpha=Math.min(1,alpha*(pose.alpha??1));ctx.drawImage(i,(r.frame%cols)*n,Math.floor(r.frame/cols)*n,n,n,-s/2,-s/2,s,s);ctx.restore();}
+ function paint(){
+  if(!demo||!ctx)return;const {g,p}=demo,t=g.time*1000,rm=reduced();ctx.clearRect(0,0,canvas.width,canvas.height);const floor=getImage('floor-forest');if(ready(floor)){ctx.globalAlpha=.58;ctx.drawImage(floor,0,0,480,210);ctx.globalAlpha=1;}else{ctx.fillStyle='#294239';ctx.fillRect(0,0,480,210);}
+  ctx.fillStyle='#10231b42';ctx.fillRect(0,0,480,210);
+  for(const a of [p.moonField,p.bloomField,...p.traps].filter(Boolean))fx(sustainPose(a===p.moonField?'moonField':a===p.bloomField?'heal':'trap',t,a.ttl,rm),a.x,a.y,a.r*1.5,0,.68);
+  if(p.foxClone)sprite(job,p.foxClone.x,p.foxClone.y,76,false,.5);
+  for(const e of g.enemies){sprite(e.kind,e.x,e.y,57);if(e.moonMarks){ctx.fillStyle='#edceff';ctx.font='bold 12px system-ui';ctx.fillText('月印 ×'+e.moonMarks,X(e.x)-22,Y(e.y)-54)}if(e.foxCharm)fx(sustainPose('foxCharm',t,e.foxCharm,rm),e.x,e.y-35,50);}
+  if(p.shield>0)fx(sustainPose(job==='mage'?'guardMage':'guardWarrior',t,p.shield,rm),p.x,p.y-22,97);
+  if(p.foxRelease>0)fx(sustainPose('foxRelease',t,p.foxRelease,rm),p.x,p.y-8,148,0,.9);
+  const pose=playerCastPose(p,rm);const hero=job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);
+  if(p.foxOrbs)for(let n=0;n<p.foxOrbs.count;n++){const a=n*Math.PI*2/p.foxOrbs.count+t/480;fx(sustainPose('foxFire',t,p.foxOrbs.ttl,rm),p.x+Math.cos(a)*55,p.y-20+Math.sin(a)*35,34);}
+  for(const pet of p.summons||[]){if(pet.hp<=0)continue;const name=pet.summonKind+(pet.attackPose>0?'-attack':pet.walk?'-move':'');sprite(name,pet.x,pet.y,pet.summonKind==='summonGolem'?75:53,Math.cos(pet.facing)<0);if(pet.boost>0)fx(sustainPose('moonField',t,pet.boost,rm),pet.x,pet.y,62,0,.5);}
+  for(const q of g.projectiles){if(q.delay>0||q.type==='rain')continue;const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,40,Math.atan2(q.dy||0,q.dx||0));}
+  for(const f of g.fx){const art=effectArt(f,job);if(art&&f.kind!=='damage'){const size=Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),f.x,f.y-14,size,f.facing||0);}
+   if(f.text&&['damage','heal','combo','summonAppear'].includes(f.kind)){ctx.font='bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#12221b';ctx.lineWidth=3;const y=Y(f.y)-35-(1-f.ttl)*14;ctx.strokeText(String(f.text),X(f.x),y);ctx.fillStyle=f.kind==='heal'?'#b5edaf':'#ffe0a2';ctx.fillText(String(f.text),X(f.x),y);ctx.textAlign='left';}}
+  ctx.fillStyle='#111c19d9';ctx.fillRect(0,180,480,30);ctx.font='12px system-ui';ctx.fillStyle='#e9e2c9';ctx.fillText('HP '+Math.ceil(p.hp)+'/'+p.maxHp+'   MP '+Math.ceil(p.mp)+'/'+p.maxMp,12,198);ctx.fillStyle='#f0d1a4';ctx.textAlign='right';ctx.fillText('累積傷害 '+Math.round(g.enemies.reduce((n:number,e:any)=>n+e.maxHp-e.hp,0)),468,198);ctx.textAlign='left';
+ }
+ onAssetReady=()=>{if(!panel.hidden&&!frame)paint()};
+ function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;play.textContent='播放技能演示';}
+ function loop(now:number){if(panel.hidden||document.hidden){stop();return;}if(!last||now-last>=48){last=now;const more=tickSkillPreview(demo,.05);paint();if(!more){stop();return;}}frame=requestAnimationFrame(loop);}
+ function replay(){stop();demo=skillPreviewArena(job,index);paint();play.textContent='重新播放';frame=requestAnimationFrame(loop);}
+ function render(){
+  stop();const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;render();};return b;}));
+  $('skillGuideJobTitle').textContent=GUIDE_JOBS[job]+(getUnlocked(job)?'':'（尚未解鎖・可預覽）');$('skillGuideJobDesc').textContent=JOB_GUIDES[job];
+  list.replaceChildren(...[-1,0,1,2,3].map(i=>{const s=guideEntry(job,i,profile)!,b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(index===i));b.append(text('b',s.name),text('small',i===-1?'Space':['Q','E','R','F'][i]));b.onclick=()=>{index=i;render();};return b;}));
+  const s=guideEntry(job,index,profile)!;const hint=panel.querySelector('.skillGuideDemoBar small')!;hint.textContent='Lv.1 基礎技能演示 · '+(s.kind==='lightning'?'已冰凍目標':s.kind==='moonBurst'?'預先疊三層月印':s.kind==='summonResonance'?'預先召喚狼與鳥':'獨立模擬');const stats=document.createElement('div');stats.className='guideStats';for(const [label,value] of [['消耗',s.cost],['冷卻',s.cd],['基礎效果值',s.damage],['持續／機制',s.duration]]){const n=document.createElement('div');n.append(text('small',label),text('b',value));stats.append(n);}
+  content.replaceChildren(text('h3',s.name+'　'+s.level),text('p',s.description),stats,text('p',s.upgrade,'guideUpgrade'));
+  if(s.pet)content.append(text('p','夢靈原始 HP 係數 '+s.pet.hp+'｜攻擊間隔 '+s.pet.interval+' 秒｜射程 '+s.pet.range+'。實際 HP 隨角色等級、最大 HP 與強化增加。','muted'));
+  evoContent.replaceChildren();if(s.evolutions.length){evoContent.append(text('h3','技能進化（Lv.'+s.evolutions[0].unlocks+' 開放）'));for(const e of s.evolutions){const box=document.createElement('div');box.className='guideEvolution';box.append(text('b',e.name+(e.active?' ✓ 已啟用':profile.level<e.unlocks?' · 未解鎖':'')),text('small',e.desc));evoContent.append(box);}}
+  demo=skillPreviewArena(job,index);paint();if(!reduced())replay();else setTimeout(()=>{if(!panel.hidden)paint()},180);
+ }
+ play.onclick=replay;
+ close.onclick=()=>{stop();panel.hidden=true;demo=null;returnFocus?.focus();};
+ panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close.click();}if(e.key==='Tab'){const items=[...panel.querySelectorAll<HTMLElement>('button:not([disabled])')];if(!items.length)return;const first=items[0],last=items[items.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+ return {open(selected:string){returnFocus=document.activeElement as HTMLElement;job=GUIDE_JOBS[selected]?selected:'warrior';index=0;panel.hidden=false;render();panel.querySelector('.panel')?.scrollTo({top:0});close.focus();},close(){if(!panel.hidden)close.click()}};
+}

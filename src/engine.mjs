@@ -16,6 +16,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const num=v=>Number.isFinite(v)?v:0;
 const unit=(x,y)=>{const l=Math.hypot(x,y);return l>0?[x/l,y/l]:[0,0]};
 const settings={warrior:[145,65,200,105,30,.43],mage:[90,100,200,335,16,.58],archer:[105,80,230,400,21,.4],fox:[112,96,220,340,22,.45],cat:[118,92,246,130,27,.38],flower:[108,115,215,315,20,.5],summoner:[104,112,214,350,22,.52]};
+export function basicAttackInfo(job){const v=settings[job];return v?{range:v[3],damage:v[4],cd:v[5]}:null;}
 export const skills={
  warrior:[{name:'旋風斬',icon:'🌀',cost:14,cd:3,damage:50,r:128,kind:'spin'},{name:'突進',icon:'⚡',cost:12,cd:4,damage:42,r:82,kind:'charge'},{name:'破甲',icon:'⚔',cost:16,cd:5,damage:35,r:120,kind:'break'},{name:'格擋',icon:'🛡',cost:14,cd:7,damage:0,r:44,kind:'guard'}],
  mage:[{name:'火球',icon:'🔥',cost:18,cd:2.8,damage:48,r:70,kind:'fire'},{name:'冰凍',icon:'❄',cost:20,cd:5,damage:30,r:112,kind:'ice'},{name:'雷擊',icon:'⚡',cost:24,cd:4,damage:48,r:92,kind:'lightning'},{name:'魔法護盾',icon:'◈',cost:18,cd:8,damage:0,r:46,kind:'guard'}],
