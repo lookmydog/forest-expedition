@@ -1,3 +1,4 @@
+import {createDungeonGraph,linksFor,discoverSecret,GRAPH_GATE_POINTS} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,hasAnyClear,affixFor,AFFIXES} from './difficulty.mjs';
 import {CONTRACTS,RUN_PERKS,runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,skillCooldownFactor,dodgeCooldownFactor,enemyDamageFactor,emptyEndgame,sanitizeEndgame,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones,RUSH_ROUNDS} from './advanced-expedition.mjs';
 import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,safeRelicEquip,queueRelicEffect} from './relics.mjs';
@@ -135,7 +136,9 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
  const difficulty=difficultyId(tiered?options.difficulty:hard),tier=difficultyInfo(difficulty);
  if(tiered)hard=difficulty!=='normal';
  const totalWaves=endgameMode==='rush'?RUSH_ROUNDS:endgameMode==='abyss'?0:tiered?tier.waves:expedition&&hard?5:3;
- return {expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,variation:expedition&&options.variation?runVariation(random):null,doorCounts:expedition&&!endgameMode?Array.from({length:totalWaves-1},()=>doorCount(random())):[],discoveryPlan:expedition&&!endgameMode?discoveryPlan(random,totalWaves):null,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
+ const counts=expedition&&!endgameMode?Array.from({length:totalWaves-1},()=>doorCount(random())):[];
+ const graph=tiered&&options.graph===true?createDungeonGraph(totalWaves,counts,random):null;
+ return {expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation:expedition&&options.variation?runVariation(random):null,doorCounts:counts,discoveryPlan:expedition&&!endgameMode?discoveryPlan(random,totalWaves):null,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
 };
 
 export function nextStoryStage(g,p){
@@ -148,7 +151,7 @@ export function nextStoryStage(g,p){
 export function continueStory(g,id,random=Math.random){
  const old=g?.players?.find(p=>p.id===id),next=nextStoryStage(g,old);
  if(!next||next.reason||g.players.length!==1)return null;
- const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty});
+ const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty,graph:!!g.graph});
  const p=addPlayer(fresh,id,old.job,old.profile);
  p.hp=clamp(old.hp,1,p.maxHp);p.mp=clamp(old.mp,0,p.maxMp);p.potions=old.potions;p.foxPower=old.foxPower;
  Object.assign(p.cooldowns,old.cooldowns);
@@ -193,7 +196,7 @@ export function setInput(g,id,v){if(!g.players.some(p=>p.id===id)||!v)return;
 function spawn(g,variant='normal'){
  g.projectiles=[];for(const p of g.players){p.chargeMotion=null;p.cast=null;p.pose=null;}
  g.room=g.expedition?{type:variant,name:variant==='elite'?'菁英守衛廳':variant==='curse'?'詛咒首領殿':g.wave===g.totalWaves-1?'首領殿':'魔物廳',variant:Math.floor(Math.random()*3)}:null;g.portals=[];g.portal=null;g.chest=null;
- g.wave++;if(g.expedition)g.walls=roomGeometry(g.stage,g.room.variant,variant);const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
+ g.wave++;if(g.graph&&!g.detour&&g.room)g.room.name=g.graph.nodes[g.graph.current].name;if(g.expedition)g.walls=roomGeometry(g.stage,g.room.variant,variant);const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
  if(variant==='elite')kinds.push(kinds[0]);if(rule(g).extra&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));if(g.expedition&&g.hard&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));
  if(g.expedition)g.rooms.push(g.room.name);
  g.enemies=kinds.map((kind,i)=>{const hp=Math.round(({slime:72,wolf:96,spore:82,wisp:104,sentry:160,phantom:115,lava_lizard:106,ember:96,haunted:135,mirror:109,shadowbat:99,locksentinel:128,frost_wolf:115,ice_sprite:108,astrolabe:118,star_knight:155,boss:515})[kind]*factor*(g.expedition&&kind==='boss'?(g.tiered?1.80:g.hard?1.65:1.80):1));return {id:'w'+g.wave+'-'+i,kind,elite:variant==='elite',x:g.expedition&&g.room?.variant===1?240+(i%3)*240:480+(i-(kinds.length-1)/2)*Math.min(155,720/kinds.length),y:g.expedition&&g.room?.variant===1?165+Math.floor(i/3)*125:g.expedition&&g.room?.variant===2?150+(i%3)*75:190+(i%2)*50+Math.floor(i/3)*55,hp,maxHp:hp,cd:.5+i*.24,slow:0,armor:0,frozen:0,pattern:0}});
@@ -272,11 +275,80 @@ function enterBranch(g,p,choice){
  if(o.type==='trap')Object.assign(g.room,mechanismLayout(g.room.variant,g.room.object));
  g.rooms.push(o.name);return true;
 }
+// Graph gates are never remote-clickable. Only walking to a real gate in a safe
+// room transitions. Saved room objects preserve chest, trap & blessing state.
+function graphDoorPoint(g,door){
+ if(g.room?.type==='corridor'){
+  const left=g.room.side==='left';
+  return door==='west'?{x:left?130:830,y:535}:{x:left?830:130,y:105};
+ }
+ const point=GRAPH_GATE_POINTS[door]||GRAPH_GATE_POINTS.north;
+ return freePosition(point.x,point.y,g.walls,44);
+}
+function graphRefreshGates(g){
+ const m=g.graph;if(!m||g.detour)return;
+ m.gates=linksFor(m).map(l=>{
+  const n=m.nodes[l.to],pos=graphDoorPoint(g,l.door);
+  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,secret:!!l.edge.secret,label:l.locked?'古銅鎖門':l.edge.secret?'隱藏捷徑':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'古銅密庫':n.type==='corridor'?'進入回廊':n.type==='side'||n.type==='elite'?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:n.type==='side'||n.type==='elite'?0xf0bc8b:0x9dece8};
+ });
+ const n=m.nodes[m.current];
+ if(n.id==='battle2'&&n.cleared&&!m.keyFound){m.keyPos??=freePosition(480,385,g.walls,25);}
+ if(n.type==='vault'&&g.room.claimed&&!m.edges.some(e=>e.secret&&e.revealed)){m.crack=graphDoorPoint(g,'east');}else m.crack=null;
+ if(n.type==='boss'&&n.cleared)g.portal={...freePosition(480,90,g.walls,45),radius:43,kind:'victory'};
+}
+function graphSaveRoom(g){
+ const m=g.graph,n=m.nodes[m.current];
+ m.states[n.id]={room:g.room,walls:g.walls,chest:g.chest,discovery:g.discovery,rescue:g.rescue,phase:g.phase};
+}
+function graphEnter(g,p,gate){
+ const m=g.graph,link=linksFor(m).find(l=>l.edge.id===gate.edgeId&&l.to===gate.to);
+ if(!link||g.detour||!['passage','explore'].includes(g.phase)||!nearby(p,gate,gate.radius))return false;
+ if(link.locked){m.notice='古銅鎖門：先在第二間魔物廳找到鑰匙。';return false;}
+ if(link.edge.lock)m.vaultUnlocked=true;
+ const old=m.current;graphSaveRoom(g);m.current=link.to;m.gates=[];m.crack=null;m.secretHold=0;m.notice='';
+ const n=m.nodes[link.to],saved=m.states[n.id];n.visited=true;
+ resetRoom(g,p);g.enemies=[];g.wave=n.wave;
+ if(saved){
+  Object.assign(g,saved);g.enemies=[];g.terrain=null;g.portal=null;g.portals=[];g.rooms.push('返回'+g.room.name);
+ }else if(n.type==='battle'||n.type==='boss'||n.type==='elite'){
+  g.wave=n.wave-1;startBattle(g,p,n.type==='elite'?'elite':'normal');g.room.name=n.name;
+ }else if(n.type==='corridor'){
+  enterCorridor(g,p);g.portal=null;
+ }else{
+  const route=n.route,o=dungeonRoutes[route];g.phase='explore';g.room={type:o.type,route,name:n.name,variant:Math.floor(Math.random()*3),claimed:false,clock:0,training:o.type==='sanctuary'&&!g.variation?.perk?g.variation?.offer||'':'',object:{x:480,y:200},graphVault:n.type==='vault'};
+  if(o.type==='trap')Object.assign(g.room,mechanismLayout(g.room.variant,g.room.object));
+  g.rooms.push(n.name);g.route.push(n.name);
+ }
+ // Spawn just inside the entry doorway, outside its trigger, with floor clearance.
+ const incoming=linksFor(m).find(l=>l.to===old&&l.edge.id===gate.edgeId);
+ if(incoming){const point=graphDoorPoint(g,incoming.door),[dx,dy]=unit(480-point.x,320-point.y);const pos=freePosition(clamp(point.x+dx*100,60,900),clamp(point.y+dy*100,60,580),g.walls,18);p.x=pos.x;p.y=pos.y;}
+ if(g.phase!=='playing')graphRefreshGates(g);
+ return true;
+}
+function graphClear(g){
+ const m=g.graph,n=m.nodes[m.current];n.cleared=true;
+ g.phase='passage';g.portal=null;g.portals=[];graphRefreshGates(g);
+ if(n.type==='battle')offerDiscovery(g,g.players[0]);
+}
+function graphExplore(g,p,dt){
+ const m=g.graph;if(!m||g.detour)return false;
+ const n=m.nodes[m.current];
+ if(n.id==='battle2'&&n.cleared&&!m.keyFound&&m.keyPos&&nearby(p,m.keyPos,36)){
+  m.keyFound=true;m.notice='找到古銅鑰匙，可返回第一間魔物廳開啟密庫。';g.fx.push({kind:'loot',x:m.keyPos.x,y:m.keyPos.y-20,radius:0,ttl:1.5,owner:p.id,text:'古銅鑰匙'});graphRefreshGates(g);
+ }
+ if(n.type==='side'||n.type==='vault'){if(g.room.claimed){n.cleared=true;if(n.type==='vault'&&!m.crack&&!m.edges.some(e=>e.secret&&e.revealed))graphRefreshGates(g);}}
+ if(n.type==='corridor')n.cleared=true;
+ if(m.crack){m.secretHold=nearby(p,m.crack,70)?Math.min(HOLD_SECONDS,m.secretHold+dt):0;if(m.secretHold>=HOLD_SECONDS&&discoverSecret(m)){m.notice='隱藏捷徑已開啟，可直接返回第二間魔物廳。';graphRefreshGates(g);return false;}}
+ const gate=m.gates.find(q=>nearby(p,q,q.radius));
+ if(gate&&graphEnter(g,p,gate))return true;
+ return false;
+}
 // No remotely selectable branch: the player has to reach its doorway.
 export function selectRoute(g,id,choice){const p=g.players.find(p=>p.id===id),gate=g.portals.find(o=>o.route===choice);return !!(p&&p.hp>0&&gate&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius&&enterBranch(g,p,choice));}
 function openPassage(g,kind){
  const player=g.players[0];g.phase='passage';g.choice=null;g.hazards=[];g.projectiles=[];g.terrain=null;g.portals=[];g.portal=null;
  for(const p of g.players){p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.foxDodgeOrigin=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.terrainSlow=0;inputMap(g).delete(p.id);}
+ if(g.graph&&!g.detour){graphClear(g);return;}
  if(kind==='next'){
   const count=g.doorCounts[g.wave-1]||1,y=player&&player.y<250?445:145;
   if(count===1){const pos=freePosition(480,y,g.walls,45);g.portal={...pos,radius:46,kind:g.wave===1?'corridor':'battle'};offerDiscovery(g,player);return;}
@@ -293,7 +365,7 @@ function openPassage(g,kind){
 function offerDiscovery(g,p){
  const plan=g.discoveryPlan;if(!plan||g.detour||g.wave!==plan.at||!p)return;
  const candidates=[{x:100,y:460},{x:860,y:460},{x:100,y:140},{x:860,y:140},{x:260,y:530},{x:700,y:530}];
- const portals=[...(g.portals||[]),...(g.portal?[g.portal]:[]),...(g.chest?[g.chest]:[])];
+ const portals=[...(g.portals||[]),...(g.portal?[g.portal]:[]),...(g.chest?[g.chest]:[]),...(g.graph?.gates||[]),...(g.graph?.keyPos&&g.graph.current==='battle2'?[g.graph.keyPos]:[])];
  const points=candidates.filter(o=>!blocked(o.x,o.y,g.walls,40)&&portals.every(v=>Math.hypot(o.x-v.x,o.y-v.y)>130)&&Math.hypot(o.x-p.x,o.y-p.y)>110);
  if(!points.length)return;const pos=points[Math.floor(Math.random()*points.length)];
  const wall=plan.kind==='secret'?{x:pos.x-27,y:pos.y-18,w:54,h:36,secret:true}:null;
@@ -310,7 +382,7 @@ function returnDiscovery(g,p){
  const resume=g.detour;if(!resume)return false;
  resetRoom(g,p);g.detour=null;g.phase='passage';g.room=resume.room;g.walls=resume.walls;g.portal=resume.portal;g.portals=resume.portals;g.chest=resume.chest;
  const pos=freePosition(resume.x,resume.y,g.walls,16);p.x=pos.x;p.y=pos.y;
- g.rooms.push('返回'+g.room.name);return true;
+ g.rooms.push('返回'+g.room.name);if(g.graph)graphRefreshGates(g);return true;
 }
 function inspectDiscovery(g,p,dt){
  const d=g.discovery;if(!d)return false;
@@ -333,7 +405,7 @@ function finishHiddenGuardian(g,p){
  g.portal={...freePosition(480,560,g.walls,40),radius:40,kind:'return'};g.portals=[];inputMap(g).delete(p.id);
 }
 function exploreDiscovery(g,p,dt){
- const r=g.room;r.clock+=dt;g.time+=dt;
+ const r=g.room;r.clock+=dt;if(!g.graph)g.time+=dt;
  if(r.key&&!r.key.found&&nearby(p,r.key,44)){r.key.found=true;r.notice='找到古銅鑰匙';g.fx.push({kind:'loot',x:r.key.x,y:r.key.y,ttl:1.2,radius:0,text:r.notice,owner:p.id});}
  if(r.chest&&!r.chest.opened&&nearby(p,r.chest,44)){
   if(!r.key.found){r.notice='寶箱上鎖，先找鑰匙';return;}
@@ -356,7 +428,7 @@ function exploreDiscovery(g,p,dt){
 }
 export function retreatExpedition(g,id){
  if(!canRetreat(g,id))return false;
- g.phase='retreated';g.portal=null;g.portals=[];g.discovery=null;g.detour=null;g.fx=[];for(const p of g.players){p.dodge=null;p.cast=null;p.pose=null;p.relicEffects=[];p.talentEffects=[];inputMap(g).delete(p.id);}return true;
+ g.phase='retreated';if(g.graph)g.graph.gates=[];g.portal=null;g.portals=[];g.discovery=null;g.detour=null;g.fx=[];for(const p of g.players){p.dodge=null;p.cast=null;p.pose=null;p.relicEffects=[];p.talentEffects=[];inputMap(g).delete(p.id);}return true;
 }
 function spawnEndgame(g,p){
  if(g.wave>0){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).heal||.20)));p.mp=p.maxMp;}
@@ -390,7 +462,7 @@ function exploreRoom(g,p,dt){
  if(room.type==='discovery'){exploreDiscovery(g,p,dt);return;}
  room.clock+=dt;
  if(room.type==='trap'&&!room.claimed){
-  g.time+=dt;
+  if(!g.graph)g.time+=dt;
   for(const seal of room.seals||[])if(!seal.lit&&Math.hypot(p.x-seal.x,p.y-seal.y)<38){seal.lit=true;g.fx.push({kind:'blessing',x:seal.x,y:seal.y,radius:25,ttl:1.1,owner:p.id,text:'封印解除'});}
   for(const t of room.traps){Object.assign(t,mechanismPhase(t,room.clock));if(t.active&&p.inv<=0&&mechanismContains(t,p.x,p.y)){
    const dmg=Math.max(1,Math.ceil(Math.max(14,p.maxHp*.075)*(g.tiered?difficultyDamage(g):g.hard?1.2:1)*combatBonuses(p).defense*(p.shield>0?.25:1)));p.hp=Math.max(0,p.hp-dmg);p.inv=.7;p.hurtTime=.16;g.fx.push({kind:'hurt',x:p.x,y:p.y-20,radius:0,ttl:.7,owner:p.id,text:'−'+dmg});
@@ -400,9 +472,9 @@ function exploreRoom(g,p,dt){
  if(!room.claimed&&mechanismReady(room)&&Math.hypot(p.x-room.object.x,p.y-room.object.y)<42){
   room.claimed=true;
   if(room.type==='sanctuary'){applyBlessing(p,room.route);if(room.training&&g.variation&&!g.variation.perk)g.variation.perk=room.training;g.fx.push({kind:'blessing',route:room.route,x:p.x,y:p.y,radius:36,ttl:1.45,owner:p.id,text:'取得 '+room.name+' 祝福'});}
-  else{const rarity=room.type==='trap'?2:1;p.profile.materials+=(g.hard?24:14);drop(p,g,rarity,p.x,p.y);p.potions=Math.min(3,p.potions+1);}
+  else{const rarity=room.graphVault?3:room.type==='trap'?2:1;p.profile.materials+=room.graphVault?(g.hard?48:32):(g.hard?24:14);drop(p,g,rarity,p.x,p.y);p.potions=Math.min(3,p.potions+1);}
   let x=480,y=145;if(Math.hypot(p.x-x,p.y-y)<130)x=p.x<480?750:210;
-  g.portal={x,y,radius:46,kind:'battle'};
+  if(!g.graph||g.detour)g.portal={x,y,radius:46,kind:'battle'};
  }
 }
 // Dodge is a time-based ground slide, not a teleport. Keep the original
@@ -435,7 +507,7 @@ export function foxGain(p,amount){if(p.job==='fox'&&p.foxRelease<=0)p.foxPower=c
 export function foxReleaseDuration(p,rank=p.profile.upgrades[3]){return 9+skillUpgradeStats(rank).damagePercent/32+(p.profile.specialty==='moonveil'?1:p.profile.specialty==='nine_seer'?1.5:0)+talentValue(p,'f_guard')+(evolutionFor(p,3)?.mods?.guard||0);}
 function foxDodgeReward(p){const d=p.foxDodgeOrigin;if(p.job==='fox'&&d?.ttl>0&&!d.rewarded){d.rewarded=true;foxGain(p,14);}}
 function stepPassage(g,seconds){
- const dt=clamp(num(seconds),0,.1);g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
+ const dt=clamp(num(seconds),0,.1);if(g.graph)g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
  for(const p of g.players){if(p.hp<=0)continue;const input=inputMap(g).get(p.id)||{dx:0,dy:0,actions:[]};const bonus=combatBonuses(p),speed=settings[p.job][2]*(p.profile.specialty==='ranger'?1.12:1)*(1+bonus.speed);
   for(const k of Object.keys(p.cooldowns))p.cooldowns[k]=Math.max(0,p.cooldowns[k]-dt);p.foxRelease=Math.max(0,(p.foxRelease||0)-dt);if(p.foxDodgeOrigin)p.foxDodgeOrigin.ttl-=dt;p.inv=Math.max(0,p.inv-dt);p.shield=Math.max(0,p.shield-dt);p.hurtTime=Math.max(0,(p.hurtTime||0)-dt);
   const [dx,dy]=unit(input.dx,input.dy),mag=Math.min(1,Math.hypot(input.dx,input.dy)),actions=input.actions.splice(0);
@@ -444,6 +516,7 @@ function stepPassage(g,seconds){
   for(const action of actions)if(action.action==='potion'&&p.potions>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));}
   collectChest(g,p);if(g.phase==='explore')exploreRoom(g,p,dt);if(g.phase==='lost'||g.phase==='playing')break;
   if(g.phase==='passage'&&inspectDiscovery(g,p,dt))break;
+  if(g.graph&&!g.detour&&graphExplore(g,p,dt))break;
   const branch=g.portals.find(gate=>Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius);if(branch){enterBranch(g,p,branch.route);break;}
   const gate=g.portal;if(gate&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius){g.portal=null;g.fx=[];inputMap(g).delete(p.id);if(gate.kind==='victory'){p.dodge=null;g.phase='won';}else if(gate.kind==='corridor')enterCorridor(g,p);else if(gate.kind==='battle')startBattle(g,p);else if(gate.kind==='return')returnDiscovery(g,p);else if(gate.kind==='endgame')spawnEndgame(g,p);break;}
  }
@@ -700,6 +773,6 @@ export function step(g,seconds){
  for(const e of g.enemies)if(e.hp<=0)for(const p of g.players)award(p,e,g);
  g.enemies=g.enemies.filter(e=>e.hp>0);
  if(!g.players.some(p=>p.hp>0))g.phase='lost';
- else if(!g.enemies.length){if(g.endgameMode){finishEndgame(g,g.players[0]);return g;}if(g.room?.type==='hiddenGuardian'&&g.detour){finishHiddenGuardian(g,g.players[0]);return g;}if(g.wave>=g.totalWaves){g.phase='won';for(const p of g.players){const pr=p.profile,key=difficultyKey(g.stage,g.difficulty??g.hard);pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;if(g.expedition&&g.stage==='moonprison'){if(!pr.catUnlocked&&p.job!=='cat'){p.newUnlocks.cat=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'月影貓靈已救出！'});}}pr.catUnlocked=true;}if(g.expedition&&g.stage==='shrine'){if(!pr.foxUnlocked&&p.job!=='fox'){p.newUnlocks.fox=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'九尾狐已解鎖！'});}pr.foxUnlocked=true;}if(g.expedition)pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));else pr.best[key]=Math.min(pr.best[key]||Infinity,Math.max(1,Math.ceil(g.time)));pr.materials+=(rule(g).reward||0)+(g.tiered?12+difficultyInfo(g.difficulty).stones:g.hard?(g.expedition?38:24):12)+(g.stage==='astral'?90:g.stage==='frost'?75:g.stage==='moonprison'?60:g.stage==='castle'?48:g.stage==='volcano'?36:g.stage==='shrine'?25:g.stage==='temple'?18:g.stage==='ruins'?10:g.stage==='marsh'?5:0);if(g.challenge){pr.materials+=20;drop(p,g,2,p.x,p.y)}}if(g.expedition&&g.players.length===1)openPassage(g,'victory');}else if(g.expedition&&g.players.length===1){if(g.room?.type==='elite')for(const p of g.players){drop(p,g,2,p.x,p.y);p.profile.materials+=10;}openPassage(g,'next');}else{for(const p of g.players){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.mp=p.maxMp}spawn(g)}}
+ else if(!g.enemies.length){if(g.endgameMode){finishEndgame(g,g.players[0]);return g;}if(g.room?.type==='hiddenGuardian'&&g.detour){finishHiddenGuardian(g,g.players[0]);return g;}if(g.graph&&!g.detour&&g.graph.nodes[g.graph.current].type==='elite'){const n=g.graph.nodes[g.graph.current],p=g.players[0];drop(p,g,2,p.x,p.y);p.profile.materials+=10;if(n.route==='curse')g.challenge=true;openPassage(g,'next');return g;}if(g.wave>=g.totalWaves){g.phase='won';for(const p of g.players){const pr=p.profile,key=difficultyKey(g.stage,g.difficulty??g.hard);pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;if(g.expedition&&g.stage==='moonprison'){if(!pr.catUnlocked&&p.job!=='cat'){p.newUnlocks.cat=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'月影貓靈已救出！'});}}pr.catUnlocked=true;}if(g.expedition&&g.stage==='shrine'){if(!pr.foxUnlocked&&p.job!=='fox'){p.newUnlocks.fox=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'九尾狐已解鎖！'});}pr.foxUnlocked=true;}if(g.expedition)pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));else pr.best[key]=Math.min(pr.best[key]||Infinity,Math.max(1,Math.ceil(g.time)));pr.materials+=(rule(g).reward||0)+(g.tiered?12+difficultyInfo(g.difficulty).stones:g.hard?(g.expedition?38:24):12)+(g.stage==='astral'?90:g.stage==='frost'?75:g.stage==='moonprison'?60:g.stage==='castle'?48:g.stage==='volcano'?36:g.stage==='shrine'?25:g.stage==='temple'?18:g.stage==='ruins'?10:g.stage==='marsh'?5:0);if(g.challenge){pr.materials+=20;drop(p,g,2,p.x,p.y)}}if(g.expedition&&g.players.length===1)openPassage(g,'victory');}else if(g.expedition&&g.players.length===1){if(g.room?.type==='elite')for(const p of g.players){drop(p,g,2,p.x,p.y);p.profile.materials+=10;}openPassage(g,'next');}else{for(const p of g.players){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.mp=p.maxMp}spawn(g)}}
  return g;
 }
