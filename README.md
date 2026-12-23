@@ -3,6 +3,7 @@
 這是獨立試作品；九尾狐與《瓶中微森》進行角色美術聯動，兩遊戲存檔與原始碼仍各自獨立。
 
 ## 目前進度
+七職業技能圖鑑：角色選擇及出發前整備皆可查看 35 種技能（含普攻）、基礎消耗與冷卻、當前強化、56 種進化及獨立引擎演示。詳見 [技能圖鑑](docs/skill-guide.md)。
 地牢新增四類戰術魔物與五種可選奇遇，詳見 [戰術魔物與地牢奇遇](docs/tactical-dungeon-events.md)。
 第三章完整第 11–15 關「花境復甦」、治癒職業森羅花神，七職業、41 張卡、147 個天賦。第 12–15 關詳見 [第三章終章](docs/chapter-three-finale.md)，第 15 關通關解鎖 [御靈召喚師](docs/dream-summoner.md)。詳見 [第三章花神救援](docs/chapter-three-flower.md)、[四級難易度](docs/story-difficulties.md)、[連通地牢](docs/connected-dungeons.md)。以下 RC 1.0 與各版說明保留歷史紀錄。
 

@@ -251,3 +251,26 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #summonerPact p{margin:4px 0;font-size:12px}
 #summonFill{background:linear-gradient(90deg,#746398,#caa7e7)}
 .summonSkillIcon{width:31px;height:31px;object-fit:contain;vertical-align:middle}
+
+/* Read-only skill codex, available before selecting an unlocked hero. */
+.guideEntry{width:100%;margin:6px 0 10px;min-height:42px;border-color:#bca76c;color:#f7dda1;background:#3b4a35}
+#skillGuidePanel{z-index:12;padding:8px;overflow:hidden}
+#skillGuidePanel .skillGuideSheet{width:min(100%,610px);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:12px}
+.skillGuideSheet .loadoutHead{position:sticky;top:-12px;z-index:2;background:#172e28;padding:8px 0}
+.skillGuideSheet .loadoutHead button{min-height:40px}
+#skillGuideJobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#skillGuideJobs button{font-size:12px;min-height:42px;padding:6px 2px;white-space:normal}
+#skillGuideList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}
+#skillGuideList button{min-height:52px;min-width:0;padding:5px 2px;line-height:1.2;font-size:12px}
+#skillGuideList small{display:block;opacity:.75;margin-top:3px}
+.skillGuideDemo{border:1px solid #82956e;border-radius:11px;overflow:hidden;background:#20382e}
+#skillGuideCanvas{width:100%;height:auto;display:block;aspect-ratio:480/210;pointer-events:none}
+.skillGuideDemoBar{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:6px 8px;font-size:11px}
+.skillGuideDemoBar button{min-height:36px;padding:6px 10px;font-size:12px}
+.guideStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.guideStats>div{padding:8px;background:#263b30;border:1px solid #6e8265;border-radius:8px;display:grid;gap:4px}
+.guideStats small{color:#c0c9b3;font-size:11px}.guideStats b{font-size:13px;line-height:1.4;overflow-wrap:anywhere;color:#f5dda6}
+.guideUpgrade{color:#bde0a8;background:#293d2b;border-left:3px solid #9dc58d;padding:7px}
+.guideEvolution{display:grid;gap:3px;padding:8px;border:1px solid #6c8068;border-radius:8px;margin:5px 0}
+.guideEvolution b{color:#eacb8e;font-size:13px}.guideEvolution small{line-height:1.4;color:#d3dcc7}
+@media(max-width:430px){#skillGuideJobs{grid-template-columns:repeat(3,minmax(0,1fr))}#skillGuideList{grid-template-columns:repeat(3,minmax(0,1fr))}#skillGuidePanel .skillGuideSheet{padding:10px}}

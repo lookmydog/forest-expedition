@@ -1,0 +1,86 @@
+// Read-only guide. Values come from the combat definitions, not a second skill table.
+import {skills,skillUpgradeStats,basicAttackInfo,createGame,addPlayer,freshProfile,step,setInput} from './engine.mjs';
+import {evolutions,evolutionLevel,evolutionFor} from './builds.mjs';
+import {SUMMONS} from './summoner.mjs';
+export const GUIDE_JOBS={warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師'};
+export const JOB_GUIDES={
+ warrior:'近戰破陣：先破甲再輸出，善用突進與格擋。',
+ mage:'遠程法術：先冰凍，再雷擊觸發冰雷連攜。',
+ archer:'遠程走位：用陷阱控場，再以箭雨與三連矢攻擊。',
+ fox:'命中與成功閃避累積妖力；滿 100 才能九尾解放。',
+ cat:'普攻與前三招命中累積月印，基礎最多 3 層、維持 9 秒；破印消耗月印。',
+ flower:'治癒自己及存活隊友；無法復活倒下的隊友。',
+ summoner:'最多同時兩隻夢靈；重複召同種不扣魔，第三種替換最早的夢靈。無持續耗魔；存活者跨房同行，死亡後可重召。'
+};
+const desc={
+ spin:['自身周圍旋斬，適合清怪。','施放時短暫免傷 0.35 秒。'],
+ charge:['朝目標連續衝鋒，撞牆會停止，落點造成傷害。','移動期間短暫免傷；基礎最大距離 150。'],
+ break:['向前方範圍斬擊，使敵人承受傷害增加 25%。','破甲基礎 5 秒。'],
+ guard:['施加減傷護盾；普通敵方攻擊傷害減至 25%。','護盾基礎 2.6 秒（部分地形另計）。'],
+ fire:['朝目標發射火球，命中或飛至終點後範圍爆炸。','單次爆炸。'],
+ ice:['在目標範圍內造成冰霜傷害與凍結。','基礎凍結 2.5 秒。'],
+ lightning:['目標範圍落雷；若敵人已凍結，額外增加 24 基礎傷害並解除凍結。','冰雷連攜。'],
+ triple:['連續射出三支箭，每支分享總基礎傷害的三分之一。','基礎射程 460。'],
+ rain:['向指定地點落下箭雨，延遲後造成範圍傷害。','不是持續傷害；約 0.28 秒後落下。'],
+ trap:['在腳下布置陷阱，敵人靠近時引爆。','最多存在 9 秒，命中減速 3 秒。'],
+ backshot:['射箭同時向後跳躍，拉開距離。','基礎後跳 100、免傷 0.3 秒。'],
+ foxOrbit:['召出三團追敵狐火，逐次追蹤爆炸。','狐火最多存在 7 秒。'],
+ foxClone:['向後躍開並留下誘敵幻影，時間到或再次施放時爆炸。','基礎幻影 3.2 秒；短暫免傷。'],
+ foxCharm:['魅惑最多兩隻普通敵人互攻（至少留一個目標）；對首領改為易傷 25%。','魅惑 3.5 秒；首領易傷 5 秒。初次傷害為基礎值 ×0.6。'],
+ foxRelease:['消耗 100 妖力，重置前三招冷卻並強化狐火、幻影與魅惑。','基礎解放 9 秒。'],
+ moonBlade:['發射貫穿月刃，命中累積月印。','基礎射程 325。'],
+ moonStep:['向前疾步，沿路斬擊敵人並疊兩層月印。','最大距離 170，疾步免傷。'],
+ moonField:['指定區域脈衝傷害並減速敵人，自己站在圈內獲得護盾。','基礎 4.5 秒，每秒脈衝一次。'],
+ moonBurst:['引爆自己周圍的月印，每層追加 32 基礎傷害，回復 3 MP／層。','回魔最多 18 MP；單次爆發。'],
+ vineBolt:['射出藤刺，命中造成傷害並減速。','基礎射程 370，減速 1.5 秒。'],
+ healBloom:['優先找附近生命比例最低的存活隊友，在其周圍治癒隊友；單人自補。','單次治癒。'],
+ bloomField:['花陣持續治癒圈內存活隊友，同時傷害並減速敵人。','基礎 5 秒，每秒脈衝一次。'],
+ bloomBurst:['以自身為中心釋放花神脈衝，傷害敵人並治癒隊友。','單次脈衝。'],
+ summonWolf:['幻夢狼獨立移動、追擊及近戰撕咬。','存活直到死亡或被替換。'],
+ summonBird:['星羽靈鳥遠程發射羽刃，會被牆阻擋。','存活直到死亡或被替換。'],
+ summonGolem:['高血量樹靈嘲諷附近普通魔物，揮臂攻擊。首領仍主要攻擊玩家。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
+ summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、攻擊間隔 ×0.65。']
+};
+const basics={warrior:'近戰斬擊，命中前方最多四個敵人。',mage:'遠程魔彈，不消耗 MP。',archer:'遠程射箭，不消耗 MP。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
+const round=n=>Math.round(n*100)/100;
+export function guideEntry(job,index,profile=freshProfile()){
+ if(!skills[job]||!Number.isInteger(index)||index< -1||index>3)return null;
+ if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
+ const s=skills[job][index],rank=skillUpgradeStats(profile.upgrades?.[index]),evo=evolutionFor({job,profile},index),pet=SUMMONS[s.kind];
+ const [description,duration]=desc[s.kind];let damage=s.damage?String(s.damage):'無基礎傷害';
+ if(s.kind==='triple')damage+='（三箭合計，皆命中時）';
+ else if(s.kind==='summonResonance')damage=s.damage+'%（召喚獸傷害增益）';
+ else if(pet)damage=pet.damage+'（每次攻擊基礎值）';
+ else if(['moonField','bloomField'].includes(s.kind))damage+='（每次脈衝）'+(s.heal?'；治癒 '+round(s.heal*100)+'% 最大 HP／秒':'');
+ else if(s.kind==='foxOrbit')damage+='（每團狐火）';
+ else if(s.kind==='foxCharm')damage+='（魅惑基礎係數；初傷 ×0.6）';
+ else if(s.heal)damage=(s.damage?damage+'；':'')+'治癒 '+round(s.heal*100)+'% 最大 HP'+(s.kind==='bloomField'?'／秒':'');
+ let upgrade='目前 Lv.'+rank.level+'：傷害 +'+rank.damagePercent+'%';
+ if(s.kind==='guard')upgrade='目前 Lv.'+rank.level+'：護盾時間 '+round(2.6+rank.guardBonus)+' 秒（基礎＋強化）';
+ else if(s.kind==='foxRelease')upgrade='目前 Lv.'+rank.level+'：解放時間 '+round(9+rank.damagePercent/32)+' 秒（基礎＋強化）';
+ else if(pet)upgrade='目前 Lv.'+rank.level+'：新召喚傷害 +'+rank.damagePercent+'%、HP +'+round(rank.damagePercent/2)+'%';
+ else if(s.kind==='summonResonance')upgrade='目前 Lv.'+rank.level+'：增傷 '+round(s.damage*rank.damageMultiplier)+'%（基礎＋強化）';
+ else if(s.heal)upgrade='目前 Lv.'+rank.level+'：'+(s.damage?'傷害與':'')+'治癒量 +'+rank.damagePercent+'%';
+ return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval}:null,evolutions:evolutions[job][index].map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index)}))};
+}
+// Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
+export function skillPreviewArena(job,index){
+ const entry=guideEntry(job,index);if(!entry)return null;
+ const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,freshProfile());step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
+ p.x=390;p.y=320;p.facing=0;p.mp=p.maxMp;p.hp=Math.round(p.maxHp*.55);
+ const kind=entry.kind,near=['spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat'].includes(job);
+ const e=g.enemies[0];Object.assign(e,{x:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
+ if(kind==='foxCharm'){const other={...e,id:'guide-other',x:620,y:370};g.enemies.push(other);}
+ if(kind==='moonBurst'){e.moonMarks=3;e.moonOwner=p.id;e.moonMarkTime=9;}
+ if(kind==='foxRelease')p.foxPower=100;
+ if(kind==='summonResonance'){for(const a of ['skill','skill1']){setInput(g,p.id,{action:a,aimX:e.x,aimY:e.y});step(g,.05);}p.mp=p.maxMp;g.fx=[];}
+ const action=index<0?'attack':index===0?'skill':'skill'+index;
+ return {g,p,e,action,kind,started:false,elapsed:0,duration:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='trap'?3:2.7};
+}
+export function tickSkillPreview(d,dt){
+ if(!d||d.elapsed>=d.duration)return false;
+ const delta=Math.min(.05,Math.max(0,dt));d.elapsed+=delta;
+ if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}
+ step(d.g,delta);setInput(d.g,d.p.id,{});
+ return d.elapsed<d.duration;
+}

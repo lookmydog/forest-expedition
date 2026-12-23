@@ -1,3 +1,4 @@
+import {createSkillGuide} from './skill-guide-view';
 import {SUMMONS,summonReady,summonActors} from './summoner.mjs';
 import {enemyTacticsView} from './enemy-tactics-view';
 import {mapModel,graphProgress} from './dungeon-graph.mjs';
@@ -51,6 +52,9 @@ function unlockedFox(){return foxIsUnlocked(readRoster())}
 function unlockedCat(){return catIsUnlocked(readRoster())}
 function unlockedFlower(){return flowerIsUnlocked(readRoster())}
 function unlockedSummoner(){return summonerIsUnlocked(readRoster())}
+const skillGuide=createSkillGuide(readProfile,j=>j==='fox'?unlockedFox():j==='cat'?unlockedCat():j==='flower'?unlockedFlower():j==='summoner'?unlockedSummoner():true);
+$('skillGuideMenu').onclick=()=>skillGuide.open(job);
+$('skillGuideCamp').onclick=()=>{stopMovement();skillGuide.open(job)};
 function rememberSummoner(){const f=readProfile('summoner');if(f.summonerUnlocked)return;f.summonerUnlocked=true;try{localStorage.setItem(profileKey('summoner'),JSON.stringify(f));delete volatileProfiles.summoner;}catch{volatileProfiles.summoner=f;}}
 function rememberFlower(){const f=readProfile('flower');if(f.flowerUnlocked)return;f.flowerUnlocked=true;try{localStorage.setItem(profileKey('flower'),JSON.stringify(f));delete volatileProfiles.flower;}catch{volatileProfiles.flower=f;}}
 function rememberCat(){const f=readProfile('cat');if(f.catUnlocked)return;f.catUnlocked=true;try{localStorage.setItem(profileKey('cat'),JSON.stringify(f));delete volatileProfiles.cat;}catch{volatileProfiles.cat=f;}}
@@ -189,6 +193,7 @@ function start(next:string,prepare=true){
 }
 function solo(prepare=true){if(job==='summoner'&&!unlockedSummoner()){notice('需先通關第15關黑薔薇王座。');return;}if(job==='flower'&&!unlockedFlower()){notice('需先在森羅花境拯救花神的故鄉。');return;}if(job==='cat'&&!unlockedCat()){notice('需先在鎖月幽牢救出月影貓靈。');return;}if(job==='fox'&&!unlockedFox()){notice('需先擊敗狐火神社的九尾狐。');return;}const roster=readRoster(),p=withRosterUnlocks(roster[job],roster);if(runMode==='story'&&!stageAvailable(p,stageId,difficulty)){notice(difficultyReason(p,stageId,difficulty,stages));return;}if(runMode!=='story'&&!endgameAvailable(p)){notice('需 Lv.25 且通關第十關星墜王庭。');return;}id='solo';state=createGame(runMode==='story'?stageId:'forest',runMode==='story'&&difficulty!=='normal',true,Math.random,{advanced:true,variation:true,mode:runMode,difficulty,graph:runMode==='story'});addPlayer(state,id,job,p);start('solo',prepare);}
 function leave(reason=''){
+ skillGuide.close();
  saveProfile(state?.players.find((p:any)=>p.id===id));audioScene(false,stageId);show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;stopMovement();
  show('menu',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
  $('modeLabel').textContent='RC 1.0';notice(reason);$('join').removeAttribute('disabled');$('solo').removeAttribute('disabled');
