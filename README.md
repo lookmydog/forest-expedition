@@ -3,6 +3,7 @@
 這是獨立試作品；九尾狐與《瓶中微森》進行角色美術聯動，兩遊戲存檔與原始碼仍各自獨立。
 
 ## 目前進度
+地牢新增四類戰術魔物與五種可選奇遇，詳見 [戰術魔物與地牢奇遇](docs/tactical-dungeon-events.md)。
 第三章第 11 關「森羅花境」及治癒職業森羅花神，六職業、29 張卡、126 個天賦。詳見 [第三章花神救援](docs/chapter-three-flower.md)、[四級難易度](docs/story-difficulties.md)、[連通地牢](docs/connected-dungeons.md)。以下 RC 1.0 與各版說明保留歷史紀錄。
 
 ## RC 1.0 新內容
