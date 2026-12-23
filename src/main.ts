@@ -17,7 +17,7 @@ import {PaintedVfx,loadPaintedVfx} from './painted-vfx';
 import {sustainedMotion,castPreparation,rainMotion,animatedImpact,enemyPreparation,projectileTrail} from './combat-motion';
 import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLight} from './visuals';
 import {visualBudget,simulationSlices} from './performance.mjs';
-import {talentTrees,talentState,talentSpent,talentValue} from './talents.mjs';
+import {talentTrees,talentState,talentSpent,talentValue,MAX_LEVEL} from './talents.mjs';
 const quality=visualBudget({touch:matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
 import {sight} from './dungeon.mjs';
 import { createJoystick } from './joystick.mjs';
@@ -81,23 +81,24 @@ function command(cmd:any){if(mode==='solo'||mode==='camp'){changeLoadout(state,i
 function openGear(){stopMovement();show('loadout',true);lastLoadout='';renderLoadout();}
 function loadoutSection(section:string){show('skillsSection',section==='skills');show('talentsSection',section==='talents');show('gearSection',section==='gear');show('relicSection',section==='relics');show('cardsSection',section==='cards');document.querySelectorAll('[data-section]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.section===section)));$('loadout').querySelector('.panel')?.scrollTo({top:0});}
 document.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(b=>b.onclick=()=>loadoutSection(b.dataset.section||'skills'));
+const talentBranchOpen:Record<string,string>={};
 function renderTalents(p:any){
  const pr=p.profile,spent=talentSpent(pr,p.job),isCamp=mode==='camp'&&state.wave===0;
- $('talentPointBadge').textContent='剩餘 '+pr.points+' 點';
- $('talentHint').textContent=mode==='multi'?'天賦樹目前適用單人遠征。':!isCamp?'回到主選單「出發前整備」學習或重置天賦。':pr.level<5?'角色 Lv.5 開放天賦樹。每次投入 1 技能點，可與主動技能強化自由搭配。':'目前已投入 '+spent+' 點，與主動技能共用技能點；每階先點滿前一階才能解鎖。';
+ $('talentPointBadge').textContent='Lv.'+pr.level+'/'+MAX_LEVEL+' · 剩餘 '+pr.points+' 點';
+ $('talentHint').textContent=mode==='multi'?'天賦樹目前適用單人遠征。':!isCamp?'回到主選單「出發前整備」學習或重置天賦。':pr.level<5?'角色 Lv.5 開放天賦樹。每次投入 1 技能點，可與主動技能強化自由搭配。':'已投入 '+spent+'/57 點 · 每職業 21 項天賦。Lv.5／15／30／45 分階解鎖；與主動技能共用點數，前置需點滿。';
  const tree=$('talentTree');tree.replaceChildren();
  const branchColors=['#efbd7e','#97d9ce','#c3b1ef'];
  for(const [i,branch] of (talentTrees[p.job]||[]).entries()){
   const box=document.createElement('article');box.className='talentBranch';box.style.setProperty('--branch',branchColors[i]);
-  const header=document.createElement('div');header.className='talentBranchHead';
+  const header=document.createElement('button');header.type='button';header.className='talentBranchHead';const opened=(talentBranchOpen[p.job]??talentTrees[p.job][0].id)===branch.id;header.setAttribute('aria-expanded',String(opened));
   const icon=document.createElement('span');icon.className='branchIcon';icon.textContent=branch.icon;icon.setAttribute('aria-hidden','true');
-  const headText=document.createElement('div'),name=document.createElement('b'),desc=document.createElement('small');name.textContent=branch.name;desc.textContent=branch.description;headText.append(name,desc);header.append(icon,headText);box.append(header);
-  const list=document.createElement('div');list.className='talentNodes';
+  const headText=document.createElement('div'),name=document.createElement('b'),desc=document.createElement('small');name.textContent=branch.name+' · '+branch.nodes.reduce((a:number,n:any)=>a+(pr.talents?.[n.id]||0),0)+'/19';desc.textContent=branch.description;headText.append(name,desc);const arrow=document.createElement('span');arrow.className='branchArrow';arrow.textContent=opened?'−':'＋';header.append(icon,headText,arrow);box.append(header);
+  const list=document.createElement('div');list.className='talentNodes';list.hidden=!opened;list.id='talent-branch-'+branch.id;header.setAttribute('aria-controls',list.id);header.onclick=()=>{talentBranchOpen[p.job]=opened?'':branch.id;renderTalents(p);};
   for(const [step,node] of branch.nodes.entries()){
    const status=talentState(pr,p.job,node.id),row=document.createElement('div');row.className='talentNode'+(status.rank>0?' active':'')+(!status.canBuy&&status.rank===0?' locked':'');
-   const badge=document.createElement('span');badge.className='nodeIcon';badge.textContent=['Ⅰ','Ⅱ','Ⅲ'][step]||String(step+1);badge.setAttribute('aria-hidden','true');
+   const badge=document.createElement('span');badge.className='nodeIcon';badge.textContent=node.advanced?'Lv.'+node.level:['Ⅰ','Ⅱ','Ⅲ'][step]||String(step+1);if(node.advanced)row.classList.add('advancedTalent');if(node.level===45)row.classList.add('capstoneTalent');badge.setAttribute('aria-hidden','true');
    const info=document.createElement('div'),title=document.createElement('b'),details=document.createElement('small'),current=document.createElement('small'),next=document.createElement('small');
-   title.textContent=node.name+' · '+status.rank+'/'+status.max;details.textContent=node.description;current.className='talentCurrent';current.textContent='目前：'+status.current;next.className=status.canBuy?'talentNext':'talentLock';
+   title.textContent=node.name+' · '+status.rank+'/'+status.max;details.textContent=node.description+(node.advanced?'（Lv.'+node.level+' 開放）':'');current.className='talentCurrent';current.textContent='目前：'+status.current;next.className=status.canBuy?'talentNext':'talentLock';
    next.textContent=status.rank===status.max?'已滿級':status.canBuy?'下一級：'+status.next:status.reason||'尚未解鎖';
    info.append(title,details,current,next);
    const button=document.createElement('button');button.textContent=status.rank===status.max?'已滿':'學習 1 點';button.setAttribute('aria-label',node.name+' '+button.textContent);button.disabled=!isCamp||!status.canBuy||status.rank===status.max;button.onclick=()=>command({type:'talent',id:node.id});row.append(badge,info,button);list.append(row);
@@ -108,7 +109,7 @@ function renderTalents(p:any){
  reset.onclick=()=>{reset.textContent='確認退還 '+spent+' 點';reset.onclick=()=>command({type:'talentReset'});};
 }
 function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.profile)return;const pr=p.profile,signature=JSON.stringify(pr)+'|'+inventoryTab+'|'+state.wave+'|'+mode;if(signature===lastLoadout)return;lastLoadout=signature;
- $('loadoutStats').textContent='Lv. '+pr.level+' · 經驗 '+pr.xp+'/'+xpNeed(pr.level)+' · 技能點 '+pr.points+' · 鍛造石 '+pr.materials;
+ $('loadoutStats').textContent='Lv. '+pr.level+'/'+MAX_LEVEL+' · '+(pr.level>=MAX_LEVEL?'已達等級上限':'經驗 '+pr.xp+'/'+xpNeed(pr.level))+' · 技能點 '+pr.points+' · 鍛造石 '+pr.materials;
  $('heroPortrait').className='jobPortrait '+p.job;$('heroStyle').textContent=specName(p);const itemNames=['weapon','armor','accessory'].map(slot=>pr.inventory.find((i:any)=>i.id===pr.equipped[slot])?.name||'初始裝備');$('heroEquipment').textContent=itemNames.join(' · ');
  show('foxGuide',p.job==='fox');show('catGuide',p.job==='cat');const specList=$('specialtyList');specList.replaceChildren();
  for(const s of [{id:'none',name:jobs[p.job].name,icon:'◇',desc:'基礎職業'},...allSpecialties(p.job)]){const b=document.createElement('button');b.className='specialtyChoice';b.setAttribute('aria-pressed',String(pr.specialty===s.id));const title=document.createElement('b');if(p.job==='fox'){const icon=document.createElement('img');icon.className='foxClassMark';icon.src='/art/battle/fox-class-icon.webp';icon.alt='';title.append(icon,document.createTextNode(' '+s.name+(pr.specialty===s.id?' ✓':'')));}else title.textContent=s.icon+' '+s.name+(pr.specialty===s.id?' ✓':'');const desc=document.createElement('small');desc.textContent=(s.hidden&&!hiddenSpecialtyUnlocked(pr)?'🔒 深淵第 8 層或完成十王連戰｜':'')+s.desc;b.append(title,desc);b.disabled=pr.level<4||state.wave!==0||pr.specialty===s.id||!specialtyAllowed(pr,p.job,s.id);b.onclick=()=>command({type:'specialty',specialty:s.id});specList.append(b)}

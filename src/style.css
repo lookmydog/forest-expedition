@@ -195,3 +195,9 @@ header{gap:8px}header strong{white-space:nowrap}#gear{margin-left:auto;font-size
 #runContract:empty,#runPerk:empty{display:none}#runContract{color:#e8c8a0}#runPerk{color:#bfe9c9}
 
 .stageChoice.frost{background:#315667}.stageChoice.frost[aria-pressed=true]{border-color:#bceeff}.stageChoice.astral{background:#3f3658}.stageChoice.astral[aria-pressed=true]{border-color:#e4ca8d}
+
+/* Mobile talent branches stay compact; only one branch expanded at a time. */
+button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;justify-content:flex-start;color:inherit;min-height:60px}
+.talentBranchHead div{flex:1}.branchArrow{font-size:20px;color:var(--branch)}
+.talentNodes[hidden]{display:none}.advancedTalent .nodeIcon{font-size:10px;font-weight:700;color:#c9ddff}
+.capstoneTalent{box-shadow:inset 0 0 16px #cfac5720}.capstoneTalent .nodeIcon{border-color:#d2ac6b;color:#f5d797}

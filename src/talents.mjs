@@ -1,6 +1,7 @@
-// Each class has three linked branches. A rank is always one shared skill point.
-// The 21 possible talent ranks exceed the 17 spare points after maxing four skills.
+// Three linked branches. One point per rank, 57 possible talent ranks per class.
+import {extendTalentTrees} from "./advanced-talents.mjs";
 export const TALENT_UNLOCK=5;
+export const MAX_LEVEL=60;
 const n=(id,name,description,max,perRank,unit,requires=null,sign='+')=>({id,name,description,max,perRank,unit,requires,sign});
 const branch=(id,name,icon,description,nodes)=>({id,name,icon,description,nodes});
 export const talentTrees={
@@ -71,6 +72,7 @@ export const talentTrees={
    n('c_step','影舞','疾步最大距離延長',2,20,' 距離','c_speed')])]
 
 };
+extendTalentTrees(talentTrees);
 const nodesByJob=Object.fromEntries(Object.entries(talentTrees).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));
 const lookup=Object.fromEntries(Object.entries(nodesByJob).flatMap(([job,nodes])=>nodes.map(node=>[node.id,{...node,job}])));
 const rank=(profile,id)=>Math.max(0,Math.min(lookup[id]?.max||0,Math.floor(Number.isFinite(profile?.talents?.[id])?profile.talents[id]:0)));
@@ -81,7 +83,7 @@ export function talentState(profile,job,id){
  const node=typeof id==='string'&&Object.hasOwn(lookup,id)?lookup[id]:null;if(!node||node.job!==job)return {rank:0,max:0,canBuy:false,reason:'未知天賦',current:'',next:null};
  const r=rank(profile,id),req=node.requires&&lookup[node.requires];
  const total=(profile?.upgrades||[]).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.max(0,Math.min(3,Math.floor(v))):0),0)+talentSpent(profile,job);
- const reason=r>=node.max?'已滿級':(profile?.level||1)<TALENT_UNLOCK?'角色 Lv.5 解鎖':req&&rank(profile,req.id)<req.max?'先將 '+req.name+' 升至 Lv.'+req.max:(profile?.points||0)<1||total>=Math.max(0,(profile?.level||1)-1)?'需要 1 技能點':'';
+ const reason=r>=node.max?'已滿級':(profile?.level||1)<(node.level||TALENT_UNLOCK)?'角色 Lv.'+(node.level||TALENT_UNLOCK)+' 解鎖':req&&rank(profile,req.id)<req.max?'先將 '+req.name+' 升至 Lv.'+req.max:(profile?.points||0)<1||total>=Math.max(0,(profile?.level||1)-1)?'需要 1 技能點':'';
  return {rank:r,max:node.max,canBuy:!reason,reason,current:effect(node,r),next:r>=node.max?null:effect(node,r+1)};
 }
 // Preserve valid saves without reallocating previously spent points. Reject unknown,
@@ -91,7 +93,7 @@ export function sanitizeTalents(raw,job,level,points,upgrades){
  if(!Object.hasOwn(nodesByJob,job)){const owners=new Set(Object.keys(raw).filter(id=>Object.hasOwn(lookup,id)).map(id=>lookup[id].job));if(owners.size!==1)return out;job=[...owners][0];}
  let budget=Math.max(0,level-1-points-upgrades.reduce((a,b)=>a+b,0));
  for(const node of nodesByJob[job]){
-  if(node.requires&&out[node.requires]!==lookup[node.requires].max)continue;
+  if(level<(node.level||TALENT_UNLOCK)||node.requires&&out[node.requires]!==lookup[node.requires].max)continue;
   const value=Math.min(budget,rank({talents:raw},node.id));if(value>0){out[node.id]=value;budget-=value;}
  }
  return out;
@@ -99,5 +101,5 @@ export function sanitizeTalents(raw,job,level,points,upgrades){
 // Only a solo expedition participant has talent effects enabled. The LAN
 // mode intentionally remains the existing ruleset, without passive bonuses.
 export function talentValue(p,id){
- const node=lookup[id];if(!p?.talentsEnabled||!node||node.job!==p.job)return 0;return rank(p.profile,id)*node.perRank;
+ const node=lookup[id];if(!p?.talentsEnabled||!node||node.job!==p.job||p.profile.level<(node.level||TALENT_UNLOCK))return 0;return rank(p.profile,id)*node.perRank;
 }
