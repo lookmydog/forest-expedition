@@ -3,7 +3,7 @@ import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,safeR
 import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,nearby,optionAffordability} from './exploration.mjs';
 import {mechanismLayout,mechanismPhase,mechanismContains,mechanismReady} from './trap-room.mjs';
 import {lateStage,rangedMonster,armoredMonster,leapingMonster,lateTelegraph,lateGround} from './late-dungeons.mjs';
-import {roomGeometry,moveOnFloor,sight,freePosition,chase,blocked} from './dungeon.mjs';
+import {roomGeometry,moveOnFloor,sight,freePosition,chase,blocked,ritualCorePositions,chooseCombatTarget,CORE_HIT_ASSIST} from './dungeon.mjs';
 import {evolutions,evolutionLevel,evolutionFor,activeCard} from './builds.mjs';
 import {talentState,talentSpent,sanitizeTalents,talentValue,MAX_LEVEL} from './talents.mjs';
 import {talentMoveBonus,moonMarkCap,talentFlatHit,afterTalentHit,afterTalentDamage,afterTalentDodge,afterTalentCharge,afterTalentCast,afterTalentImpact,afterTalentArea,talentFieldPulse,releaseTalentOrbs} from './talent-combat.mjs';
@@ -445,7 +445,7 @@ export function step(g,seconds){
   flash('hitSpark',e.x,e.y-9,crit?29:heavy?21:13,p.id,{ttl:.20,heavy,crit,kindOfHit:kind,dirX:kx,dirY:ky});
   afterTalentHit(g,p,e,kind,crit,hit,flash);
  }if(kind==='lightning'&&e.frozen>0){e.frozen=0;flash('combo',e.x,e.y,38,p.id,{ttl:.85,text:'冰雷連攜!'})}flash('damage',e.x+((e.pattern||0)%3-1)*4,e.y-20,0,p.id,{ttl:.7,text:crit?'爆擊 '+(hpBefore-e.hp):String(hpBefore-e.hp)});}
- const livingTargets=(x,y,r)=>g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<r&&sight(x,y,e.x,e.y,g.walls));
+ const livingTargets=(x,y,r)=>g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<r+(e.ritualAnchor?CORE_HIT_ASSIST:0)&&sight(x,y,e.x,e.y,g.walls));
  function pose(p,kind,duration,windup=.05){p.pose={kind,duration,left:duration,windup,facing:p.facing};}
  function echo(p,kind,x,y,r,damage,delay,extra={}){return queueRelicEffect(p,{kind,visual:kind,x,y,r,damage,delay,scale:.25,...extra});}
  function tickRelics(p){
@@ -461,7 +461,7 @@ export function step(g,seconds){
  function launch(p,c){
   const sx=p.x,sy=p.y,angle=Math.atan2(c.ay,c.ax),type=c.type;
   if(type==='melee'){
-   const targets=g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y;return e.hp>0&&x*c.ax+y*c.ay>=-8&&Math.hypot(x,y)<=c.radius&&Math.abs(x*c.ay-y*c.ax)<70&&sight(p.x,p.y,e.x,e.y,g.walls)}).slice(0,4);
+   const targets=g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y;return e.hp>0&&x*c.ax+y*c.ay>=-8&&Math.hypot(x,y)<=c.radius+(e.ritualAnchor?CORE_HIT_ASSIST:0)&&Math.abs(x*c.ay-y*c.ax)<70+(e.ritualAnchor?CORE_HIT_ASSIST:0)&&sight(p.x,p.y,e.x,e.y,g.walls)}).slice(0,4);
    for(const e of targets)hit(e,p,c.damage,'attack');flash('slash',p.x,p.y,c.radius,p.id,{job:p.job,facing:angle,ttl:.26,impact:true});return;
   }
   if(type==='rain'){let x=sx,y=sy;const l=Math.hypot(c.x-sx,c.y-sy),n=Math.max(1,Math.ceil(l/8));for(let i=1;i<=n;i++){const nx=sx+(c.x-sx)*i/n,ny=sy+(c.y-sy)*i/n;if(blocked(nx,ny,g.walls,3))break;x=nx;y=ny;}g.projectiles.push({type:'rain',owner:p.id,x,y,radius:c.radius,delay:0,left:.28,damage:c.damage,mods:c.mods});flash('rainMark',x,y,c.radius,p.id,{ttl:.28});return;}
@@ -494,7 +494,7 @@ export function step(g,seconds){
     if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,g.walls,4)){impactProjectile(q,p,q.x,q.y);q.done=true;break;}
     q.x=nx;q.y=ny;q.left-=inc;
     for(const e of g.enemies){
-     if(e.hp<=0||q.hitIds.includes(e.id)||Math.hypot(e.x-nx,e.y-ny)>(e.kind==='boss'?33:21)+(q.type==='moonBlade'?10:0)||!sight(nx,ny,e.x,e.y,g.walls))continue;
+     if(e.hp<=0||e.ritual||q.hitIds.includes(e.id)||Math.hypot(e.x-nx,e.y-ny)>(e.kind==='boss'?33:21)+(e.ritualAnchor?CORE_HIT_ASSIST:0)+(q.type==='moonBlade'?10:0)||!sight(nx,ny,e.x,e.y,g.walls))continue;
      if(q.type==='fire'||q.type==='foxfire'){impactProjectile(q,p,nx,ny);q.done=true;break;}
      hit(e,p,q.damage,q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10});
      if(q.mods?.dot){e.dot=Math.max(e.dot||0,q.mods.dot);e.dotUntil=Math.max(e.dotUntil||0,q.mods.duration);e.dotTick=.8;}
@@ -533,7 +533,7 @@ export function step(g,seconds){
    for(const tr of p.traps){tr.ttl-=dt;const hits=livingTargets(tr.x,tr.y,tr.r);if(hits.length){for(const e of hits){hit(e,p,tr.damage,'trap');e.slow=3+talentValue(p,'a_snare');const freeze=p.job==='fox'&&e.kind==='boss'?0:(tr.mods?.freeze||0)+(e.kind==='boss'?0:talentValue(p,'a_bind')+(p.job==='fox'?.7:0));if(freeze)e.frozen=Math.max(e.frozen,freeze);if(tr.mods?.dot){e.dot=tr.mods.dot;e.dotUntil=tr.mods.duration;e.dotTick=.8;}}tr.ttl=0;afterTalentArea(p,'trap',tr.x,tr.y,tr.r,hits.length);flash('trap',tr.x,tr.y,tr.r,p.id);if(activeRelic(p)==='hunter_echo')echo(p,'trap',tr.x,tr.y,tr.r*.82,tr.damage*.45,.45)}}
    p.traps=p.traps.filter(tr=>tr.ttl>0);
    if(p.moonField){const f=p.moonField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.moonField=null;else {if(Math.hypot(p.x-f.x,p.y-f.y)<f.r)p.shield=Math.max(p.shield,.18);if(f.tick<=0){f.tick=1;if(Math.hypot(p.x-f.x,p.y-f.y)<f.r)talentFieldPulse(p);if(activeRelic(p)==='cat_ward'&&Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*.02)));if(p.hp>before)flash('heal',p.x,p.y,22,p.id,{ttl:.4,text:'月華 +'+(p.hp-before)});}for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'moonField',.25,f);e.slow=Math.max(e.slow||0,1.3);if(e.kind!=='boss'&&f.freeze)e.frozen=Math.max(e.frozen||0,.4);}flash('moonField',f.x,f.y,f.r,p.id,{ttl:.45});}}}
-   if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){const target=livingTargets(p.x,p.y,330).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];if(target){const angle=g.time*3+o.count*2.1,x=p.x+Math.cos(angle)*28,y=p.y+Math.sin(angle)*22;const [dx,dy]=unit(target.x-x,target.y-y);g.projectiles.push({type:'foxfire',owner:p.id,x,y,dx,dy,target:target.id,speed:510,left:450,delay:0,radius:o.r,damage:o.damage,statScale:.4,kind:'foxOrbit',mods:o.mods,pierce:1,hitIds:[]});o.count--;o.delay=.46;}}if(o.ttl<=0||!o.count)p.foxOrbs=null;}
+   if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){const target=chooseCombatTarget(livingTargets(p.x,p.y,330).filter(e=>!e.ritual),p,g.walls);if(target){const angle=g.time*3+o.count*2.1,x=p.x+Math.cos(angle)*28,y=p.y+Math.sin(angle)*22;const [dx,dy]=unit(target.x-x,target.y-y);g.projectiles.push({type:'foxfire',owner:p.id,x,y,dx,dy,target:target.id,speed:510,left:450,delay:0,radius:o.r,damage:o.damage,statScale:.4,kind:'foxOrbit',mods:o.mods,pierce:1,hitIds:[]});o.count--;o.delay=.46;}}if(o.ttl<=0||!o.count)p.foxOrbs=null;}
    if(p.foxClone){const c=p.foxClone;c.ttl-=dt;if(c.ttl<=0){p.foxClone=null;for(const e of livingTargets(c.x,c.y,c.r))hit(e,p,c.damage,'foxClone',1,c);flash('foxClone',c.x,c.y,c.r,p.id,{ttl:.5,impact:true});if(activeRelic(p)==='fox_echo')echo(p,'foxClone',c.x,c.y,c.r*.82,c.damage*.45,.45);}}
    const i=inputMap(g).get(p.id)||{dx:0,dy:0,actions:[]};
    const mag=Math.min(1,Math.hypot(i.dx,i.dy));const [dx,dy]=unit(i.dx,i.dy),actions=i.actions.splice(0);
@@ -548,7 +548,7 @@ export function step(g,seconds){
      if(a==='potion'){if(p.potions>0&&p.hp>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));flash('heal',p.x,p.y,42,p.id,{ttl:.9,text:'回復生命'})}continue}
      if(a==='dash'||rolling||charging||casting||p.cast||p.chargeMotion||p.cooldowns[a]>0)continue;
      let tx=input.aimX,ty=input.aimY;
-     if(!tx&&!ty){const target=g.enemies.filter(e=>e.hp>0).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
+     if(!tx&&!ty){const target=chooseCombatTarget(g.enemies,p,g.walls);tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
      let [ax,ay]=unit(tx-p.x,ty-p.y);if(!ax&&!ay){ax=Math.cos(p.facing);ay=Math.sin(p.facing)}
      p.facing=Math.atan2(ay,ax);
      const line=(range,width)=>g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y,along=x*ax+y*ay;return e.hp>0&&along>=0&&along<range&&Math.abs(x*ay-y*ax)<width&&sight(p.x,p.y,e.x,e.y,g.walls)}).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
@@ -606,7 +606,7 @@ export function step(g,seconds){
  const living=g.players.filter(p=>p.hp>0);
  function beginRitual(e){
   const type=bossRitual(g.stage,e.secretGuardian),ids=[];
-  for(let j=0;j<2;j++){const pos=freePosition(j?745:215,j?235:285,g.walls,25),id=e.id+'-core-'+j,hp=Math.max(90,Math.round(e.maxHp*.11));ids.push(id);g.enemies.push({id,kind:'sentry',ritualAnchor:true,...pos,hp,maxHp:hp,cd:999,slow:0,armor:0,frozen:999,pattern:0});}
+  for(const [j,pos] of ritualCorePositions(e,g.walls).entries()){const id=e.id+'-core-'+j,hp=Math.max(90,Math.round(e.maxHp*.11));ids.push(id);g.enemies.push({id,kind:'sentry',ritualAnchor:true,...pos,hp,maxHp:hp,cd:999,slow:0,armor:0,frozen:999,pattern:0});}
   e.ritual={type,ids,remaining:type==='channel'?5:0};e.cd=1;delete e.telegraph;
   flash('combo',e.x,e.y,48,e.id,{ttl:1.4,text:type==='channel'?'破壞核心，阻止儀式！':'破壞雙核心解除護盾'});
  }

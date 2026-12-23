@@ -19,7 +19,7 @@ import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLig
 import {visualBudget,simulationSlices} from './performance.mjs';
 import {talentTrees,talentState,talentSpent,talentValue,MAX_LEVEL} from './talents.mjs';
 const quality=visualBudget({touch:matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-import {sight} from './dungeon.mjs';
+import {chooseCombatTarget,snapRitualAim} from './dungeon.mjs';
 import { createJoystick } from './joystick.mjs';
 import {createCombatContacts,createActionBuffer} from './combat-input.mjs';
 type Action='attack'|'skill'|'skill1'|'skill2'|'skill3'|'dash'|'potion';
@@ -273,9 +273,9 @@ function feed(t:number,dt:number){
  const self=state.players.find((p:any)=>p.id===id);
  const roomKey=mode==='solo'?state.room:null;if(inputRoom!==roomKey){if(inputRoom!==null)actions.reset();inputRoom=roomKey;}
  if(self&&$('hudDetails').hidden&&$('loadout').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
- const alive=state.enemies.filter((e:any)=>e.hp>0),visible=alive.filter((e:any)=>sight(self.x,self.y,e.x,e.y,state.walls||[]));target=(visible.length?visible:alive).reduce((m:any,e:any)=>{const a=aim||self;return !m||Math.hypot(e.x-a.x,e.y-a.y)<Math.hypot(m.x-a.x,m.y-a.y)?e:m;},null);
+ target=chooseCombatTarget(state.enemies,self,state.walls||[],aim);
  const a=target||aim||{x:self.x+(dx||1)*100,y:self.y+dy*100};
- const q=actions.take(action=>readyAction(action,self)),point=q?.point||a;
+ const q=actions.take(action=>readyAction(action,self)),point=q?.point?snapRitualAim(state.enemies,self,state.walls||[],q.point):a;
  const input={dx:dx/n,dy:dy/n,aimX:point.x,aimY:point.y};
  if(mode==='solo'){const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);}}
  else if (q||t-previousInput>45){send({type:'input',...input,action:q?.action});previousInput=t;}
@@ -378,10 +378,10 @@ class Arena extends Phaser.Scene{
 
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}label(chest.x,chest.y-37,'秘藏','#ffe1a3','15px');}
- const aiming=contacts.aim,ap=dragPoint(self,aiming?.delta);if(ap&&self&&aiming){g.lineStyle(3,0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skills[job][index],mods=mode==='solo'?evolutionFor(self,index)?.mods||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
+ const aiming=contacts.aim,ap=snapRitualAim(state.enemies,self,state.walls||[],dragPoint(self,aiming?.delta));if(ap&&self&&aiming){g.lineStyle(3,0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skills[job][index],mods=mode==='solo'?evolutionFor(self,index)?.mods||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
  for(const p of state.players)for(const [i,tr] of (p.traps||[]).entries())sustainedMotion(g,'trap',tr.x,tr.y,tr.r,tr.ttl,battleTime,quality.cheap,i<(quality.cheap?3:6));for(const e of state.enemies){const a=e.telegraph;if(a&&a.radius){enemyPreparation(g,e,battleTime);if(['彈跳撞擊','狼牙撲擊','菁英突擊','狐火追魂','九尾幻火・三重','九尾狐火環','熔岩蜥撲擊','餘燼落火','幽甲重斬','鏡光雙擊','熔龍火環','龍息熔流','幻鏡列陣','幻王月刃','影翼俯擊','月鎖束縛','鎖月囚籠','幽鎖追擊','古印震地','古印環震','雙重石印'].includes(a.pattern))label(a.x,a.y-a.radius-8,a.pattern,'#ffbca3','14px');for(const z of [a,...(a.extra||[])]){if(z.inner){g.lineStyle(z.radius-z.inner,0xf56e55,.28).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,0xffa272,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(0xf56e55,.28).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,0xffa272,.8).strokeCircle(z.x,z.y,z.radius);}}}}
  for(const boss of state.enemies||[])if(boss.ritual&&boss.hp>0){const r=boss.ritual,cores=state.enemies.filter((e:any)=>r.ids.includes(e.id)&&e.hp>0);g.fillStyle(0xc0a8ef,.12).fillCircle(boss.x,boss.y-20,48);g.lineStyle(3,0xcbb4ff,.83).strokeCircle(boss.x,boss.y-20,48);
-  for(const c of cores){g.lineStyle(2,0xcdb8ef,.78).lineBetween(boss.x,boss.y-20,c.x,c.y-18);label(c.x,c.y-55,'封印核心','#e9caff','14px');}
+  for(const c of cores){g.lineStyle(2,0xcdb8ef,.78).lineBetween(boss.x,boss.y-20,c.x,c.y-18);g.lineStyle(2,0xcdb8ef,.75).strokeEllipse(c.x,c.y+4,70,25);label(c.x,c.y-55,'封印核心','#e9caff','14px');}
   if(r.type==='channel'){const z=ritualZones(boss)[0],pulse=.14+.10*Math.sin(t*.005);g.lineStyle(z.radius-z.inner,0xf08b74,pulse).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(2.8,0xffae94,.8).strokeCircle(z.x,z.y,z.radius).strokeCircle(z.x,z.y,z.inner);label(boss.x,boss.y-104,'封印崩裂 '+Math.ceil(r.remaining)+'s','#ffe0a5','18px');}
  }
  for(const e of state.enemies){if(e.leap){const a=e.leap;g.fillStyle(0xe77b62,.16).fillCircle(a.tx,a.ty,a.radius);g.lineStyle(2,0xffb492,.75).strokeCircle(a.tx,a.ty,a.radius);g.lineStyle(1,0xf8bc98,.45).lineBetween(e.x,e.y,a.tx,a.ty);}}
@@ -423,7 +423,7 @@ class Arena extends Phaser.Scene{
  for(const p of state.players){if(p.foxOrbs){const o=p.foxOrbs;for(let j=0;j<o.count;j++){const a=state.time*3+j*Math.PI*2/o.initial,x=p.x+Math.cos(a)*32,y=p.y-15+Math.sin(a)*17;const fade=Math.min(1,o.ttl/.4),pulse=.72+.28*Math.sin(battleTime*.012+j);g.fillStyle(0xf09956,.20*fade).fillCircle(x,y,9);g.lineStyle(3,0xc289d2,.60*fade).lineBetween(x+Math.sin(a)*12,y-Math.cos(a)*7,x,y);g.fillStyle(0xffa55c,.92*fade).fillEllipse(x,y,8+3*pulse,12+3*pulse);g.fillStyle(0xffefd0,fade).fillCircle(x,y+1,3);}}}
  for(const e of state.enemies){if(e.moonMarks>0){for(let j=0;j<e.moonMarks;j++){g.fillStyle(0xe0bdff,.95).fillCircle(e.x+(j-(e.moonMarks-1)/2)*10,e.y+16,3.4);} }if(e.foxCharm>0){sustainedMotion(g,'charm',e.x,e.y+6,20,e.foxCharm,battleTime,quality.cheap);label(e.x,e.y-62,'♡ 魅惑','#ffd0f8','14px');}if(e.foxVulnerable>0){g.lineStyle(3,0xf4a0e4,.85).strokeEllipse(e.x,e.y+8,78,18);label(e.x,e.y-110,'易傷 +25%','#ffd0f8','15px');}}
 
- if(target?.hp>0){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.kind==='boss'?76:39,16);}
+ if(target?.hp>0){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.ritualAnchor?70:target.kind==='boss'?76:39,target.ritualAnchor?25:16);}
  for(const f of state.fx||[]){
  if(animatedImpact(g,f,quality.cheap))continue;
  const caster=state.players.find((p:any)=>p.id===f.owner),painted=this.paint.cast(f,caster?.job||f.job);
