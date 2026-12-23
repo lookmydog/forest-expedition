@@ -333,7 +333,7 @@ function graphEnter(g,p,gate){
  }else if(n.type==='corridor'){
   enterCorridor(g,p);g.portal=null;
  }else{
-  const route=n.route,o=dungeonRoutes[route];g.phase='explore';g.room={type:o.type,route,name:n.name,variant:Math.floor(Math.random()*3),claimed:false,clock:0,training:o.type==='sanctuary'&&!g.variation?.perk?g.variation?.offer||'':'',object:{x:480,y:200},graphVault:n.type==='vault'};
+  const route=n.route,o=dungeonRoutes[route];g.phase='explore';g.room={type:o.type,route,name:n.name,variant:Math.floor(Math.random()*3),claimed:false,clock:0,training:o.type==='sanctuary'&&!g.variation?.perk?g.variation?.offer||'':'',object:{x:480,y:o.type==='trap'?200:320},graphVault:n.type==='vault'};
   if(o.type==='trap')Object.assign(g.room,mechanismLayout(g.room.variant,g.room.object));
   g.rooms.push(n.name);g.route.push(n.name);
  }
@@ -527,7 +527,12 @@ function exploreRoom(g,p,dt){
  if(!room.claimed&&mechanismReady(room)&&Math.hypot(p.x-room.object.x,p.y-room.object.y)<42){
   room.claimed=true;
   if(room.type==='sanctuary'){applyBlessing(p,room.route);if(room.training&&g.variation&&!g.variation.perk)g.variation.perk=room.training;g.fx.push({kind:'blessing',route:room.route,x:p.x,y:p.y,radius:36,ttl:1.45,owner:p.id,text:'取得 '+room.name+' 祝福'});}
-  else{const rarity=room.graphVault?3:room.type==='trap'?2:1;p.profile.materials+=room.graphVault?(g.hard?48:32):(g.hard?24:14);drop(p,g,rarity,p.x,p.y);p.potions=Math.min(3,p.potions+1);}
+  else{
+   const rarity=room.graphVault?3:room.type==='trap'?2:1,materials=p.profile.materials,potions=p.potions;
+   p.profile.materials+=room.graphVault?(g.hard?48:32):(g.hard?24:14);const item=drop(p,g,rarity,p.x,p.y);p.potions=Math.min(3,p.potions+1);
+   // Keep the actual reward visible even when a full inventory converts the item.
+   room.rewardText='鍛造石 +'+(p.profile.materials-materials)+' · '+(item?rarities[item.rarity]+'裝備':'裝備已轉換')+(p.potions>potions?' · 藥水 +'+(p.potions-potions):'');
+  }
   let x=480,y=145;if(Math.hypot(p.x-x,p.y-y)<130)x=p.x<480?750:210;
   if(!g.graph||g.detour)g.portal={x,y,radius:46,kind:'battle'};
  }

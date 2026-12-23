@@ -34,15 +34,16 @@ export class BattleVisuals {
   if(!this.quality.cheap)for(let j=0;j<4;j++){const a=t*.001+j*Math.PI/2;g.fillStyle(c,.72).fillCircle(o.x+Math.cos(a)*r*.70,o.y+5+Math.sin(a)*12,2)}
   return true;
  }
- chest(g:G,o:any,royal:boolean,t:number){
+ chest(g:G,o:any,royal:boolean,t:number,claimed=false){
   const key=royal?'royal-chest':'painted-chest';if(!this.scene.textures.exists(key))return false;
   const i=this.chestUsed++;let s=this.chests[i];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.83).setDepth(1.5);this.chests.push(s)}
   if(s.texture.key!==key)s.setTexture(key);
   const width=royal?61:46,height=width*s.height/s.width,radius=royal?38:32,c=royal?0xe5b4ff:0xffd18a;
   g.fillStyle(0x112024,.45).fillEllipse(o.x,o.y+10,width,16);
-  g.fillStyle(c,.10).fillEllipse(o.x,o.y+8,radius*1.9,24);g.lineStyle(2,c,.72).strokeEllipse(o.x,o.y+8,radius*1.9,24);
-  s.setVisible(true).setPosition(o.x,o.y+9).setDisplaySize(width,height);
-  if(!this.quality.cheap){const a=t*.002;g.fillStyle(c,.6).fillCircle(o.x+Math.cos(a)*radius*.66,o.y-15-Math.sin(a)*8,2.2)}
+  if(!claimed){g.fillStyle(c,.10).fillEllipse(o.x,o.y+8,radius*1.9,24);g.lineStyle(2,c,.72).strokeEllipse(o.x,o.y+8,radius*1.9,24);}
+  s.setVisible(true).setPosition(o.x,o.y+9).setDisplaySize(width,height).setAlpha(claimed?.68:1);
+  if(claimed)s.setTint(0xb3b5ab);else s.clearTint();
+  if(!claimed&&!this.quality.cheap){const a=t*.002;g.fillStyle(c,.6).fillCircle(o.x+Math.cos(a)*radius*.66,o.y-15-Math.sin(a)*8,2.2)}
   return true;
  }
  shrine(g:G,o:any,route:string,claimed:boolean,t:number){
