@@ -7,7 +7,7 @@ export function saveControls(storage,value){const prefs=normalizeControls(value)
 export function headingVector(x,y,previous={x:0,y:-1}){
  const d=Math.hypot(x,y);return Number.isFinite(d)&&d>.075?{x:x/d,y:y/d}:previous;
 }
-const ranges={charge:140,moonStep:170,fire:320,rain:240,ice:155,lightning:215,foxCharm:190,moonField:150,bloomField:155,summonResonance:200};
+const ranges={fenrirPounce:185,charge:140,moonStep:170,fire:320,rain:240,ice:155,lightning:215,foxCharm:190,moonField:150,bloomField:155,summonResonance:200};
 export function manualAim(p,heading,kind='',explicit=null){
  // A deliberate skill drag can specify a different direction/range. Otherwise
  // always use the last movement arrow; no enemy selection or ritual snapping.

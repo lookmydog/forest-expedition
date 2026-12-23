@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>芬里爾 · 獨立戰鬥實驗室</title><link rel="icon" href="/art/fenrir-lab/skill-3.webp"></head>
+<body>
+<main id="lab">
+<header><div><small>森隙遠征 · 角色開發預覽</small><h1>芬里爾｜銀霜獵狼</h1></div><div class="headerButtons"><button id="sound" aria-pressed="true">♪</button><button id="gear">整備</button></div></header>
+<div class="warning">獨立測試場，未加入任何章節或正式存檔。</div>
+<section class="toolbar" aria-label="測試場設定">
+ <select id="scenario" aria-label="測試場景"><option value="battle">實戰怪群</option><option value="dummy">訓練木樁</option><option value="boss">首領測試</option><option value="walls">牆壁碰撞</option></select>
+ <button id="reset">重置</button><button id="charge">獵意充滿</button>
+ <button id="aim" aria-pressed="false">方向出招</button>
+</section>
+<div id="hud"><div class="meter hp"><span id="hpFill"></span><b id="hpText">HP</b></div><div class="meter mp"><span id="mpFill"></span><b id="mpText">MP</b></div><div class="meter wolf"><span id="powerFill"></span><b id="powerText">獵意</b></div><div id="status">準備狩獵</div></div>
+<section id="stage" aria-label="戰鬥測試">
+ <canvas id="arena" width="960" height="640" aria-label="芬里爾戰鬥測試畫面"></canvas>
+ <div id="notice" hidden></div>
+ <div id="touch">
+ <div id="stick" aria-label="移動搖桿"><i></i></div>
+ <button class="potion" data-action="potion">✚ 藥水 ×2</button>
+ <div class="actions">
+ <button class="skillButton" data-action="skill"><img alt="" src="/art/fenrir-lab/skill-0.webp"><small class="cost"></small><span class="state" hidden></span></button>
+ <button class="skillButton" data-action="skill1"><img alt="" src="/art/fenrir-lab/skill-1.webp"><small class="cost"></small><span class="state" hidden></span></button>
+ <button class="skillButton" data-action="skill2"><img alt="" src="/art/fenrir-lab/skill-2.webp"><small class="cost"></small><span class="state" hidden></span></button>
+ <button class="skillButton" data-action="skill3"><img alt="" src="/art/fenrir-lab/skill-3.webp"><small class="cost"></small><span class="state" hidden></span></button>
+ <button data-action="dash">閃避<small>Shift</small></button><button data-action="attack">普攻<small>Space</small></button>
+ </div>
+ </div>
+</section>
+<aside id="guide"><b>操作</b>：左側任意拖曳，右側普攻可長按，4 個技能可拖曳出招，最右側閃避。鍵盤 WASD／方向鍵、Space、Q/E/R/F、Shift、H。<br>近戰命中及完美閃避累積獵意；獸化 7 秒後自動恢復人形。可用「獵意充滿」直接測試變身（僅此實驗室）。</aside>
+<section id="setup" class="overlay" hidden role="dialog" aria-modal="true" aria-label="測試整備"><div class="panel"><div class="panelHead"><h2>芬里爾測試整備</h2><button id="closeGear">返回戰鬥</button></div><p>所有改動僅存於當次測試，不寫入正式存檔。整備後重新生成訓練場。</p>
+<label>角色等級<select id="level"><option>1</option><option>5</option><option>15</option><option>30</option><option>60</option></select></label>
+<label>專精<select id="specialty"></select></label>
+<p id="points"></p><div id="skillsConfig"></div><div id="talentConfig"></div>
+<button id="apply">套用並重新開始</button></div></section>
+</main>
+<script type="module" src="/src/fenrir-lab.ts"></script>
+</body></html>

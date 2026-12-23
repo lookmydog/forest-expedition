@@ -30,7 +30,7 @@ export function bossOpening(e,pattern){
  return /環|震|龍息|殞落|裁決|連爆|列陣|囚籠|追擊/.test(pattern||'')?1.05:.72;
 }
 export const openingMultiplier=e=>e.recovery>0&&!e.ritual&&!e.awakenTime?1.15:1;
-const interrupts=new Set(['break','charge','spin','ice','moonStep','bloomBurst']);
+const interrupts=new Set(['break','charge','spin','ice','moonStep','bloomBurst','fenrirPounce']);
 export function interruptWindup(e,kind){
  if(!interrupts.has(kind)||e.kind==='boss'||e.ritualAnchor||e.awakenTime>0||e.leap||!e.telegraph||e.telegraph.remaining<=0||e.interruptLock>0)return false;
  delete e.telegraph;e.interruptLock=2.6;e.stagger=Math.max(e.stagger||0,.24);e.cd=Math.max(e.cd||0,.85);return true;

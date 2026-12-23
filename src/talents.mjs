@@ -1,3 +1,4 @@
+import {FENRIR_TALENT_TREES} from './fenrir.mjs';
 // Three linked branches. One point per rank, 57 possible talent ranks per class.
 import {extendTalentTrees} from "./advanced-talents.mjs";
 export const TALENT_UNLOCK=5;
@@ -92,7 +93,7 @@ export const talentTrees={
    n('s_golemhp','古根茁壯','古森樹靈最大 HP 提高',3,8,'%'),n('s_golemguard','樹皮護甲','樹靈承受傷害降低',2,5,'%','s_golemhp','−'),n('s_resonance','百靈延續','百靈共鳴持續時間延長',2,.5,' 秒','s_golemguard')])]
 };
 extendTalentTrees(talentTrees);
-const nodesByJob=Object.fromEntries(Object.entries(talentTrees).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));
+const nodesByJob=Object.fromEntries(Object.entries({...talentTrees,fenrir:FENRIR_TALENT_TREES}).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));
 const lookup=Object.fromEntries(Object.entries(nodesByJob).flatMap(([job,nodes])=>nodes.map(node=>[node.id,{...node,job}])));
 const rank=(profile,id)=>Math.max(0,Math.min(lookup[id]?.max||0,Math.floor(Number.isFinite(profile?.talents?.[id])?profile.talents[id]:0)));
 const fmt=v=>String(Math.round(v*100)/100);

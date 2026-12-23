@@ -1,3 +1,4 @@
+import {FENRIR_EVOLUTIONS} from './fenrir.mjs';
 import {CHAPTER_THREE_POWERS} from './chapter-three.mjs';
 // Two freely swappable evolutions for each active skill.
 const option=(id,name,desc,mods)=>({id,name,desc,mods});
@@ -46,7 +47,7 @@ export const evolutions={
   ]
 };
 export const evolutionLevel=i=>[5,7,9,11][i];
-export function evolutionFor(p,i){return evolutions[p.job]?.[i]?.find(o=>o.id===p.profile?.evolutions?.[i])||null;}
+export function evolutionFor(p,i){return (p.job==='fenrir'?FENRIR_EVOLUTIONS:evolutions[p.job])?.[i]?.find(o=>o.id===p.profile?.evolutions?.[i])||null;}
 export const cardPowers={
  slime:'滿星：受重傷時自動獲得短暫護盾，每 16 秒一次。',
  wolf:'滿星：普攻附帶流血，每 5 秒一次。',
