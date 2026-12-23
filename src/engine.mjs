@@ -1,3 +1,4 @@
+import {runeQuest,readingLetters,cleanLetters,learnLetters,altarObjects,holdRune,activateRune} from './rune-quest.mjs';
 import {FENRIR_JOB,FENRIR_SETTINGS,FENRIR_SKILLS,FENRIR_EVOLUTIONS,FENRIR_SPECIALTIES,FENRIR_SET,isFenrir,wolfForm,fenrirModifiers,initFenrir,fenrirGain,fenrirTick,fenrirReady,fenrirActivate,fenrirDirectHit,fenrirApplyBleed,fenrirBleeding,fenrirBleedTicks} from './fenrir.mjs';
 import {safeGraphArrival,startEntryGuard,updateEntryGuard,entryGuardBlocks} from './graph-arrival.mjs';
 import {CORRIDOR_DOORS,CORRIDOR_CHEST,newCorridorRest,tickCorridorRest} from './corridor-rest.mjs';
@@ -122,11 +123,11 @@ export const stages=[
  {id:'bloom',name:'森羅花境',boss:'腐化樹靈王',level:34,theme:'bloom',description:'第三章開端；花神故鄉被腐化根系侵蝕，擊退腐化樹靈王，救回森羅花神。',waves:[['thornling','blight_sprite','thornling'],['blight_sprite','thornling','star_knight','blight_sprite'],['boss','thornling','blight_sprite']]},
  ...CHAPTER_THREE_STAGES
 ];
-export const freshProfile=()=>({level:1,xp:0,points:0,upgrades:[0,0,0,0],evolutions:['','','',''],inventory:[],equipped:{},wins:0,kills:0,materials:0,clears:{},best:{},specialty:'none',bestRC:{},cards:{},cardPity:{},cardSlots:{},talents:{},relicBook:{},relicPity:0,dungeonMarks:{},dungeonBook:{},endgame:emptyEndgame(),foxUnlocked:false,catUnlocked:false,flowerUnlocked:false,summonerUnlocked:false});
+export const freshProfile=()=>({runeLetters:'',level:1,xp:0,points:0,upgrades:[0,0,0,0],evolutions:['','','',''],inventory:[],equipped:{},wins:0,kills:0,materials:0,clears:{},best:{},specialty:'none',bestRC:{},cards:{},cardPity:{},cardSlots:{},talents:{},relicBook:{},relicPity:0,dungeonMarks:{},dungeonBook:{},endgame:emptyEndgame(),foxUnlocked:false,catUnlocked:false,flowerUnlocked:false,summonerUnlocked:false});
 export const xpNeed=l=>40+l*25+Math.max(0,l-30)*10;
 export function sanitizeProfile(v,job){
  const p=freshProfile();if(!v||typeof v!=='object')return p;
- p.level=clamp(Math.floor(num(v.level)||1),1,MAX_LEVEL);p.xp=clamp(Math.floor(num(v.xp)),0,xpNeed(p.level)-1);p.points=clamp(Math.floor(num(v.points)),0,MAX_LEVEL-1);p.wins=clamp(Math.floor(num(v.wins)),0,999999);p.kills=clamp(Math.floor(num(v.kills)),0,999999);
+ p.runeLetters=cleanLetters(v.runeLetters);p.level=clamp(Math.floor(num(v.level)||1),1,MAX_LEVEL);p.xp=clamp(Math.floor(num(v.xp)),0,xpNeed(p.level)-1);p.points=clamp(Math.floor(num(v.points)),0,MAX_LEVEL-1);p.wins=clamp(Math.floor(num(v.wins)),0,999999);p.kills=clamp(Math.floor(num(v.kills)),0,999999);
  p.foxUnlocked=v.foxUnlocked===true;p.catUnlocked=v.catUnlocked===true;p.flowerUnlocked=v.flowerUnlocked===true;p.summonerUnlocked=v.summonerUnlocked===true;
  p.endgame=sanitizeEndgame(v.endgame);p.specialty=job?specialtyAllowed(p,job,v.specialty)?v.specialty:'none':specIds.includes(v.specialty)&&p.level>=4&&(!Object.values(HIDDEN_SPECIALTIES).some(q=>q.id===v.specialty)||hiddenSpecialtyUnlocked(p))?v.specialty:'none';
  p.materials=clamp(Math.floor(num(v.materials)),0,999999);
@@ -161,7 +162,7 @@ export function catIsUnlocked(profiles){return Object.values(profiles||{}).some(
 // The roster is shared by all five local profiles, while their gear and stages stay separate.
 export function flowerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.flowerUnlocked===true||hasAnyClear(p,'bloom'))}
 export function summonerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.summonerUnlocked===true||hasAnyClear(p,'rose'))}
-export function withRosterUnlocks(profile,profiles){const all={...profiles,current:profile};return {...profile,foxUnlocked:foxIsUnlocked(all),catUnlocked:catIsUnlocked(all),flowerUnlocked:flowerIsUnlocked(all),summonerUnlocked:summonerIsUnlocked(all)}}
+export function withRosterUnlocks(profile,profiles){const all={...profiles,current:profile};return {...profile,runeLetters:cleanLetters(Object.values(all).map(p=>p?.runeLetters||'').join('')),foxUnlocked:foxIsUnlocked(all),catUnlocked:catIsUnlocked(all),flowerUnlocked:flowerIsUnlocked(all),summonerUnlocked:summonerIsUnlocked(all)}}
 export function stageAvailable(profile,stageId,hard=false){if(typeof hard==='string')return !difficultyReason(profile,stageId,hard,stages);const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
 export const doorCount=roll=>roll<.60?1:roll<.85?2:3;
 export const createGame=(stageId='forest',hard=false,expedition=false,random=Math.random,options={})=>{
@@ -173,7 +174,7 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
  const counts=expedition&&!endgameMode?Array.from({length:totalWaves-1},()=>doorCount(random())):[];
  const graph=tiered&&options.graph===true?createDungeonGraph(totalWaves,counts,random):null;
  const variation=expedition&&options.variation?runVariation(random):null,legacyPlan=expedition&&!endgameMode?discoveryPlan(random,totalWaves):null;
- if(graph){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);}
+ if(graph){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);const index=Math.max(0,stages.findIndex(s=>s.id===stageId));graph.runeIndex=index;graph.runeVault=runeQuest(index,random());if(graph.runeEvent)graph.runeEvent=runeQuest(index,random(),1);}
  return {party:!!options.party,partyLobby:false,...(options.fenrirLab===true&&expedition&&!options.party?{fenrirLab:true}:{}),expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
 };
 
@@ -349,14 +350,38 @@ function graphDoorPoint(g,door){
  const point=GRAPH_GATE_POINTS[door]||GRAPH_GATE_POINTS.north;
  return freePosition(point.x,point.y,g.walls,44);
 }
+// All quest props are in safe cleared rooms, away from gates and corridor rewards.
+function refreshRuneObjects(g){
+ const m=g.graph,n=m.nodes[m.current];m.runeObjects=[];
+ const add=(o)=>{const pos=freePosition(o.x,o.y,g.walls,35);m.runeObjects.push({...o,...pos});};
+ if(n.id==='hall'&&!m.runeLexicon)add({id:'lexicon',kind:'tablet',label:'精靈古籍',inscription:'ELF',x:480,y:345});
+ if(n.id==='battle2'&&n.cleared&&!m.runeVault.endSeen&&!m.runeVault.seen)add({id:'vaultClue',kind:'tablet',label:m.runeVault.order.length===3?'密庫石碑・後段':'密庫石碑',inscription:m.runeVault.order[m.runeVault.order.length===3?1:0],x:480,y:390});
+ if(n.id==='battle1'&&n.cleared&&m.runeVault.order.length===3&&!m.runeVault.partSeen)add({id:'vaultPart',kind:'tablet',label:'密庫石碑・首段',inscription:m.runeVault.order[0],x:480,y:420});
+ if(n.cleared&&m.runeEvent&&!m.runeEvent.seen&&m.edges.some(e=>e.event&&e.a===n.id&&m.nodes[e.b]?.route==='puzzle'))add({id:'eventClueRune',kind:'tablet',label:'星印石碑',inscription:m.runeEvent.order[0],x:480,y:190});
+ if(n.id==='battle1'&&n.cleared&&!m.vaultUnlocked)for(const o of altarObjects(m.runeVault))add(o);
+}
+function tickGraphRunes(g,p,dt){
+ const m=g.graph,o=holdRune(m.runeHold,p,m.runeObjects,dt,!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);if(!o)return;
+ if(o.id==='lexicon'){
+  m.runeLexicon=true;m.runeVault.notice='';if(m.runeEvent)m.runeEvent.notice='';learnLetters(p.profile,readingLetters(m.runeIndex||0,[m.runeVault,...(m.runeEvent?[m.runeEvent]:[])]));m.notice='古籍已收錄 · 前往第二間魔物廳尋找石碑';
+ }else if(o.id==='vaultPart'){m.runeVault.partSeen=true;m.runeVault.notice='';m.runeVault.seen=!!m.runeVault.endSeen;m.notice='首段石碑已記錄 · 尋找第二間魔物廳後段';}
+ else if(o.id==='vaultClue'){m.runeVault.endSeen=true;m.runeVault.notice='';m.runeVault.seen=m.runeVault.order.length<3||!!m.runeVault.partSeen;m.notice='密庫古文已記錄 · 返回第一間魔物廳';}
+ else if(o.id==='eventClueRune'){m.runeEvent.seen=true;m.runeEvent.notice='';m.notice='星印古文已記錄 · 前往精靈星印殿';}
+ else if(o.kind==='altar'){
+  if(activateRune(m.runeVault,o.id,m.runeLexicon))m.vaultUnlocked=true;
+  m.notice=m.runeVault.notice;
+ }
+ g.fx.push({kind:'blessing',x:o.x,y:o.y,radius:25,ttl:1.3,owner:p.id,text:m.notice});
+ graphRefreshGates(g);
+}
 function graphRefreshGates(g){
  const m=g.graph;if(!m||g.detour)return;
  m.gates=linksFor(m).map(l=>{
   const n=m.nodes[l.to],pos=graphDoorPoint(g,l.door);
-  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,secret:!!l.edge.secret,label:l.locked?'古銅鎖門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'古銅密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
+  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,secret:!!l.edge.secret,label:l.locked?'古文封印門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'精靈密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
  });
  const n=m.nodes[m.current];
- if(n.id==='battle2'&&n.cleared&&!m.keyFound){m.keyPos??=freePosition(480,385,g.walls,25);}
+ refreshRuneObjects(g);
  if(n.type==='vault'&&g.room.claimed&&!m.edges.some(e=>e.secret&&!e.event&&e.revealed)){m.crack=graphDoorPoint(g,'east');}else m.crack=null;
  const hidden=m.edges.find(e=>e.event&&e.secret&&!e.revealed&&e.a===n.id);m.eventClue=hidden?{...graphDoorPoint(g,hidden.aDoor),edgeId:hidden.id,hold:0}:null;
  if(n.type==='boss'&&n.cleared)g.portal={...freePosition(480,90,g.walls,45),radius:43,kind:'victory'};
@@ -369,17 +394,17 @@ function graphEnter(g,p,gate){
  const m=g.graph,link=linksFor(m).find(l=>l.edge.id===gate.edgeId&&l.to===gate.to);
  if(!link||g.detour||!['passage','explore'].includes(g.phase)||!nearby(p,gate,gate.radius))return false;
  if(entryGuardBlocks(m,gate)||!escortReadyForDoor(g,p))return false;
- if(link.locked){m.notice='古銅鎖門：先在第二間魔物廳找到鑰匙。';return false;}
+ if(link.locked){m.notice='古文封印：回廊學習文字，第二間魔物廳閱讀石碑，返回啟動祭壇。';return false;}
  if(link.edge.lock)m.vaultUnlocked=true;
- const old=m.current,entryInput=inputMap(g).get(p.id),moving=!!p.dodge||Math.hypot(entryInput?.dx||0,entryInput?.dy||0)>.05;graphSaveRoom(g);m.current=link.to;m.gates=[];m.crack=null;m.eventClue=null;m.secretHold=0;m.notice='';
+ const old=m.current,entryInput=inputMap(g).get(p.id),moving=!!p.dodge||Math.hypot(entryInput?.dx||0,entryInput?.dy||0)>.05;graphSaveRoom(g);m.current=link.to;m.gates=[];m.runeObjects=[];m.runeHold={};m.crack=null;m.eventClue=null;m.secretHold=0;m.notice='';
  const n=m.nodes[link.to],saved=m.states[n.id];n.visited=true;
  resetRoom(g,p);g.enemies=[];g.wave=n.wave;
  if(saved){
-  Object.assign(g,saved);g.enemies=[];g.terrain=null;g.portal=null;g.portals=[];g.rooms.push('返回'+g.room.name);
+  Object.assign(g,saved);if(g.room.puzzle){g.room.puzzle.hold=0;g.room.puzzle.last='';}g.enemies=[];g.terrain=null;g.portal=null;g.portals=[];g.rooms.push('返回'+g.room.name);
  }else if(n.type==='battle'||n.type==='boss'||n.type==='elite'){
   g.wave=n.wave-1;startBattle(g,p,n.type==='elite'?'elite':'normal');g.room.name=n.name;
  }else if(n.type==='event'){
-  g.phase='explore';g.room=graphEventRoom(n.route);if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
+  g.phase='explore';g.room=graphEventRoom(n.route);if(n.route==='puzzle'){g.room.puzzle=m.runeEvent;g.room.altars=altarObjects(m.runeEvent);}if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
  }else if(n.type==='corridor'){
   enterCorridor(g,p);g.portal=null;
  }else{
@@ -392,7 +417,7 @@ function graphEnter(g,p,gate){
  if(incoming){
   const point=graphDoorPoint(g,incoming.door),gates=linksFor(m).map(l=>({...graphDoorPoint(g,l.door),radius:41}));
   if(n.type==='boss'&&n.cleared)gates.push({...freePosition(480,90,g.walls,45),radius:43});
-  const objects=[g.chest,g.room.object,g.room.npc,...(g.room.rest?.options||[]),...(g.room.options||[]),...(g.room.puzzle?.stones||[])].filter(Boolean);
+  const objects=[g.chest,g.room.object,g.room.npc,...(g.room.rest?.options||[]),...(g.room.options||[]),...(g.room.altars||[]),g.room.tablet].filter(Boolean);
   const pos=safeGraphArrival(point,g.walls,gates,objects);p.x=pos.x;p.y=pos.y;p.facing=Math.atan2(pos.y-point.y,pos.x-point.x);
   startEntryGuard(m,incoming.edge.id,point,pos,moving);
  }else m.entryGuard=null;
@@ -411,9 +436,7 @@ function graphClear(g){
 function graphExplore(g,p,dt){
  const m=g.graph;if(!m||g.detour)return false;
  const n=m.nodes[m.current];
- if(n.id==='battle2'&&n.cleared&&!m.keyFound&&m.keyPos&&nearby(p,m.keyPos,36)){
-  m.keyFound=true;m.notice='找到古銅鑰匙，可返回第一間魔物廳開啟密庫。';g.fx.push({kind:'loot',x:m.keyPos.x,y:m.keyPos.y-20,radius:0,ttl:1.5,owner:p.id,text:'古銅鑰匙'});graphRefreshGates(g);
- }
+ tickGraphRunes(g,p,dt);
  if(n.type==='side'||n.type==='vault'){if(g.room.claimed){n.cleared=true;if(n.type==='vault'&&!m.crack&&!m.edges.some(e=>e.secret&&!e.event&&e.revealed))graphRefreshGates(g);}}
  if(n.type==='event'&&g.room.claimed)n.cleared=true;
  if(n.type==='corridor')n.cleared=true;
@@ -448,7 +471,7 @@ function openPassage(g,kind){
 function offerDiscovery(g,p){
  const plan=g.discoveryPlan;if(!plan||g.detour||g.wave!==plan.at||!p)return;
  const candidates=[{x:100,y:460},{x:860,y:460},{x:100,y:140},{x:860,y:140},{x:260,y:530},{x:700,y:530}];
- const portals=[...(g.portals||[]),...(g.portal?[g.portal]:[]),...(g.chest?[g.chest]:[]),...(g.graph?.gates||[]),...(g.graph?.eventClue?[g.graph.eventClue]:[]),...(g.graph?.keyPos&&g.graph.current==='battle2'?[g.graph.keyPos]:[])];
+ const portals=[...(g.portals||[]),...(g.portal?[g.portal]:[]),...(g.chest?[g.chest]:[]),...(g.graph?.gates||[]),...(g.graph?.eventClue?[g.graph.eventClue]:[]),...(g.graph?.runeObjects||[])];
  const points=candidates.filter(o=>!blocked(o.x,o.y,g.walls,40)&&portals.every(v=>Math.hypot(o.x-v.x,o.y-v.y)>130)&&Math.hypot(o.x-p.x,o.y-p.y)>110);
  if(!points.length)return;const pos=points[Math.floor(Math.random()*points.length)];
  const wall=plan.kind==='secret'?{x:pos.x-27,y:pos.y-18,w:54,h:36,secret:true}:null;
@@ -458,7 +481,7 @@ function offerDiscovery(g,p){
 function enterDiscovery(g,p){
  const d=g.discovery;if(!d||g.detour||!d.revealed)return false;
  const resume={room:g.room,walls:g.walls.filter(w=>w!==d.wall),portal:g.portal,portals:g.portals,chest:g.chest,x:d.x,y:d.y};
- resetRoom(g,p);g.detour=resume;g.phase='explore';g.room=discoveryRoom(d.kind);g.rooms.push(g.room.name);g.route.push(g.room.name);
+ resetRoom(g,p);g.detour=resume;g.phase='explore';g.room=discoveryRoom(d.kind);if(d.kind==='secret'){const index=Math.max(0,stages.findIndex(s=>s.id===g.stage));g.room.puzzle=runeQuest(index,Math.random(),2);g.room.altars=altarObjects(g.room.puzzle,[{x:240,y:300},{x:480,y:300},{x:720,y:300}]);}g.rooms.push(g.room.name);g.route.push(g.room.name);
  g.portal={x:480,y:560,radius:40,kind:'return'};return true;
 }
 function returnDiscovery(g,p){
@@ -505,9 +528,11 @@ function exploreGraphEvent(g,p,dt){
   else r.notice=r.claimed?'旅人已安全抵達':'旅人跟隨中，請前往下一間主線房';
 
  }else if(r.event==='puzzle'){
-   const q=r.puzzle,o=q.stones.find(s=>nearby(p,s,42));
-   if(!o){q.last='';}else if(q.last!==o.id&&q.progress<q.order.length){q.last=o.id;if(q.order[q.progress]===o.id){q.progress++;r.notice='石印 '+q.progress+'/3'+(q.progress===3?' · 寶箱已解封':'');}else{q.progress=0;r.notice='石印順序錯誤，重新從日開始';}}
-   if(q.progress===q.order.length&&nearby(p,r.chest,45)){r.chest.opened=true;eventLoot(g,p,r,'星印解謎完成',g.hard?26:18,2);}
+   const q=r.puzzle,o=holdRune(q,p,r.altars,dt,!q.solved&&!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);
+   if(o)activateRune(q,o.id,g.graph.runeLexicon);
+   r.notice=q.notice||(q.seen&&g.graph.runeLexicon?'依古文圖鑑的線索啟動祭壇':'先到回廊學習古文、外側魔物廳閱讀石碑');
+   if(q.solved&&nearby(p,r.chest,45)){r.chest.opened=true;eventLoot(g,p,r,'星印解謎完成',g.hard?26:18,2);}
+
  }else if(r.event==='patrol'){
   const q=r.patrol;if(q.engaged)return;advanceGraphPatrol(q,dt);
   if(nearby(p,q,q.radius)){
@@ -525,10 +550,12 @@ function finishGraphPatrol(g,p){
 function exploreDiscovery(g,p,dt){
  const r=g.room;r.clock+=dt;if(!g.graph)g.time+=dt;
  if(r.graphEvent&&(r.event==='rescue'||r.event==='puzzle'||r.event==='patrol')){exploreGraphEvent(g,p,dt);return;}
- if(r.key&&!r.key.found&&nearby(p,r.key,44)){r.key.found=true;r.notice='找到古銅鑰匙';g.fx.push({kind:'loot',x:r.key.x,y:r.key.y,ttl:1.2,radius:0,text:r.notice,owner:p.id});}
- if(r.chest&&!r.chest.opened&&nearby(p,r.chest,44)){
-  if(!r.key.found){r.notice='寶箱上鎖，先找鑰匙';return;}
-  r.chest.opened=true;r.claimed=true;r.notice='密庫尋寶完成';p.profile.materials+=g.hard?32:20;drop(p,g,2,p.x,p.y);p.potions=Math.min(3,p.potions+1);
+ if(r.event==='secret'&&!r.claimed){
+  const q=r.puzzle,o=holdRune(q,p,[r.tablet,...r.altars],dt,!q.solved&&!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);
+  if(o?.kind==='tablet'){q.seen=true;q.notice='';learnLetters(p.profile,q.choices.join(''));r.notice='已記錄石碑 · 對照古文圖鑑';}
+  else if(o){activateRune(q,o.id);r.notice=q.notice;}
+  if(q.solved&&nearby(p,r.chest,44)){r.chest.opened=true;eventLoot(g,p,r,'精靈密室解謎完成',g.hard?32:20,2);p.potions=Math.min(3,p.potions+1);}
+  return;
  }
  if(r.claimed)return;
  const o=(r.options||[]).find(o=>nearby(p,o,42));if(!o){r.selected='';r.hold=0;return;}

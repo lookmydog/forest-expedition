@@ -12,7 +12,7 @@ const option=(g,p,id)=>hold(g,p,g.room.options.find(o=>o.id===id));
 function make(kind){
  const g=createGame('forest',false,true,()=>.01,{difficulty:'normal',advanced:true,graph:true}),p=addPlayer(g,'p','warrior',{...freshProfile(),level:15,materials:100});
  for(const n of Object.values(g.graph.nodes))if(n.type==='event')delete g.graph.nodes[n.id];g.graph.edges=g.graph.edges.filter(e=>!e.event);
- attachGraphEvent(g.graph,{kind,at:2},graphEvents[kind]);g.discoveryPlan=null;tick(g);clear(g);enter(g,p,'hall');enter(g,p,'battle2');clear(g);
+ attachGraphEvent(g.graph,{kind,at:2},graphEvents[kind]);g.discoveryPlan=null;tick(g);clear(g);enter(g,p,'hall');if(kind==='puzzle')hold(g,p,g.graph.runeObjects.find(o=>o.id==='lexicon'));enter(g,p,'battle2');clear(g);
  assert.equal(graphProgress(g.graph),2);return {g,p};
 }
 test('one optional connected event per normal expedition; existing graph fog hides merchant before discovery',()=>{
@@ -43,10 +43,13 @@ test('rescue requires following across connected rooms, clearing the destination
  assert(e.completed);assert(r.claimed);assert(g.graph.nodes.event2.cleared);assert.equal(p.profile.materials,clearStones+24);assert.equal(p.profile.inventory.length,items+1);
  enter(g,p,'battle2');enter(g,p,'event2');hold(g,p,r.npc);assert(r.claimed);assert.equal(p.profile.materials,clearStones+24);assert.equal(p.profile.inventory.length,items+1);
 });
-test('puzzle requires physical order, resets on mistakes and locks chest until correct',()=>{
- const {g,p}=make('puzzle');enter(g,p,'event2');const r=g.room,q=r.puzzle,before=p.profile.materials,stone=id=>q.stones.find(s=>s.id===id);
- at(g,p,r.chest);assert(!r.claimed);at(g,p,stone('leaf'));assert.equal(q.progress,0);at(g,p,stone('sun'));assert.equal(q.progress,1);at(g,p,stone('moon'));assert.equal(q.progress,0);
- at(g,p,stone('sun'));at(g,p,stone('leaf'));at(g,p,stone('moon'));assert.equal(q.progress,3);at(g,p,r.chest);assert(r.claimed);assert.equal(p.profile.materials,before+18);
+test('puzzle requires cross-room inscription, deliberate physical altar choices and no duplicate reward',()=>{
+ const {g,p}=make('puzzle');const q=g.graph.runeEvent;
+ enter(g,p,'event2');const r=g.room,before=p.profile.materials,stone=id=>r.altars.find(s=>s.id===id);
+ at(g,p,r.chest);assert(!r.claimed);hold(g,p,stone(q.order[0]));assert.equal(q.progress,0);
+ enter(g,p,'battle2');hold(g,p,g.graph.runeObjects.find(o=>o.id==='eventClueRune'));assert(q.seen);
+ enter(g,p,'event2');hold(g,p,stone(q.choices.find(word=>word!==q.order[0])));assert.equal(q.progress,0);
+ for(const word of q.order)hold(g,p,stone(word));assert(q.solved);at(g,p,r.chest);assert(r.claimed);assert.equal(p.profile.materials,before+18);
  enter(g,p,'battle2');enter(g,p,'event2');at(g,p,r.chest);assert.equal(p.profile.materials,before+18);
 });
 test('curse requires survivable explicit HP sacrifice, raises power, and is not repeatable',()=>{

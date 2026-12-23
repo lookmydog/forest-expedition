@@ -1,3 +1,4 @@
+import {runeQuest} from './rune-quest.mjs';
 // A bounded, bidirectional dungeon graph. Room state belongs to a node, not to
 // the order the player walks through it. The story boss is always reachable by
 // the main path, and the vault/shortcut are optional.
@@ -12,7 +13,7 @@ export function createDungeonGraph(waves,doorCounts,random=Math.random){
  node('hall','corridor',1,1,1,'回廊');
  edge('battle1','hall','east','west');edge('hall','battle2','east','west');
  for(let n=2;n<waves;n++)edge('battle'+n,'battle'+(n+1),'east','west');
- node('vault','vault',1,0,0,'古銅密庫','treasure');
+ node('vault','vault',1,0,0,'精靈密庫','treasure');
  edge('battle1','vault','north','south',{lock:'bronze'});
  // This edge is unknown on both maps until the player inspects the crack in the vault.
  edge('vault','battle2','east','northwest',{secret:true,revealed:false});
@@ -30,10 +31,10 @@ export function createDungeonGraph(waves,doorCounts,random=Math.random){
   }
  }
  nodes.battle1.visited=true;
- return {nodes,edges,current:'battle1',states:{},keyFound:false,vaultUnlocked:false,secretHold:0,notice:'',gates:[],keyPos:null,crack:null,waves};
+ return {nodes,edges,current:'battle1',states:{},runeVault:runeQuest(),runeEvent:null,runeLexicon:false,runeObjects:[],runeHold:{},vaultUnlocked:false,secretHold:0,notice:'',gates:[],crack:null,waves};
 }
 export function linksFor(graph,id=graph.current,includeHidden=false){
- return graph.edges.filter(e=>(e.a===id||e.b===id)&&(includeHidden||!e.secret||e.revealed)).map(e=>({edge:e,to:e.a===id?e.b:e.a,door:e.a===id?e.aDoor:e.bDoor,locked:!!e.lock&&!graph.vaultUnlocked&&!graph.keyFound}));
+ return graph.edges.filter(e=>(e.a===id||e.b===id)&&(includeHidden||!e.secret||e.revealed)).map(e=>({edge:e,to:e.a===id?e.b:e.a,door:e.a===id?e.aDoor:e.bDoor,locked:!!e.lock&&!graph.vaultUnlocked}));
 }
 export function discoverSecret(graph){const e=graph.edges.find(e=>e.secret&&!e.event);if(!e||e.revealed)return false;e.revealed=true;return true;}
 export function graphProgress(graph){return graph?Object.values(graph.nodes).filter(n=>['battle','boss'].includes(n.type)&&n.cleared).length:0;}
@@ -49,6 +50,7 @@ export function attachGraphEvent(graph,plan,def){
  if(!graph||!plan||!def)return graph;
  const n=graph.nodes['battle'+plan.at];if(!n||n.type!=='battle')return graph;
  const id='event'+plan.at,hidden=plan.kind==='shop';
+ if(plan.kind==='puzzle')graph.runeEvent=runeQuest(0,0,1);
  graph.nodes[id]={id,type:'event',wave:n.wave,x:n.x+1,y:2,name:def.name,route:plan.kind,visited:false,cleared:false};
  graph.edges.push({id:n.id+'>'+id,a:n.id,b:id,aDoor:'southeast',bDoor:'south',event:true,secret:hidden,revealed:!hidden});
  return graph;
