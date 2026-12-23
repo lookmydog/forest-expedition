@@ -51,4 +51,4 @@ export function endgameRound(mode,wave){
 // Advanced boss puzzle: all damage prevention is tied to real destructible
 // cores. The countdown ring and its actual hit region share coordinates.
 export function bossRitual(stage,secret=false){return secret||['forest','ruins','shrine','moonprison','frost','bloom','roots','rose'].includes(stage)?'shield':'channel'}
-export function ritualZones(boss){return [{x:boss.x,y:boss.y,radius:235,inner:64}]}
+export function ritualZones(boss,stage){const dragon=stage==='rose'&&!boss.secretGuardian;return [{x:boss.x,y:boss.y,radius:dragon?300:235,inner:dragon?105:64}]}

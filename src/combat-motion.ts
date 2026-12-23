@@ -121,13 +121,14 @@ export function enemyPreparation(g:G,e:any,t:number){
  const q=e.telegraph;if(!q||q.remaining<=0)return;
  const p=clamp(1-q.remaining/Math.max(.1,q.total||1)),angle=Math.atan2(q.y-e.y,q.x-e.x),boss=e.kind==='boss';
  const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel','frost_wolf','star_knight','thornling','poisoncap','amber_beetle','root_wolf','rose_knight'].includes(e.kind);
- const x=e.x+Math.cos(angle)*(boss?24:14),y=e.y-(boss?40:24)+Math.sin(angle)*10;
- const color=/冰|霜/.test(q.pattern)?0xc4e6ff:/毒|孢/.test(q.pattern)?0xc0e2a0:/藤|花|刺|根/.test(q.pattern)?0xbcd993:/月|幻|鏡|鎖/.test(q.pattern)?0xd0b7ed:0xffb18c;
+ const dragon=/黑薔薇|花龍/.test(q.pattern||'')&&boss;
+ const x=e.x+Math.cos(angle)*(dragon?42:boss?24:14),y=e.y-(dragon?88:boss?40:24)+Math.sin(angle)*10;
+ const color=dragon?0xf7abd6:/冰|霜/.test(q.pattern)?0xc4e6ff:/毒|孢/.test(q.pattern)?0xc0e2a0:/藤|花|刺|根/.test(q.pattern)?0xbcd993:/月|幻|鏡|鎖/.test(q.pattern)?0xd0b7ed:0xffb18c;
  const a=.25+p*.58;
  if(melee){
   g.lineStyle(2,color,a).beginPath().arc(x,y,6+9*p,angle-.85,angle+.85).strokePath();
  }else{
-  const r=4+(boss?11:6)*p,phase=reduced()?0:t*.005;g.fillStyle(color,.16+p*.14).fillCircle(x,y,r*1.75);g.fillStyle(color,a).fillCircle(x,y,r*.57);
+  const r=4+(dragon?22:boss?11:6)*p,phase=reduced()?0:t*.005;g.fillStyle(color,.16+p*.14).fillCircle(x,y,r*1.75);g.fillStyle(color,a).fillCircle(x,y,r*.57);
   for(let i=0;i<2;i++){const a=phase+i*Math.PI;g.lineStyle(1.7,color,.60*p).beginPath().arc(x,y,r*1.3,a,a+.9).strokePath();}
  }
 }

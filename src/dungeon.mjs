@@ -66,12 +66,13 @@ export function chase(o,tx,ty,distance,walls=[],radius=16){
 
 // Ritual objectives occupy the open central lane, not the side obstacles.
 // Keep a shared row and equal clearance on both sides; avoid overlapping the boss.
-export function ritualCorePositions(boss,walls=[]){
- for(const y of [300,195,410,125,500]){
-  const pair=[{x:340,y},{x:620,y}];
-  if(pair.every(p=>!blocked(p.x,p.y,walls,45)&&Math.hypot(p.x-boss.x,p.y-boss.y)>=100&&sight(480,y,p.x,y,walls)))return pair;
+export function ritualCorePositions(boss,walls=[],large=false){
+ const left=large?320:340,right=large?640:620,minDist=large?145:100;
+ for(const y of large?[Math.min(535,boss.y+85),410,500,300,195,125]:[300,195,410,125,500]){
+  const pair=[{x:left,y},{x:right,y}];
+  if(pair.every(p=>!blocked(p.x,p.y,walls,45)&&Math.hypot(p.x-boss.x,p.y-boss.y)>=minDist&&sight(480,y,p.x,y,walls)))return pair;
  }
- return [freePosition(340,300,walls,45),freePosition(620,300,walls,45)];
+ return [freePosition(left,300,walls,45),freePosition(right,300,walls,45)];
 }
 export const CORE_HIT_ASSIST=14;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
