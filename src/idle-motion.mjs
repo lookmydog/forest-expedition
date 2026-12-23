@@ -1,5 +1,5 @@
 // Rendering-only breathing poses. Feet and collision coordinates stay fixed.
-const rhythm={warrior:[2600,.016,1.1],mage:[3100,.023,1.5],archer:[2300,.017,1.3],fox:[3300,.020,1.2],cat:[2800,.019,1.55]};
+const rhythm={warrior:[2600,.016,1.1],mage:[3100,.023,1.5],archer:[2300,.017,1.3],fox:[3300,.020,1.2],cat:[2800,.019,1.55],flower:[3400,.020,1.35]};
 const still={width:1,height:1,tilt:0};
 export function idlePose(actor,time,reduced=false){
  const preset=rhythm[actor?.job];

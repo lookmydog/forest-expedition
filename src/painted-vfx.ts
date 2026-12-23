@@ -19,7 +19,7 @@ export class PaintedVfx {
   if(tint!==undefined)obj.setTint(tint);else obj.clearTint();return true;
  }
  shot(q:any,job:string,t:number){
-  if(q.delay>0)return false;const art=projectileArt(q,job);if(!art)return false;
+  if(q.delay>0||job==='flower'&&['bolt','vine','vineBolt'].includes(q.type)||q.type==='vineBolt')return false;const art=projectileArt(q,job);if(!art)return false;
   if(q.type==='rain')return false;
   const size=q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:61,
     ang=Math.atan2(q.dy||0,q.dx||0),pulse=this.reduced.matches?1:.95+.06*Math.sin(t*.016);

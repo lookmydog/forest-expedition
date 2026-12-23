@@ -30,6 +30,12 @@ export const evolutions={
  [option('cat_swift','影步流光','疾步最大距離增加 60。',{charge:60}),option('cat_shield','月影護行','疾步結束獲得 1.6 秒護盾。',{guard:1.6})],
  [option('cat_circle','長夜月華','月華結界延長 2 秒、半徑增加 25。',{duration:2,r:25}),option('cat_frost','凝月之境','結界每次脈衝凍結普通敵人。',{freeze:true,damage:1.12})],
  [option('cat_eclipse','緋月破印','破印每層額外增加 18 傷害。',{mark:18}),option('cat_ring','銀月鎖陣','範圍 +45，破印凍結一般魔物。',{r:45,stun:1.2})]
+ ],
+ flower:[
+  [option('flower_pierce','荊藤貫穿','藤刺最多貫穿 3 名敵人。',{pierce:true}),option('flower_far','遠林花刺','射程 +80、傷害 +25%。',{reach:80,damage:1.25})],
+  [option('flower_wideheal','花雨普照','治癒範圍 +45。',{r:45}),option('flower_deepheal','春息回生','治癒量 +30%、耗魔 +5。',{heal:1.30,cost:5})],
+  [option('flower_longfield','四季花庭','結界維持時間 +2 秒、半徑 +15。',{duration:2,r:15}),option('flower_fertile','豐饒花田','每次脈衝治癒量 +35%。',{heal:1.35})],
+  [option('flower_resurge','森羅復甦','脈衝治癒量 +35%。',{heal:1.35}),option('flower_bind','群花束縛','脈衝範圍 +35、一般敵人定身 1.2 秒。',{r:35,stun:1.2})]
  ]
 };
 export const evolutionLevel=i=>[5,7,9,11][i];
@@ -60,6 +66,9 @@ export const cardPowers={
  frost_boss:'滿星：受重傷時獲得 3.2 秒冰魄護盾，每 12 秒一次。',
  astrolabe:'滿星：擊殺魔物回復 18 MP。',
  star_knight:'滿星：受重傷時獲得護盾，每 16 秒一次。',
- astral_boss:'滿星：暴擊附帶星冕爆發，每 4 秒一次。'
+ astral_boss:'滿星：暴擊附帶星冕爆發，每 4 秒一次。',
+ thornling:'滿星：普攻附帶荊棘流血，每 5 秒一次。',
+ blight_sprite:'滿星：擊殺魔物回復 20 MP。',
+ bloom_boss:'滿星：受重傷時獲得 3.2 秒花神護盾，每 12 秒一次。'
 };
 export function activeCard(p,slot){const key=p.profile.cardSlots?.[slot];return p.profile.cards?.[key]?.rank===3&&p.profile.inventory.some(i=>i.id===p.profile.equipped[slot])?key:'';}

@@ -40,7 +40,8 @@ export const HIDDEN_SPECIALTIES={
  mage:{id:'astral_archmage',name:'星界大法師',icon:'✦',desc:'主動技能傷害＋10%，消耗 MP −12%。',hidden:true},
  archer:{id:'windstalker',name:'流風獵王',icon:'✦',desc:'移速＋10%，閃避冷卻 −15%。',hidden:true},
  fox:{id:'nine_seer',name:'九曜狐仙',icon:'✦',desc:'妖力獲取＋25%，九尾解放延長 1.5 秒。',hidden:true},
- cat:{id:'eclipse_dancer',name:'月蝕舞姬',icon:'✦',desc:'月蝕破印每層額外＋16 傷害，回魔上限提升至 24。',hidden:true}
+ cat:{id:'eclipse_dancer',name:'月蝕舞姬',icon:'✦',desc:'月蝕破印每層額外＋16 傷害，回魔上限提升至 24。',hidden:true},
+ flower:{id:'verdant_saint',name:'森羅聖女',icon:'✿',desc:'治癒量＋15%、百花結界延長 1 秒。',hidden:true}
 };
 export function endgameRound(mode,wave){
  const i=(wave-1)%RUSH_ROUNDS,boss=mode==='rush'||wave%3===0;
@@ -48,5 +49,5 @@ export function endgameRound(mode,wave){
 }
 // Advanced boss puzzle: all damage prevention is tied to real destructible
 // cores. The countdown ring and its actual hit region share coordinates.
-export function bossRitual(stage,secret=false){return secret||['forest','ruins','shrine','moonprison','frost'].includes(stage)?'shield':'channel'}
+export function bossRitual(stage,secret=false){return secret||['forest','ruins','shrine','moonprison','frost','bloom'].includes(stage)?'shield':'channel'}
 export function ritualZones(boss){return [{x:boss.x,y:boss.y,radius:235,inner:64}]}

@@ -69,8 +69,20 @@ export const talentTrees={
   branch('shadow','月影之道','✦','閃避、移速及疾步。',[
    n('c_dodge','無聲貓步','閃避冷卻縮短',3,6,'%',null,'−'),
    n('c_speed','踏月','移動速度提高',2,4,'%','c_dodge'),
-   n('c_step','影舞','疾步最大距離延長',2,20,' 距離','c_speed')])]
-
+   n('c_step','影舞','疾步最大距離延長',2,20,' 距離','c_speed')])],
+ flower:[
+  branch('healing','花神治癒','✚','團隊治癒、急救和復原。',[
+   n('b_heal','春芽滋養','森羅治癒額外回復最大 HP 百分點',3,2,'% HP'),
+   n('b_reach','暖風花雨','森羅治癒回復範圍提高',2,15,' 距離','b_heal'),
+   n('b_recover','花息回環','森羅治癒冷卻縮短',2,.45,' 秒','b_reach','−')]),
+  branch('thorn','荊棘守護','❀','藤刺、攻擊和束縛。',[
+   n('b_edge','花露靈彈','普攻基礎傷害提高',3,6,'%'),
+   n('b_thorn','藤刺生長','花藤飛刺基礎傷害提高',2,10,'%','b_edge'),
+   n('b_root','藤根束縛','花藤飛刺減速延長',2,.5,' 秒','b_thorn')]),
+  branch('bloom','森羅結界','❁','結界、魔力與團隊守護。',[
+   n('b_regen','花靈凝神','每秒 MP 回復提高',3,1,' MP/秒'),
+   n('b_fieldsize','繁花擴散','百花結界半徑提高',2,12,' 距離','b_regen'),
+   n('b_fieldlife','花期延續','百花結界持續時間延長',2,.5,' 秒','b_fieldsize')])]
 };
 extendTalentTrees(talentTrees);
 const nodesByJob=Object.fromEntries(Object.entries(talentTrees).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));

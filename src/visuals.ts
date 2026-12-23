@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import {actorAttackPose,playerCastPose} from './vfx.mjs';
 import {idlePose} from './idle-motion.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
-const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss'];
+const ACTORS=['warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss'];
 export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
-const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral'];
+const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom'];
 type G=Phaser.GameObjects.Graphics;
 const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
@@ -16,7 +16,7 @@ export function loadVisuals(scene:Phaser.Scene){
  scene.load.image('painted-chest','/art/battle/chest.webp');
  scene.load.image('royal-chest','/art/battle/chest-royal.webp');
 }
-const col=(k:string)=>({moonBlade:0xe5caff,moonStep:0xc4affb,moonField:0xc4affb,moonBurst:0xe6d5ff,foxfire:0xffb56d,foxOrbit:0xffc27d,foxClone:0xd6afff,foxCharm:0xf6a7e2,foxRelease:0xffdea0,fire:0xff9d49,ice:0x8fdfff,lightning:0xc3abff,bolt:0xb9c6ff,guard:0x8ee9db,break:0xff9b83,rain:0xd8ef9d,arrow:0xe7efb1,trap:0xe7c27b,spin:0xffd58b,slash:0xffe4ae,charge:0xffcd80,heal:0x99f4bf,combo:0xd5bbff,level:0xffe9a0} as Record<string,number>)[k]||0xffe8b7;
+const col=(k:string)=>({vineBolt:0xa8dd91,healBloom:0xf7e6ad,bloomField:0xb7dca4,bloomBurst:0xf2adc5,moonBlade:0xe5caff,moonStep:0xc4affb,moonField:0xc4affb,moonBurst:0xe6d5ff,foxfire:0xffb56d,foxOrbit:0xffc27d,foxClone:0xd6afff,foxCharm:0xf6a7e2,foxRelease:0xffdea0,fire:0xff9d49,ice:0x8fdfff,lightning:0xc3abff,bolt:0xb9c6ff,guard:0x8ee9db,break:0xff9b83,rain:0xd8ef9d,arrow:0xe7efb1,trap:0xe7c27b,spin:0xffd58b,slash:0xffe4ae,charge:0xffcd80,heal:0x99f4bf,combo:0xd5bbff,level:0xffe9a0} as Record<string,number>)[k]||0xffe8b7;
 export class BattleVisuals {
  sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;
  constructor(private scene:Phaser.Scene,private quality:any){this.floor=scene.add.image(480,320,'floor-forest').setDisplaySize(960,640).setDepth(-2);if(!reduced()){for(const key of ['actor-fox','actor-shrine_boss']){try{const atlas=bakeFoxAtlas(scene,key,key==='actor-shrine_boss');if(atlas)this.foxMotion[key]=atlas;}catch{ /* static sprite fallback */ }}}}
@@ -65,7 +65,7 @@ export class BattleVisuals {
   let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.94).setDepth(2+this.used*.001);this.sprites.push(s)}
   const move=o.chargeMotion||o.dodge,phase=move?Math.min(1,move.elapsed/move.duration):0,crouch=move?Math.sin(phase*Math.PI):0,walk=Math.min(1,o.walk||0);
   const bob=reduced()?0:player?Math.sin(t*.019)*walk*2.4:Math.sin(t*.009+o.x*.05)*(walk?2:1);
-  const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):['wolf','lava_lizard','frost_wolf'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel','ice_sprite','astrolabe','star_knight'].includes(o.kind)?55:45;
+  const hop=o.hopHeight||0,h=player?(o.job==='fox'?66:63):boss?(stage==='shrine'?105:91):['wolf','lava_lizard','frost_wolf'].includes(o.kind)?49:['wisp','phantom','ember','mirror','haunted','shadowbat','locksentinel','ice_sprite','astrolabe','star_knight','blight_sprite'].includes(o.kind)?55:45;
   const m=!reduced()?this.foxMotion[key]:null;
   if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key,o.ritualAnchor?8:o.secretGuardian?6:undefined);else if(o.ritualAnchor||o.secretGuardian)s.setFrame(o.ritualAnchor?8:6);s.setOrigin(.5,.94);}
   const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(stage==='shrine'?122:91):54)/fw);
@@ -85,7 +85,7 @@ export class BattleVisuals {
   return true
  }
  ambient(g:G,t:number,theme:string){
-  const c=theme==='marsh'?0x9de2a2:theme==='ruins'?0xb9dfff:theme==='temple'?0xd6b6fd:theme==='shrine'?0xffba78:theme==='volcano'?0xff9461:theme==='frost'?0xc0ecff:theme==='astral'?0xffdca2:['castle','moonprison'].includes(theme)?0xb7b0ff:0xf0e0a0;
+  const c=theme==='marsh'?0x9de2a2:theme==='ruins'?0xb9dfff:theme==='temple'?0xd6b6fd:theme==='shrine'?0xffba78:theme==='volcano'?0xff9461:theme==='frost'?0xc0ecff:theme==='astral'?0xffdca2:theme==='bloom'?0xd8edc0:['castle','moonprison'].includes(theme)?0xb7b0ff:0xf0e0a0;
   for(let i=0;i<(reduced()?4:this.quality.ambient);i++){const x=(i*137.31+37)%960+(reduced()?0:Math.sin(t*.00045+i)*11),y=(i*91.7+21)%640+(reduced()?0:Math.cos(t*.0004+i*2)*8),a=.21+.16*Math.sin(t*.0019+i*1.7);if(!this.quality.cheap)g.fillStyle(c,a*.25).fillCircle(x,y,4);g.fillStyle(c,a).fillCircle(x,y,1.3+i%2*.6)}
  }
 }
@@ -93,7 +93,7 @@ const hash=(n:number)=>{const r=Math.sin(n*78.233+12.9898)*43758.5453;return r-M
 // Deterministic finite-lived particles: no emitters or persistent per-entity allocations.
 export function skillParticles(g:G,f:any,t:number,budget:{left:number,burst:number,trail:number,cheap:boolean}){
  const type=f.kind==='hitSpark'?(f.kindOfHit||'slash'):f.kind;
- if(!['fire','ice','lightning','guard','break','rain','trap','spin','slash','charge','combo','heal','level','hitSpark','playerImpact','dash','dodgeTrail','chargeTrail','foxOrbit','foxClone','foxCharm','foxRelease','foxfire','moonBlade','moonStep','moonField','moonBurst'].includes(type)&&f.kind!=='hitSpark')return;
+ if(!['fire','ice','lightning','guard','break','rain','trap','spin','slash','charge','combo','heal','level','hitSpark','playerImpact','dash','dodgeTrail','chargeTrail','foxOrbit','foxClone','foxCharm','foxRelease','foxfire','moonBlade','moonStep','moonField','moonBurst','vineBolt','healBloom','bloomField','bloomBurst'].includes(type)&&f.kind!=='hitSpark')return;
  const duration=f.kind==='hitSpark'||f.kind==='playerImpact'?.20:type==='heal'||type==='level'?1.2:type==='fire'||type==='rain'?.42:type==='dodgeTrail'?.20:type==='chargeTrail'?.23:.33;
  const a=Math.min(1,Math.max(0,f.ttl/duration)),p=1-a,r=Math.min(120,Math.max(10,f.radius||20)),c=col(type),n=Math.min(budget.left,reduced()?4:budget.burst);
  if(n<=0)return;budget.left-=n;

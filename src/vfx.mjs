@@ -28,6 +28,9 @@ export function enemyArt(pattern='',monster='',ring=false){
  if(/火|熔|燼/.test(pattern))return 'fireBlast';
  if(/星墜|星環裁決/.test(pattern))return ring?'enemyRing':'enemyGhost';
  if(/冰|霜|寒極/.test(pattern))return 'enemyIce';
+ if(/荊棘刺擊/.test(pattern))return 'enemyClaw';
+ if(/腐化藤環/.test(pattern))return 'enemyRing';
+ if(/枯花連爆|枯根侵蝕/.test(pattern))return 'enemyPoison';
  if(/毒|孢/.test(pattern)||monster==='spore')return 'enemyPoison';
  if(/狼牙|撲擊/.test(pattern)||monster==='wolf')return 'enemyClaw';
  if(/影翼/.test(pattern)||monster==='shadowbat')return 'enemyWing';
@@ -37,6 +40,7 @@ export function enemyArt(pattern='',monster='',ring=false){
  return 'enemyHeavy';
 }
 export function projectileArt(q,job){
+ if(q.type==='vineBolt'||q.type==='bolt'&&job==='flower')return 'arrow';
  if(q.type==='fire')return 'fireShot';
  if(q.type==='foxfire'||q.type==='bolt'&&job==='fox')return 'foxFire';
  if(q.type==='bolt')return 'bolt';
@@ -45,7 +49,7 @@ export function projectileArt(q,job){
  if(q.type==='arrow')return q.kind==='backshot'?'backshot':'arrow';
  return null;
 }
-const types={spin:'spin',charge:'charge',break:'break',fire:'fireBlast',ice:'ice',lightning:'lightning',rain:'rain',triple:'arrow',trap:'trap',backshot:'backshot',foxOrbit:'foxFire',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',foxfire:'foxFire',moonBlade:'moonBlade',moonStep:'moonStep',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',level:'heal',combo:'hit',hitSpark:'hit',playerImpact:'hit'};
+const types={vineBolt:'arrow',healBloom:'heal',bloomField:'heal',bloomBurst:'heal',spin:'spin',charge:'charge',break:'break',fire:'fireBlast',ice:'ice',lightning:'lightning',rain:'rain',triple:'arrow',trap:'trap',backshot:'backshot',foxOrbit:'foxFire',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',foxfire:'foxFire',moonBlade:'moonBlade',moonStep:'moonStep',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',level:'heal',combo:'hit',hitSpark:'hit',playerImpact:'hit'};
 export function effectArt(f,job){
  if(f.kind==='enemy'&&!f.text)return enemyArt(f.pattern,f.monster,!!f.inner);
  if(f.kind==='guard')return job==='mage'?'guardMage':'guardWarrior';

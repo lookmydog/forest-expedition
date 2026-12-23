@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
 import {effectProgress} from './vfx.mjs';
 type G=Phaser.GameObjects.Graphics;
-type Sustain='moon'|'guard'|'fox'|'trap'|'poison'|'lava'|'clone'|'charm'|'frost';
-const palette:Record<Sustain,[number,number]>={moon:[0x9487d7,0xf2dcff],guard:[0x75b8c8,0xcdf4eb],fox:[0xbc694e,0xffdf9b],trap:[0x9e8a52,0xf8e0a4],poison:[0x668e56,0xbfe6a3],lava:[0x9b3d2f,0xffb16e],clone:[0x9273bb,0xe1bcf4],charm:[0x9960a1,0xf9c6ed],frost:[0x649ab8,0xccecff]};
+type Sustain='moon'|'guard'|'fox'|'trap'|'poison'|'lava'|'clone'|'charm'|'frost'|'bloom';
+const palette:Record<Sustain,[number,number]>={moon:[0x9487d7,0xf2dcff],guard:[0x75b8c8,0xcdf4eb],fox:[0xbc694e,0xffdf9b],trap:[0x9e8a52,0xf8e0a4],poison:[0x668e56,0xbfe6a3],lava:[0x9b3d2f,0xffb16e],clone:[0x9273bb,0xe1bcf4],charm:[0x9960a1,0xf9c6ed],frost:[0x649ab8,0xccecff],bloom:[0x61965a,0xf7cbce]};
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const tau=Math.PI*2;
 const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -22,6 +22,10 @@ export function sustainedMotion(g:G,kind:Sustain,x:number,y:number,r:number,ttl:
    const p=(time*(kind==='lava'?.75:.5)+j/n)%1,xx=x+Math.cos(angle)*rr*.72,yy=y+Math.sin(angle)*rr*.72,alpha=fade*Math.sin(p*Math.PI)*.68;
    if(kind==='lava'){g.lineStyle(3,light,alpha).lineBetween(xx-3,yy+3,xx+Math.sin(angle)*4,yy-5-18*p);}
    else {g.fillStyle(light,alpha*.55).fillCircle(xx,yy-18*p,2+4*p);g.lineStyle(1,light,alpha*.65).strokeCircle(xx,yy-18*p,3+4*p);}
+  }else if(kind==='bloom'){
+   const xx=x+Math.cos(angle)*rr,yy=y+Math.sin(angle)*rr;
+   g.lineStyle(1.7,0xb9dc91,fade*.72).beginPath().arc(x,y,rr,angle,angle+.5).strokePath();
+   g.fillStyle(light,fade*.76).fillEllipse(xx,yy,8,5);g.fillStyle(0xffedc1,fade*.8).fillCircle(xx,yy,1.5);
   }else{
    g.lineStyle(kind==='guard'?3:2.3,light,fade*.68).beginPath().arc(x,y,rr,angle,angle+.62).strokePath();
    const xx=x+Math.cos(angle+.62)*rr,yy=y+Math.sin(angle+.62)*rr;
@@ -31,7 +35,7 @@ export function sustainedMotion(g:G,kind:Sustain,x:number,y:number,r:number,ttl:
  if(kind==='trap'){
   const pulse=.65+.35*Math.sin(time*4);g.lineStyle(2,light,fade*.74).strokeCircle(x,y,9);
   for(let j=0;j<4;j++){const a=j*Math.PI*.5,rr=12+3*pulse;g.lineStyle(2,base,fade).lineBetween(x+Math.cos(a)*6,y+Math.sin(a)*6,x+Math.cos(a)*rr,y+Math.sin(a)*rr);}
- }else if(kind==='moon'||kind==='guard'){
+ }else if(kind==='moon'||kind==='guard'||kind==='bloom'){
   const p=quiet?.5:(time*.65)%1;g.lineStyle(1.4,light,fade*(1-p)*.42).strokeCircle(x,y,r*(.35+.63*p));
  }
 }
@@ -40,10 +44,10 @@ export function sustainedMotion(g:G,kind:Sustain,x:number,y:number,r:number,ttl:
 export function castPreparation(g:G,p:any,t:number){
  if(!p.cast||!p.pose||p.hp<=0)return;
  const q=p.cast,pr=p.pose,progress=clamp((pr.windup-q.remaining)/Math.max(.01,pr.windup)),a=p.facing||0,x=p.x+Math.cos(a)*19,y=p.y-23+Math.sin(a)*12;
- const col=p.job==='fox'?0xffbf81:p.job==='mage'?0xbec9f9:p.job==='archer'?0xe5eab2:0xffe5ad;
+ const col=p.job==='flower'?0xb9e4a0:p.job==='fox'?0xffbf81:p.job==='mage'?0xbec9f9:p.job==='archer'?0xe5eab2:0xffe5ad;
  if(p.job==='archer'){
   const pull=12+progress*10;g.lineStyle(1.8,col,.78).lineBetween(x-Math.cos(a)*pull,y-Math.sin(a)*pull,x+Math.cos(a)*10,y+Math.sin(a)*10);
- }else if(p.job==='mage'||p.job==='fox'){
+ }else if(p.job==='mage'||p.job==='fox'||p.job==='flower'){
   const r=3+7*progress,phase=reduced()?0:t*.007;
   g.fillStyle(col,.18).fillCircle(x,y,r*2);g.fillStyle(col,.92).fillCircle(x,y,r*.6);
   for(let j=0;j<3;j++){const a=phase+j*tau/3;g.lineStyle(1.6,col,.75).beginPath().arc(x,y,r*1.4,a,a+.6).strokePath();}
@@ -74,11 +78,26 @@ export function lightningMotion(g:G,f:any){
  g.lineStyle(1.8,0xf3ddff,alpha*.78).strokeCircle(x1,y1,5+18*p);
 }
 export function animatedImpact(g:G,f:any,cheap:boolean){
+ if(['healBloom','bloomField','bloomBurst','vineBolt'].includes(f.kind)){
+  const p=effectProgress(f),a=1-p,r=f.radius||28,c=f.kind==='bloomBurst'?0xf3c1d5:0xb5e79d;
+  g.fillStyle(c,a*.08).fillCircle(f.x,f.y,r*.9);g.lineStyle(2.2,c,a*.85).strokeCircle(f.x,f.y,r*(.35+.65*p));
+  for(let j=0;j<(cheap?4:7);j++){const t=j*2.39996+p*.9,rr=r*(.2+.64*p),x=f.x+Math.cos(t)*rr,y=f.y+Math.sin(t)*rr-8*p;g.fillStyle(0xf5d0ca,a*.72).fillEllipse(x,y,7,4);g.fillStyle(0xffedbc,a*.9).fillCircle(x,y,1.4);}
+  return true;
+ }
  if(f.kind==='lightning'){lightningMotion(g,f);return true}
  if(f.kind==='foxOrbit'){const p=effectProgress(f),r=f.radius||35;g.lineStyle(2,0xf3be94,(1-p)*.72).strokeCircle(f.x,f.y,r*(.28+.55*p));return true;}
  if(f.kind==='guard'){
   const p=effectProgress(f),r=f.radius||30;g.fillStyle(0xb2e1e8,(1-p)*.09).fillCircle(f.x,f.y-12,r*.8);
   g.lineStyle(2.5,0xd7f6f1,(1-p)*.8).strokeCircle(f.x,f.y-12,r*(.4+.7*p));return true;
+ }
+ if(f.kind==='enemy'&&!f.text&&/荊棘刺擊|枯萎毒花|腐化藤環|枯花連爆|枯根侵蝕/.test(f.pattern||'')){
+  const p=effectProgress(f),a=1-p,r=f.radius||40,c=/毒花|連爆/.test(f.pattern)?0xd2a5ca:0xc5d79a,n=cheap?5:8;
+  if(f.inner){g.lineStyle(r-f.inner,0x63553a,a*.22).strokeCircle(f.x,f.y,(r+f.inner)*.5);g.lineStyle(2.5,c,a*.9).strokeCircle(f.x,f.y,r).strokeCircle(f.x,f.y,f.inner);}
+  else{g.fillStyle(0x65583a,a*.18).fillCircle(f.x,f.y,r);g.lineStyle(2.2,c,a*.86).strokeCircle(f.x,f.y,r*(.5+.5*p));}
+  for(let j=0;j<n;j++){const t=j*tau/n,rr=f.inner?(r+f.inner)*.5:r*(.3+.62*p),x=f.x+Math.cos(t)*rr,y=f.y+Math.sin(t)*rr,h=(12+9*Math.sin(j))*a;
+   g.fillStyle(c,a*.75).fillTriangle(x-4,y+3,x+5,y+3,x+Math.cos(t)*8,y-h);if(/毒花|連爆/.test(f.pattern)){g.fillStyle(0xc68fac,a*.68).fillCircle(x,y-h*.4,5+4*p);g.fillStyle(0xf1d4ab,a*.7).fillCircle(x,y-h*.4,2);}
+  }
+  return true;
  }
  if(f.kind==='enemy'&&!f.text&&!f.inner&&(f.pattern==='彈跳撞擊'||f.monster==='slime')){
   const p=effectProgress(f),r=f.radius||35,a=1-p;g.lineStyle(3,0xc6b38a,a*.8).strokeCircle(f.x,f.y,r*(.35+.65*p));
@@ -101,9 +120,9 @@ export function animatedImpact(g:G,f:any,cheap:boolean){
 export function enemyPreparation(g:G,e:any,t:number){
  const q=e.telegraph;if(!q||q.remaining<=0)return;
  const p=clamp(1-q.remaining/Math.max(.1,q.total||1)),angle=Math.atan2(q.y-e.y,q.x-e.x),boss=e.kind==='boss';
- const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel','frost_wolf','star_knight'].includes(e.kind);
+ const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel','frost_wolf','star_knight','thornling'].includes(e.kind);
  const x=e.x+Math.cos(angle)*(boss?24:14),y=e.y-(boss?40:24)+Math.sin(angle)*10;
- const color=/冰|霜/.test(q.pattern)?0xc4e6ff:/毒|孢/.test(q.pattern)?0xc0e2a0:/月|幻|鏡|鎖/.test(q.pattern)?0xd0b7ed:0xffb18c;
+ const color=/冰|霜/.test(q.pattern)?0xc4e6ff:/毒|孢/.test(q.pattern)?0xc0e2a0:/藤|花|刺|根/.test(q.pattern)?0xbcd993:/月|幻|鏡|鎖/.test(q.pattern)?0xd0b7ed:0xffb18c;
  const a=.25+p*.58;
  if(melee){
   g.lineStyle(2,color,a).beginPath().arc(x,y,6+9*p,angle-.85,angle+.85).strokePath();
@@ -115,7 +134,7 @@ export function enemyPreparation(g:G,e:any,t:number){
 export function projectileTrail(g:G,q:any,t:number){
  if(q.type==='rain'||!Number.isFinite(q.dx)||!Number.isFinite(q.dy))return;
  const dx=q.dx,dy=q.dy,len=q.type==='arrow'?24:q.type==='moonBlade'?29:20,x=q.x,y=q.y-14;
- const color=q.type==='fire'?0xffad68:q.type==='foxfire'?0xf4b7a2:q.type==='moonBlade'?0xdad1ff:q.type==='arrow'?0xf0db9e:0xc4ccfa;
+ const color=q.type==='vineBolt'?0xaee49b:q.type==='fire'?0xffad68:q.type==='foxfire'?0xf4b7a2:q.type==='moonBlade'?0xdad1ff:q.type==='arrow'?0xf0db9e:0xc4ccfa;
  const pulse=reduced()?1:.82+.18*Math.sin(t*.015);
  g.lineStyle(q.type==='arrow'?1.5:3,color,.36*pulse).lineBetween(x-dx*len,y-dy*len,x-dx*4,y-dy*4);
  g.lineStyle(1,color,.70*pulse).lineBetween(x-dx*len*.6,y-dy*len*.6,x,y);
