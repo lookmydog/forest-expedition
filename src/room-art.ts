@@ -1,23 +1,38 @@
 import Phaser from 'phaser';
 import {wallArt} from './art';
+import {wallTileLayout} from './wall-tiles.mjs';
 const stages=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'];
 const key='room-props-v1',cell=160;
+let wallTextureSerial=0;
 export function loadRoomArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/room-props-v1.webp',{frameWidth:cell,frameHeight:cell});}
 const propPositions=[[{x:140,y:300},{x:820,y:300}],[{x:200,y:180},{x:760,y:440}],[{x:240,y:440},{x:720,y:180}]];
 export class RoomArt{
- private items:(Phaser.GameObjects.Image|Phaser.GameObjects.TileSprite)[]=[];
+ private items:Phaser.GameObjects.Image[]=[];
+ private wallTextures:string[]=[];
  constructor(private scene:Phaser.Scene){}
- clear(){for(const i of this.items)i.destroy();this.items=[]}
+ clear(){for(const i of this.items)i.destroy();this.items=[];for(const k of this.wallTextures)this.scene.textures.remove(k);this.wallTextures=[]}
  render(g:Phaser.GameObjects.Graphics,stage:string,room:any,walls:any[]){
   this.clear();const index=Math.max(0,stages.indexOf(stage==='frost'?'ruins':stage==='astral'?'temple':['bloom','roots'].includes(stage)?'forest':stage==='toxin'?'marsh':stage==='pollen'?'ruins':stage==='rose'?'shrine':stage)),loaded=this.scene.textures.exists(key),tint=stage==='frost'?0xc4eaff:stage==='astral'?0xd5c5ad:stage==='bloom'?0xd2cab3:stage==='toxin'?0xc1b0d9:stage==='pollen'?0xe6cd97:stage==='roots'?0xaec89c:stage==='rose'?0xd6a2bb:0xffffff;
   for(const w of walls){
    if(w.secret)continue;
    if(!loaded){wallArt(g,w,stage);continue;}
-   // Hitbox is unchanged. The opaque shadow and painted top remain entirely inside or next to the same rectangle.
-   g.fillStyle(0x10191b,.40).fillRoundedRect(w.x-3,w.y+5,w.w+6,w.h+8,5);
-   g.fillStyle(0x292d35,.94).fillRoundedRect(w.x,w.y,w.w,w.h,4);
-   const cols=Math.max(1,Math.round(w.w/95)),rows=Math.max(1,Math.round(w.h/70));
-   const tile=this.scene.add.tileSprite(w.x,w.y,w.w,w.h,key,index).setOrigin(0,0).setTileScale(w.w/(cols*cell),w.h/(rows*cell)).setDepth(-.4).setTint(tint);this.items.push(tile);
+   // The atlas already contains the hand-painted stone/shading with RGBA edges.
+   // Do not paint a rectangular backing or enlarged dark shadow: transparent
+   // pixels (especially between repeated wall tiles) must reveal the real floor.
+   // Bake overlapping painted tiles only when entering a room, in one image
+   // per collision rectangle. This covers interior seams while retaining the
+   // art's irregular transparent exterior, with no extra per-frame sprites.
+   const {cols,rows,tw,th,dx,dy}=wallTileLayout(w.w,w.h);
+   if(cols===1&&rows===1){const img=this.scene.add.image(w.x,w.y,key,index).setOrigin(0,0).setDisplaySize(w.w,w.h).setDepth(-.4).setTint(tint);this.items.push(img);continue;}
+   const f=this.scene.textures.getFrame(key,index),name='painted-wall-'+(++wallTextureSerial);
+   const texture=this.scene.textures.createCanvas(name,Math.ceil(w.w),Math.ceil(w.h));
+   if(!f||!texture){wallArt(g,w,stage);if(texture)this.scene.textures.remove(name);continue;}
+   const ctx=texture.getContext();ctx.clearRect(0,0,texture.width,texture.height);
+   // Draw from bottom to top so the front face in the upper row obscures
+   // the next row's top edge; horizontally overlap the carved pillars.
+   for(let row=rows-1;row>=0;row--)for(let col=0;col<cols;col++)ctx.drawImage(f.source.image as CanvasImageSource,f.cutX,f.cutY,f.cutWidth,f.cutHeight,col*dx,row*dy,tw,th);
+   texture.refresh();this.wallTextures.push(name);
+   const img=this.scene.add.image(w.x,w.y,name).setOrigin(0,0).setDisplaySize(w.w,w.h).setDepth(-.4).setTint(tint);this.items.push(img);
   }
   if(room&&room.type!=='corridor')for(const p of propPositions[(room.variant||0)%3]){
    if(loaded){const img=this.scene.add.image(p.x,p.y-8,key,index+8).setDisplaySize(43,43).setDepth(-.3).setTint(tint);this.items.push(img)}
