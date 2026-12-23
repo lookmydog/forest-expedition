@@ -11,14 +11,14 @@ test('solid wall blocks a 300px dash; LOS and pathfinding go around obstacle',()
  const walls=[{x:400,y:240,w:150,h:160}],p={x:360,y:320};moveOnFloor(p,300,0,walls,14);assert.ok(p.x<386);assert.equal(sight(360,320,650,320,walls),false);assert.ok(routeAround(360,320,650,320,walls,14));
  const e={x:360,y:320};for(let i=0;i<200;i++)chase(e,650,320,5,walls,14);assert.ok(Math.hypot(e.x-650,e.y-320)<20);assert.equal(blocked(e.x,e.y,walls,14),false);
 });
-test('real corridor entrance, blocked direct shortcut, optional chest and walkable exit',()=>{
+test('compact corridor has a short direct path, optional chest and walkable exit',()=>{
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p','warrior');step(g,.05);clear(g);enter(g,p,g.portal);assert.equal(g.room.type,'corridor');assert.equal(g.walls.length,4);
- const start={x:p.x,y:p.y};moveTo(g,p,130,105,40);assert.ok(p.x>680);assert.ok(!blocked(p.x,p.y,g.walls,14));
- // Walk the right-hand shaft, then turn left along the top hall.
- moveTo(g,p,830,105);assert.ok(p.y<130);const mat=p.profile.materials;moveTo(g,p,875,80);assert.equal(g.chest.opened,true);assert.ok(p.profile.materials>=mat+12);
- moveTo(g,p,130,105);assert.equal(g.phase,'playing');assert.equal(g.wave,2);
- // Skipping chest is also valid and does not grant its reward.
- const h=createGame('forest',false,true,()=>.1),q=addPlayer(h,'q');step(h,.05);clear(h);enter(h,q,h.portal);const before=q.profile.materials;moveTo(h,q,800,105);moveTo(h,q,130,105);assert.equal(h.wave,2);assert.equal(q.profile.materials,before);
+ const start={x:p.x,y:p.y};assert(sight(start.x,start.y,g.portal.x,g.portal.y,g.walls));assert(Math.hypot(start.x-g.portal.x,start.y-g.portal.y)<=200);
+ const mat=p.profile.materials;moveTo(g,p,g.chest.x,g.chest.y);assert(g.chest.opened);assert.equal(p.profile.materials,mat+12);assert(!g.room.rest.choice);
+ enter(g,p,g.portal);assert.equal(g.phase,'playing');assert.equal(g.wave,2);
+ const h=createGame('forest',false,true,()=>.1),q=addPlayer(h,'q');step(h,.05);clear(h);enter(h,q,h.portal);const before=q.profile.materials;
+ for(let i=0;i<40&&h.room.type==='corridor';i++){setInput(h,q.id,{dx:1});step(h,.05);}
+ assert.equal(h.wave,2);assert.equal(q.profile.materials,before);assert.equal(h.phase,'playing');
 });
 test('first chapter normal arenas are clear; other maps retain walls and all spawns/gates remain walkable',()=>{
  for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'])for(let n=0;n<9;n++){const g=createGame(stage,false,true,()=>.99),p=addPlayer(g,'p');step(g,.05);if(['forest','marsh','ruins','temple'].includes(stage))assert.equal(g.walls.length,0);else assert.ok(g.walls.length>0);assert.ok(!blocked(p.x,p.y,g.walls,14));for(const e of g.enemies)assert.ok(!blocked(e.x,e.y,g.walls,16));clear(g);for(const gate of g.portals)assert.ok(!blocked(gate.x,gate.y,g.walls,24));}

@@ -1,3 +1,4 @@
+import {CORRIDOR_DOORS,CORRIDOR_CHEST,newCorridorRest,tickCorridorRest} from './corridor-rest.mjs';
 import {activeEscort,startEscort,followEscort,escortReadyForDoor,placeEscort,prepareEscortSafe,escortCanFinish} from './escort.mjs';
 import {beginTimedDodge,rewardTimedDodge,beginTimedGuard,rewardTimedGuard,tickDefense,clearCombatDepth,nextMeleeChain,bossOpening,openingMultiplier,interruptWindup,tickEnemyDepth,canWindup,meleeOrbit,rangedRetreat} from './combat-depth.mjs';
 import {spaceEntryEnemies} from './entry-spawn.mjs';
@@ -315,10 +316,7 @@ function enterBranch(g,p,choice){
 // Graph gates are never remote-clickable. Only walking to a real gate in a safe
 // room transitions. Saved room objects preserve chest, trap & blessing state.
 function graphDoorPoint(g,door){
- if(g.room?.type==='corridor'){
-  const left=g.room.side==='left';
-  return door==='west'?{x:left?130:830,y:535}:{x:left?830:130,y:105};
- }
+ if(g.room?.type==='corridor')return {...CORRIDOR_DOORS[door]};
  const point=GRAPH_GATE_POINTS[door]||GRAPH_GATE_POINTS.north;
  return freePosition(point.x,point.y,g.walls,44);
 }
@@ -539,13 +537,14 @@ function finishEndgame(g,p){
  g.portal={...freePosition(480,p.y<250?490:145,g.walls,45),radius:46,kind:done?'victory':'endgame'};
 }
 function enterCorridor(g,p){
- resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,side:g.stage==='marsh'?'left':'right',claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
- const left=g.room.side==='left';p.x=left?130:830;p.y=535;p.facing=-Math.PI/2;
- g.chest={x:left?85:875,y:80,opened:false,optional:true};g.portal={x:left?830:130,y:105,radius:43,kind:'battle'};
+ resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,compact:true,rest:newCorridorRest(),claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
+ p.x=CORRIDOR_DOORS.west.x+100;p.y=CORRIDOR_DOORS.west.y;p.facing=0;
+ g.chest={...CORRIDOR_CHEST,opened:false,optional:true};g.portal={...CORRIDOR_DOORS.east,radius:43,kind:'battle'};
 }
 function collectChest(g,p){if(g.chest&&!g.chest.opened&&Math.hypot(p.x-g.chest.x,p.y-g.chest.y)<42){g.chest.opened=true;for(const member of g.players){member.profile.materials+=g.hard?22:12;member.potions=Math.min(3,member.potions+1)}g.fx.push({kind:'loot',x:g.chest.x,y:g.chest.y,radius:28,owner:p.id,ttl:1.5,text:'秘藏：鍛造石＋藥水'})}}
 function exploreRoom(g,p,dt){
- const room=g.room;if(!room||g.phase!=='explore'||room.type==='corridor')return;
+ const room=g.room;if(!room||g.phase!=='explore')return;
+ if(room.type==='corridor'){const reward=tickCorridorRest(room,p,dt);if(reward)g.fx.push({kind:'blessing',route:reward.id,x:reward.x,y:reward.y,radius:36,ttl:1.45,owner:p.id,text:reward.text});return;}
  if(room.type==='discovery'){exploreDiscovery(g,p,dt);return;}
  room.clock+=dt;
  if(room.type==='trap'&&!room.claimed){

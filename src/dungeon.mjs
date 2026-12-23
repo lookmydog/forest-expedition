@@ -1,8 +1,9 @@
+import {corridorWalls} from './corridor-rest.mjs';
 // Fixed topology library. All coordinates use the original 960 × 640 arena.
 // Every combat layout preserves the starting zone and a passable central route.
 const rect=(x,y,w,h)=>({x,y,w,h});
 export function roomGeometry(stage,variant=0,type='normal'){
- if(type==='corridor'){let walls=[rect(38,205,627,397),rect(665,205,95,155),rect(38,38,40,167),rect(885,205,37,397)];if(stage==='marsh')walls=walls.map(w=>({...w,x:960-w.x-w.w}));if(stage==='ruins')walls.push(rect(390,145,130,60));if(stage==='temple')walls.push(rect(390,38,135,65));if(stage==='shrine')walls.push(rect(388,150,105,55));if(stage==='volcano')walls.push(rect(370,150,140,55));if(stage==='castle')walls.push(rect(470,38,120,72));if(stage==='moonprison')walls.push(rect(360,145,120,60));if(stage==='frost')walls.push(rect(410,38,120,68));if(stage==='astral')walls.push(rect(420,150,124,55));if(stage==='bloom')walls.push(rect(402,38,135,64));if(stage==='toxin')walls.push(rect(360,38,120,60));if(stage==='pollen')walls.push(rect(420,145,120,60));if(stage==='roots')walls.push(rect(470,38,125,64));if(stage==='rose')walls.push(rect(380,145,130,60));return walls;}
+ if(type==='corridor')return corridorWalls();
  if(type==='sanctuary'||type==='treasure'||type==='trap')return [];
  const n=variant%3;
  if(stage==='forest')return n===0?[rect(130,275,100,58),rect(730,275,100,58)]:n===1?[rect(130,305,130,48),rect(700,305,130,48)]:[rect(170,320,65,105),rect(725,320,65,105)];
