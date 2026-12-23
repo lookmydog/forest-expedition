@@ -20,8 +20,8 @@ test('real corridor entrance, blocked direct shortcut, optional chest and walkab
  // Skipping chest is also valid and does not grant its reward.
  const h=createGame('forest',false,true,()=>.1),q=addPlayer(h,'q');step(h,.05);clear(h);enter(h,q,h.portal);const before=q.profile.materials;moveTo(h,q,800,105);moveTo(h,q,130,105);assert.equal(h.wave,2);assert.equal(q.profile.materials,before);
 });
-test('every map and variant has useful walls, spawn and gates remain walkable',()=>{
- for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'])for(let n=0;n<9;n++){const g=createGame(stage,false,true,()=>.99),p=addPlayer(g,'p');step(g,.05);assert.ok(g.walls.length>0);assert.ok(!blocked(p.x,p.y,g.walls,14));for(const e of g.enemies)assert.ok(!blocked(e.x,e.y,g.walls,16));clear(g);for(const gate of g.portals)assert.ok(!blocked(gate.x,gate.y,g.walls,24));}
+test('first chapter normal arenas are clear; other maps retain walls and all spawns/gates remain walkable',()=>{
+ for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'])for(let n=0;n<9;n++){const g=createGame(stage,false,true,()=>.99),p=addPlayer(g,'p');step(g,.05);if(['forest','marsh','ruins','temple'].includes(stage))assert.equal(g.walls.length,0);else assert.ok(g.walls.length>0);assert.ok(!blocked(p.x,p.y,g.walls,14));for(const e of g.enemies)assert.ok(!blocked(e.x,e.y,g.walls,16));clear(g);for(const gate of g.portals)assert.ok(!blocked(gate.x,gate.y,g.walls,24));}
 });
 test('boss wakes exactly once, summons reinforcement, and remains challenging in deep mode',()=>{
  const g=createGame('forest',true,true,()=>.1),p=addPlayer(g,'p','warrior',{level:8});step(g,.05);clear(g);enter(g,p,g.portal);enter(g,p,g.portal);clear(g);enter(g,p,g.portal);assert.equal(g.wave,3);assert.equal(g.enemies.some(e=>e.kind==='boss'),false);clear(g);enter(g,p,g.portal);assert.equal(g.wave,4);clear(g);enter(g,p,g.portal);assert.equal(g.wave,5);const boss=g.enemies.find(e=>e.kind==='boss');assert.ok(boss.maxHp>900);const len=g.enemies.length;
@@ -90,12 +90,12 @@ test('passage dodge remains gradual and finishes after input release',()=>{
  setInput(g,p.id,{dx:1,action:'dash'});step(g,.05);assert.ok(p.x-start>0&&p.x-start<40);setInput(g,p.id,{});for(let i=0;i<6;i++)step(g,.05);assert.ok(Math.abs(p.x-start-118)<.001);assert.equal(p.dodge,null);assert.equal(g.phase,'passage');
 });
 
-test('warrior charge travels continuously and only damages at actual landing; no double cast or dodge cancellation',()=>{
+test('warrior charge travels continuously and only damages at actual landing when not cancelled',()=>{
  const g=createGame('forest',false,true),p=addPlayer(g,'p','warrior');step(g,.05);g.walls=[];p.x=480;p.y=430;
  const e=g.enemies[0];g.enemies=[e];e.x=480;e.y=290;e.hp=e.maxHp=500;e.frozen=999;e.cd=999;
  const old=p.y,mp=p.mp;setInput(g,p.id,{action:'skill1',aimX:e.x,aimY:e.y});step(g,.05);
  assert.ok(p.chargeMotion);assert.ok(old-p.y>0&&old-p.y<40);assert.equal(e.hp,500);assert.equal(p.mp,mp-12);assert.equal(p.cooldowns.skill1,4);
- setInput(g,p.id,{dx:1,action:'dash'});step(g,.05);assert.equal(p.dodge,null);assert.equal(p.x,480);assert.equal(e.hp,500);setInput(g,p.id,{});
+ setInput(g,p.id,{dx:1,action:'attack'});step(g,.05);assert.equal(p.dodge,null);assert.equal(p.x,480);assert.equal(e.hp,500);setInput(g,p.id,{});
  for(let j=0;j<7;j++)step(g,.05);assert.equal(p.chargeMotion,null);assert.ok(Math.abs(p.y-290)<.001);assert.equal(e.hp,458);assert.ok(g.fx.some(f=>f.kind==='charge'&&f.impact));assert.ok(p.cooldowns.skill1>0);
 });
 test('charge stops at wall, hits only visible targets, piercing evolution follows the real path and guard remains functional',()=>{
@@ -107,9 +107,9 @@ test('charge stops at wall, hits only visible targets, piercing evolution follow
  }
 });
 
-test('solo basic melee windup and actual projectile flight defer damage; dodge cancels an unreleased cast',()=>{
+test('warrior melee hits immediately; ranged projectiles still defer damage and dodge cancels unreleased casts',()=>{
  const g=createGame('forest',false,true),p=addPlayer(g,'p','warrior');step(g,.05);g.walls=[];const e=g.enemies[0];g.enemies=[e];Object.assign(e,{x:p.x,y:p.y-65,hp:500,maxHp:500,frozen:999});
- setInput(g,p.id,{action:'attack',aimX:e.x,aimY:e.y});step(g,.05);assert.equal(e.hp,500);assert.equal(p.cast.type,'melee');assert.equal(p.pose.kind,'slash');setInput(g,p.id,{});step(g,.05);assert.equal(e.hp,500);step(g,.05);assert.ok(e.hp<500);assert.ok(g.fx.some(f=>f.kind==='slash'));assert.ok(e.recoil);
+ setInput(g,p.id,{action:'attack',aimX:e.x,aimY:e.y});step(g,.05);assert.ok(e.hp<500);assert.equal(p.cast,null);assert.equal(p.pose.kind,'slash');assert.ok(g.fx.some(f=>f.kind==='slash'));assert.ok(e.recoil);
  const h=createGame('forest',false,true),q=addPlayer(h,'q','mage');step(h,.05);h.walls=[];const f=h.enemies[0];h.enemies=[f];Object.assign(f,{x:q.x,y:q.y-220,hp:500,maxHp:500,frozen:999});setInput(h,q.id,{action:'attack',aimX:f.x,aimY:f.y});step(h,.05);assert.equal(f.hp,500);assert.ok(q.cast);setInput(h,q.id,{});for(let i=0;i<3;i++)step(h,.05);assert.ok(h.projectiles.length);assert.equal(f.hp,500);for(let i=0;i<9;i++)step(h,.05);assert.ok(f.hp<500);assert.ok(h.fx.some(fx=>fx.kind==='damage'||fx.kind==='hitSpark'));
  q.cooldowns.skill=0;setInput(h,q.id,{action:'skill',aimX:f.x,aimY:f.y});step(h,.05);assert.equal(q.cast.type,'fire');setInput(h,q.id,{dx:1,action:'dash'});step(h,.05);assert.equal(q.cast,null);assert.ok(q.dodge);assert.ok(!h.projectiles.some(x=>x.type==='fire'));
 });
@@ -137,7 +137,7 @@ test('held movement remains full-speed during the basic attack windup for all th
  for(const job of ['warrior','mage','archer']){
   const g=createGame('forest',false,true),p=addPlayer(g,'p',job);step(g,.05);g.walls=[];g.enemies.forEach(e=>e.frozen=999);
   p.x=400;p.y=460;setInput(g,p.id,{dx:1});step(g,.05);const distance=p.x-400;
-  setInput(g,p.id,{dx:1,action:'attack',aimX:p.x+100,aimY:p.y});step(g,.05);assert.ok(p.cast);const before=p.x;
+  setInput(g,p.id,{dx:1,action:'attack',aimX:p.x+100,aimY:p.y});step(g,.05);if(job==='warrior')assert.equal(p.cast,null);else assert.ok(p.cast);const before=p.x;
   setInput(g,p.id,{dx:1});step(g,.05);assert.ok(Math.abs(p.x-before-distance)<.001);
   setInput(g,p.id,{dx:1,action:'dash'});step(g,.05);assert.ok(p.dodge);assert.equal(p.cast,null);
   setInput(g,p.id,{dx:0,dy:-1});for(let i=0;i<6;i++)step(g,.05);assert.equal(p.dodge,null);const y=p.y;step(g,.05);assert.ok(p.y<y);

@@ -83,7 +83,12 @@ export function sustainPose(art,t,ttl=Infinity,reduced=false){
 // Visual-only motion: directional windup, strike, settle. Timing comes from simulation.
 export function playerCastPose(o,reduced=false){
  if(reduced||!o.pose)return {lean:0,squash:0,rotation:0,facing:o.facing||0};
- const q=o.pose,elapsed=clamp(q.duration-q.left,0,q.duration),wind=clamp(q.windup||.05,.01,q.duration*.75),p=elapsed<wind?elapsed/wind:clamp((elapsed-wind)/(q.duration-wind),0,1);
+ const q=o.pose;
+ if(o.job==='warrior'&&q.kind==='slash'&&q.windup===0){
+  const p=clamp((q.duration-q.left)/q.duration,0,1),sweep=Math.sin(Math.PI*p);
+  return {facing:q.facing??o.facing??0,lean:0,squash:0,rotation:.22*sweep};
+ }
+ const elapsed=clamp(q.duration-q.left,0,q.duration),wind=clamp(q.windup||.05,.01,q.duration*.75),p=elapsed<wind?elapsed/wind:clamp((elapsed-wind)/(q.duration-wind),0,1);
  const melee=['slash','spin','charge','break','moonStep','moonBlade'].includes(q.kind),drawing=['draw','triple','rain','backshot'].includes(q.kind);
  const pull=elapsed<wind,release=Math.sin(p*Math.PI),facing=q.facing??o.facing??0;
  return {facing,lean:pull?-4*p:(melee?13:drawing?6:4)*(1-p),squash:pull?.12*p:-.10*release,rotation:pull?(melee?-.25:-.10)*p:(melee?.36:drawing?.14:.10)*(1-p)};

@@ -37,6 +37,7 @@ export function audioStart(){
     gain(master,enabled&&!hidden() ? .52 : 0);if(hidden()){stopAll(voices);stopAll(musicVoices);}else{nextBeat=0;}
    });
    setInterval(musicTick,160);
+   warmCombatSounds();
   }
   if(ctx.state==='suspended'||ctx.state==='interrupted')ctx.resume().catch(()=>{});
  }catch{}
@@ -47,6 +48,14 @@ export function audioScene(on,stage,bossFight=false){
  active=!!on;theme=next;boss=b;
 }
 export function audioReset(){lastCue.clear();stopAll(voices);}
+// Build commonly used melee samples during the entry countdown, not during
+// the first hit. One buffer at a time; no sound plays while warming.
+function warmCombatSounds(){
+ const list=['sword','hit','heavy','crit','hurt','dodge','charge','spin','break','guard','enemyWarn','enemyStrike'];
+ const schedule=fn=>typeof window.requestIdleCallback==='function'?window.requestIdleCallback(fn,{timeout:250}):typeof window.setTimeout==='function'?window.setTimeout(fn,40):null;
+ const next=()=>{if(!ctx||!enabled||hidden()||!list.length)return;try{bufferFor(list.shift());}catch{}if(list.length)schedule(next);};
+ schedule(next);
+}
 function bufferFor(kind){
  if(buffers.has(kind))return buffers.get(kind);
  const pcm=synthesizeCue(kind);if(!pcm)return null;

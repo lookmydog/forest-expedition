@@ -17,6 +17,7 @@ import {RELICS,RELIC_COST,relicKeys,itemRelic,activeRelic,craftRelicReason,safeR
 import {makeBackup,parseBackup,restoreBackup,jobs as backupJobs} from './save.mjs';
 import {backupFile,setDownloadLink} from './backup-export.mjs';
 import {stageChapters,chapterOpenFor} from './stage-chapters.mjs';
+import {roomVisualKey} from './wall-readability.mjs';
 import {audioEnabled,audioSet,audioStart,audioScene,audioEffect,audioReset,audioVolumes,audioVolume} from './audio.mjs';
 import {createAudioDirector} from './audio-events.mjs';
 import {avatar,monster} from './art';
@@ -30,7 +31,7 @@ import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLig
 import {visualBudget,simulationSlices} from './performance.mjs';
 import {talentTrees,talentState,talentSpent,talentValue,MAX_LEVEL} from './talents.mjs';
 const quality=visualBudget({touch:matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-import {chooseCombatTarget,snapRitualAim,sight} from './dungeon.mjs';
+import {chooseCombatTarget,snapRitualAim,sight,openChapterOne} from './dungeon.mjs';
 import { createJoystick } from './joystick.mjs';
 import {createCombatContacts,createActionBuffer} from './combat-input.mjs';
 type Action='attack'|'skill'|'skill1'|'skill2'|'skill3'|'dash'|'potion'|'revive';
@@ -87,7 +88,7 @@ function summary(){const summoner=unlockedSummoner(),summonerButton=document.que
   b.onclick=()=>{if(!b.disabled){difficulty=d;summary();}};
  }
  const selected=difficultyInfo(difficulty),key=difficultyKey(stageId,difficulty);
- $('difficultyHint').textContent=selected.desc+' · 經驗 ×'+selected.xp+(p.bestRC[key]?' · 最快 '+p.bestRC[key]+' 秒':'')+'；接關保留難度。';
+ $('difficultyHint').textContent=selected.desc+(openChapterOne(stageId,difficulty,runMode==='story'?'':runMode)?' · 戰鬥房無障礙物':'')+' · 經驗 ×'+selected.xp+(p.bestRC[key]?' · 最快 '+p.bestRC[key]+' 秒':'')+'；接關保留難度。';
  $('solo').textContent=runMode==='story'?'單人出發 · '+selected.name:'開始'+ENDGAME_MODES[runMode];
 }
 let openChapter:string|null|undefined,chapterSelection='';
@@ -292,7 +293,7 @@ function graphKey(){const m=state?.graph;return m&&!state.detour&&m.current==='b
 function renderMinimap(p:any){const visible=mode==='solo'&&!!state?.room;show('miniMap',visible);if(!visible||!p)return;
  show('mapToggle',!!state.graph);show('graphMapPanel',!!state.graph);
  if(state.graph){$('mapToggle').textContent=mapMode?'房間':'地圖';$('mapToggle').setAttribute('aria-pressed',String(mapMode));if(!$('hudDetails').hidden){drawGraphMap(wideMap.getContext('2d')!,wideMap.width,wideMap.height,false);setText('graphSummary','已探索 '+Object.values(state.graph.nodes).filter((n:any)=>n.visited).length+' 間'+(state.detour?' · 目前在奇遇支線':'')+' · 戰鬥 '+graphProgress(state.graph)+'/'+state.totalWaves+(state.graph.keyFound?' · 古銅鑰匙已取得':''));}if(mapMode){drawGraphMap(mctx,144,96,true);$('miniText').textContent='地牢 '+graphProgress(state.graph)+'/'+state.totalWaves;return;}}
- mctx.clearRect(0,0,144,96);mctx.fillStyle='#304a40';mctx.fillRect(0,0,144,96);mctx.strokeStyle='#8ca096';mctx.strokeRect(1,1,142,94);mctx.fillStyle='#172b2b';for(const w of state.walls||[])mctx.fillRect(w.x*.15,w.y*.15,w.w*.15,w.h*.15);
+ mctx.clearRect(0,0,144,96);mctx.fillStyle='#304a40';mctx.fillRect(0,0,144,96);mctx.strokeStyle='#8ca096';mctx.strokeRect(1,1,142,94);mctx.fillStyle='#cbbca0';for(const w of state.walls||[])if(!w.secret)mctx.fillRect(w.x*.15,w.y*.15,w.w*.15,w.h*.15);
  const dot=(o:any,col:string,r:number)=>{mctx.fillStyle=col;mctx.beginPath();mctx.arc(o.x*.15,o.y*.15,r,0,Math.PI*2);mctx.fill();};for(const e of state.enemies||[])if(e.hp>0)dot(e,e.kind==='boss'?'#ea997e':'#d67c6a',e.kind==='boss'?4:2);
  for(const gate of [...(state.portals||[]),...(state.portal?[state.portal]:[]),...graphGates()])dot(gate,gate.color?'#'+gate.color.toString(16).padStart(6,'0'):gate.route?'#'+dungeonRoutes[gate.route].color.toString(16).padStart(6,'0'):'#9dece8',3.8);
  const key=graphKey();if(key)dot(key,'#ffdb80',3.5);const r=state.room;if(r?.graphEvent&&!r.claimed){if(r.npc)dot(r.npc,'#c5e8aa',3);for(const o of r.rescue?.points||[])dot(o,'#e5d5a5',2.7);for(const o of r.puzzle?.stones||[])dot(o,'#cdb0ff',2.7);if(r.patrol&&!r.patrol.engaged)dot(r.patrol,'#ec9c72',3);}if(state.graph?.eventClue)dot(state.graph.eventClue,'#e6d2a3',3);if(state.chest&&!state.chest.opened)dot(state.chest,'#f4ce86',3);if(state.room?.object&&!state.room.claimed)dot(state.room.object,'#f4ce86',3);for(const seal of state.room?.seals||[])if(!state.room.claimed)dot(seal,seal.lit?'#90d5bd':'#cdb0ff',2.8);if(state.discovery?.revealed)dot(state.discovery,'#edda9c',3.2);if(state.room?.key&&!state.room.key.found)dot(state.room.key,'#edda9c',3);if(state.room?.chest&&!state.room.chest.opened)dot(state.room.chest,'#edda9c',3);for(const o of state.room?.options||[])if(!state.room.claimed)dot(o,'#cdb0ff',3);dot(p,'#fff3cf',3.5);$('miniText').textContent=state.room.name;
@@ -320,8 +321,9 @@ function readyAction(action:string,p:any){
  if(!canInteract(action))return false;
  if(action==='revive')return !!(p.rescueCast||(!p.cast&&!p.dodge&&!p.chargeMotion&&rescueCandidate(state,p)));
  if(action==='potion')return p.potions>0&&p.hp<p.maxHp;
- if(p.dodge||p.chargeMotion||(p.cooldowns?.[action]??0)>.001)return false;
- if(action==='dash')return true;
+ if(p.dodge||(p.cooldowns?.[action]??0)>.001)return false;
+ if(action==='dash')return !p.chargeMotion||p.job==='warrior';
+ if(p.chargeMotion)return false;
  if(p.cast)return false;
  const i=skillActions.indexOf(action);if(i>=0&&!summonReady(p,skills[p.job][i].kind))return false;if(p.job==='fox'&&i===3)return p.foxPower>=100&&p.foxRelease<=0;return i<0||p.mp>=effectiveSkillCost(state,p,skills[job][i].cost+(mode==='solo'?evolutionFor(p,i)?.mods?.cost||0:0));
 }
@@ -455,7 +457,7 @@ class Arena extends Phaser.Scene{
  update(t:number,dt:number){
  feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin();this.paint.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
  if(!state){if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
- const roomKey=state.stage+':'+state.serial+':'+(state.rooms?.length||0);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
+ const roomKey=roomVisualKey(state);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
  const battleTime=state.time*1000;
  for(const [i,h] of (state.hazards||[]).entries())sustainedMotion(g,h.kind==='lava'?'lava':'poison',h.x,h.y,h.radius,h.ttl,battleTime,quality.cheap,i<(quality.cheap?4:8));

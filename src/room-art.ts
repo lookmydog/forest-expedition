@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {wallArt} from './art';
 import {wallTileLayout} from './wall-tiles.mjs';
+import {enhanceWallPixels,visibleWallEdges,wallEdgeColor} from './wall-readability.mjs';
 const stages=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'];
 const key='room-props-v1',cell=160;
 let wallTextureSerial=0;
@@ -9,10 +10,20 @@ const propPositions=[[{x:140,y:300},{x:820,y:300}],[{x:200,y:180},{x:760,y:440}]
 export class RoomArt{
  private items:Phaser.GameObjects.Image[]=[];
  private wallTextures:string[]=[];
+ private outline?:Phaser.GameObjects.Graphics;
  constructor(private scene:Phaser.Scene){}
- clear(){for(const i of this.items)i.destroy();this.items=[];for(const k of this.wallTextures)this.scene.textures.remove(k);this.wallTextures=[]}
+ clear(){this.outline?.clear();for(const i of this.items)i.destroy();this.items=[];for(const k of this.wallTextures)this.scene.textures.remove(k);this.wallTextures=[]}
  render(g:Phaser.GameObjects.Graphics,stage:string,room:any,walls:any[]){
   this.clear();const index=Math.max(0,stages.indexOf(stage==='frost'?'ruins':stage==='astral'?'temple':['bloom','roots'].includes(stage)?'forest':stage==='toxin'?'marsh':stage==='pollen'?'ruins':stage==='rose'?'shrine':stage)),loaded=this.scene.textures.exists(key),tint=stage==='frost'?0xc4eaff:stage==='astral'?0xd5c5ad:stage==='bloom'?0xd2cab3:stage==='toxin'?0xc1b0d9:stage==='pollen'?0xe6cd97:stage==='roots'?0xaec89c:stage==='rose'?0xd6a2bb:0xffffff;
+  // Recolor the source tile once per stage; alpha is preserved exactly. The
+  // original decorative props stay subdued, so the collision footprint stands out.
+  const contrastKey='wall-contrast-'+stage;
+  if(loaded&&!this.scene.textures.exists(contrastKey)){
+   const f=this.scene.textures.getFrame(key,index),tex=this.scene.textures.createCanvas(contrastKey,cell,cell);
+   if(f&&tex){const c=tex.getContext();c.drawImage(f.source.image as CanvasImageSource,f.cutX,f.cutY,f.cutWidth,f.cutHeight,0,0,cell,cell);const data=c.getImageData(0,0,cell,cell);enhanceWallPixels(data.data,stage);c.putImageData(data,0,0);tex.refresh();}
+   else if(tex)this.scene.textures.remove(contrastKey);
+  }
+  const wallKey=this.scene.textures.exists(contrastKey)?contrastKey:key,wallFrame=wallKey===key?index:undefined;
   for(const w of walls){
    if(w.secret)continue;
    if(!loaded){wallArt(g,w,stage);continue;}
@@ -23,8 +34,8 @@ export class RoomArt{
    // per collision rectangle. This covers interior seams while retaining the
    // art's irregular transparent exterior, with no extra per-frame sprites.
    const {cols,rows,tw,th,dx,dy}=wallTileLayout(w.w,w.h);
-   if(cols===1&&rows===1){const img=this.scene.add.image(w.x,w.y,key,index).setOrigin(0,0).setDisplaySize(w.w,w.h).setDepth(-.4).setTint(tint);this.items.push(img);continue;}
-   const f=this.scene.textures.getFrame(key,index),name='painted-wall-'+(++wallTextureSerial);
+   if(cols===1&&rows===1){const img=this.scene.add.image(w.x,w.y,wallKey,wallFrame).setOrigin(0,0).setDisplaySize(w.w,w.h).setDepth(-.4);this.items.push(img);continue;}
+   const f=this.scene.textures.getFrame(wallKey,wallFrame),name='painted-wall-'+(++wallTextureSerial);
    const texture=this.scene.textures.createCanvas(name,Math.ceil(w.w),Math.ceil(w.h));
    if(!f||!texture){wallArt(g,w,stage);if(texture)this.scene.textures.remove(name);continue;}
    const ctx=texture.getContext();ctx.clearRect(0,0,texture.width,texture.height);
@@ -32,10 +43,15 @@ export class RoomArt{
    // the next row's top edge; horizontally overlap the carved pillars.
    for(let row=rows-1;row>=0;row--)for(let col=0;col<cols;col++)ctx.drawImage(f.source.image as CanvasImageSource,f.cutX,f.cutY,f.cutWidth,f.cutHeight,col*dx,row*dy,tw,th);
    texture.refresh();this.wallTextures.push(name);
-   const img=this.scene.add.image(w.x,w.y,name).setOrigin(0,0).setDisplaySize(w.w,w.h).setDepth(-.4).setTint(tint);this.items.push(img);
+   const img=this.scene.add.image(w.x,w.y,name).setOrigin(0,0).setDisplaySize(w.w,w.h).setDepth(-.4);this.items.push(img);
   }
-  if(room&&room.type!=='corridor')for(const p of propPositions[(room.variant||0)%3]){
-   if(loaded){const img=this.scene.add.image(p.x,p.y-8,key,index+8).setDisplaySize(43,43).setDepth(-.3).setTint(tint);this.items.push(img)}
+  // A thin inlaid contact line marks exactly the non-walkable footprint.
+  // No rectangular backing, no opaque black frame and no outline at hidden seams.
+  const lines=this.outline??(this.outline=this.scene.add.graphics().setDepth(-.28));
+  lines.clear();lines.lineStyle(2.4,wallEdgeColor(stage),.82);
+  for(const [x1,y1,x2,y2] of visibleWallEdges(walls))lines.lineBetween(x1,y1,x2,y2);
+  if(room&&room.type!=='corridor'&&!room.openArena)for(const p of propPositions[(room.variant||0)%3]){
+   if(loaded){const img=this.scene.add.image(p.x,p.y-8,key,index+8).setDisplaySize(43,43).setDepth(-.3).setTint(tint).setAlpha(.78);this.items.push(img)}
    else {g.fillStyle(0x26332e,.85).fillEllipse(p.x,p.y+4,34,16);g.fillStyle(0x9b926b,.8).fillCircle(p.x,p.y-15,6)}
   }
  }
