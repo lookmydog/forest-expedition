@@ -47,7 +47,7 @@ export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>3)return null;
  if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
  const s=skills[job][index],rank=skillUpgradeStats(profile.upgrades?.[index]),evo=evolutionFor({job,profile},index),pet=SUMMONS[s.kind];
- const [description,duration]=desc[s.kind];let damage=s.damage?String(s.damage):'無基礎傷害';
+ let [description,duration]=desc[s.kind];if(job==='warrior'&&s.kind==='guard'){description+=' 區網合作中同時嘲諷 260 距離內可視敵人（含首領）4 秒。';}let damage=s.damage?String(s.damage):'無基礎傷害';
  if(s.kind==='triple')damage+='（三箭合計，皆命中時）';
  else if(s.kind==='summonResonance')damage=s.damage+'%（召喚獸傷害增益）';
  else if(pet)damage=pet.damage+'（每次攻擊基礎值）';

@@ -10,16 +10,16 @@ function arena(job,key){
  const g=createGame('forest',false,true,()=>.9),p=addPlayer(g,'p',job,profile(job,key));tick(g);g.walls=[];g.terrain=null;Object.assign(p,{x:440,y:450,facing:0});const e=g.enemies[0];g.enemies=[e];Object.assign(e,{x:520,y:450,hp:5000,maxHp:5000,cd:999,frozen:999});return {g,p,e};
 }
 function cast(g,p,action,x=p.x+80,y=p.y,n=1){p.mp=p.maxMp;p.cooldowns[action]=0;setInput(g,p.id,{action,aimX:x,aimY:y});tick(g,n);setInput(g,p.id,{});}
-test('twelve named weapons are mutually exclusive within each of six classes, canonical on save, legacy unchanged',()=>{
- assert.equal(Object.keys(RELICS).length,14);
- for(const job of jobs){assert.equal(relicKeys(job).length,2);const key=relicKeys(job)[0];const p=sanitizeProfile(profile(job,key),job);assert.equal(p.inventory[0].name,RELICS[key].name);assert.equal(p.inventory[0].power,22);assert(p.relicBook[key]);
+test('twenty-one named weapons are mutually exclusive within each of seven classes, canonical on save, legacy unchanged',()=>{
+ assert.equal(Object.keys(RELICS).length,21);
+ for(const job of jobs){assert.equal(relicKeys(job).length,3);const key=relicKeys(job)[0];const p=sanitizeProfile(profile(job,key),job);assert.equal(p.inventory[0].name,RELICS[key].name);assert.equal(p.inventory[0].power,22);assert(p.relicBook[key]);
   const bad=sanitizeProfile({...profile(job,key),inventory:[{...gear(key),slot:'armor'}]},job);assert.equal(itemRelic(bad.inventory[0],job),'');
  }
  const restored=parseBackup(makeBackup(Object.fromEntries(jobs.map(j=>[j,profile(j,relicKeys(j)[0])]))));assert.equal(restored.version,5);assert.equal(restored.profiles.fox.inventory[0].relic,'fox_split');assert(restored.profiles.cat.relicBook.cat_shadow);
  const old=sanitizeProfile({...freshProfile(),inventory:[{id:'old',slot:'weapon',rarity:3,rank:5,affix:'fierce',set:'warrior'}],equipped:{weapon:'old'}},'warrior');assert.equal(old.inventory[0].name,'誓約之刃');assert.equal(old.inventory[0].power,37);assert.equal(old.inventory[0].relic,undefined);
 });
 test('ordinary eligible bosses have 6-clear pity, deep 4-clear pity, guardian guarantees missing option',()=>{
- const a=freshProfile();for(let i=0;i<5;i++)assert.equal(rollRelic(a,'fox',{stage:'shrine'},()=>.99),'');assert.equal(a.relicPity,5);assert.equal(rollRelic(a,'fox',{stage:'shrine'},()=>.99),'fox_echo');assert.equal(a.relicPity,0);
+ const a=freshProfile();for(let i=0;i<5;i++)assert.equal(rollRelic(a,'fox',{stage:'shrine'},()=>.99),'');assert.equal(a.relicPity,5);assert.equal(rollRelic(a,'fox',{stage:'shrine'},()=>.99),'fox_siren');assert.equal(a.relicPity,0);
  const b=freshProfile();for(let i=0;i<3;i++)assert.equal(rollRelic(b,'cat',{stage:'ruins',hard:true},()=>.99),'');assert(rollRelic(b,'cat',{stage:'ruins',hard:true},()=>.99));
  assert.equal(rollRelic(b,'cat',{stage:'forest'},()=>0),'');b.inventory=[gear('cat_shadow')];assert.equal(chooseRelic(b,'cat',()=>0),'cat_ward');assert.equal(rollRelic(b,'cat',{guardian:true},()=>0),'cat_ward');
 });
@@ -59,8 +59,8 @@ test('hidden guardian guarantees new relic or duplicate conversion without main 
   g.detour={};g.room={type:'hiddenGuardian',name:'古印守衛之殿'};g.enemies=[{...g.enemies[0],kind:'boss',secretGuardian:true,hp:0,phase2:true}];
   tick(g);assert.equal(g.phase,'explore');assert.equal(p.profile.wins,0);assert.equal(p.profile.clears.forest,undefined);return p.profile;
  }
- const first=fight([gear('fox_split','already')]);assert(first.inventory.some(i=>i.relic==='fox_echo'));assert(first.relicBook.fox_echo);
- const both=fight([gear('fox_split','one'),gear('fox_echo','two')]);assert.equal(both.inventory.length,2);assert.equal(both.materials,53);assert(both.relicBook.fox_split&&both.relicBook.fox_echo);
+ const first=fight([gear('fox_split','already')]);assert(first.inventory.some(i=>['fox_echo','fox_siren'].includes(i.relic)));assert(first.relicBook.fox_echo||first.relicBook.fox_siren);
+ const third=fight([gear('fox_split','one'),gear('fox_echo','two')]);assert(third.inventory.some(i=>i.relic==='fox_siren'));const all=fight([gear('fox_split','one'),gear('fox_echo','two'),gear('fox_siren','three')]);assert.equal(all.inventory.length,3);assert.equal(all.materials,53);assert(all.relicBook.fox_split&&all.relicBook.fox_echo&&all.relicBook.fox_siren);
 });
 test('relics are not deleted during full ordinary inventory replacement; collection persists after dismantle',()=>{
  const entries=[gear('thorn_sweep','precious'),...Array.from({length:59},(_,i)=>({id:'ordinary'+i,slot:'weapon',rarity:0,rank:0}))];
