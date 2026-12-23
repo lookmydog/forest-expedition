@@ -2,6 +2,7 @@
 const basic={warrior:'sword',mage:'magic',archer:'bow',fox:'foxBolt',cat:'moonSlash',flower:'vine',summoner:'dreamBolt'};
 const direct={dodgeStart:'dodge',chargeStart:'charge',dash:'dodge',spin:'spin',charge:'heavy',break:'break',guard:'guard',fireLaunch:'fireLaunch',fire:'fire',ice:'ice',lightning:'lightning',rainMark:'bow',rain:'rain',trap:'trap',foxOrbit:'foxOrbit',foxfire:'foxBolt',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',moonBlade:'moonSlash',moonStep:'moonSlash',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',healBloom:'heal',blessing:'heal',bloomField:'bloomField',bloomBurst:'bloomBurst',vineBolt:'vine',summonResonance:'summonResonance',summonBite:'bite',summonFeather:'feather',summonSmash:'summonGolem',summonFade:'summonFade',combo:'combo',level:'level'};
 export function cueForFx(f,job,stage){
+ if(f.kind==='slash'&&f.chain===3)return 'heavy';
  if(f.kind==='hitSpark')return f.crit?'crit':f.heavy?'heavy':'hit';
  // 'damage' is floating text for the same strike (also poison DoT), not another hit.
  if(f.kind==='loot')return f.rarity>=3?'rare':'loot';
