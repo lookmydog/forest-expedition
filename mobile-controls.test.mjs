@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createJoystick} from './src/joystick.mjs';
 import {createCombatContacts} from './src/combat-input.mjs';
-import {normalizeControls,readControls,saveControls,CONTROL_KEY,manualAim,headingVector,dragAim} from './src/control-preferences.mjs';
+import {normalizeControls,readControls,saveControls,CONTROL_KEY,manualAim,headingVector,dragAim,movementStartAllowed,combatDirection} from './src/control-preferences.mjs';
 import {createGame,addPlayer,setInput,step} from './src/engine.mjs';
 import {chooseCombatTarget} from './src/dungeon.mjs';
 const emit=(target,type,props)=>target.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),props));
@@ -58,6 +58,36 @@ test('direction is passed to actual ranged projectiles and ground-target skill w
  const a=setup('mage');a.near.x=380;a.near.y=320;a.forward.x=555;a.forward.y=320;
  const d=manualAim(a.p,{x:1,y:0},'ice');setInput(a.g,a.p.id,{action:'skill1',aimX:a.near.x,aimY:a.near.y,dirX:d.dirX,dirY:d.dirY,dirDistance:d.dirDistance});step(a.g,.05);assert.equal(a.near.hp,1000);assert(a.forward.hp<1000);
 });
-test('five outer buttons have clearance from adjacent buttons and large attack at 320px and desktop widths',()=>{
- for(const s of [43,44,48,54,58]){const r=s*1.92,positions=[[-1,0],[-.819,-.574],[-.342,-.940],[.259,-.966],[.766,-.643]];assert(r>(s+s*1.44)/2);for(let i=1;i<positions.length;i++)assert(Math.hypot(positions[i][0]-positions[i-1][0],positions[i][1]-positions[i-1][1])*r>s+3);}
+test('four skills and right-edge dodge have clearance from adjacent buttons and large attack',()=>{
+ for(const s of [43,44,48,54,58]){const r=s*1.92,positions=[[-.766,-.643],[-.259,-.966],[.342,-.940],[.819,-.574],[1,0]];assert(r>(s+s*1.44)/2);for(let i=1;i<positions.length;i++)assert(Math.hypot(positions[i][0]-positions[i-1][0],positions[i][1]-positions[i-1][1])*r>s+3);
+ const width=r*1.8+s,x=r*.8+s/2;for(const [dx] of positions){assert(x+r*dx-s/2>=-1e-9);assert(x+r*dx+s/2<=width+1e-9);}}
+ for(const [stageWidth,s,right,stickLeft,stickWidth] of [[302,43,5,13,105],[374,48.75,8,16,109.2],[414,52,8,16,116]]){const dashLeft=stageWidth-right-s;assert(dashLeft-(stickLeft+stickWidth)>90);}
+});
+test('right-side misses cannot anchor the floating stick; an existing movement owner can cross into dash area',()=>{
+ const stage=new EventTarget(),pad=new EventTarget(),win=new EventTarget(),doc=new EventTarget(),dash=new EventTarget();
+ doc.hidden=false;pad.getBoundingClientRect=()=>({left:20,top:520,width:100,height:100});dash.dataset={action:'dash'};
+ const j=createJoystick(pad,win,doc,()=>{},{touchCapable:true,surface:stage,floating:()=>true,accept:(target,point,_,type)=>target!==dash&&movementStartAllowed({left:10,width:360},point,type)});
+ let count=0;createCombatContacts([dash],win,doc,{touchCapable:true,onAction:()=>count++});
+ const t=(identifier,x,y,target=stage)=>({identifier,clientX:x,clientY:y,target});
+ const miss=t(1,304,585);emit(stage,'touchstart',{changedTouches:[miss],touches:[miss]});assert(!j.active);
+ const left=t(2,140,550);emit(stage,'touchstart',{changedTouches:[left],touches:[miss,left]});assert(j.active);
+ const crossing=t(2,330,550);emit(win,'touchmove',{changedTouches:[crossing],touches:[miss,crossing]});assert.equal(j.value.x,1);
+ const tap=t(3,340,600,dash);
+ // Some browsers include multiple changed contacts; only the dash-targeted ID may trigger dash.
+ emit(dash,'touchstart',{changedTouches:[crossing,tap],touches:[miss,crossing,tap]});assert.equal(count,1);
+ emit(stage,'touchstart',{changedTouches:[tap],touches:[miss,crossing,tap]});assert(j.active);
+ emit(win,'touchend',{changedTouches:[tap],touches:[miss,crossing]});assert.equal(j.value.x,1);
+ const tap2=t(4,340,600,dash);emit(dash,'touchstart',{changedTouches:[tap2],touches:[crossing,tap2]});assert.equal(count,2);
+ emit(win,'touchend',{changedTouches:[crossing],touches:[tap2]});assert(!j.active);
+ emit(stage,'touchstart',{changedTouches:[tap2],touches:[tap2]});assert(!j.active);
+ assert(movementStartAllowed({left:10,width:360},{clientX:320},'mouse'));
+});
+test('dash uses movement arrow in both attack modes even with no stick input and auto-facing enemy',()=>{
+ for(const party of [false,true])for(const directional of [false,true]){
+ const {g,p,near}=setup('mage',party);p.facing=Math.PI;
+ const d=combatDirection(p,{x:1,y:0},'','dash',directional,{direction:{x:-1,y:0},distance:100});
+ assert.equal(d.dirX,1);setInput(g,p.id,{action:'dash',dx:0,dy:0,aimX:near.x,aimY:near.y,dirX:d.dirX,dirY:d.dirY,dirDistance:d.dirDistance});
+ step(g,.05);assert(p.dodge);assert.equal(p.dodge.dx,1);assert(p.x>400);
+ }
+ assert.equal(combatDirection({x:1,y:1},{x:1,y:0},'','attack',false),null);
 });
