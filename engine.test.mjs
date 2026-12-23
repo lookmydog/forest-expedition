@@ -143,7 +143,7 @@ test('treasure and trap rooms are separate, award once, and traps damage but dod
  const gate=g.portals.find(o=>['treasure','trap'].includes(o.route));gate.route=route;walkInto(g,p,gate);
  assert.equal(g.phase,'explore');assert.equal(g.room.type,route);assert.equal(g.portal,null);assert.equal(g.enemies.length,0);
  if(route==='trap'){const tr=g.room.traps[0];g.room.clock=.85;p.x=tr.x;p.y=tr.y;p.inv=0;const hp=p.hp;step(g,.05);assert.ok(p.hp<hp);const after=p.hp;p.inv=1;step(g,.05);assert.equal(p.hp,after);}
- const gear=p.profile.inventory.length,mat=p.profile.materials;p.inv=1;walkInto(g,p,g.room.object);assert.ok(g.room.claimed);assert.ok(g.portal);assert.ok(p.profile.materials>=mat+14);assert.equal(p.profile.inventory.length,gear+1);assert.equal(p.profile.inventory.at(-1).rarity,route==='trap'?2:1);
+ const gear=p.profile.inventory.length,mat=p.profile.materials;p.inv=1;if(route==='trap'){walkInto(g,p,g.room.object);assert.equal(g.room.claimed,false);for(const seal of g.room.seals){p.inv=1;walkInto(g,p,seal);assert.equal(seal.lit,true);}}p.inv=1;walkInto(g,p,g.room.object);assert.ok(g.room.claimed);assert.ok(g.portal);assert.ok(p.profile.materials>=mat+14);assert.equal(p.profile.inventory.length,gear+1);assert.equal(p.profile.inventory.at(-1).rarity,route==='trap'?2:1);
  step(g,.05);assert.equal(p.profile.inventory.length,gear+1);walkInto(g,p,g.portal);assert.equal(g.wave,2);assert.equal(g.phase,'playing');
  }
 });
