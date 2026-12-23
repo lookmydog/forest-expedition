@@ -1,8 +1,9 @@
-import {createDungeonGraph,linksFor,discoverSecret,GRAPH_GATE_POINTS} from './dungeon-graph.mjs';
+import {assignEnemyTactics,guardMultiplier,tickEnemyTactic,augmentAmbush,interruptEnemyTactic} from './enemy-tactics.mjs';
+import {createDungeonGraph,linksFor,discoverSecret,attachGraphEvent,GRAPH_GATE_POINTS} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,hasAnyClear,affixFor,AFFIXES} from './difficulty.mjs';
 import {CONTRACTS,RUN_PERKS,runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,skillCooldownFactor,dodgeCooldownFactor,enemyDamageFactor,emptyEndgame,sanitizeEndgame,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones,RUSH_ROUNDS} from './advanced-expedition.mjs';
 import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,safeRelicEquip,queueRelicEffect} from './relics.mjs';
-import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,nearby,optionAffordability} from './exploration.mjs';
+import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,nearby,optionAffordability,graphEvents,graphEventPlan,graphEventRoom,advanceGraphPatrol} from './exploration.mjs';
 import {mechanismLayout,mechanismPhase,mechanismContains,mechanismReady} from './trap-room.mjs';
 import {lateStage,rangedMonster,armoredMonster,leapingMonster,lateTelegraph,lateGround} from './late-dungeons.mjs';
 import {roomGeometry,moveOnFloor,sight,freePosition,chase,blocked,ritualCorePositions,chooseCombatTarget,CORE_HIT_ASSIST} from './dungeon.mjs';
@@ -146,7 +147,9 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
  const totalWaves=endgameMode==='rush'?RUSH_ROUNDS:endgameMode==='abyss'?0:tiered?tier.waves:expedition&&hard?5:3;
  const counts=expedition&&!endgameMode?Array.from({length:totalWaves-1},()=>doorCount(random())):[];
  const graph=tiered&&options.graph===true?createDungeonGraph(totalWaves,counts,random):null;
- return {expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation:expedition&&options.variation?runVariation(random):null,doorCounts:counts,discoveryPlan:expedition&&!endgameMode?discoveryPlan(random,totalWaves):null,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
+ const variation=expedition&&options.variation?runVariation(random):null,legacyPlan=expedition&&!endgameMode?discoveryPlan(random,totalWaves):null;
+ if(graph){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);}
+ return {expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
 };
 
 export function nextStoryStage(g,p){
@@ -204,18 +207,19 @@ export function setInput(g,id,v){if(!g.players.some(p=>p.id===id)||!v)return;
 function spawn(g,variant='normal'){
  g.projectiles=[];for(const p of g.players){p.chargeMotion=null;p.cast=null;p.pose=null;p.bloomField=null;}
  g.room=g.expedition?{type:variant,name:variant==='elite'?'菁英守衛廳':variant==='curse'?'詛咒首領殿':g.wave===g.totalWaves-1?'首領殿':'魔物廳',variant:Math.floor(Math.random()*3)}:null;g.portals=[];g.portal=null;g.chest=null;
- g.wave++;if(g.graph&&!g.detour&&g.room)g.room.name=g.graph.nodes[g.graph.current].name;if(g.expedition)g.walls=roomGeometry(g.stage,g.room.variant,variant);const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
+ g.wave++;if(g.graph&&!g.detour&&g.room)g.room.name=g.graph.nodes[g.graph.current].name;if(g.expedition)g.walls=roomGeometry(g.stage,g.room.variant,variant);const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(g.eventCurse&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
  if(variant==='elite')kinds.push(kinds[0]);if(rule(g).extra&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));if(g.expedition&&g.hard&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));
  if(g.expedition)g.rooms.push(g.room.name);
  g.enemies=kinds.map((kind,i)=>{const hp=Math.round(({slime:72,wolf:96,spore:82,wisp:104,sentry:160,phantom:115,lava_lizard:106,ember:96,haunted:135,mirror:109,shadowbat:99,locksentinel:128,frost_wolf:115,ice_sprite:108,astrolabe:118,star_knight:155,thornling:168,blight_sprite:148,boss:515})[kind]*factor*(g.expedition&&kind==='boss'?(g.tiered?1.80:g.hard?1.65:1.80):1));return {id:'w'+g.wave+'-'+i,kind,elite:variant==='elite',x:g.expedition&&g.room?.variant===1?240+(i%3)*240:480+(i-(kinds.length-1)/2)*Math.min(155,720/kinds.length),y:g.expedition&&g.room?.variant===1?165+Math.floor(i/3)*125:g.expedition&&g.room?.variant===2?150+(i%3)*75:190+(i%2)*50+Math.floor(i/3)*55,hp,maxHp:hp,cd:.5+i*.24,slow:0,armor:0,frozen:0,pattern:0}});
  if(g.tiered&&g.hard){const elites=g.enemies.filter(e=>e.kind!=='boss');if(elites.length){const e=elites[0];e.elite=true;if(['nightmare','abyss'].includes(g.difficulty)){e.difficultyAffix=affixFor();const factor=AFFIXES[e.difficultyAffix].hp||1;e.hp=e.maxHp=Math.round(e.maxHp*factor);}}}
  if(g.expedition)for(const e of g.enemies){Object.assign(e,freePosition(e.x,e.y,g.walls,e.kind==='boss'?28:17));e.phase2=false;e.phase3=false;e.dot=0;e.dotTick=0;e.eliteSkill=e.elite?'charge':null;}
+ assignEnemyTactics(g,idx);
  g.rescue=g.expedition&&g.wave===g.totalWaves?(g.stage==='moonprison'&&g.players.every(p=>p.job!=='cat'&&!p.profile.catUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'cat'}:g.stage==='bloom'&&g.players.every(p=>p.job!=='flower'&&!p.profile.flowerUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'flower'}:null):null;
  g.hazards=[];g.terrain=g.expedition&&(g.hard||g.stage!=='forest')?{next:g.hard?4.8:7.5,zones:[]}:null;
  if(g.wave===2){g.chest={...freePosition(g.stage==='marsh'?835:125,g.stage==='ruins'?110:525,g.walls,24),opened:false};}
 }
 function award(p,e,g){
- if(e.ritualAnchor)return;
+ if(e.ritualAnchor||e.summoned)return;
  const profile=p.profile;if(g.expedition){const c=activeCard(p,'accessory');if(['spore','marsh_boss','ember','astrolabe','blight_sprite'].includes(c))p.mp=Math.min(p.maxMp,p.mp+(c==='spore'?8:c==='ember'?12:c==='astrolabe'?18:c==='blight_sprite'?20:15));}profile.kills++;profile.xp+=Math.round(({slime:16,wolf:24,spore:25,wisp:30,sentry:42,phantom:38,lava_lizard:48,ember:48,haunted:55,mirror:55,shadowbat:60,locksentinel:65,frost_wolf:72,ice_sprite:74,astrolabe:80,star_knight:85,thornling:90,blight_sprite:92,boss:100})[e.kind]*(g.tiered?difficultyInfo(g.difficulty).xp:g.hard?1.6:1)*(g.stage==='forest'?1:1.35));
  while(profile.level<MAX_LEVEL&&profile.xp>=xpNeed(profile.level)){profile.xp-=xpNeed(profile.level);profile.level++;profile.points++;const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-old)+Math.ceil(p.maxHp*.18));p.mp=p.maxMp;g.fx.push({kind:'level',x:p.x,y:p.y,radius:38,ttl:1.2,owner:p.id,text:'LEVEL UP!'})}
  if(profile.level===MAX_LEVEL)profile.xp=Math.min(profile.xp,xpNeed(MAX_LEVEL)-1);
@@ -297,11 +301,12 @@ function graphRefreshGates(g){
  const m=g.graph;if(!m||g.detour)return;
  m.gates=linksFor(m).map(l=>{
   const n=m.nodes[l.to],pos=graphDoorPoint(g,l.door);
-  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,secret:!!l.edge.secret,label:l.locked?'古銅鎖門':l.edge.secret?'隱藏捷徑':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'古銅密庫':n.type==='corridor'?'進入回廊':n.type==='side'||n.type==='elite'?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:n.type==='side'||n.type==='elite'?0xf0bc8b:0x9dece8};
+  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,secret:!!l.edge.secret,label:l.locked?'古銅鎖門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'古銅密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
  });
  const n=m.nodes[m.current];
  if(n.id==='battle2'&&n.cleared&&!m.keyFound){m.keyPos??=freePosition(480,385,g.walls,25);}
- if(n.type==='vault'&&g.room.claimed&&!m.edges.some(e=>e.secret&&e.revealed)){m.crack=graphDoorPoint(g,'east');}else m.crack=null;
+ if(n.type==='vault'&&g.room.claimed&&!m.edges.some(e=>e.secret&&!e.event&&e.revealed)){m.crack=graphDoorPoint(g,'east');}else m.crack=null;
+ const hidden=m.edges.find(e=>e.event&&e.secret&&!e.revealed&&e.a===n.id);m.eventClue=hidden?{...graphDoorPoint(g,hidden.aDoor),edgeId:hidden.id,hold:0}:null;
  if(n.type==='boss'&&n.cleared)g.portal={...freePosition(480,90,g.walls,45),radius:43,kind:'victory'};
 }
 function graphSaveRoom(g){
@@ -313,13 +318,15 @@ function graphEnter(g,p,gate){
  if(!link||g.detour||!['passage','explore'].includes(g.phase)||!nearby(p,gate,gate.radius))return false;
  if(link.locked){m.notice='古銅鎖門：先在第二間魔物廳找到鑰匙。';return false;}
  if(link.edge.lock)m.vaultUnlocked=true;
- const old=m.current;graphSaveRoom(g);m.current=link.to;m.gates=[];m.crack=null;m.secretHold=0;m.notice='';
+ const old=m.current;graphSaveRoom(g);m.current=link.to;m.gates=[];m.crack=null;m.eventClue=null;m.secretHold=0;m.notice='';
  const n=m.nodes[link.to],saved=m.states[n.id];n.visited=true;
  resetRoom(g,p);g.enemies=[];g.wave=n.wave;
  if(saved){
   Object.assign(g,saved);g.enemies=[];g.terrain=null;g.portal=null;g.portals=[];g.rooms.push('返回'+g.room.name);
  }else if(n.type==='battle'||n.type==='boss'||n.type==='elite'){
   g.wave=n.wave-1;startBattle(g,p,n.type==='elite'?'elite':'normal');g.room.name=n.name;
+ }else if(n.type==='event'){
+  g.phase='explore';g.room=graphEventRoom(n.route);if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
  }else if(n.type==='corridor'){
   enterCorridor(g,p);g.portal=null;
  }else{
@@ -344,8 +351,10 @@ function graphExplore(g,p,dt){
  if(n.id==='battle2'&&n.cleared&&!m.keyFound&&m.keyPos&&nearby(p,m.keyPos,36)){
   m.keyFound=true;m.notice='找到古銅鑰匙，可返回第一間魔物廳開啟密庫。';g.fx.push({kind:'loot',x:m.keyPos.x,y:m.keyPos.y-20,radius:0,ttl:1.5,owner:p.id,text:'古銅鑰匙'});graphRefreshGates(g);
  }
- if(n.type==='side'||n.type==='vault'){if(g.room.claimed){n.cleared=true;if(n.type==='vault'&&!m.crack&&!m.edges.some(e=>e.secret&&e.revealed))graphRefreshGates(g);}}
+ if(n.type==='side'||n.type==='vault'){if(g.room.claimed){n.cleared=true;if(n.type==='vault'&&!m.crack&&!m.edges.some(e=>e.secret&&!e.event&&e.revealed))graphRefreshGates(g);}}
+ if(n.type==='event'&&g.room.claimed)n.cleared=true;
  if(n.type==='corridor')n.cleared=true;
+ if(m.eventClue){const c=m.eventClue;c.hold=nearby(p,c,76)?c.hold+dt:0;if(c.hold>=HOLD_SECONDS){const edge=m.edges.find(e=>e.id===c.edgeId);if(edge){edge.revealed=true;m.notice='發現隱密旅商的入口！';graphRefreshGates(g);return false;}}}
  if(m.crack){m.secretHold=nearby(p,m.crack,70)?Math.min(HOLD_SECONDS,m.secretHold+dt):0;if(m.secretHold>=HOLD_SECONDS&&discoverSecret(m)){m.notice='隱藏捷徑已開啟，可直接返回第二間魔物廳。';graphRefreshGates(g);return false;}}
  const gate=m.gates.find(q=>nearby(p,q,q.radius));
  if(gate&&graphEnter(g,p,gate))return true;
@@ -373,7 +382,7 @@ function openPassage(g,kind){
 function offerDiscovery(g,p){
  const plan=g.discoveryPlan;if(!plan||g.detour||g.wave!==plan.at||!p)return;
  const candidates=[{x:100,y:460},{x:860,y:460},{x:100,y:140},{x:860,y:140},{x:260,y:530},{x:700,y:530}];
- const portals=[...(g.portals||[]),...(g.portal?[g.portal]:[]),...(g.chest?[g.chest]:[]),...(g.graph?.gates||[]),...(g.graph?.keyPos&&g.graph.current==='battle2'?[g.graph.keyPos]:[])];
+ const portals=[...(g.portals||[]),...(g.portal?[g.portal]:[]),...(g.chest?[g.chest]:[]),...(g.graph?.gates||[]),...(g.graph?.eventClue?[g.graph.eventClue]:[]),...(g.graph?.keyPos&&g.graph.current==='battle2'?[g.graph.keyPos]:[])];
  const points=candidates.filter(o=>!blocked(o.x,o.y,g.walls,40)&&portals.every(v=>Math.hypot(o.x-v.x,o.y-v.y)>130)&&Math.hypot(o.x-p.x,o.y-p.y)>110);
  if(!points.length)return;const pos=points[Math.floor(Math.random()*points.length)];
  const wall=plan.kind==='secret'?{x:pos.x-27,y:pos.y-18,w:54,h:36,secret:true}:null;
@@ -412,8 +421,41 @@ function finishHiddenGuardian(g,p){
  p.profile.materials+=g.hard?45:28;drop(p,g,3,p.x,p.y,true,rollRelic(p.profile,p.job,{guardian:true}));p.potions=Math.min(3,p.potions+1);
  g.portal={...freePosition(480,560,g.walls,40),radius:40,kind:'return'};g.portals=[];inputMap(g).delete(p.id);
 }
+function eventLoot(g,p,r,text,stones,rarity){
+ if(r.claimed)return;r.claimed=true;r.notice=text;p.profile.materials+=stones;if(rarity!==undefined)drop(p,g,rarity,p.x,p.y);
+ g.fx.push({kind:'loot',x:p.x,y:p.y-20,radius:0,ttl:1.3,owner:p.id,text});
+}
+function exploreGraphEvent(g,p,dt){
+ const r=g.room;if(r.claimed)return;
+ if(r.event==='rescue'){
+  const z=r.rescue;
+  if(!z.started){r.hold=nearby(p,r.npc,44)?r.hold+dt:0;if(r.hold>=HOLD_SECONDS){z.started=true;r.notice='旅人已跟上，依序走向兩個安全石印';}}
+  else{
+   const dx=p.x-r.npc.x,dy=p.y-r.npc.y,d=Math.hypot(dx,dy),s=Math.min(Math.max(0,d-27),125*dt);
+   if(d>0){r.npc.x+=dx/d*s;r.npc.y+=dy/d*s;}
+   const target=z.points[z.progress];if(target&&nearby(p,target,53)&&nearby(r.npc,target,68)){z.progress++;r.notice=z.progress===1?'安全石印 1/2，繼續護送':'安全石印 2/2';if(z.progress===z.points.length)eventLoot(g,p,r,'旅人獲救，留下謝禮',g.hard?24:16,2);}
+  }
+ }else if(r.event==='puzzle'){
+   const q=r.puzzle,o=q.stones.find(s=>nearby(p,s,42));
+   if(!o){q.last='';}else if(q.last!==o.id&&q.progress<q.order.length){q.last=o.id;if(q.order[q.progress]===o.id){q.progress++;r.notice='石印 '+q.progress+'/3'+(q.progress===3?' · 寶箱已解封':'');}else{q.progress=0;r.notice='石印順序錯誤，重新從日開始';}}
+   if(q.progress===q.order.length&&nearby(p,r.chest,45)){r.chest.opened=true;eventLoot(g,p,r,'星印解謎完成',g.hard?26:18,2);}
+ }else if(r.event==='patrol'){
+  const q=r.patrol;if(q.engaged)return;advanceGraphPatrol(q,dt);
+  if(nearby(p,q,q.radius)){
+   q.engaged=true;r.notice='巡邏守衛發現你了！';g.phase='playing';g.graph.gates=[];g.projectiles=[];g.hazards=[];
+   const stage=stages.find(s=>s.id===g.stage),idx=stages.indexOf(stage),hp=Math.round(360*(1+idx*.65)*difficultyHP(g)*(1+.025*Math.max(0,p.profile.level-stage.level)));
+   g.enemies=[{id:'patrol-'+g.serial,kind:q.kind||stage.waves[1][0],x:q.x,y:q.y,hp,maxHp:hp,elite:true,cd:.75,pattern:0,slow:0,armor:0,frozen:0,dot:0,dotTick:0}];
+   inputMap(g).delete(p.id);
+  }
+ }
+}
+function finishGraphPatrol(g,p){
+ const r=g.room;eventLoot(g,p,r,'巡邏守衛已擊退',g.hard?30:20,2);g.phase='explore';g.terrain=null;g.projectiles=[];g.hazards=[];g.graph.nodes[g.graph.current].cleared=true;
+ graphRefreshGates(g);inputMap(g).delete(p.id);
+}
 function exploreDiscovery(g,p,dt){
  const r=g.room;r.clock+=dt;if(!g.graph)g.time+=dt;
+ if(r.graphEvent&&(r.event==='rescue'||r.event==='puzzle'||r.event==='patrol')){exploreGraphEvent(g,p,dt);return;}
  if(r.key&&!r.key.found&&nearby(p,r.key,44)){r.key.found=true;r.notice='找到古銅鑰匙';g.fx.push({kind:'loot',x:r.key.x,y:r.key.y,ttl:1.2,radius:0,text:r.notice,owner:p.id});}
  if(r.chest&&!r.chest.opened&&nearby(p,r.chest,44)){
   if(!r.key.found){r.notice='寶箱上鎖，先找鑰匙';return;}
@@ -421,12 +463,14 @@ function exploreDiscovery(g,p,dt){
  }
  if(r.claimed)return;
  const o=(r.options||[]).find(o=>nearby(p,o,42));if(!o){r.selected='';r.hold=0;return;}
- const blocked=optionAffordability(p,o.id);if(blocked){r.notice=blocked;r.hold=0;return;}
+ const blocked=optionAffordability(p,o.id,g);if(blocked){r.notice=blocked;r.hold=0;return;}
  if(r.selected!==o.id){r.selected=o.id;r.hold=0;}r.hold+=dt;if(r.hold<HOLD_SECONDS)return;
  r.claimed=true;
  switch(o.id){
   case 'merchantGear':p.profile.materials-=18;drop(p,g,2,p.x,p.y);r.notice='已向旅商購買史詩裝備';break;
   case 'merchantPotion':p.profile.materials-=6;p.potions=3;r.notice='已補滿藥水';break;
+  case 'merchantRelief':p.profile.materials-=10;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.5));r.notice='已接受修整補給';break;
+  case 'curseTrial':p.hp-=Math.ceil(p.maxHp*.20);p.boons.damage+=.15;g.eventCurse=true;r.notice='詛咒契約生效：傷害提升、首領更強，通關額外獎勵';break;
   case 'travelerPotion':p.potions--;p.profile.materials+=12;drop(p,g,1,p.x,p.y);r.notice='旅人留下謝禮';break;
   case 'travelerGuide':p.profile.materials+=6;r.notice='旅人平安離開';break;
   case 'altarBless':p.boons.defense+=.15;r.notice='獲得古印庇護';break;
@@ -543,8 +587,8 @@ export function step(g,seconds){
  function hit(e,p,dmg,kind='attack',statScale=1,source=p){if(e.hp<=0||e.awakenTime>0||e.ritual)return;const bonuses=combatBonuses(p),spec=p.profile.specialty;let boosted=dmg*(e.armor>0?1.25:1)*(e.kind==='boss'&&e.foxVulnerable>0?1.25:1)+(kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24):0);
  if(spec==='vanguard'&&kind==='attack')boosted*=1.20;if(spec==='vanguard'&&kind==='charge')boosted*=1.30;if(spec==='seal_saint'&&kind==='charge')boosted*=1.15;if(spec==='pyromancer'&&kind==='fire')boosted*=1.40;if(spec==='foxfire'&&['fire','foxOrbit','foxClone'].includes(kind))boosted*=1.25;if(spec==='marksman'&&kind==='triple')boosted*=1.25;if(spec==='moonblade'&&['moonBlade','moonStep'].includes(kind))boosted*=1.25;if(spec==='thornwarden'&&['vineBolt','bloomBurst'].includes(kind))boosted*=1.25;
  const talentDamage=kind==='attack'?talentValue(p,'w_edge')+talentValue(p,'a_aim')+talentValue(p,'f_bolt')+talentValue(p,'c_edge')+talentValue(p,'b_edge'):kind==='vineBolt'?talentValue(p,'b_thorn'):kind==='bloomBurst'?talentValue(p,'b_burstdmg'):kind==='moonBlade'?talentValue(p,'c_blade'):kind==='moonBurst'?talentValue(p,'c_burst'):kind==='spin'?talentValue(p,'w_whirl'):['charge','break'].includes(kind)?talentValue(p,'w_breaker'):['fire','foxOrbit'].includes(kind)?talentValue(p,'m_fire')+talentValue(p,'f_fire'):kind==='rain'?talentValue(p,'a_rain'):0;boosted*=1+talentDamage/100;if(kind==='lightning'&&e.frozen>0)boosted+=talentValue(p,'m_storm');
- const crit=bonuses.crit>0&&Math.random()<bonuses.crit;const value=Math.round((boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*(rule(g).damage||1)*(crit?1.5:1));let extra=talentFlatHit(p,e,kind,crit,g.time);if(g.expedition){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf','thornling'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:c==='thornling'?20:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}const hpBefore=e.hp;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-value-extra));e.hit=.18;if(g.expedition&&e.hp<hpBefore){
-  foxGain(p,kind==='attack'?7:4);
+ const crit=bonuses.crit>0&&Math.random()<bonuses.crit;const value=Math.round((boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*(rule(g).damage||1)*(crit?1.5:1));let extra=talentFlatHit(p,e,kind,crit,g.time);if(g.expedition){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf','thornling'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:c==='thornling'?20:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}const hpBefore=e.hp,actual=Math.max(1,Math.round((value+extra)*guardMultiplier(g,e,kind)));e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-actual));e.hit=.18;if(g.expedition&&e.hp<hpBefore){
+  foxGain(p,kind==='attack'?7:4);if(['break','charge','ice','moonStep','foxCharm','bloomBurst'].includes(kind))interruptEnemyTactic(g,e);
   if(p.job==='cat'&&['attack','moonBlade','moonStep','moonField'].includes(kind)){e.moonMarks=Math.min(moonMarkCap(p),(e.moonMarks||0)+(kind==='moonStep'?2+talentValue(p,'c_stepmark'):kind==='moonBlade'&&p.profile.evolutions[0]==='cat_double'?2:1));e.moonMarkTime=9; e.moonOwner=p.id;}const [kx,ky]=unit(e.x-source.x,e.y-source.y),heavy=crit||['spin','charge','break','fire','lightning','rain','moonStep','moonBurst'].includes(kind),push=e.kind==='boss'?0:e.ritualAnchor?0:e.kind==='sentry'?3:heavy?17:7;
   if(push){e.recoil={dx:kx,dy:ky,left:push,time:.12};e.stagger=Math.max(e.stagger||0,e.kind==='sentry'?.025:heavy?.10:.035);}
   flash('hitSpark',e.x,e.y-9,crit?29:heavy?21:13,p.id,{ttl:.20,heavy,crit,kindOfHit:kind,dirX:kx,dirY:ky});
@@ -769,6 +813,7 @@ if(kind==='moonBlade'){
   e.hit=Math.max(0,(e.hit||0)-dt);e.stagger=Math.max(0,(e.stagger||0)-dt);if(e.recoil?.time>0){const a=e.recoil,part=Math.min(a.left,a.left*dt/a.time);move(e,a.dx*part,a.dy*part);a.left-=part;a.time=Math.max(0,a.time-dt);}e.armor=Math.max(0,e.armor-dt);e.frozen=Math.max(0,e.frozen-dt);
   e.moonMarkTime=Math.max(0,(e.moonMarkTime||0)-dt);if(!e.moonMarkTime)e.moonMarks=0;
   e.foxVulnerable=Math.max(0,(e.foxVulnerable||0)-dt);
+  if(tickEnemyTactic(g,e,dt))continue;
   if(e.foxCharm>0){e.foxCharm=Math.max(0,e.foxCharm-dt);const owner=living.find(p=>p.id===e.charmOwner);if(owner&&e.foxCharm>0){const target=g.enemies.filter(a=>a!==e&&a.hp>0&&!a.foxCharm).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];e.walk=0;e.charmTick-=dt;if(target){const d=Math.hypot(target.x-e.x,target.y-e.y);e.facing=Math.atan2(target.y-e.y,target.x-e.x);if(d<135&&sight(e.x,e.y,target.x,target.y,g.walls)){if(e.charmTick<=0){hit(target,owner,e.charmDamage,'foxCharm',.3,e);e.charmTick=.8;flash('foxCharm',target.x,target.y,26,owner.id,{ttl:.36,fromX:e.x,fromY:e.y});}}else {chase(e,target.x,target.y,104*dt,g.walls,16);e.walk=1;}}continue;}}
   const decoys=living.filter(p=>p.foxClone).map(p=>p.foxClone);
   const taunt=e.kind!=='boss'?decoys.filter(c=>Math.hypot(c.x-e.x,c.y-e.y)<340&&sight(e.x,e.y,c.x,c.y,g.walls)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0]:null;
@@ -790,7 +835,7 @@ if(kind==='moonBlade'){
     const frost=g.stage==='ruins'&&boss&&shock;const fox=boss&&g.stage==='shrine';const ring=(g.stage==='temple'||fox)&&boss&&shock;
     e.telegraph={x:shock&&!poison&&!frost?e.x:target.x,y:shock&&!poison&&!frost?e.y:target.y,radius:ring?185:poison?77:frost?76:shock?(angry?155:130):boss?(angry?111:91):ranged?55:wolf?57:48,remaining:shock?1.15:boss?(angry?.72:.98):ranged?1.0:wolf?.63:.8,pattern:ring?(fox?'九尾狐火環':'月蝕環刃'):fox?'狐火追魂':poison?'毒霧':frost?'連環冰爆':shock?'震地':sentry?'石像重擊':'突襲',inner:ring?75:0};
     if(g.expedition&&!boss&&leapingMonster(e.kind)){e.telegraph.pattern=wolf?'狼牙撲擊':'彈跳撞擊';e.telegraph.remaining=wolf?.66:.82;e.telegraph.radius=wolf?61:53;e.ai='windup';}
-    if(g.expedition&&e.elite&&e.pattern%2===0){e.telegraph.pattern='菁英突擊';e.telegraph.radius=88;e.telegraph.remaining=.9;e.telegraph.extra=[{x:clamp(target.x+90,40,920),y:target.y,radius:55}];}if(g.expedition&&boss&&angry&&e.pattern%3===0&&!frost&&!ring){e.telegraph.pattern='連環追擊';e.telegraph.extra=[{x:clamp(target.x-90,40,920),y:target.y,radius:60},{x:clamp(target.x+90,40,920),y:target.y,radius:60}];}if(fox&&!ring){e.telegraph.pattern=angry?'九尾幻火・三重':'狐火追魂';e.telegraph.radius=angry?88:74;e.telegraph.extra=[{x:clamp(target.x+95,40,920),y:clamp(target.y-65,40,600),radius:56},...(angry?[{x:clamp(target.x-95,40,920),y:clamp(target.y+65,40,600),radius:64}]:[])];}if(frost)e.telegraph.extra=[{x:clamp(target.x-101,40,920),y:clamp(target.y+60,40,600),radius:66},{x:clamp(target.x+101,40,920),y:clamp(target.y-60,40,600),radius:66}];const special=e.secretGuardian?guardianTelegraph(e,target):lateTelegraph(g.stage,e,target);if(special)e.telegraph=special;if(boss&&g.tiered&&['nightmare','abyss'].includes(g.difficulty)&&e.pattern%(e.phase3?2:3)===0){const x=target.x,y=target.y,extra={x:clamp(x+(e.pattern%2?105:-105),55,905),y:clamp(y+70,55,585),radius:52};e.telegraph.extra=[...(e.telegraph.extra||[]),extra];}e.telegraph.total=e.telegraph.remaining;continue}
+    if(g.expedition&&e.elite&&e.pattern%2===0){e.telegraph.pattern='菁英突擊';e.telegraph.radius=88;e.telegraph.remaining=.9;e.telegraph.extra=[{x:clamp(target.x+90,40,920),y:target.y,radius:55}];}if(g.expedition&&boss&&angry&&e.pattern%3===0&&!frost&&!ring){e.telegraph.pattern='連環追擊';e.telegraph.extra=[{x:clamp(target.x-90,40,920),y:target.y,radius:60},{x:clamp(target.x+90,40,920),y:target.y,radius:60}];}if(fox&&!ring){e.telegraph.pattern=angry?'九尾幻火・三重':'狐火追魂';e.telegraph.radius=angry?88:74;e.telegraph.extra=[{x:clamp(target.x+95,40,920),y:clamp(target.y-65,40,600),radius:56},...(angry?[{x:clamp(target.x-95,40,920),y:clamp(target.y+65,40,600),radius:64}]:[])];}if(frost)e.telegraph.extra=[{x:clamp(target.x-101,40,920),y:clamp(target.y+60,40,600),radius:66},{x:clamp(target.x+101,40,920),y:clamp(target.y-60,40,600),radius:66}];const special=e.secretGuardian?guardianTelegraph(e,target):lateTelegraph(g.stage,e,target);if(special)e.telegraph=special;if(boss&&g.tiered&&['nightmare','abyss'].includes(g.difficulty)&&e.pattern%(e.phase3?2:3)===0){const x=target.x,y=target.y,extra={x:clamp(x+(e.pattern%2?105:-105),55,905),y:clamp(y+70,55,585),radius:52};e.telegraph.extra=[...(e.telegraph.extra||[]),extra];}augmentAmbush(e,target,g.walls);e.telegraph.total=e.telegraph.remaining;continue}
   if((d>=range*(g.expedition&&ranged?.83:.52)||!sight(e.x,e.y,target.x,target.y,g.walls))&&d>0){const s=(boss?78:wolf?122:ranged?78:sentry?62:82)*(e.elite?1.18:1)*(AFFIXES[e.difficultyAffix]?.speed||1)*(e.phase3?1.12:1)*(e.slow>0?.45:1)*dt;let tx=target.x,ty=target.y;
    if(g.expedition&&wolf&&d>125){const sign=(String(e.id).charCodeAt(String(e.id).length-1)%2)?1:-1,offset=Math.min(112,Math.max(0,(d-110)*.7));tx=clamp(tx-y/d*offset*sign,45,915);ty=clamp(ty+x/d*offset*sign,45,595);e.ai='flank';}else e.ai='approach';
    const px=e.x,py=e.y;if(g.walls.length)chase(e,tx,ty,s,g.walls,boss?26:16);else{const [mx,my]=unit(tx-e.x,ty-e.y);move(e,mx*s,my*s);}e.walk=Math.hypot(e.x-px,e.y-py)>.15?1:0;
@@ -806,6 +851,6 @@ if(kind==='moonBlade'){
  for(const e of g.enemies)if(e.hp<=0)for(const p of g.players)award(p,e,g);
  g.enemies=g.enemies.filter(e=>e.hp>0);
  if(!g.players.some(p=>p.hp>0))g.phase='lost';
- else if(!g.enemies.length){if(g.endgameMode){finishEndgame(g,g.players[0]);return g;}if(g.room?.type==='hiddenGuardian'&&g.detour){finishHiddenGuardian(g,g.players[0]);return g;}if(g.graph&&!g.detour&&g.graph.nodes[g.graph.current].type==='elite'){const n=g.graph.nodes[g.graph.current],p=g.players[0];drop(p,g,2,p.x,p.y);p.profile.materials+=10;if(n.route==='curse')g.challenge=true;openPassage(g,'next');return g;}if(g.wave>=g.totalWaves){g.phase='won';for(const p of g.players){const pr=p.profile,key=difficultyKey(g.stage,g.difficulty??g.hard);pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;if(g.expedition&&g.stage==='moonprison'){if(!pr.catUnlocked&&p.job!=='cat'){p.newUnlocks.cat=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'月影貓靈已救出！'});}}pr.catUnlocked=true;}if(g.expedition&&g.stage==='bloom'){if(!pr.flowerUnlocked&&p.job!=='flower'){p.newUnlocks.flower=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'森羅花神的故鄉已重獲生機！'});}}pr.flowerUnlocked=true;}if(g.expedition&&g.stage==='shrine'){if(!pr.foxUnlocked&&p.job!=='fox'){p.newUnlocks.fox=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'九尾狐已解鎖！'});}pr.foxUnlocked=true;}if(g.expedition)pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));else pr.best[key]=Math.min(pr.best[key]||Infinity,Math.max(1,Math.ceil(g.time)));pr.materials+=(rule(g).reward||0)+(g.tiered?12+difficultyInfo(g.difficulty).stones:g.hard?(g.expedition?38:24):12)+(g.stage==='bloom'?110:g.stage==='astral'?90:g.stage==='frost'?75:g.stage==='moonprison'?60:g.stage==='castle'?48:g.stage==='volcano'?36:g.stage==='shrine'?25:g.stage==='temple'?18:g.stage==='ruins'?10:g.stage==='marsh'?5:0);if(g.challenge){pr.materials+=20;drop(p,g,2,p.x,p.y)}}if(g.expedition&&g.players.length===1)openPassage(g,'victory');}else if(g.expedition&&g.players.length===1){if(g.room?.type==='elite')for(const p of g.players){drop(p,g,2,p.x,p.y);p.profile.materials+=10;}openPassage(g,'next');}else{for(const p of g.players){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.mp=p.maxMp}spawn(g)}}
+ else if(!g.enemies.length){if(g.endgameMode){finishEndgame(g,g.players[0]);return g;}if(g.room?.type==='hiddenGuardian'&&g.detour){finishHiddenGuardian(g,g.players[0]);return g;}if(g.room?.graphEvent&&g.room.event==='patrol'){finishGraphPatrol(g,g.players[0]);return g;}if(g.graph&&!g.detour&&g.graph.nodes[g.graph.current].type==='elite'){const n=g.graph.nodes[g.graph.current],p=g.players[0];drop(p,g,2,p.x,p.y);p.profile.materials+=10;if(n.route==='curse')g.challenge=true;openPassage(g,'next');return g;}if(g.wave>=g.totalWaves){g.phase='won';for(const p of g.players){const pr=p.profile,key=difficultyKey(g.stage,g.difficulty??g.hard);pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;if(g.expedition&&g.stage==='moonprison'){if(!pr.catUnlocked&&p.job!=='cat'){p.newUnlocks.cat=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'月影貓靈已救出！'});}}pr.catUnlocked=true;}if(g.expedition&&g.stage==='bloom'){if(!pr.flowerUnlocked&&p.job!=='flower'){p.newUnlocks.flower=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'森羅花神的故鄉已重獲生機！'});}}pr.flowerUnlocked=true;}if(g.expedition&&g.stage==='shrine'){if(!pr.foxUnlocked&&p.job!=='fox'){p.newUnlocks.fox=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'九尾狐已解鎖！'});}pr.foxUnlocked=true;}if(g.expedition)pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));else pr.best[key]=Math.min(pr.best[key]||Infinity,Math.max(1,Math.ceil(g.time)));pr.materials+=(rule(g).reward||0)+(g.tiered?12+difficultyInfo(g.difficulty).stones:g.hard?(g.expedition?38:24):12)+(g.stage==='bloom'?110:g.stage==='astral'?90:g.stage==='frost'?75:g.stage==='moonprison'?60:g.stage==='castle'?48:g.stage==='volcano'?36:g.stage==='shrine'?25:g.stage==='temple'?18:g.stage==='ruins'?10:g.stage==='marsh'?5:0);if(g.challenge){pr.materials+=20;drop(p,g,2,p.x,p.y)}if(g.eventCurse){pr.materials+=20;drop(p,g,2,p.x,p.y)}}if(g.expedition&&g.players.length===1)openPassage(g,'victory');}else if(g.expedition&&g.players.length===1){if(g.room?.type==='elite')for(const p of g.players){drop(p,g,2,p.x,p.y);p.profile.materials+=10;}openPassage(g,'next');}else{for(const p of g.players){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.mp=p.maxMp}spawn(g)}}
  return g;
 }

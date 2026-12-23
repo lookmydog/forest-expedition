@@ -3,7 +3,7 @@
 // the main path, and the vault/shortcut are optional.
 const pick=(a,r)=>a[Math.max(0,Math.min(a.length-1,Math.floor(r()*a.length)))];
 export const GRAPH_ROUTE_NAMES={spring:'療癒泉',altar:'古森祭壇',hunter:'獵人石碑',ward:'守護石',flame:'靈火營地',treasure:'秘藏石室',trap:'機關藏寶室',elite:'菁英守衛廳',curse:'詛咒護符廳'};
-export const GRAPH_GATE_POINTS={east:{x:870,y:320},west:{x:90,y:320},north:{x:480,y:90},south:{x:480,y:550},northwest:{x:315,y:85}};
+export const GRAPH_GATE_POINTS={east:{x:870,y:320},west:{x:90,y:320},north:{x:480,y:90},south:{x:480,y:550},northwest:{x:315,y:85},southeast:{x:770,y:535}};
 export function createDungeonGraph(waves,doorCounts,random=Math.random){
  const nodes={},edges=[];
  const node=(id,type,wave,x,y,name,route)=>nodes[id]={id,type,wave,x,y,name,route,visited:false,cleared:false};
@@ -35,7 +35,7 @@ export function createDungeonGraph(waves,doorCounts,random=Math.random){
 export function linksFor(graph,id=graph.current,includeHidden=false){
  return graph.edges.filter(e=>(e.a===id||e.b===id)&&(includeHidden||!e.secret||e.revealed)).map(e=>({edge:e,to:e.a===id?e.b:e.a,door:e.a===id?e.aDoor:e.bDoor,locked:!!e.lock&&!graph.vaultUnlocked&&!graph.keyFound}));
 }
-export function discoverSecret(graph){const e=graph.edges.find(e=>e.secret);if(!e||e.revealed)return false;e.revealed=true;return true;}
+export function discoverSecret(graph){const e=graph.edges.find(e=>e.secret&&!e.event);if(!e||e.revealed)return false;e.revealed=true;return true;}
 export function graphProgress(graph){return graph?Object.values(graph.nodes).filter(n=>['battle','boss'].includes(n.type)&&n.cleared).length:0;}
 export function mapModel(graph){
  if(!graph)return {rooms:[],links:[]};
@@ -43,4 +43,13 @@ export function mapModel(graph){
  const known=new Set(seen);for(const n of seen)for(const l of linksFor(graph,n))known.add(l.to);
  return {rooms:Object.values(graph.nodes).filter(n=>known.has(n.id)).map(n=>({...n,name:n.visited?n.name:'未探索',type:n.visited?n.type:'unknown',current:graph.current===n.id})),
  links:graph.edges.filter(e=>known.has(e.a)&&known.has(e.b)&&(seen.has(e.a)||seen.has(e.b))&&(!e.secret||e.revealed)).map(e=>({a:e.a,b:e.b,secret:!!e.secret,locked:!!e.lock&&!graph.vaultUnlocked,walked:seen.has(e.a)&&seen.has(e.b)}))};
+}
+
+export function attachGraphEvent(graph,plan,def){
+ if(!graph||!plan||!def)return graph;
+ const n=graph.nodes['battle'+plan.at];if(!n||n.type!=='battle')return graph;
+ const id='event'+plan.at,hidden=plan.kind==='shop';
+ graph.nodes[id]={id,type:'event',wave:n.wave,x:n.x+1,y:2,name:def.name,route:plan.kind,visited:false,cleared:false};
+ graph.edges.push({id:n.id+'>'+id,a:n.id,b:id,aDoor:'southeast',bDoor:'south',event:true,secret:hidden,revealed:!hidden});
+ return graph;
 }
