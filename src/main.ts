@@ -17,7 +17,8 @@ import {RELICS,RELIC_COST,relicKeys,itemRelic,activeRelic,craftRelicReason,safeR
 import {makeBackup,parseBackup,restoreBackup,jobs as backupJobs} from './save.mjs';
 import {backupFile,setDownloadLink} from './backup-export.mjs';
 import {stageChapters,chapterOpenFor} from './stage-chapters.mjs';
-import {audioEnabled,audioSet,audioStart,audioScene,audioEffect} from './audio.mjs';
+import {audioEnabled,audioSet,audioStart,audioScene,audioEffect,audioReset,audioVolumes,audioVolume} from './audio.mjs';
+import {createAudioDirector} from './audio-events.mjs';
 import {avatar,monster} from './art';
 import {RoomArt,loadRoomArt,drawMechanism,drawSeal} from './room-art';
 import {DiscoveryArt,loadDiscoveryArt} from './discovery-art';
@@ -191,7 +192,7 @@ function lanToken(){try{let t=localStorage.getItem('forest-lan-token');if(!t){t=
 const keys=new Set<string>();
 function notice(t:string){$('notice').textContent=t;}
 function start(next:string,prepare=true){
- mode=next;lastRoute='';mapMode=false;audioStart();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; stopMovement();inputRoom=null;target=null;
+ mode=next;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; stopMovement();inputRoom=null;target=null;
  controls();lastSaved='';show('loadout',false);show('gear',true);
  show('menu',false); show('result',false);show('chooseFox',false);show('foxPact',false);show('chooseCat',false);show('catPact',false);show('chooseFlower',false);show('flowerPact',false);show('chooseSummoner',false);show('summonerPact',false); show('hud',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.add('hudActive'); show('touch',true); show('leave',true);
  $('modeLabel').textContent=next==='solo'?'單人冒險':'區網合作';
@@ -199,12 +200,13 @@ function start(next:string,prepare=true){
 function solo(prepare=true){if(job==='summoner'&&!unlockedSummoner()){notice('需先通關第15關黑薔薇王座。');return;}if(job==='flower'&&!unlockedFlower()){notice('需先在森羅花境拯救花神的故鄉。');return;}if(job==='cat'&&!unlockedCat()){notice('需先在鎖月幽牢救出月影貓靈。');return;}if(job==='fox'&&!unlockedFox()){notice('需先擊敗狐火神社的九尾狐。');return;}const roster=readRoster(),p=withRosterUnlocks(roster[job],roster);if(runMode==='story'&&!stageAvailable(p,stageId,difficulty)){notice(difficultyReason(p,stageId,difficulty,stages));return;}if(runMode!=='story'&&!endgameAvailable(p)){notice('需 Lv.25 且通關第十關星墜王庭。');return;}id='solo';state=createGame(runMode==='story'?stageId:'forest',runMode==='story'&&difficulty!=='normal',true,Math.random,{advanced:true,variation:true,mode:runMode,difficulty,graph:runMode==='story'});addPlayer(state,id,job,p);start('solo',prepare);}
 function leave(reason=''){
  skillGuide.close();
- saveProfile(state?.players.find((p:any)=>p.id===id));audioScene(false,stageId);show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;stopMovement();
+ saveProfile(state?.players.find((p:any)=>p.id===id));audioScene(false,stageId);audioReset();audioDirector.reset();show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;stopMovement();
  show('menu',true);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
  $('modeLabel').textContent='RC 1.0';notice(reason);$('join').removeAttribute('disabled');$('solo').removeAttribute('disabled');
 }
 function send(message:object){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(message));}
 function join(){
+ audioStart();
  if(job==='summoner'&&!unlockedSummoner()){notice('需先在單人遠征通關第15關黑薔薇王座。');return;}
  if(job==='fox'&&!unlockedFox()){notice('需先在單人遠征擊敗狐火神社首領。');return;}if(job==='cat'&&!unlockedCat()){notice('需先在單人遠征救出月影貓靈。');return;}
  if(job==='flower'&&!unlockedFlower()){notice('需先在單人遠征拯救森羅花神的故鄉。');return;}
@@ -238,6 +240,8 @@ $('restart').onclick=()=>{if(mode==='solo'){saveProfile(state?.players.find((p:a
 const seenGuide=()=>{try{localStorage.setItem('forest-guide-seen','1')}catch{}};
 $('help').onclick=()=>show('guidePanel',true);$('guideClose').onclick=()=>{seenGuide();show('guidePanel',false)};$('guideStart').onclick=()=>{seenGuide();show('guidePanel',false);solo();};
 const audioButton=$('audioBtn');function reflectAudio(){audioButton.setAttribute('aria-pressed',String(audioEnabled()));audioButton.textContent=audioEnabled()?'♫':'靜音'}reflectAudio();audioButton.onclick=()=>{audioSet(!audioEnabled());reflectAudio();};
+for(const channel of ['music','sfx'] as const){const slider=$<HTMLInputElement>(channel+'Volume');slider.value=String(Math.round(audioVolumes()[channel]*100));slider.oninput=()=>{audioVolume(channel,Number(slider.value)/100);};}
+document.addEventListener('pointerdown',()=>{if(audioEnabled())audioStart()},{passive:true});
 const saveCode=$<HTMLTextAreaElement>('saveCode'),restoreButton=$<HTMLButtonElement>('restoreSave'),saveFile=$<HTMLInputElement>('saveFile'),downloadLink=$<HTMLAnchorElement>('saveDownloadLink');let checkedSave='',exportUrl='',currentFile:File|null=null;
 const backupText=()=>makeBackup(Object.fromEntries(backupJobs.map(j=>[j,readProfile(j)])));
 function backupStatus(t:string){$('backupStatus').textContent=t;}
@@ -263,7 +267,14 @@ saveCode.oninput=()=>{invalidateBackup();clearExport();};saveFile.onchange=async
 $('validateSave').onclick=()=>{invalidateBackup();try{const result=parseBackup(saveCode.value.trim());checkedSave=saveCode.value.trim();restoreButton.disabled=false;backupStatus('備份有效：'+(result.version===1?backupJobs.slice(0,3):result.version===2?backupJobs.slice(0,4):result.version===3?backupJobs.slice(0,5):result.version===4?backupJobs.slice(0,6):backupJobs).map(j=>jobs[j].name+' Lv.'+result.profiles[j].level).join('、')+(result.version<4?'（舊版備份保留未包含的現有角色）':'')+'。確認後才會覆蓋原存檔。');}catch(e:any){backupStatus(e.message||'無效備份');}};
 restoreButton.onclick=()=>{if(!checkedSave||checkedSave!==saveCode.value.trim())return;try{restoreBackup(localStorage,checkedSave);for(const j of backupJobs)delete volatileProfiles[j];show('saveWarn',false);summary();lastSaved='';invalidateBackup();backupStatus('備份已還原；原存檔存於上一次匯入備份。');}catch(e:any){backupStatus(e.message||'還原失敗');}};
 $('undoSave').onclick=()=>{try{const text=localStorage.getItem('forest-previous-backup');if(!text){backupStatus('尚無上一次匯入備份');return;}clearExport();saveCode.value=text;$('validateSave').click();backupStatus('已載入匯入前備份，請確認還原備份。');}catch{backupStatus('無法讀取先前備份');}};
-let lastAudioRoom=-1;const seenFx=new WeakSet<object>();function soundTick(){if(mode!=='solo'||!state)return;if(state.rooms?.length!==lastAudioRoom){lastAudioRoom=state.rooms?.length||0;audioEffect('gate');}for(const f of state.fx||[]){if(!seenFx.has(f)){seenFx.add(f);if(f.kind==='dodgeStart'||f.kind==='chargeStart')audioEffect('dash');else if(f.kind==='hitSpark')audioEffect(f.crit?'loot':'damage');else if(['slash','boltLaunch','arrowLaunch','fireLaunch'].includes(f.kind))audioEffect(f.kind==='slash'?'attack':'fire');else if(f.kind==='blessing'||['healBloom','bloomField'].includes(f.kind))audioEffect('heal');else if(f.kind==='bloomBurst')audioEffect('combo');else if(f.kind==='vineBolt')audioEffect('attack');else if(['attack','damage','hurt','loot','level','dash','guard','heal','fire','lightning','ice','rain','combo','break','trap','spin','charge','foxOrbit','foxClone','foxCharm','foxRelease','moonBlade','moonStep','moonField','moonBurst'].includes(f.kind))audioEffect(f.kind);}}}
+const audioDirector=createAudioDirector();
+function soundTick(){
+ if(!state||!['solo','multi'].includes(mode))return;
+ const playing=!state.partyLobby&&['playing','passage','explore'].includes(state.phase);
+ const paused=mode==='solo'&&(!$('hudDetails').hidden||!$('loadout').hidden);
+ audioScene(playing&&!paused,state.stage,!!state.enemies?.some((e:any)=>e.kind==='boss'&&e.hp>0));
+ for(const {cue,level} of audioDirector.collect(state,id,mode==='multi'))audioEffect(cue,level);
+}
 const mini=$<HTMLCanvasElement>('miniCanvas'),mctx=mini.getContext('2d')!,wideMap=$<HTMLCanvasElement>('graphCanvas');let mapMode=false;
 const toggleGraphMap=()=>{if(!state?.graph)return;mapMode=!mapMode;const p=state.players.find((q:any)=>q.id===id);if(p)renderMinimap(p);};$('mapToggle').onclick=toggleGraphMap;mini.onclick=toggleGraphMap;
 function drawGraphMap(ctx:CanvasRenderingContext2D,w:number,h:number,compact:boolean){

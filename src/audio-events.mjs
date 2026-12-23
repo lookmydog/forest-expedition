@@ -1,0 +1,66 @@
+// Convert actual simulation events into audio cues, independently of the renderer.
+const basic={warrior:'sword',mage:'magic',archer:'bow',fox:'foxBolt',cat:'moonSlash',flower:'vine',summoner:'dreamBolt'};
+const direct={dodgeStart:'dodge',chargeStart:'charge',dash:'dodge',spin:'spin',charge:'heavy',break:'break',guard:'guard',fireLaunch:'fireLaunch',fire:'fire',ice:'ice',lightning:'lightning',rainMark:'bow',rain:'rain',trap:'trap',foxOrbit:'foxOrbit',foxfire:'foxBolt',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',moonBlade:'moonSlash',moonStep:'moonSlash',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',healBloom:'heal',blessing:'heal',bloomField:'bloomField',bloomBurst:'bloomBurst',vineBolt:'vine',summonResonance:'summonResonance',summonBite:'bite',summonFeather:'feather',summonSmash:'summonGolem',summonFade:'summonFade',combo:'combo',level:'level'};
+export function cueForFx(f,job,stage){
+ if(f.kind==='hitSpark')return f.crit?'crit':f.heavy?'heavy':'hit';
+ // 'damage' is floating text for the same strike (also poison DoT), not another hit.
+ if(f.kind==='loot')return f.rarity>=3?'rare':'loot';
+ if(f.kind==='hurt')return 'hurt';
+ if(f.kind==='enemy'){
+  if(f.text?.includes('階段'))return null; // separately tracked boss transition
+  return stage==='rose'&&f.monster==='boss'?'dragonStrike':'enemyStrike';
+ }
+ if(f.kind==='summonAppear')return f.text?.includes('狼')?'summonWolf':f.text?.includes('鳥')?'summonBird':'summonGolem';
+ if(['attack','slash','boltLaunch','arrowLaunch'].includes(f.kind))return basic[f.job||job]||(f.kind==='arrowLaunch'?'bow':'sword');
+ return direct[f.kind]||null;
+}
+const priority={dragonWarn:5,bossWarn:5,bossEnter:5,bossPhase:5,ritual:5,victory:5,defeat:5,rare:4,level:4,hurt:4,dragonStrike:4,crit:3,enemyWarn:3,enemyStrike:3,gate:3};
+export const cuePriority=cue=>priority[cue]||1;
+export function createAudioDirector(){
+ let seen=new WeakSet(),networkSeen=new Set(),room=null,phase=null,bosses=new Map(),warnings=new Map(),terrainWarning=false,run=null;
+ function reset(){seen=new WeakSet();networkSeen=new Set();room=null;phase=null;bosses=new Map();warnings=new Map();terrainWarning=false;run=null;}
+ function collect(state,selfId,network=false){
+  if(!state||state.partyLobby){reset();return [];}
+  if(run!==null&&run!==state.serial)reset();run=state.serial;
+  const cues=[],add=(cue,level=1)=>{if(cue)cues.push({cue,level});};
+  const self=state.players?.find(p=>p.id===selfId);
+  const roomKey=state.graph?.current??state.rooms?.length??state.wave;
+  const key=String(roomKey)+'/'+String(state.wave);
+  if(room!==null&&key!==room)add('gate');room=key;
+  const nextBosses=new Map(),nextWarnings=new Map();
+  for(const e of state.enemies||[]){
+   if(e.hp<=0)continue;
+   if(e.kind==='boss'){
+    const previous=bosses.get(e.id);const p=e.phase3?3:e.phase2?2:1;
+    if(!previous)add('bossEnter');else if(p>previous.phase)add('bossPhase');
+    if(e.ritual&&!previous?.ritual)add('ritual');
+    nextBosses.set(e.id,{phase:p,ritual:!!e.ritual});
+   }
+   if(e.telegraph){
+    const remaining=e.telegraph.remaining??0,old=warnings.get(e.id);
+    if(old===undefined||remaining>old+.12){
+     add(e.kind==='boss'?(state.stage==='rose'?'dragonWarn':'bossWarn'):'enemyWarn',e.kind==='boss'?1:.55);
+    }
+    nextWarnings.set(e.id,remaining);
+   }
+  }
+  bosses=nextBosses;warnings=nextWarnings;
+  const terrain=!!state.terrain?.zones?.length;
+  if(terrain&&!terrainWarning)add('enemyWarn',.65);terrainWarning=terrain;
+  // LAN broadcasts carry stable IDs; discard IDs no longer in the current snapshot.
+  const currentIds=new Set();
+  for(const f of state.fx||[]){
+   if(network){if(f.audioId==null)continue;currentIds.add(f.audioId);if(networkSeen.has(f.audioId))continue;}
+   else{if(seen.has(f))continue;seen.add(f);}
+   const owner=state.players?.find(p=>p.id===f.owner);
+   const cue=cueForFx(f,owner?.job,state.stage);
+   if(cue==='hurt'&&f.owner!==selfId)continue;
+   const distance=self&&Number.isFinite(f.x)?Math.hypot(f.x-self.x,f.y-self.y):0;
+   add(cue,owner&&owner.id!==selfId ? .45:Math.max(.35,1-distance/1200));
+  }
+  if(network)networkSeen=currentIds;
+  if(phase!==state.phase){if(state.phase==='won')add('victory');else if(state.phase==='lost')add('defeat');phase=state.phase;}
+  return cues.sort((a,b)=>cuePriority(b.cue)-cuePriority(a.cue));
+ }
+ return {reset,collect};
+}
