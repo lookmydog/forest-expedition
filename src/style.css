@@ -274,3 +274,24 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .guideEvolution{display:grid;gap:3px;padding:8px;border:1px solid #6c8068;border-radius:8px;margin:5px 0}
 .guideEvolution b{color:#eacb8e;font-size:13px}.guideEvolution small{line-height:1.4;color:#d3dcc7}
 @media(max-width:430px){#skillGuideJobs{grid-template-columns:repeat(3,minmax(0,1fr))}#skillGuideList{grid-template-columns:repeat(3,minmax(0,1fr))}#skillGuidePanel .skillGuideSheet{padding:10px}}
+
+/* Equipment archetypes remain a compact foldout on mobile. */
+.gearDepth{margin:8px 0 12px;padding:9px 10px !important;background:#26362c;border:1px solid #877951;border-radius:10px}
+.gearDepth>summary{font-weight:700;font-size:13px;color:#ffe3a1}
+.gearDepth summary{min-height:32px;display:list-item;cursor:pointer;padding:6px 0}
+.gearDepth p{margin:5px 0 8px;line-height:1.45;font-size:12px}
+.gearDepthGrid{display:grid;gap:5px}
+.gearDepthCard{display:grid;gap:3px;padding:7px 8px;background:#23332a;border:1px solid #71806b;border-radius:7px}
+.gearDepthCard.active{border-color:#98c58b;background:#344935}
+.gearDepthCard b{color:#edc987;font-size:13px}.gearDepthCard strong{color:#e4c790;font-size:12px}.gearDepthCard small{color:#c7d6c6;font-size:11px;line-height:1.4}
+.gearDepthWorkshop{display:grid;gap:5px;margin:7px 0;padding:8px;background:#1e2b23;border:1px solid #807251;border-radius:8px}
+.gearDepthWorkshop b{font-size:12px;color:#f0d9a8}.gearDepthWorkshop small{font-size:11px;line-height:1.45;color:#cedabd}
+.gearDepthWorkshop select{max-width:100%;width:100%;min-height:36px;border-radius:6px;background:#324438;color:#eee3bb;padding:6px;border:1px solid #8e976f;font-size:13px}
+.gearDepthWorkshop button{min-height:38px}
+/* LAN cooperation, compact during combat; no permanent extra action in single-player. */
+#partyStrip{font-size:11px;color:#d8e9cc;line-height:1.25;overflow-wrap:anywhere;border-top:1px solid #72885d66;padding-top:3px}
+#partyLobby{z-index:9}
+#partyLobby .panel{max-height:100%;overflow:auto}
+#rescueAction{position:absolute;left:max(4%,16px);bottom:max(30%,186px);min-height:44px;pointer-events:auto;background:#506b3b;color:#e8ffbf;border-color:#b6d58a;z-index:3;font-size:12px;font-weight:700;max-width:140px}
+@media(max-width:650px) and (orientation:portrait){#rescueAction{bottom:184px;left:12px;min-height:42px}#partyStrip{font-size:10px}}
+@media(max-height:465px) and (orientation:landscape){#rescueAction{bottom:max(39%,140px);min-height:40px}}
