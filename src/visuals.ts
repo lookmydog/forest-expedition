@@ -75,11 +75,12 @@ export class BattleVisuals {
   if(m){const frame=foxFrame(t,{offset:o.decoy?440:boss?670:0,release:o.foxRelease>0});if(s.texture.key!==m.key)s.setTexture(m.key,frame);else if(s.frame.name!==frame)s.setFrame(frame);s.setOrigin(.5,(m.pad+.94*m.height)/m.fh);}else{if(s.texture.key!==key)s.setTexture(key,o.ritualAnchor?8:o.secretGuardian?6:undefined);else if(o.ritualAnchor||o.secretGuardian)s.setFrame(o.ritualAnchor?8:6);s.setOrigin(.5,.94);}
   const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(player?(o.job==='fox'?83:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54)/fw);
   const pose=o.pose,attack=player?playerCastPose(o,reduced()):actorAttackPose(o,reduced()),face=attack.facing??o.facing??0,flip=player||summon?Math.cos(face)<-.15:false;
-  const lean=move?0:attack.lean,idle=idlePose(o,t,reduced());
-  const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
+  const runningWarrior=player&&o.job==='warrior'&&walk>.01;
+  const lean=move||runningWarrior?0:attack.lean,idle=idlePose(o,t,reduced()),squash=runningWarrior?0:attack.squash;
+  const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
   g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,(dragon?145:boss?68:38)*(1-hop/150),dragon?38:boss?20:12);
   if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23,91,94);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64,24);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74,29);}
-  s.setVisible(true).setPosition(o.x+Math.cos(face)*lean,o.y+10+bob-hop+Math.sin(face)*lean).setDisplaySize(visH*fw*(1+.08*crouch+attack.squash*.65)*(m?m.fw/m.width:1)*idle.width,visH*(1-.18*crouch-attack.squash)*(m?m.fh/m.height:1)*idle.height).setFlipX(flip).setAngle(reduced()?0:tilt+idle.tilt*(flip?-1:1)).setAlpha(o.decoy?.43:o.inv>0&&player?.85:1);
+  s.setVisible(true).setPosition(o.x+Math.cos(face)*lean,o.y+10+bob-hop+Math.sin(face)*lean).setDisplaySize(visH*fw*(1+.08*crouch+squash*.65)*(m?m.fw/m.width:1)*idle.width,visH*(1-.18*crouch-squash)*(m?m.fh/m.height:1)*idle.height).setFlipX(flip).setAngle(reduced()?0:tilt+idle.tilt*(flip?-1:1)).setAlpha(o.decoy?.43:o.inv>0&&player?.85:1);
   if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffc4ae);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
   if(player&&o.profile){
    const inv=o.profile.inventory||[],w=inv.find((i:any)=>i.id===o.profile.equipped?.weapon),rarity=w?.rarity||0;
