@@ -13,22 +13,22 @@ function battle(job,profile=build(job,{})){
 }
 const action=(g,p,a,x=p.x,y=p.y)=>{setInput(g,p.id,{action:a,aimX:x,aimY:y});step(g,.05);setInput(g,p.id,{})};
 const wait=(g,n)=>{for(let i=0;i<n;i++)step(g,.05)};
-test('all 45 talent nodes can be learned in linked order, unlocked at Lv5 and capped',()=>{
- assert.equal(Object.values(talentTrees).flatMap(branches=>branches.flatMap(b=>b.nodes)).length,45);
+test('all 105 talent nodes can be learned in linked order at Lv60, gated and capped',()=>{
+ assert.equal(Object.values(talentTrees).flatMap(branches=>branches.flatMap(b=>b.nodes)).length,105);
  for(const job of jobs){
-  const [g,p]=prep(job);
+  const [g,p]=prep(job,{level:60,points:59});
   for(const b of talentTrees[job]){
    for(const n of b.nodes){learn(g,p,n.id,n.max);assert.equal(talentState(p.profile,job,n.id).rank,n.max);assert.equal(changeLoadout(g,p.id,{type:'talent',id:n.id}),false);}
   }
-  assert.equal(talentSpent(p.profile,job),21);assert.equal(p.profile.points,8);
+  assert.equal(talentSpent(p.profile,job),57);assert.equal(p.profile.points,2);
  }
  const [g,p]=prep('warrior',{level:4,points:3});assert.equal(changeLoadout(g,p.id,{type:'talent',id:'w_edge'}),false);assert.match(talentState(p.profile,'warrior','w_edge').reason,/Lv.5/);
 });
-test('legacy 12 active skill ranks leave exactly 17 spare points at max level, reset refunds talent points only',()=>{
+test('legacy level 30 and 12 active skill ranks preserve 17 spare points, reset refunds talent points only',()=>{
  const [g,p]=prep('warrior',{level:30,points:17,upgrades:[3,3,3,3]});
  assert.equal(changeLoadout(g,p.id,{type:'talent',id:'w_whirl'}),false);
  assert.equal(changeLoadout(g,p.id,{type:'talent',id:'m_fire'}),false);
- for(const node of talentTrees.warrior.flatMap(b=>b.nodes)){
+ for(const node of talentTrees.warrior.flatMap(b=>b.nodes).filter(n=>!n.advanced)){
   let n=0;while(n<node.max&&p.profile.points>0){learn(g,p,node.id,1);n++;}
  }
  assert.equal(p.profile.points,0);assert.equal(talentSpent(p.profile,'warrior'),17);

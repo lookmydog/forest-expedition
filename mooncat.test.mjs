@@ -18,7 +18,7 @@ test('rescue is locked until castle clear and only awarded with boss room victor
 test('cat replay has no duplicate captive self; all new cards and class systems exist',()=>{
  const g=createGame('moonprison',false,true,()=>.1),p=addPlayer(g,'p','cat',{level:30,catUnlocked:true});
  tick(g);clear(g);enter(g,p,g.portal);enter(g,p,g.portal);clear(g);enter(g,p,g.portal);assert(!g.rescue);
- assert.equal(skills.cat.length,4);assert.equal(evolutions.cat.flat().length,8);assert.equal(talentTrees.cat.flatMap(x=>x.nodes).length,9);assert(classSets.cat);
+ assert.equal(skills.cat.length,4);assert.equal(evolutions.cat.flat().length,8);assert.equal(talentTrees.cat.flatMap(x=>x.nodes).length,21);assert(classSets.cat);
  for(const key of ['shadowbat','locksentinel','moonprison_boss'])assert(monsterCards[key]&&cardPowers[key])
 });
 function arena(){const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p','cat',{level:9,catUnlocked:true});tick(g);g.walls=[];g.terrain=null;p.x=480;p.y=470;g.enemies.forEach((e,i)=>Object.assign(e,{x:480,y:370-i*50,hp:1500,maxHp:1500,frozen:999,cd:999}));return {g,p,e:g.enemies[0]};}
