@@ -47,21 +47,27 @@ export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled
  return {reset,get aim(){const c=[...active.values()].find(c=>isSkill(c.action));return c?{action:c.action,delta:{x:c.currentX-c.x,y:c.currentY-c.y}}:null;}};
 }
 
-// Buffer near-ready inputs briefly, not stale attacks from seconds ago.
-// Dodge wins over offensive actions even when the attack finger stays down.
+
+// A short, bounded pre-input window prevents missed taps during the final
+// fraction of a cooldown, cast, or dodge without saving stale actions.
+export const actionWindow=action=>action==='dash'?320:action==='attack'?220:action==='potion'?180:action==='revive'?220:380;
+export const bufferable=(action,wait)=>Number.isFinite(wait)&&wait>=0&&wait*1000<=actionWindow(action);
 export function createActionBuffer(now=()=>performance.now()){
  let pending=[];
- function add(action,point){
-  const expiry=now()+(action==='dash'?250:action==='attack'?210:280);
-  pending=pending.filter(q=>q.action!==action&&q.expiry>=now());
-  pending.push({action,point,expiry});
+ const prune=()=>{const t=now();pending=pending.filter(q=>q.expiry>=t);};
+ const priority=q=>q.action==='dash'?0:q.action==='potion'?1:q.action==='attack'?3:2;
+ function add(action,point,wait=0){
+  prune();if(!bufferable(action,wait))return false;
+  // Give a near-boundary press at most one extra slow mobile frame to run.
+  const expiry=now()+Math.max(actionWindow(action),wait*1000+40);
+  pending=pending.filter(q=>q.action!==action);
+  pending.push({action,point,expiry});return true;
  }
  function take(ready){
-  pending=pending.filter(q=>q.expiry>=now());
-  const order=q=>q.action==='dash'?0:q.action==='potion'?1:q.action==='attack'?3:2;
-  const candidates=pending.filter(q=>ready(q.action)).sort((a,b)=>order(a)-order(b));
+  prune();const dash=pending.some(q=>q.action==='dash'),manual=pending.some(q=>priority(q)===2);
+  const candidates=pending.filter(q=>ready(q.action)&&(!dash||priority(q)<=1)&&(!manual||q.action!=='attack')).sort((a,b)=>priority(a)-priority(b));
   const q=candidates[0];if(q)pending=pending.filter(t=>t!==q);
   return q;
  }
- return {add,take,has:action=>pending.some(q=>q.action===action&&q.expiry>=now()),reset:()=>{pending=[]}};
+ return {add,take,has:action=>{prune();return pending.some(q=>q.action===action);},hasPriority:()=>{prune();return pending.some(q=>q.action!=='attack');},reset:()=>{pending=[]}};
 }

@@ -13,7 +13,7 @@ import {spaceEntryEnemies} from './entry-spawn.mjs';
 import {ROSE_DRAGON,isRoseDragon,roseHitAssist,roseMoveTarget} from './rose-dragon.mjs';
 import {DUNGEON_SETS,DUNGEON_TREASURES,isDungeonSet,treasureForItem,treasureMarks,treasureStats,treasureDamage,treasureDefense,treasureHazard,treasureHealing,treasureOnHit,treasureTick,claimDungeonTreasure,awardDungeonTreasure} from './dungeon-treasure.mjs';
 import {SPECIAL_AFFIXES,MIXED_SETS,isMixedSet,isSpecialAffix,mixedSetCount,conditionalGearDamage,conditionalDefense,healingGearFactor,triggerGearHit,triggerGearWard,SET_CRAFT_COST,REFORGE_COST,mixedSetCraftReason,reforgeReason,chooseDropAffix,chooseMixedSet} from './gear-depth.mjs';
-import {damageThreat,healingThreat,warriorTaunt,partyThreatTarget,rescueInput,markDowned,tickRescues} from './party-coop.mjs';
+import {damageThreat,healingThreat,warriorTaunt,partyThreatTarget,rescueCandidate,rescueInput,markDowned,tickRescues} from './party-coop.mjs';
 import {SUMMONS,summonReady,summonActors,liveSummons,repositionSummons,addSummon,resonance,markDream,summonTaunt,hurtSummon,tickSummons} from './summoner.mjs';
 import {CHAPTER_THREE_STAGES,CHAPTER_THREE_CARDS,CHAPTER_THREE_HP,CHAPTER_THREE_XP,CHAPTER_THREE_REWARDS,CHAPTER_THREE_CORRIDORS,CHAPTER_THREE_TERRAIN,CHAPTER_THREE_REINFORCE,chapterThirdPhase,chapterRitualRequired} from './chapter-three.mjs';
 import {assignEnemyTactics,guardMultiplier,tickEnemyTactic,augmentAmbush,interruptEnemyTactic} from './enemy-tactics.mjs';
@@ -225,6 +225,25 @@ export function skillRuntime(g,p,index,bonuses=combatBonuses(p)){
  const damage=base.damage*up.damageMultiplier*(m.damage||1)*skillDamageFactor(g,p)*(1+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100)*(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?1.2:1)*(isFenrir(p)&&base.kind!=='fenrirTransform'&&wolfForm(p)?1.20:1);
  return {base,evo,m,up,cost,r,cd,damage};
 }
+// Remaining time until an input may be executed. This is shared by the live
+// controls and tests; actual transactions still validate MP, cooldown and state.
+const motionLeft=m=>m?Math.max(0,(m.duration||0)-(m.elapsed||0)):0;
+const chargeCancelable=p=>['warrior','lancer'].includes(p.job)||isFenrir(p);
+export function actionWait(g,p,action){
+ if(!g||!p||p.hp<=0||g.partyLobby||!['playing','passage','explore'].includes(g.phase))return Infinity;
+ if(g.phase!=='playing'&&!['dash','potion'].includes(action))return Infinity;
+ if(action==='potion')return p.potions>0&&p.hp<p.maxHp?0:Infinity;
+ if(action==='revive')return g.party&&(p.rescueCast||(!p.cast&&!p.dodge&&!p.chargeMotion&&rescueCandidate(g,p)))?0:Infinity;
+ const cd=Math.max(0,p.cooldowns?.[action]||0),roll=motionLeft(p.dodge),charge=motionLeft(p.chargeMotion);
+ if(action==='dash')return Math.max(cd,roll,chargeCancelable(p)?0:charge);
+ if(action==='attack')return Math.max(cd,roll,charge,p.cast?.remaining||0);
+ const index=['skill','skill1','skill2','skill3'].indexOf(action);
+ if(index<0)return Infinity;
+ const q=skillRuntime(g,p,index);
+ if(!q||!summonReady(p,q.base.kind)||p.mp<q.cost||(q.base.kind==='foxRelease'&&(p.foxPower<FOX_POWER_MAX||p.foxRelease>0))||(q.base.kind==='fenrirTransform'&&!fenrirReady(p)))return Infinity;
+ return Math.max(cd,roll,charge,p.cast?.remaining||0);
+}
+
 export function characterEngineStats(g,p){
  const [baseHp,baseMp,baseMove,baseReach,baseAttack,baseCd]=settings[p.job],b=combatBonuses(p),weapon=stat(p,'weapon'),armor=stat(p,'armor'),accessory=stat(p,'accessory'),level=p.profile.level-1;
  const talentAttack=basicTalentPercent(p),specialAttack=p.profile.specialty==='vanguard'?1.20:1;
@@ -718,10 +737,10 @@ export const DODGE_DURATION=.32;
 export const DODGE_DISTANCE=118;
 const dodgeCurve=t=>t+.15*Math.sin(Math.PI*t);
 function beginDodge(g,p,dx,dy,bonus){
- if(p.dodge||(p.chargeMotion&&!['warrior','lancer'].includes(p.job)&&!isFenrir(p))||p.cooldowns.dash>0||p.hp<=0)return false;
+ if(p.dodge||(p.chargeMotion&&!chargeCancelable(p))||p.cooldowns.dash>0||p.hp<=0)return false;
  // The swordsman may abandon a charge for survival. Cost and cooldown remain;
  // no landing strike or post-charge shield is awarded for the cancelled motion.
- if(['warrior','lancer'].includes(p.job)||isFenrir(p))p.chargeMotion=null;
+ if(chargeCancelable(p))p.chargeMotion=null;
  const [mx,my]=unit(dx||dy?dx:Math.cos(p.facing),dx||dy?dy:Math.sin(p.facing));
  p.cast=null;p.pose=null;p.lanceParry=null;if(g.expedition||g.party)beginTimedDodge(p);p.foxDodgeOrigin=p.job==='fox'?{x:p.x,y:p.y,ttl:.50,rewarded:false}:null;p.dodge={dx:mx,dy:my,elapsed:0,duration:DODGE_DURATION,trailAt:-1};p.facing=Math.atan2(my,mx);
  if(g.phase==='playing'&&activeRelic(p)==='cat_shadow')queueRelicEffect(p,{kind:'moonBlade',visual:'moonStep',x:p.x,y:p.y,r:72,delay:.35,damage:36,scale:.4,shadow:true,facing:p.facing});
@@ -901,7 +920,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    const charging=advanceCharge(p,dt),rolling=advanceDodge(g,p,dt);
    const casting=!!p.cast,castKind=p.cast?.kind;
    if(p.cast&&!rolling&&!charging){p.cast.remaining-=dt;if(p.cast.remaining<=0){const c=p.cast;p.cast=null;launch(p,c);}}
-   if(!rolling&&!charging){p.walk=mag;const k=casting?(castKind==='attack'?1:.72):1;move(p,dx*mag*speed*dt*k,dy*mag*speed*dt*k);if(!casting&&(dx||dy))p.facing=Math.atan2(dy,dx);}
+   if(!rolling&&!charging){p.walk=mag;const k=casting?(castKind==='attack'?1:.90):1;move(p,dx*mag*speed*dt*k,dy*mag*speed*dt*k);if(!casting&&(dx||dy))p.facing=Math.atan2(dy,dx);}
    collectChest(g,p);tickEscort(g,p,dt);
    for(const input of actions){
      const a=input.action;
