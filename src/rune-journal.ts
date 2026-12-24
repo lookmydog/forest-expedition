@@ -3,9 +3,15 @@ import {ALPHABET,RUNE_WORDS} from './rune-quest.mjs';
 const ns='http://www.w3.org/2000/svg';
 function element(tag:string,cls:string,text?:string){const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;}
 function glyph(c:string){const data=(glyphData.glyphs as any)[c],svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('aria-hidden','true');
- const path=document.createElementNS(ns,'path');path.setAttribute('d',data.d);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','5');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);
+ const path=document.createElementNS(ns,'path');path.setAttribute('d',data.d);path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','5.6');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);
  for(const d of data.dots){const circle=document.createElementNS(ns,'circle');for(const k of ['cx','cy','r'])circle.setAttribute(k,String(d[k]));circle.setAttribute('fill','currentColor');svg.append(circle);}return svg;}
-function runeWord(word:string,known:string){const row=element('div','runeWord');for(const c of word){const tile=element('span','runeLetter');tile.append(glyph(c),element('small','',known.includes(c)?c:'？'));row.append(tile);}return row;}
+// Keep the original vector paths exact; the painted stone is only the backing.
+function runeStone(c?:string){
+ const face=element('span','runeStone'+(c?'':' runeStoneUnknown'));
+ face.append(c?glyph(c):element('span','runeUnknown','？'));
+ return face;
+}
+function runeWord(word:string,known:string){const row=element('div','runeWord');for(const c of word){const tile=element('span','runeLetter');tile.append(runeStone(c),element('small','',known.includes(c)?c:'？'));row.append(tile);}return row;}
 function questCard(title:string,q:any,known:string,lexicon:boolean,source:string,target:string){
  const card=element('section','runeCard');card.append(element('h3','',title),element('p','runeStatus',q.solved?'✓ 封印已解除':!lexicon?'前往回廊閱讀精靈古籍':!q.seen?source:target));
  if(q.seen||q.partSeen||q.endSeen){const line=element('div','runeSentence');for(const [i,word] of q.order.entries()){if(i)line.append(element('span','runeArrow','→'));if(q.seen||(i===0&&q.partSeen)||(i>0&&q.endSeen))line.append(runeWord(word,known));else line.append(element('span','runeUnknownWord','未發現'));}card.append(line,element('p','runeStatus',q.notice||(q.seen?'依左至右解讀；祭壇附近停留啟動，錯誤可重試。':'尚有未發現的石碑片段。')));}
@@ -20,5 +26,5 @@ export function renderRuneJournal(root:HTMLElement,known:string,state:any){
  if(!m&&!state?.room?.puzzle){const intro=element('section','runeCard');intro.append(element('h3','','學者委託・失落精靈密庫'),element('p','runeStatus','學者在古森發現封印門。進入任一劇情地牢後，讀回廊的古籍、尋找魔物廳石碑，解讀古文並啟動祭壇，可開啟隱藏密庫。每次遠征重新生成線索，已學字母可跨職業保留。選擇性支線，不影響首領通關。'));nodes.push(intro);}
  if(state?.room?.event==='secret'&&state.room.puzzle)nodes.push(questCard('奇遇・精靈密室',state.room.puzzle,known,state.room.puzzle.seen,'閱讀密室石碑','依古文啟動祭壇'));
  nodes.push(element('h3','',`古文字母收藏 ${known.length}/26`));
- const grid=element('div','runeGrid');for(const c of ALPHABET){const tile=element('div','runeTile'+(known.includes(c)?' learned':''));if(known.includes(c))tile.append(glyph(c),element('b','',c));else tile.append(element('span','runeUnknown','？'),element('b','','未發現'));grid.append(tile);}nodes.push(grid);root.replaceChildren(...nodes);
+ const grid=element('div','runeGrid');for(const c of ALPHABET){const tile=element('div','runeTile'+(known.includes(c)?' learned':''));if(known.includes(c))tile.append(runeStone(c),element('b','',c));else tile.append(runeStone(),element('b','','未發現'));grid.append(tile);}nodes.push(grid);root.replaceChildren(...nodes);
 }

@@ -364,8 +364,38 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 
 /* Original elven script: readable on small touch screens, no keyboard required. */
 #runeQuick{font-size:12px;min-height:27px;padding:3px 9px;background:#294b40;color:#f1dca1;border-color:#a79162;align-self:flex-start;pointer-events:auto}
-#runeJournal{z-index:12}.runeJournalPanel{max-height:calc(100% - 12px);overflow-y:auto}.runeCard{border:1px solid #a48f61;border-radius:9px;background:#213d34;padding:10px;margin:10px 0}.runeCard h3,.runeCard h4{margin:4px 0;color:#f1d89b}.runeStatus{font-size:13px;line-height:1.5;color:#d7e8cd;margin:6px 0}.runeSentence{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 0}.runeWord{display:flex;gap:2px;align-items:center}.runeLetter{display:grid;justify-items:center;color:#e9d2a0;font-size:12px}.runeLetter svg{width:26px;height:26px}.runeLetter small{color:#b3d9c5}.runeArrow{color:#ebd69c}.runeGlossary{display:grid;gap:5px}.runeMeaning{display:flex;align-items:center;justify-content:space-between;background:#192f28;border-radius:6px;padding:4px 8px;font-size:13px}.runeGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.runeTile{display:grid;justify-items:center;border:1px solid #537164;border-radius:6px;background:#1d352d;color:#8ea89b;padding:5px}.runeTile.learned{color:#f2d69c;border-color:#b5a06d;background:#30463a}.runeTile svg{width:35px;height:35px}.runeTile b{font-size:13px}
-.runeUnknown{height:35px;display:grid;place-items:center;font-size:26px;color:#82a395}.runeTile:not(.learned) b{font-size:10px}
+#runeJournal{z-index:12}
+.runeJournalPanel{max-height:calc(100% - 12px);overflow-y:auto}
+.runeJournalPanel .loadoutHead{position:sticky;top:-16px;padding:5px 0;z-index:2;background:#172e28}
+.runeCard{border:1px solid #a48f61;border-radius:9px;background:linear-gradient(155deg,#273f36,#192f27);padding:10px;margin:10px 0;container-type:inline-size}
+.runeCard h3,.runeCard h4{margin:4px 0;color:#f1d89b}
+.runeStatus{font-size:13px;line-height:1.5;color:#d7e8cd;margin:6px 0}
+.runeSentence{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 6px;background:#101d19;border:1px solid #746746;border-radius:8px}
+.runeWord{display:flex;gap:3px;align-items:center;max-width:100%}
+.runeLetter{display:grid;justify-items:center;color:#fcedbc;font-size:12px;min-width:0}
+.runeStone{width:var(--rune-stone-size,53px);aspect-ratio:4/5;display:grid;place-items:center;background: url('/art/battle/rune-stone.webp') center/100% 100% no-repeat;position:relative;flex-shrink:0}
+.runeStone svg{width:80%;height:auto;overflow:visible;filter:drop-shadow(0 1px 1px #181a15) drop-shadow(0 0 3px #d1a95a90)}
+.runeLetter small{color:#b3d9c5;font-weight:700;line-height:1.2}
+.runeArrow{color:#ebd69c}
+.runeGlossary{display:grid;gap:5px;--rune-stone-size:41px}
+.runeMeaning{display:flex;align-items:center;justify-content:space-between;gap:5px;background:#192f28;border:1px solid #6b78583d;border-radius:6px;padding:5px 8px;font-size:13px}
+.runeMeaning b{flex-shrink:0}
+.runeGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.runeTile{display:grid;justify-items:center;border:1px solid #537164;border-radius:6px;background:#1d352d;color:#8ea89b;padding:5px 2px;--rune-stone-size:min(100%,58px)}
+.runeTile.learned{color:#fcedbc;border-color:#b5a06d;background:#30463a}
+.runeTile b{font-size:13px}
+.runeStoneUnknown{filter:saturate(.45);opacity:.62}
+.runeUnknown{display:grid;place-items:center;font-size:24px;color:#a3b9ad}
+.runeTile:not(.learned) b{font-size:10px}
+@container (max-width:320px){
+ .runeSentence{--rune-stone-size:clamp(30px,calc((100cqw - 30px)/5),53px)}
+ .runeGlossary{--rune-stone-size:clamp(27px,calc((100cqw - 80px)/5),41px)}
+ .runeMeaning{padding:5px}
+}
+@media(max-width:650px) and (orientation:portrait){
+ .runeJournalPanel .loadoutHead{top:-16px}.runeJournalPanel .loadoutHead h2{font-size:18px}
+}
+@media(max-height:465px) and (orientation:landscape){.runeJournalPanel .loadoutHead{top:-10px}}
 .runeTaskRow{display:flex;align-items:center;gap:6px}.runeTaskRow #task{flex:1}#runeQuick{min-height:32px;flex-shrink:0;white-space:nowrap}.runeUnknownWord{border:1px dashed #789186;padding:5px;border-radius:4px;font-size:12px;color:#b1c9b9}
 
 /* Independent quick toggle in the HUD; does not overlap either thumb zone. */
