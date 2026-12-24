@@ -1,3 +1,4 @@
+import {visualMotionScope} from './actor-motion.mjs';
 import {createTrainingBestRecorder,TRAINING_BEST_MIN_SECONDS} from './training-best.mjs';
 import {RUN_CHECKPOINT_KEY,isActiveRun,readRunCheckpoint,writeRunCheckpoint,restoreRunCheckpoint,discardRunCheckpoint} from './run-checkpoint.mjs';
 import {createTrainingGame,TRAINING_SCENARIOS,TRAINING_JOBS} from './training-room.mjs';
@@ -748,7 +749,7 @@ class Arena extends Phaser.Scene{
  bakeRoom(){const next='room-static-'+(this.bgCounter++%2),old=this.bgImage?.texture.key;if(this.textures.exists(next))this.textures.remove(next);this.bg.generateTexture(next,960,640);if(!this.bgImage)this.bgImage=this.add.image(0,0,next).setOrigin(0).setDepth(-1);else this.bgImage.setTexture(next);if(old&&old!==next&&this.textures.exists(old))this.textures.remove(old);this.bg.clear();}
  create(){this.roomArt=new RoomArt(this);this.mechanisms=new MechanismArt(this);this.discoveryArt=new DiscoveryArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(controlPrefs.attackMode==='direction'||p.wasTouch&&controlPrefs.joystick==='floating')return;aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
  update(t:number,dt:number){
- feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin();this.paint.begin();this.mechanisms.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
+ feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin(visualMotionScope(state),t);this.paint.begin();this.mechanisms.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
  if(!state){show('runeInteract',false);if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.mechanisms.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
  const roomKey=roomVisualKey(state);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
@@ -849,14 +850,14 @@ class Arena extends Phaser.Scene{
   if(f.shadow)this.visuals.actor(g,{job:'cat',x:f.x,y:f.y,hp:1,facing:f.facing,decoy:true},t,state.stage);
   sustainedMotion(g,f.field?'frost':f.shadow?'moon':f.kind==='foxClone'?'fox':f.kind==='trap'?'trap':'guard',f.x,f.y,f.r,f.field?(f.ticks-1)+f.delay:f.delay,battleTime,quality.cheap);
  }
- const all=[...state.enemies,...state.players,...state.players.flatMap((p:any)=>summonActors(p))].sort((a,b)=>a.y-b.y);for(const o of all){const painted=o.hp>0&&this.visuals.actor(g,o,t,state.stage);creature(painted?this.over:g,o,o.id===id,t,painted);if(o.hp>0&&o.objectiveKind)label(o.x,o.y-70,o.objectiveKind==='summoningNest'?'召喚巢穴':'首領力量封印',o.objectiveKind==='summoningNest'?'#ffcca4':'#dfc5ff','15px');}
+ const all=[...state.enemies,...state.players,...state.players.flatMap((p:any)=>summonActors(p))].sort((a,b)=>a.y-b.y);for(const o of all){const painted=(o.hp>0||!!o.job)&&this.visuals.actor(g,o,t,state.stage);creature(painted?this.over:g,o,o.id===id,t,painted);if(o.hp>0&&o.objectiveKind)label(o.x,o.y-70,o.objectiveKind==='summoningNest'?'召喚巢穴':'首領力量封印',o.objectiveKind==='summoningNest'?'#ffcca4':'#dfc5ff','15px');}
  if(state.party&&state.phase==='playing'&&!state.partyLobby){
   const boss=state.enemies.find((e:any)=>e.kind==='boss'),target=boss&&state.players.find((p:any)=>p.id===(boss.telegraph?.targetId||boss.targetId));
   for(const p of state.players){if(p.hp<=0){const exhausted=(p.rescues||0)>=RESCUE_LIMIT;this.over.lineStyle(2,exhausted?0x9b8a80:0xffc582,.85).strokeEllipse(p.x,p.y,40,22);label(p.x,p.y-23,exhausted?'倒地・不可救援':'✚ 倒地','#ffd09b','14px');}else if(p.rescueCast){this.over.lineStyle(3,0xaff2ad,.85).beginPath().arc(p.x,p.y+3,22,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-p.rescueCast.remaining/RESCUE_SECONDS)).strokePath();label(p.x,p.y-62,'救援 '+p.rescueCast.remaining.toFixed(1)+'s','#c1fac1','14px');}}
   if(target?.hp>0){this.over.lineStyle(3,0xf19e7b,.9).strokeEllipse(target.x,target.y+10,48,23);label(target.x,target.y-73,'◆ 首領目標','#ffd3a9','14px');}
  }
 
- this.visuals.end();this.mechanisms.end();g=this.over;
+ this.visuals.defeated(g,state.stage);this.visuals.end();this.mechanisms.end();g=this.over;
  for(const p of state.players)if(p.job==='summoner'){
   for(const s of summonActors(p)){label(s.x,s.y+17,SUMMONS[s.summonKind].name,'#d9ecc1','12px');}
   const e=state.enemies.find((e:any)=>e.hp>0&&e.id===p.summonTarget);if(e&&p.summonMark>0){g.lineStyle(2,0xd9a8ef,.85).strokeEllipse(e.x,e.y+13,49,18);label(e.x,e.y+26,'夢印','#dfc4f7','12px');}
