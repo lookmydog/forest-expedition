@@ -14,7 +14,7 @@ test('solid wall blocks a 300px dash; LOS and pathfinding go around obstacle',()
 test('compact corridor has a short direct path, optional chest and walkable exit',()=>{
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p','warrior');step(g,.05);clear(g);enter(g,p,g.portal);assert.equal(g.room.type,'corridor');assert.equal(g.walls.length,0);
  const start={x:p.x,y:p.y};assert(sight(start.x,start.y,g.portal.x,g.portal.y,g.walls));assert(Math.hypot(start.x-g.portal.x,start.y-g.portal.y)<=200);
- const mat=p.profile.materials;moveTo(g,p,g.chest.x,g.chest.y);assert(g.chest.opened);assert.equal(p.profile.materials,mat+12);assert(!g.room.rest.choice);
+ const mat=p.profile.materials;moveTo(g,p,g.chest.x,g.chest.y);assert(g.chest.opened);assert.equal(p.profile.materials,mat+12);assert.equal(g.room.rest.choice,'chest');
  enter(g,p,g.portal);assert.equal(g.phase,'playing');assert.equal(g.wave,2);
  const h=createGame('forest',false,true,()=>.1),q=addPlayer(h,'q');step(h,.05);clear(h);enter(h,q,h.portal);const before=q.profile.materials;
  for(let i=0;i<40&&h.room.type==='corridor';i++){setInput(h,q.id,{dx:1});step(h,.05);}

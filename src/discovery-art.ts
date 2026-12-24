@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import {discoveries,HOLD_SECONDS,optionAffordability} from './exploration.mjs';
 const key='discovery-props',cell=160;
 const frames:Record<string,number>={wall:0,key:1,chest:2,merchant:3,traveler:4,altar:5,guardian:6,supply:7,seal:8};
-export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.image('rune-console','/art/battle/rune-console.webp');scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
+export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.image('rune-book','/art/battle/rune-book.webp');scene.load.image('rune-console','/art/battle/rune-console.webp');scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
 type G=Phaser.GameObjects.Graphics;
 type Label=(x:number,y:number,text:string,color?:string,size?:string)=>void;
 export class DiscoveryArt{
@@ -11,9 +11,9 @@ export class DiscoveryArt{
  begin(){this.used=0;this.runeUsed=0;this.consoleUsed=0;this.patrolSprite?.setVisible(false)}
  end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let i=this.runeUsed;i<this.runePool.length;i++)this.runePool[i].setVisible(false);for(let i=this.consoleUsed;i<this.consolePool.length;i++)this.consolePool[i].setVisible(false)}
  private item(g:G,art:string,x:number,y:number,size:number,alpha=1){
-  const frame=frames[art];if(frame===undefined||!this.scene.textures.exists(key)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
-  let s=this.pool[this.used++];if(!s){s=this.scene.add.image(x,y,key,frame).setOrigin(.5,.84).setDepth(1.56);this.pool.push(s);}
-  s.setFrame(frame).setPosition(x,y+7).setDisplaySize(size,size).setAlpha(alpha).setVisible(true);
+  const texture=art==='book'?'rune-book':key,frame=art==='book'?undefined:frames[art];if((art!=='book'&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
+  let s=this.pool[this.used++];if(!s){s=this.scene.add.image(x,y,texture,frame).setOrigin(.5,.84).setDepth(1.56);this.pool.push(s);}
+  s.setTexture(texture,frame).setPosition(x,y+7).setDisplaySize(size,size).setAlpha(alpha).setVisible(true);
   g.fillStyle(0x15221e,.32).fillEllipse(x,y+6,size*.55,12);
  }
  private hold(g:G,x:number,y:number,value:number){
@@ -49,10 +49,10 @@ export class DiscoveryArt{
   for(const o of objects){
    if(o.kind==='mechanism'){this.console(g,o,p,label);continue;}
    const done=quest?.order?.slice(0,quest.progress).includes(o.id);
-   this.item(g,o.kind==='tablet'?'wall':'seal',o.x,o.y,o.kind==='tablet'?92:80,done?.75:1);
+   const book=o.art==='book';this.item(g,book?'book':o.kind==='tablet'?'wall':'seal',o.x,o.y,book?106:o.kind==='tablet'?92:80,done?.75:1);
    g.lineStyle(2,done?0x8fdbb8:0xd6bb80,.9).strokeEllipse(o.x,o.y+7,84,28);
    label(o.x,o.y+32,(done?'✓ ':'')+o.label+(o.kind==='tablet'?' · 停留閱讀':'祭壇'),'#f2e3bb','15px');
-   if(o.kind==='tablet'){this.inscription(o.inscription||'ELF',o.x,o.y-58);}else{g.fillStyle(done?0x8fdbb8:0xd6bb80,.78).fillCircle(o.x,o.y-44,4);}
+   if(o.kind==='tablet'){this.inscription(o.inscription||'ELF',o.x,o.y-(book?70:58));}else{g.fillStyle(done?0x8fdbb8:0xd6bb80,.78).fillCircle(o.x,o.y-44,4);}
    if(hold?.last===o.id)this.hold(g,o.x,o.y+48,hold.hold);
   }
  }

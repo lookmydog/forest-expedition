@@ -4,22 +4,25 @@ export const CORRIDOR_DOORS=Object.freeze({west:{x:340,y:320},east:{x:620,y:320}
 export const CORRIDOR_CHEST=Object.freeze({x:480,y:214});
 export const CORRIDOR_HOLD=.72;
 export const CORRIDOR_OPTIONS=Object.freeze([
- {id:'spring',x:407,y:452,name:'療癒泉',detail:'HP +35% · MP +30%',color:0x9ce4ce},
- {id:'ward',x:553,y:452,name:'守護祝福',detail:'本次承傷 −10%',color:0xa5c6ef}
+ {id:'spring',x:480,y:214,name:'療癒泉',detail:'HP +35% · MP +30%',color:0x9ce4ce},
+ {id:'ward',x:480,y:214,name:'守護祝福',detail:'本次承傷 −10%',color:0xa5c6ef}
 ]);
 export function corridorWalls(){
  // Four low side pillars frame an open central refuge, never obstructing
  // the direct 280-unit passage or either reward.
  return [{x:240,y:120,w:65,h:100},{x:655,y:120,w:65,h:100},{x:240,y:420,w:65,h:100},{x:655,y:420,w:65,h:100}];
 }
-export function newCorridorRest(){
- return {choice:'',hold:0,selected:'',notice:'',receipt:'',options:CORRIDOR_OPTIONS.map(o=>({...o}))};
+// Roll once per expedition, then persist with the room. The ancient book
+// is a separate quest prop and is never part of this reward lottery.
+export const corridorReward=roll=>roll<1/3?'chest':roll<2/3?'spring':'ward';
+export function newCorridorRest(reward=corridorReward(Math.random())){
+ return {reward,choice:'',hold:0,selected:'',notice:'',receipt:'',options:CORRIDOR_OPTIONS.filter(o=>o.id===reward).map(o=>({...o}))};
 }
 export function tickCorridorRest(room,p,dt){
  const r=room.rest;if(!r||r.choice||p.hp<=0)return null;
  const o=r.options.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<39);
  if(!o){r.hold=0;r.selected='';r.notice='';return null;}
- if(o.id==='spring'&&p.hp>=p.maxHp&&p.mp>=p.maxMp){r.hold=0;r.selected='';r.notice='HP／MP 已滿，可選擇守護祝福';return null;}
+ if(o.id==='spring'&&p.hp>=p.maxHp&&p.mp>=p.maxMp){r.hold=0;r.selected='';r.notice='HP／MP 已滿，可稍後返回補給';return null;}
  if(r.selected!==o.id){r.selected=o.id;r.hold=0;}
  r.notice='';r.hold+=dt;if(r.hold<CORRIDOR_HOLD)return null;
  r.choice=o.id;r.hold=0;r.selected='';

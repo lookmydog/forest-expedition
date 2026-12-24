@@ -420,7 +420,7 @@ function drawGraphMap(ctx:CanvasRenderingContext2D,w:number,h:number,compact:boo
  for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();const rune=n.visited&&(n.id==='battle1'&&n.cleared?graph.runeVault:n.route==='puzzle'?graph.runeEvent:null);if(rune){const rr=compact?3.5:5,xx=p.x+size/2+4,yy=p.y-size/2-3;ctx.strokeStyle=rune.solved?'#a3e1b2':rune.seen&&graph.runeLexicon?'#ffdf92':'#b3a07e';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(xx,yy-rr);ctx.lineTo(xx+rr,yy);ctx.lineTo(xx,yy+rr);ctx.lineTo(xx-rr,yy);ctx.closePath();ctx.stroke();}
  if(state.escort?.target===n.id&&!state.escort.completed){ctx.strokeStyle='#9ce4d2';ctx.lineWidth=2;ctx.strokeRect(p.x-size/2-3,p.y-size/2-3,size+6,size+6);}if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
 }
-function corridorHint(state:any){const rest=state.room?.rest;return '休整回廊 · '+(state.chest&&!state.chest.opened?'寶箱＋':'')+(rest?.notice||(!rest?.choice?'補給／祝福擇一':rest.receipt+' · 已領取'));}
+function corridorHint(state:any){const rest=state.room?.rest;return '休整回廊 · '+(rest?.notice||(rest?.choice?rest.receipt+(rest.choice==='chest'?'':' · 已領取'):state.chest&&!state.chest.opened?'靠近領取寶箱':rest?.options?.[0]?'靠近停留 · '+rest.options[0].name:'可直接前往下一房'));}
 function graphGates(){return state?.graph&&!state.detour?state.graph.gates||[]:[];}
 function openRuneJournal(){
  stopMovement();
@@ -556,7 +556,7 @@ function feed(t:number,dt:number){
    const m=state.graph,props=graphRunes(),tablet=props.find((o:any)=>o.kind==='tablet'),nearLock=graphGates().find((o:any)=>o.locked&&self&&Math.hypot(o.x-self.x,o.y-self.y)<95);
    if(m.entryGuard?.blocked)setText('task','入口保護 · 鬆開搖桿並離開門邊，再返回');
    else if(room?.graphEvent){/* preserve event-specific instruction */}
-   else if(tablet)setText('task',tablet.label+' '+dir(tablet)+' · 靠近停留閱讀');
+   else if(tablet)setText('task',tablet.label+' '+dir(tablet)+' · 靠近停留閱讀'+(room?.type==='corridor'?' ｜ '+corridorHint(state):''));
    else if(nearLock||props.some((o:any)=>o.kind==='mechanism'))setText('task',m.runeVault.seen&&m.runeLexicon?(m.runeVault.notice||'靠近精靈機關 · 調查解謎'):'精靈密庫 · 回廊古籍 → 第二魔物廳石碑 → 返回精靈機關');
    else if(m.eventClue)setText('task','微弱鈴聲 '+dir(m.eventClue)+' · 可停留探查');
    else if(m.crack)setText('task','密庫裂縫 '+dir(m.crack)+' · 靠近停留探查');
@@ -673,7 +673,7 @@ class Arena extends Phaser.Scene{
    const claimed=!!rest.choice,chosen=rest.choice===o.id,color=o.color;
    if(!this.visuals.shrine(g,o,o.id,claimed,t)){g.fillStyle(color,claimed?.25:.50).fillEllipse(o.x,o.y-5,55,30);g.lineStyle(2,color,.78).strokeEllipse(o.x,o.y+6,80,26);}
    label(o.x,o.y-55,(chosen?'✓ ':'')+o.name,'#'+color.toString(16).padStart(6,'0'),'16px');
-   label(o.x,o.y+29,chosen?rest.receipt:claimed?'已擇一':o.detail,claimed?'#afbeb4':'#e4efdb','12px');
+   label(o.x,o.y+29,chosen?rest.receipt:claimed?'已領取':o.detail,claimed?'#afbeb4':'#e4efdb','12px');
    if(rest.selected===o.id&&!claimed){g.fillStyle(0x142621,.9).fillRoundedRect(o.x-30,o.y+42,60,6,3);g.fillStyle(color,.95).fillRoundedRect(o.x-29,o.y+43,58*Math.min(1,rest.hold/CORRIDOR_HOLD),4,2);}
   }
  }
