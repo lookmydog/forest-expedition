@@ -506,3 +506,19 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 @media(max-width:420px){.trainingChoices{grid-template-columns:1fr}.trainingStats{font-size:11px}.trainingStats small{font-size:9px}}
 
 .trainingBest{color:#ffe0a0;font-weight:700;font-size:12px;line-height:1.4;overflow-wrap:anywhere}.trainingBestSetup{margin:6px 0;background:#152e26;border-left:3px solid #cfaf68;padding:7px 9px;border-radius:3px}@media(max-width:420px){.trainingStats .trainingBest{font-size:10px}}
+
+/* Gear preview: readable on narrow phones and before any equipment transaction. */
+.gearCompare{display:grid;gap:9px;border-top:1px solid #b39b65;padding:10px 2px 4px;color:#fff0cf;min-width:0}
+.gearCompare h4,.gearCompare p{margin:0}.gearCompare h4{font-size:16px;color:#f3d99e}
+.gearCompareNames{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gearCompareNames>div{display:grid;gap:4px;background:#192c25;border:1px solid #617664;border-radius:8px;padding:8px;overflow-wrap:anywhere}
+.gearCompareNames small,.gearCompare .muted{color:#c7d6c0;font-size:12px;line-height:1.5}
+.gearCompareTable{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.gearCompareTable th,.gearCompareTable td{padding:7px 3px;border-bottom:1px solid #445a4e;text-align:right;overflow-wrap:anywhere}
+.gearCompareTable th:first-child{width:37%;text-align:left;font-weight:500;color:#e8dfc5}
+.gearCompareTable thead th{background:#314739;color:#ead49d}
+.gearCompare .positive{color:#b3efa4}.gearCompare .negative{color:#ffad9c}
+.gearCompareEffects,.gearCompareSkill{display:grid;gap:5px;padding:8px;background:#1a3028;border-radius:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.gearCompareDetails{border:1px solid #607962;border-radius:8px;padding:8px;min-width:0}.gearCompareDetails summary{cursor:pointer;min-height:30px;color:#ead49d}.gearCompareSkill{margin-top:8px}
+.gearCompareActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gearCompareActions button{min-height:44px;padding:8px 3px;white-space:normal}
+@media(max-width:360px){.gearCompareTable{font-size:11px}.gearCompareTable th,.gearCompareTable td{padding:6px 2px}}

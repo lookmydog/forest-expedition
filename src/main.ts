@@ -1,3 +1,4 @@
+import {equipmentComparisonView} from './equipment-compare-view';
 import {visualMotionScope} from './actor-motion.mjs';
 import {createTrainingBestRecorder,TRAINING_BEST_MIN_SECONDS} from './training-best.mjs';
 import {RUN_CHECKPOINT_KEY,isActiveRun,readRunCheckpoint,writeRunCheckpoint,restoreRunCheckpoint,discardRunCheckpoint} from './run-checkpoint.mjs';
@@ -216,9 +217,9 @@ function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButto
  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
 }
 function command(cmd:any){if(mode==='solo'||mode==='camp'){changeLoadout(state,id,cmd);saveProfile(state.players.find((p:any)=>p.id===id));}else send(cmd);lastLoadout='';renderLoadout();}
-let inventoryFilter='all',inventorySort='power',batchMode=false,batchConfirm=false,singleConfirm='';
+let inventoryFilter='all',inventorySort='power',batchMode=false,batchConfirm=false,singleConfirm='',compareGear='';
 const selectedGear=new Set<string>();
-function resetGearSelection(){selectedGear.clear();batchMode=false;batchConfirm=false;singleConfirm='';}
+function resetGearSelection(){selectedGear.clear();batchMode=false;batchConfirm=false;singleConfirm='';compareGear='';}
 function rerenderGear(){lastLoadout='';renderLoadout();}
 function openGear(){resetGearSelection();stopMovement();show('loadout',true);lastLoadout='';renderLoadout();}
 function loadoutSection(section:string){resetGearSelection();show('skillsSection',section==='skills');show('talentsSection',section==='talents');show('gearSection',section==='gear');show('relicSection',section==='relics');show('treasureSection',section==='treasures');show('cardsSection',section==='cards');document.querySelectorAll('[data-section]').forEach(x=>x.setAttribute('aria-pressed',String((x as HTMLElement).dataset.section===section)));$('loadout').querySelector('.panel')?.scrollTo({top:0});rerenderGear();}
@@ -266,7 +267,7 @@ function renderBuildPresets(p:any){
   line.append(label,save,load);rows.append(line);
  }
 }
-function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.profile)return;const pr=p.profile,signature=JSON.stringify(pr)+'|'+inventoryTab+'|'+state.wave+'|'+mode;if(signature===lastLoadout)return;lastLoadout=signature;renderBuildPresets(p);
+function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.profile)return;const pr=p.profile,signature=JSON.stringify(pr)+'|'+inventoryTab+'|'+state.wave+'|'+state.phase+'|'+JSON.stringify(p.boons)+'|'+mode;if(signature===lastLoadout)return;lastLoadout=signature;renderBuildPresets(p);
  $('loadoutStats').textContent='Lv. '+pr.level+'/'+MAX_LEVEL+' · '+(pr.level>=MAX_LEVEL?'已達等級上限':'經驗 '+pr.xp+'/'+xpNeed(pr.level))+' · 技能點 '+pr.points+' · 鍛造石 '+pr.materials;
  $('heroPortrait').className='jobPortrait '+p.job;$('heroStyle').textContent=specName(p);const itemNames=['weapon','armor','accessory'].map(slot=>pr.inventory.find((i:any)=>i.id===pr.equipped[slot])?.name||'初始裝備');$('heroEquipment').textContent=itemNames.join(' · ');
  show('foxGuide',p.job==='fox');show('catGuide',p.job==='cat');show('flowerGuide',p.job==='flower');const specList=$('specialtyList');specList.replaceChildren();
@@ -303,7 +304,7 @@ function renderInventory(p:any){
  info.textContent='背包 '+pr.inventory.length+'/'+BAG_LIMIT+' · 鎖定 '+pr.inventory.filter((i:any)=>i.locked).length+' · 收藏 '+pr.inventory.filter((i:any)=>i.favorite).length+' · 鍛造石 '+pr.materials+(pending?' · 待領取傳說 '+pending:'');
  info.classList.toggle('bagFull',pr.inventory.length>=BAG_LIMIT);
  const list=inventoryItems(pr,inventoryTab,inventoryFilter,inventorySort);
- const visible=new Set(list.map((i:any)=>i.id));for(const id of selectedGear)if(!visible.has(id)||salvageReason(pr,pr.inventory.find((i:any)=>i.id===id),true))selectedGear.delete(id);
+ const visible=new Set(list.map((i:any)=>i.id));if(!visible.has(compareGear))compareGear='';for(const id of selectedGear)if(!visible.has(id)||salvageReason(pr,pr.inventory.find((i:any)=>i.id===id),true))selectedGear.delete(id);
  const quote=salvageQuote(pr,[...selectedGear],true);
  if(!quote)batchConfirm=false;
  const filters=document.createElement('div');filters.className='inventoryFilters';
@@ -317,7 +318,7 @@ function renderInventory(p:any){
   actions.append(btn(quote?'預覽分解 '+quote.count+' 件':'選取裝備後分解',()=>{batchConfirm=true;rerenderGear();},!quote));
  }
  bar.replaceChildren(filters,actions);
- const note=document.createElement('p');note.className='inventoryNotice';note.textContent=pr.inventory.length>=BAG_LIMIT?'背包已滿！不會淘汰既有裝備；新一般掉落轉鍛造石，專屬傳說保留待領，秘寶保留兌換資格。':'鎖定或收藏皆防止分解；套裝、強化過的裝備及傳說不列入批量。';bar.append(note);
+ const note=document.createElement('p');note.className='inventoryNotice';note.textContent=pr.inventory.length>=BAG_LIMIT?'背包已滿！不會淘汰既有裝備；新一般掉落轉鍛造石，專屬傳說保留待領，秘寶保留兌換資格。':'點擊裝備可先比較戰力，再確認換裝。鎖定、收藏防止分解；珍貴裝備不列入批量。';bar.append(note);
  if(batchMode&&quote){const total=document.createElement('p');total.className='inventoryQuote';total.textContent='已選 '+quote.count+' 件 · 預計獲得 '+quote.stones+' 鍛造石';bar.append(total);}
  if(batchConfirm&&quote){
   const confirm=document.createElement('div');confirm.className='inventoryConfirm';const names=document.createElement('p');names.textContent=quote.ids.map(id=>pr.inventory.find((i:any)=>i.id===id).name).join('、');
@@ -328,14 +329,14 @@ function renderInventory(p:any){
  for(const i of list){
   const slot=i.slot,current=pr.inventory.find((x:any)=>x.id===pr.equipped[slot]),equipped=pr.equipped[slot]===i.id,relic=RELICS[itemRelic(i,p.job)],treasure=treasureForItem(i);
   const row=document.createElement('article');row.className='inventoryCard'+(equipped?' equipped':'')+(selectedGear.has(i.id)?' selected':'');
-  const b=btn('',()=>command({type:'equip',item:i.id}));b.className='inventoryItem rarity'+i.rarity;
+  const b=btn('',()=>{compareGear=compareGear===i.id?'':i.id;singleConfirm='';rerenderGear();});b.className='inventoryItem rarity'+i.rarity;
   const title=document.createElement('b');title.textContent=(treasure?'地牢秘寶':relic?'專屬傳說':['普通','稀有','史詩','傳說'][i.rarity])+' · '+i.name+' +'+i.rank;
   const desc=document.createElement('small');const scale=slot==='weapon'?1:slot==='armor'?3:2,delta=(i.power-(current?.power||0))*scale;
   desc.textContent=slotNames[slot]+' · '+(slot==='weapon'?'攻擊 ':slot==='armor'?'HP ':'MP ')+'+'+i.power*scale+(!equipped?'（差 '+(delta>0?'+':'')+delta+'）':'')+' · '+affixLabel(i)+(i.set?' · '+classSets[i.set].name:'');b.append(title,desc);
   if(treasure||relic){const t=document.createElement('small');t.className='relicPower';t.textContent=treasure?treasure.effect+'｜'+(stages.find(s=>s.id===treasure.stage)?.name||''):relic.title+'｜'+relic.desc;b.append(t);}
   const equipLocked=((slot==='weapon'&&(relic||itemRelic(current,p.job)))||treasure||treasureForItem(current))&&!safeRelicEquip(state);
-  b.disabled=equipped||!!equipLocked||batchMode;
-  const badges=document.createElement('div');badges.className='gearBadges';badges.textContent=[equipped?'✓ 已裝備':'',i.locked?'🔒 已鎖定':'',i.favorite?'★ 收藏':'',equipLocked?'營地更換':''].filter(Boolean).join(' · ')||'點擊裝備';b.append(badges);
+  b.disabled=batchMode;b.setAttribute('aria-expanded',String(!batchMode&&compareGear===i.id));
+  const badges=document.createElement('div');badges.className='gearBadges';badges.textContent=[equipped?'✓ 已裝備':'',i.locked?'🔒 已鎖定':'',i.favorite?'★ 收藏':'',equipLocked?'營地更換':''].filter(Boolean).join(' · ')||'點擊預覽換裝';b.append(badges);
   row.append(b);
   const controls=document.createElement('div');controls.className='inventoryItemActions';
   if(batchMode){const reason=salvageReason(pr,i,true);const pick=btn(reason|| (selectedGear.has(i.id)?'✓ 已選取':'選取分解'),()=>{if(selectedGear.has(i.id))selectedGear.delete(i.id);else selectedGear.add(i.id);batchConfirm=false;rerenderGear();},!!reason);pick.setAttribute('aria-pressed',String(selectedGear.has(i.id)));controls.append(pick);}
@@ -346,7 +347,7 @@ function renderInventory(p:any){
    const d=btn(reason|| (armed?'確認分解 +'+salvageValue(i)+' 石':'分解'),()=>{if(armed){singleConfirm='';command({type:'salvage',item:i.id});}else{singleConfirm=i.id;rerenderGear();}},!!reason);d.className='salvage';controls.append(lock,favorite,d);
    if(armed)controls.append(btn('取消',()=>{singleConfirm='';rerenderGear();}));
   }
-  row.append(controls);inv.append(row);
+  row.append(controls);if(!batchMode&&compareGear===i.id){const comparison=equipmentComparisonView(state,p,i.id,()=>{compareGear='';command({type:'equip',item:i.id});},()=>{compareGear='';rerenderGear();});if(comparison)row.append(comparison);}inv.append(row);
  }
 }
 function renderRelicBook(p:any){
