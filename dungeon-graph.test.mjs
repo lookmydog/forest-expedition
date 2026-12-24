@@ -24,17 +24,17 @@ test('fog of war exposes only visited nodes and adjacent silhouettes; secret edg
 });
 test('actual room transitions go both ways, preserve room loot and do not heal or respawn on re-entry',()=>{
  const {g,p}=make();assert.equal(g.graph.current,'battle1');assert.equal(g.graph.gates.length,0);clear(g);
- assert.equal(graphProgress(g.graph),1);const lock=gate(g,'vault');assert(lock.locked);at(g,p,lock);assert.equal(g.graph.current,'battle1');assert.match(g.graph.notice,/古文封印/);
+ assert.equal(graphProgress(g.graph),1);const lock=gate(g,'vault');assert(lock.locked&&lock.sealGate);at(g,p,lock);assert.equal(g.graph.current,'battle1');assert.match(g.graph.notice,/古文封印/);
  enter(g,p,'hall');assert.equal(g.room.type,'corridor');read(g,p,'lexicon');const chest=g.chest;at(g,p,chest);assert(chest.opened);const stones=p.profile.materials;
  enter(g,p,'battle2');assert.equal(g.phase,'playing');assert.equal(g.graph.gates.length,0);clear(g);assert.equal(graphProgress(g.graph),2);const kills=p.profile.kills;
  read(g,p,'vaultClue');assert(g.graph.runeVault.seen);assert(!g.graph.vaultUnlocked);
  p.hp=80;p.mp=18;enter(g,p,'hall');assert.equal(g.chest.opened,true);at(g,p,g.chest);assert.equal(p.profile.kills,kills);assert(p.profile.materials>=stones);const after=p.profile.materials;
- enter(g,p,'battle1');assert.equal(g.phase,'passage');assert.equal(p.hp,80);assert.equal(p.mp,18);assert.equal(g.enemies.length,0);assert.equal(p.profile.materials,after);assert(gate(g,'vault').locked);unlock(g,p);assert(!gate(g,'vault').locked);
+ enter(g,p,'battle1');assert.equal(g.phase,'passage');assert.equal(p.hp,80);assert.equal(p.mp,18);assert.equal(g.enemies.length,0);assert.equal(p.profile.materials,after);assert(gate(g,'vault').locked);unlock(g,p);assert(!gate(g,'vault').locked&&gate(g,'vault').sealGate);
 });
 test('vault reward and secret shortcut require deciphered runes and actual inspection, and remain permanently opened for this expedition',()=>{
  const {g,p}=make();clear(g);enter(g,p,'hall');read(g,p,'lexicon');enter(g,p,'battle2');clear(g);read(g,p,'vaultClue');
  assert(!linksFor(g.graph,'battle2').some(l=>l.to==='vault'));
- enter(g,p,'hall');enter(g,p,'battle1');unlock(g,p);enter(g,p,'vault');assert(g.graph.vaultUnlocked);assert(!g.room.claimed);
+ enter(g,p,'hall');enter(g,p,'battle1');unlock(g,p);enter(g,p,'vault');assert(g.graph.vaultUnlocked);assert(gate(g,'battle1').sealGate&&!gate(g,'battle1').locked);assert(!g.room.claimed);
  const before=p.profile.materials;at(g,p,g.room.object);assert(g.room.claimed);assert(p.profile.materials>before);assert(g.graph.crack);
  const reward=p.profile.materials;assert(!mapModel(g.graph).links.some(e=>e.secret));p.x=g.graph.crack.x;p.y=g.graph.crack.y;tick(g,25);
  assert(g.graph.edges.find(e=>e.secret).revealed);if(g.graph.current==='vault')enter(g,p,'battle2');assert.equal(g.graph.current,'battle2');assert.equal(g.phase,'passage');assert(mapModel(g.graph).links.some(e=>e.secret));

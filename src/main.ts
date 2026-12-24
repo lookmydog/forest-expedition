@@ -30,7 +30,7 @@ import {roomVisualKey} from './wall-readability.mjs';
 import {audioEnabled,audioSet,audioStart,audioScene,audioEffect,audioReset,audioVolumes,audioVolume} from './audio.mjs';
 import {createAudioDirector} from './audio-events.mjs';
 import {avatar,monster} from './art';
-import {RoomArt,loadRoomArt,drawMechanism,drawSeal} from './room-art';
+import {RoomArt,MechanismArt,loadRoomArt,drawMechanism,drawSeal} from './room-art';
 import {DiscoveryArt,loadDiscoveryArt} from './discovery-art';
 import {discoveries,canRetreat} from './exploration.mjs';
 import {mechanismReady,mechanismSealCount} from './trap-room.mjs';
@@ -636,13 +636,13 @@ function creature(g:Phaser.GameObjects.Graphics,o:any,me:boolean,t:number,painte
  if(o.recovery>0&&!o.awakenTime&&!o.ritual){g.lineStyle(3,0x9ae2c0,.92).strokeEllipse(x,y+9,dragon?146:76,dragon?36:23);g.fillStyle(0x9ae2c0,.28).fillRect(x-w/2,y-dy+8,w*Math.min(1,o.recovery/1.05),3);}if(o.awakenTime>0)g.lineStyle(4,0xffab82,.85).strokeCircle(x,y-15,dragon?86:44);if(me)g.lineStyle(2,0xffe69b,.85).strokeEllipse(x,y+10,35,15);
 }
 class Arena extends Phaser.Scene{
- labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;roomArt!:RoomArt;discoveryArt!:DiscoveryArt;
+ labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;roomArt!:RoomArt;mechanisms!:MechanismArt;discoveryArt!:DiscoveryArt;
  preload(){loadVisuals(this);loadPaintedVfx(this);loadRoomArt(this);loadDiscoveryArt(this);}
  bakeRoom(){const next='room-static-'+(this.bgCounter++%2),old=this.bgImage?.texture.key;if(this.textures.exists(next))this.textures.remove(next);this.bg.generateTexture(next,960,640);if(!this.bgImage)this.bgImage=this.add.image(0,0,next).setOrigin(0).setDepth(-1);else this.bgImage.setTexture(next);if(old&&old!==next&&this.textures.exists(old))this.textures.remove(old);this.bg.clear();}
- create(){this.roomArt=new RoomArt(this);this.discoveryArt=new DiscoveryArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(controlPrefs.attackMode==='direction'||p.wasTouch&&controlPrefs.joystick==='floating')return;aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
+ create(){this.roomArt=new RoomArt(this);this.mechanisms=new MechanismArt(this);this.discoveryArt=new DiscoveryArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(controlPrefs.attackMode==='direction'||p.wasTouch&&controlPrefs.joystick==='floating')return;aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
  update(t:number,dt:number){
- feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin();this.paint.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
- if(!state){show('runeInteract',false);if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
+ feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin();this.paint.begin();this.mechanisms.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
+ if(!state){show('runeInteract',false);if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.mechanisms.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
  const roomKey=roomVisualKey(state);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
  const battleTime=state.time*1000;
@@ -662,7 +662,7 @@ class Arena extends Phaser.Scene{
  // Hand-painted portal with a route-colored entrance indicator.
  if(!this.visuals.gate(g,gate,c,t)){g.fillStyle(c,.10+pulse*.10).fillCircle(gate.x,gate.y,r+12);g.fillStyle(0x182b2d,.98).fillRoundedRect(gate.x-r,gate.y-r-16,r*2,r*2+18,18);g.lineStyle(8,0x77786c,.95).strokeRoundedRect(gate.x-r,gate.y-r-16,r*2,r*2+18,18);g.fillStyle(c,.14+pulse*.18).fillRoundedRect(gate.x-r+8,gate.y-r-8,r*2-16,r*2,14);g.lineStyle(3,c,.9).strokeRoundedRect(gate.x-r+7,gate.y-r-9,r*2-14,r*2,14);g.lineStyle(3,c,.65).strokeEllipse(gate.x,gate.y+10,2*r,32);
  for(let i=0;i<(quality.cheap?3:7);i++){const a=t/600+i*Math.PI/3.5;g.fillStyle(c,.85).fillCircle(gate.x+Math.cos(a)*r*.7,gate.y-10+Math.sin(a)*r*.78,2.5);}}
- if(gate.locked){this.over.fillStyle(0x302a21,.94).fillRoundedRect(gate.x-18,gate.y-41,36,28,5);this.over.lineStyle(4,0xe4c389,.9).strokeRoundedRect(gate.x-10,gate.y-57,20,24,9);this.over.fillStyle(0xe1bd78).fillCircle(gate.x,gate.y-27,4);}
+ if(gate.locked&&!this.visuals.hasSealedGateArt(gate)){this.over.fillStyle(0x302a21,.94).fillRoundedRect(gate.x-18,gate.y-41,36,28,5);this.over.lineStyle(4,0xe4c389,.9).strokeRoundedRect(gate.x-10,gate.y-57,20,24,9);this.over.fillStyle(0xe1bd78).fillCircle(gate.x,gate.y-27,4);}
  label(gate.x,gate.y+35,gate.to&&gate.to===escortNext?'護送路線 → '+(state.graph.nodes[gate.to]?.name||'下一房間'):gate.label??opt?.name??(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'回廊入口':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口'),'#'+c.toString(16).padStart(6,'0'),'20px');if(opt)label(gate.x,gate.y+72,opt.desc+(gate.training?'＋'+RUN_PERKS[gate.training]?.name:''),'#fff0cb','13px');
  }
  updateRuneButton(this.cameras.main,this.game.canvas);this.discoveryArt.render(g,state,self,t,label);if(state.graph&&!state.detour)this.discoveryArt.renderGraph(g,state.graph,self,t,label);this.discoveryArt.end();
@@ -678,9 +678,9 @@ class Arena extends Phaser.Scene{
   }
  }
  if(state.phase==='explore'&&room&&!['corridor','discovery'].includes(room.type)){
-  if(!room.claimed&&room.type==='trap'){
-   for(const tr of room.traps||[]){drawMechanism(g,tr,t,this.paint);if(tr.warning)label(tr.x,tr.y-(tr.kind==='beam'?22:tr.radius+9),tr.name,'#ffd392','13px');}
-   for(const seal of room.seals||[]){drawSeal(g,seal,t,this.paint);label(seal.x,seal.y+38,seal.lit?'✓ 已解除':'靠近解除封印',seal.lit?'#b3e7cb':'#ffe0a7','13px');}
+  if(room.type==='trap'){
+   for(const trap of room.traps||[]){const tr=room.claimed?{...trap,active:false,warning:false}:trap;drawMechanism(g,tr,t,this.paint,this.mechanisms);if(tr.warning||tr.active)label(tr.x,tr.y-(tr.kind==='beam'?22:tr.radius+9),tr.name,tr.active?'#ff9c89':'#ffd392','13px');}
+   for(const seal of room.seals||[]){drawSeal(g,seal,t,this.paint,this.mechanisms);label(seal.x,seal.y+38,seal.lit?'✓ 已解除':'靠近解除封印',seal.lit?'#b3e7cb':'#ffe0a7','13px');}
   }
   const o=room.object;if(room.type==='sanctuary'){
    if(!this.visuals.shrine(g,o,room.route,room.claimed,t)&&!room.claimed){g.fillStyle(0x566d65).fillRoundedRect(o.x-28,o.y-10,56,23,6);g.fillStyle(0xbedfd8).fillEllipse(o.x,o.y-11,45,15);g.fillStyle(0xafeee2,.9).fillCircle(o.x,o.y-28,10);}
@@ -749,7 +749,7 @@ class Arena extends Phaser.Scene{
   if(target?.hp>0){this.over.lineStyle(3,0xf19e7b,.9).strokeEllipse(target.x,target.y+10,48,23);label(target.x,target.y-73,'◆ 首領目標','#ffd3a9','14px');}
  }
 
- this.visuals.end();g=this.over;
+ this.visuals.end();this.mechanisms.end();g=this.over;
  for(const p of state.players)if(p.job==='summoner'){
   for(const s of summonActors(p)){label(s.x,s.y+17,SUMMONS[s.summonKind].name,'#d9ecc1','12px');}
   const e=state.enemies.find((e:any)=>e.hp>0&&e.id===p.summonTarget);if(e&&p.summonMark>0){g.lineStyle(2,0xd9a8ef,.85).strokeEllipse(e.x,e.y+13,49,18);label(e.x,e.y+26,'夢印','#dfc4f7','12px');}
