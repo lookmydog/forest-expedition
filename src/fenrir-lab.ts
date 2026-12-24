@@ -9,13 +9,14 @@ import {createJoystick} from './joystick.mjs';
 import {createCombatContacts,createActionBuffer} from './combat-input.mjs';
 import {headingVector,manualAim,dragAim,movementStartAllowed} from './control-preferences.mjs';
 import {chooseCombatTarget} from './dungeon.mjs';
+import {effectPose,effectProgress,atlasCellSize} from './vfx.mjs';
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
 const canvas=$<HTMLCanvasElement>('arena'),ctx=canvas.getContext('2d')!,stage=$('stage'),pad=$('stick'),knob=pad.querySelector('i')!;
 const controls=[...document.querySelectorAll<HTMLButtonElement>('[data-action]')];
 const actions=createActionBuffer(),keys=new Set<string>(),audioDirector=createAudioDirector();let game=createFenrirLab(),g=game.g,p=game.p,profile=freshProfile(),camp:any=null,previewProfile:any=null,scenario='battle';
 let stick={x:0,y:0},heading={x:0,y:-1},held=false,manual=false,paused=false,last=0,acc=0,frame=0,audioOn=audioEnabled();
 const images:Record<string,HTMLImageElement>={};
-for(const [key,src] of Object.entries({floor:'/art/battle/floor-frost.webp',human:'/art/fenrir-lab/human-atlas.webp',wolfForm:'/art/fenrir-lab/wolf-atlas.webp',wolf:'/art/battle/wolf.webp',slime:'/art/battle/slime.webp',sentry:'/art/battle/sentry.webp',boss:'/art/battle/frost_boss.webp'})){const im=new Image();im.src=src;images[key]=im;}
+for(const [key,src] of Object.entries({claws:'/art/fenrir-lab/claw-vfx.webp',frost:'/art/battle/vfx-6.webp',floor:'/art/battle/floor-frost.webp',human:'/art/fenrir-lab/human-atlas.webp',wolfForm:'/art/fenrir-lab/wolf-atlas.webp',wolf:'/art/battle/wolf.webp',slime:'/art/battle/slime.webp',sentry:'/art/battle/sentry.webp',boss:'/art/battle/frost_boss.webp'})){const im=new Image();im.src=src;images[key]=im;}
 const touchCapable='ontouchstart' in window||navigator.maxTouchPoints>0;
 const map:Record<string,string>={Space:'attack',KeyQ:'skill',KeyE:'skill1',KeyR:'skill2',KeyF:'skill3',ShiftLeft:'dash',ShiftRight:'dash',KeyH:'potion'};
 const moveKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
@@ -69,6 +70,11 @@ function playerArt(){
  const f=fenrirSpriteFrame(p,g.time),wolf=f.atlas==='wolf',size=wolf?145:112,x=p.x,y=p.y;const image=images[f.atlas==='wolf'?'wolfForm':'human'];
  ctx.save();ctx.translate(x,y);if(Math.cos(p.facing)<0)ctx.scale(-1,1);if(image.complete&&image.naturalWidth){const step=image.naturalWidth/4,col=f.index%4,row=Math.floor(f.index/4);ctx.drawImage(image,col*step,row*step,step,step,-size/2,-size*.93,size,size);}else circle(0,0,20,'#b6e9fa','#4b758f');ctx.restore();
 }
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function labFx(key:string,frame:number,n:number,cols:number,x:number,y:number,size:number,angle:number,alpha:number){
+ if(!readyImage(key))return false;ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.globalAlpha=alpha;
+ ctx.drawImage(images[key],frame%cols*n,Math.floor(frame/cols)*n,n,n,-size/2,-size/2,size,size);ctx.restore();return true;
+}
 function paint(){
  const portrait=window.innerWidth<=650&&window.innerHeight>window.innerWidth,W=portrait?480:960,H=640;if(canvas.width!==W)canvas.width=W;const cam=Math.max(0,Math.min(960-W,p.x-W/2));
  ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(-cam,0);
@@ -78,13 +84,13 @@ function paint(){
  // The arrow is the movement direction, not the selected enemy.
  const a=contacts.aim?.delta,h=a&&Math.hypot(a.x,a.y)>14?headingVector(a.x,a.y,heading):heading;
  ctx.strokeStyle='#cff2ff99';ctx.lineWidth=3;for(let k=0;k<3;k++){const x=p.x+h.x*(23+16*k),y=p.y+h.y*(23+16*k);ctx.beginPath();ctx.moveTo(x-h.x*8-h.y*8,y-h.y*8+h.x*8);ctx.lineTo(x,y);ctx.lineTo(x-h.x*8+h.y*8,y-h.y*8-h.x*8);ctx.stroke();}
- ctx.fillStyle='#111c2c77';ctx.beginPath();ctx.ellipse(p.x,p.y+3,wolfForm(p)?38:24,9,0,0,Math.PI*2);ctx.fill();if(wolfForm(p))circle(p.x,p.y,39,'#adf0ffb0','#83bdf02b',2);
+ ctx.fillStyle='#111c2c77';ctx.beginPath();ctx.ellipse(p.x,p.y+3,wolfForm(p)?38:24,9,0,0,Math.PI*2);ctx.fill();if(wolfForm(p)){const fr=reduced()?9:8+Math.floor(g.time*5)%3;if(!labFx('frost',fr,atlasCellSize(6),4,p.x,p.y+4,108,0,.48))circle(p.x,p.y,39,'#adf0ffb0','#83bdf02b',2);}
  const actors=[...g.enemies.map((e:any)=>({y:e.y,e})),{y:p.y,e:null}].sort((a,b)=>a.y-b.y);
  for(const actor of actors){const e=actor.e;if(!e){playerArt();bar(p.x,p.y-(wolfForm(p)?129:98),52,p.hp/p.maxHp,'#9ee6a4');continue;}if(e.hp<=0)continue;ctx.fillStyle='#111c2c88';ctx.beginPath();ctx.ellipse(e.x,e.y+4,e.kind==='boss'?40:21,8,0,0,Math.PI*2);ctx.fill();art(e.kind,e.x,e.y,e.kind==='boss'?145:e.kind==='slime'?58:82,Math.cos(e.facing||0)<0);bar(e.x,e.y-(e.kind==='boss'?120:73),e.kind==='boss'?100:49,e.hp/e.maxHp,'#ff9e8c');if(e.fenrirBleed)textAt('裂傷',e.x,e.y-78,'#ffbca8',11);}
  for(const f of g.fx.slice(-36)){const alpha=Math.max(0,Math.min(1,f.ttl/(f.visualDuration||.5)));ctx.globalAlpha=Math.min(1,alpha*2);
   if(f.kind==='damage'||f.kind==='heal'||f.kind==='hurt'||f.kind==='combo'||f.text)textAt(f.text||'',f.x,f.y-(1-alpha)*20,f.kind==='heal'?'#bafec2':f.kind==='hurt'?'#ff8d80':'#eff7ff',f.kind==='damage'?18:14);
-  if(['fenrirClaw','fenrirBite','slash','fenrirPounce'].includes(f.kind)){const col=f.kind==='fenrirBite'?'#ffabc0':'#c6efff';ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();const r=Math.min(98,f.radius||60)*(.6+.4*(1-alpha));ctx.arc(f.x,f.y,r,(f.facing||0)-.78,(f.facing||0)+.78);ctx.stroke();}
-  if(f.kind==='fenrirTransform'||f.kind==='fenrirRevert')circle(f.x,f.y,(f.radius||50)*(.75+1-alpha),'#a4e8ff','#86c9ff2a',3);
+  if(['fenrirClaw','fenrirBite','slash','fenrirPounce'].includes(f.kind)){const pr=effectProgress(f),idx=reduced()?1:Math.min(3,Math.floor(pr*4)),r=Math.min(100,f.radius||60),a=f.facing||0;if(!labFx('claws',idx,144,4,f.x+Math.cos(a)*r*.4,f.y+Math.sin(a)*r*.4-12,r*1.85,a,Math.min(1,alpha*2.3))){ctx.strokeStyle='#c6efff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,f.y,r*.8,a-.78,a+.78);ctx.stroke();}}
+  if(f.kind==='fenrirTransform'||f.kind==='fenrirRevert'){const pose=effectPose('ice',effectProgress(f),reduced());if(!labFx('frost',pose.frame.frame,atlasCellSize(6),4,f.x,f.y-18,(f.radius||50)*2.4,0,pose.alpha))circle(f.x,f.y,(f.radius||50)*(.75+1-alpha),'#a4e8ff','#86c9ff2a',3);}
   if(f.kind==='enemy'&&f.radius)circle(f.x,f.y,f.radius,'#f4907a','#ff805033',3);
  }
  ctx.globalAlpha=1;ctx.restore();

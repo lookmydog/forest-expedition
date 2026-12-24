@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout} from './vfx.mjs';
+import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  for(let i=0;i<FX_ATLASES.length;i++)scene.load.spritesheet('vfx-'+i,'/art/battle/vfx-'+i+'.webp',{frameWidth:atlasCellSize(i),frameHeight:atlasCellSize(i)});
@@ -20,12 +20,13 @@ export class PaintedVfx {
  }
  shot(q:any,job:string,t:number){
   if(q.delay>0)return false;const art=projectileArt(q,job);if(!art)return false;
-  if(q.type==='rain')return false;
-  const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:61,
+  if(q.type==='rain')return this.draw('shot','archerRainA',q.x,q.y-q.radius*.23,q.radius*2.05,.90,0,undefined,undefined,rainPose(q,this.reduced.matches));
+  const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:q.type==='summonFeather'?68:q.kind==='backshot'?84:61,
     ang=Math.atan2(q.dy||0,q.dx||0),pulse=this.reduced.matches?1:.95+.06*Math.sin(t*.016);
   // The tip stays near the hit position; the brush trail extends behind it.
   return this.draw('shot',art,q.x-(q.dx||0)*size*.17,q.y-14-(q.dy||0)*size*.17,size*pulse,.96,ang,undefined,job==='summoner'?(q.type==='summonFeather'?0xe8dfff:0xdbb4ff):undefined,projectilePose(art,t,this.reduced.matches));
  }
+ persistent(e:any,t:number){return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
  }
@@ -33,6 +34,7 @@ export class PaintedVfx {
   const art=effectArt(f,job);if(!art||!showHit||f.kind==='moonField'||f.kind==='lightning'&&Number.isFinite(f.fromX)&&!Number.isFinite(f.toX)||f.kind==='enemy'&&f.inner)return false;
   if((f.kind==='hitSpark'||f.kind==='playerImpact')&&this.counts.impact>=Math.floor(this.limits.impact*.38))return false;
   const progress=effectProgress(f),r=Math.max(13,f.radius||22),direction=directionAware(art),angle=Number.isFinite(f.facing)?f.facing:Number.isFinite(f.fromX)?Math.atan2(f.y-f.fromY,f.x-f.fromX):0;
+  const special=playerFxLayout(f,job);if(special)return this.draw('impact',art,special.x,special.y,special.size,special.opacity,special.angle,progress);
   const flower=flowerFxLayout(f);
   if(flower)return this.draw('impact',art,flower.x,flower.y,flower.size,flower.opacity,flower.angle,progress);
   const lance=lancerFxLayout(f);

@@ -35,6 +35,7 @@ import {DiscoveryArt,loadDiscoveryArt} from './discovery-art';
 import {discoveries,canRetreat} from './exploration.mjs';
 import {mechanismReady,mechanismSealCount} from './trap-room.mjs';
 import {PaintedVfx,loadPaintedVfx} from './painted-vfx';
+import {persistentFx} from './vfx.mjs';
 import {sustainedMotion,castPreparation,rainMotion,animatedImpact,enemyPreparation,projectileTrail} from './combat-motion';
 import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLight} from './visuals';
 import {visualBudget,simulationSlices} from './performance.mjs';
@@ -695,7 +696,16 @@ class Arena extends Phaser.Scene{
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}label(chest.x,chest.y-37,'秘藏','#ffe1a3','15px');}
  const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||(controlPrefs.attackMode==='direction'?rawAim:snapRitualAim(state.enemies,self,state.walls||[],rawAim));if(ap&&self&&aiming){g.lineStyle(3,supportAim?0xbbedb1:0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skills[job][index],mods=mode==='solo'?evolutionFor(self,index)?.mods||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,supportAim?0xbbedb1:0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
- for(const p of state.players)for(const [i,tr] of (p.traps||[]).entries())sustainedMotion(g,'trap',tr.x,tr.y,tr.r,tr.ttl,battleTime,quality.cheap,i<(quality.cheap?3:6));for(const e of state.enemies){const a=e.telegraph;if(a&&a.radius){const progress=Math.max(0,Math.min(1,1-a.remaining/Math.max(.01,a.total||a.remaining)));g.lineStyle(3,0xffe1ad,.93).beginPath().arc(a.x,a.y,a.radius,-Math.PI/2,-Math.PI/2+Math.PI*2*progress).strokePath();enemyPreparation(g,e,battleTime);if(['彈跳撞擊','狼牙撲擊','菁英突擊','狐火追魂','九尾幻火・三重','九尾狐火環','熔岩蜥撲擊','餘燼落火','幽甲重斬','鏡光雙擊','熔龍火環','龍息熔流','幻鏡列陣','幻王月刃','影翼俯擊','月鎖束縛','鎖月囚籠','幽鎖追擊','古印震地','古印環震','雙重石印','荊棘刺擊','枯萎毒花','腐化藤環','枯花連爆','枯根侵蝕','交錯伏擊','毒孢噴灑','毒翼落粉','毒花護環','毒花蛇吐息','甲蟲衝撞','花粉星落','琥珀裁決','蜜晶碎爆','古根狼撲擊','根脈束縛','古根震環','薔薇斬擊','幽蘭雙爆','黑薔薇花環','花龍殞落','黑薔薇交錯'].includes(a.pattern))label(a.x,isRoseDragon(state.stage,e)?Math.max(30,a.y-a.radius-8):a.y-a.radius-8,a.pattern,'#ffbca3','14px');for(const z of [a,...(a.extra||[])]){if(z.inner){g.lineStyle(z.radius-z.inner,0xf56e55,.28).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,0xffa272,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(0xf56e55,.28).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,0xffa272,.8).strokeCircle(z.x,z.y,z.radius);}if(isRoseDragon(state.stage,e)){this.over.lineStyle(2,0xffb3c8,.8).strokeCircle(z.x,z.y,z.radius);if(z.inner)this.over.lineStyle(2,0xffcddd,.8).strokeCircle(z.x,z.y,z.inner);}if(/荊棘刺擊|枯萎毒花|腐化藤環|枯花連爆|枯根侵蝕/.test(a.pattern||'')){for(let j=0;j<(quality.cheap?4:6);j++){const theta=j*Math.PI*2/(quality.cheap?4:6),r=z.radius-5,x=z.x+Math.cos(theta)*r,y=z.y+Math.sin(theta)*r;g.fillStyle(0xe6ce9b,.65).fillTriangle(x-3,y+3,x+3,y+3,x,y-7);}}}}}
+ const persistent=persistentFx(state.players,state.enemies,battleTime,id);
+ const drawPersistent=(layer:string)=>{for(const e of persistent)if(e.layer===layer){
+  const painted=this.paint.persistent(e,battleTime);
+  if(e.range>0)g.lineStyle(1.2,e.art==='archerTrapA'?0xe3cd8e:e.art==='bloomFieldA'?0xd3edb8:0xdcc7ff,.39).strokeCircle(e.x,e.y,e.range);
+  if(!painted){
+   if(e.art==='foxFire'){g.fillStyle(0xffb06b,.8).fillEllipse(e.x,e.y,9,14);g.fillStyle(0xfff0b9,.9).fillEllipse(e.x,e.y+1,4,7);}
+   else {const kind=e.art==='archerTrapA'?'trap':e.art==='moonDomainA'?'moon':e.art==='bloomFieldA'?'bloom':e.art==='foxAuraA'?'fox':e.art==='foxCharm'?'charm':e.art==='foxClone'?'clone':'guard';sustainedMotion(g,kind,e.x,e.y,e.range||e.size*.34,e.ttl,battleTime,quality.cheap);}
+  }
+ }};
+ drawPersistent('ground');for(const e of state.enemies){const a=e.telegraph;if(a&&a.radius){const progress=Math.max(0,Math.min(1,1-a.remaining/Math.max(.01,a.total||a.remaining)));g.lineStyle(3,0xffe1ad,.93).beginPath().arc(a.x,a.y,a.radius,-Math.PI/2,-Math.PI/2+Math.PI*2*progress).strokePath();enemyPreparation(g,e,battleTime);if(['彈跳撞擊','狼牙撲擊','菁英突擊','狐火追魂','九尾幻火・三重','九尾狐火環','熔岩蜥撲擊','餘燼落火','幽甲重斬','鏡光雙擊','熔龍火環','龍息熔流','幻鏡列陣','幻王月刃','影翼俯擊','月鎖束縛','鎖月囚籠','幽鎖追擊','古印震地','古印環震','雙重石印','荊棘刺擊','枯萎毒花','腐化藤環','枯花連爆','枯根侵蝕','交錯伏擊','毒孢噴灑','毒翼落粉','毒花護環','毒花蛇吐息','甲蟲衝撞','花粉星落','琥珀裁決','蜜晶碎爆','古根狼撲擊','根脈束縛','古根震環','薔薇斬擊','幽蘭雙爆','黑薔薇花環','花龍殞落','黑薔薇交錯'].includes(a.pattern))label(a.x,isRoseDragon(state.stage,e)?Math.max(30,a.y-a.radius-8):a.y-a.radius-8,a.pattern,'#ffbca3','14px');for(const z of [a,...(a.extra||[])]){if(z.inner){g.lineStyle(z.radius-z.inner,0xf56e55,.28).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(3,0xffa272,.9).strokeCircle(z.x,z.y,z.inner).strokeCircle(z.x,z.y,z.radius);}else{g.fillStyle(0xf56e55,.28).fillCircle(z.x,z.y,z.radius);g.lineStyle(3,0xffa272,.8).strokeCircle(z.x,z.y,z.radius);}this.over.lineStyle(2,isRoseDragon(state.stage,e)?0xffb3c8:0xffa272,.80).strokeCircle(z.x,z.y,z.radius);if(z.inner)this.over.lineStyle(2,isRoseDragon(state.stage,e)?0xffcddd:0xffa272,.80).strokeCircle(z.x,z.y,z.inner);if(/荊棘刺擊|枯萎毒花|腐化藤環|枯花連爆|枯根侵蝕/.test(a.pattern||'')){for(let j=0;j<(quality.cheap?4:6);j++){const theta=j*Math.PI*2/(quality.cheap?4:6),r=z.radius-5,x=z.x+Math.cos(theta)*r,y=z.y+Math.sin(theta)*r;g.fillStyle(0xe6ce9b,.65).fillTriangle(x-3,y+3,x+3,y+3,x,y-7);}}}}}
  for(const boss of state.enemies||[])if(boss.ritual&&boss.hp>0){const dragon=isRoseDragon(state.stage,boss),r=boss.ritual,cores=state.enemies.filter((e:any)=>r.ids.includes(e.id)&&e.hp>0);g.fillStyle(0xc0a8ef,.12).fillCircle(boss.x,boss.y-(dragon?55:20),dragon?103:48);g.lineStyle(3,0xcbb4ff,.83).strokeCircle(boss.x,boss.y-(dragon?55:20),dragon?103:48);
   for(const c of cores){g.lineStyle(2,0xcdb8ef,.78).lineBetween(boss.x,boss.y-(dragon?55:20),c.x,c.y-18);g.lineStyle(2,0xcdb8ef,.75).strokeEllipse(c.x,c.y+4,70,25);label(c.x,c.y-55,'封印核心','#e9caff','14px');}
   if(r.type==='channel'&&r.heal){label(boss.x,boss.y-104,'治癒儀式 '+Math.ceil(r.remaining)+'s','#d8efb5','18px');}else if(r.type==='channel'){const z=ritualZones(boss,state.stage)[0],pulse=.14+.10*Math.sin(t*.005);g.lineStyle(z.radius-z.inner,0xf08b74,pulse).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(2.8,0xffae94,.8).strokeCircle(z.x,z.y,z.radius).strokeCircle(z.x,z.y,z.inner);label(boss.x,Math.max(24,boss.y-(dragon?ROSE_DRAGON.height+24:104)),'封印崩裂 '+Math.ceil(r.remaining)+'s','#ffe0a5','18px');}
@@ -709,7 +719,7 @@ class Arena extends Phaser.Scene{
  // Moving projectiles reflect the actual engine coordinates. No impact before reaching their target.
  for(const q of state.projectiles||[]){if(q.delay>0)continue;
 
- const caster=state.players.find((p:any)=>p.id===q.owner);if(this.paint.shot(q,caster?.job,battleTime)){projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
+ const caster=state.players.find((p:any)=>p.id===q.owner);if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain')projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
   if(q.type==='rain'){rainMotion(g,q,quality.cheap);continue;}
   const x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0;
   if(q.type==='moonBlade'){const ang=Math.atan2(dy,dx);g.lineStyle(7,0xb39bff,.60).beginPath().arc(x,y,18,ang-1.25,ang+1.25).strokePath();g.lineStyle(3,0xf3e5ff,.98).beginPath().arc(x,y,19,ang-1.25,ang+1.25).strokePath();g.lineStyle(2,0xbe9cf0,.55).lineBetween(x-dx*26,y-dy*26,x,y);}
@@ -720,18 +730,13 @@ class Arena extends Phaser.Scene{
   else if(q.type==='bolt'){const fox=state.players.some((p:any)=>p.id===q.owner&&p.job==='fox');g.lineStyle(4,fox?0xffa46a:0xb5bcff,.55).lineBetween(x-dx*22,y-dy*22,x,y);g.fillStyle(fox?0xff8a52:0x888bdf,.65).fillCircle(x,y,9);g.fillStyle(fox?0xffe5a9:0xd9f4ff).fillCircle(x,y,5);}
   else {g.lineStyle(2,0xc49b67).lineBetween(x-dx*23,y-dy*23,x,y);g.fillStyle(0xf6e0a0).fillTriangle(x+dx*6,y+dy*6,x-dx*4-dy*4,y-dy*4+dx*4,x-dx*4+dy*4,y-dy*4-dx*4);g.lineStyle(2,0xf1d5a5,.45).lineBetween(x-dx*30,y-dy*30,x-dx*8,y-dy*8);}
  }
- for(const p of state.players){if(p.foxClone){const c=p.foxClone;sustainedMotion(g,'clone',c.x,c.y,c.r,c.ttl,battleTime,quality.cheap);this.visuals.actor(g,{...c,job:'fox',hp:1,decoy:true},t,state.stage);label(c.x,c.y-54,'幻影 '+c.ttl.toFixed(1)+'s','#debfff','14px');}}
+ drawPersistent('shot');drawPersistent('windup');
+ for(const p of state.players){if(p.foxClone){const c=p.foxClone;this.visuals.actor(g,{...c,job:'fox',hp:1,decoy:true},t,state.stage);label(c.x,c.y-54,'幻影 '+c.ttl.toFixed(1)+'s','#debfff','14px');}}
  const rescue=state.rescue;if(rescue){const flower=rescue.job==='flower',c=rescue.freed?0xd7edca:flower?0x91bf86:0xb9abff;
   g.fillStyle(c,.12).fillEllipse(rescue.x,rescue.y+6,82,34);g.lineStyle(2,c,.8).strokeEllipse(rescue.x,rescue.y+6,78,30);
   this.visuals.actor(g,{job:flower?'flower':'cat',x:rescue.x,y:rescue.y,hp:1,facing:0},t,state.stage);
   if(!rescue.freed){this.over.lineStyle(3,0xc3b6e8,.8).strokeRoundedRect(rescue.x-40,rescue.y-58,80,67,12);for(let k=-2;k<=2;k++)this.over.lineStyle(2,0xb4a4e1,.78).lineBetween(rescue.x+k*15,rescue.y-57,rescue.x+k*15,rescue.y+7);this.over.fillStyle(0xf1cd8d,.95).fillRoundedRect(rescue.x-6,rescue.y-25,12,16,3);}
   label(rescue.x,rescue.y-75,flower?(rescue.freed?'森羅花神・故鄉甦醒':'森羅花神・被荊棘封印'):(rescue.freed?'月影貓靈・已救出':'月影貓靈・封印中'),rescue.freed?'#e0ffce':'#e6d2ff','16px');
- }
- for(const p of state.players){
-  if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))sustainedMotion(g,'guard',p.x,p.y-11,32,p.shield,battleTime,quality.cheap);
-  if(p.foxRelease>0)sustainedMotion(g,'fox',p.x,p.y+5,43,p.foxRelease,battleTime,quality.cheap);
-  const f=p.moonField;if(f){this.paint.ground('moonField',f.x,f.y,f.r,battleTime,.46,f.ttl);sustainedMotion(g,'moon',f.x,f.y,f.r,f.ttl,battleTime,quality.cheap);}
-  const bloom=p.bloomField;if(bloom){this.paint.ground('bloomFieldA',bloom.x,bloom.y,bloom.r*1.08,battleTime,.85,bloom.ttl);sustainedMotion(g,'bloom',bloom.x,bloom.y,bloom.r,bloom.ttl,battleTime,quality.cheap);}
  }
  if(state.phase==='playing')for(const p of state.players)for(const f of (p.relicEffects||[])){
   if(f.shadow)this.visuals.actor(g,{job:'cat',x:f.x,y:f.y,hp:1,facing:f.facing,decoy:true},t,state.stage);
@@ -746,25 +751,27 @@ class Arena extends Phaser.Scene{
 
  this.visuals.end();g=this.over;
  for(const p of state.players)if(p.job==='summoner'){
-  for(const s of summonActors(p)){label(s.x,s.y+17,SUMMONS[s.summonKind].name,'#d9ecc1','12px');if(s.boost>0){g.lineStyle(2,0xd6a9e8,.78).strokeEllipse(s.x,s.y+8,42,14);}}
+  for(const s of summonActors(p)){label(s.x,s.y+17,SUMMONS[s.summonKind].name,'#d9ecc1','12px');}
   const e=state.enemies.find((e:any)=>e.hp>0&&e.id===p.summonTarget);if(e&&p.summonMark>0){g.lineStyle(2,0xd9a8ef,.85).strokeEllipse(e.x,e.y+13,49,18);label(e.x,e.y+26,'夢印','#dfc4f7','12px');}
  }
  for(const p of state.players)castPreparation(g,p,battleTime);
- for(const p of state.players){if(p.foxOrbs){const o=p.foxOrbs;for(let j=0;j<o.count;j++){const a=state.time*3+j*Math.PI*2/o.initial,x=p.x+Math.cos(a)*32,y=p.y-15+Math.sin(a)*17;const fade=Math.min(1,o.ttl/.4),pulse=.72+.28*Math.sin(battleTime*.012+j);g.fillStyle(0xf09956,.20*fade).fillCircle(x,y,9);g.lineStyle(3,0xc289d2,.60*fade).lineBetween(x+Math.sin(a)*12,y-Math.cos(a)*7,x,y);g.fillStyle(0xffa55c,.92*fade).fillEllipse(x,y,8+3*pulse,12+3*pulse);g.fillStyle(0xffefd0,fade).fillCircle(x,y+1,3);}}}
- for(const e of state.enemies){if(e.difficultyAffix&&e.hp>0){const a=AFFIXES[e.difficultyAffix];if(a){g.lineStyle(2,a.color,.72).strokeEllipse(e.x,e.y+7,42,16);label(e.x,e.y-67,a.name,'#f5e1b0','13px');}}if(e.moonMarks>0){for(let j=0;j<e.moonMarks;j++){g.fillStyle(0xe0bdff,.95).fillCircle(e.x+(j-(e.moonMarks-1)/2)*10,e.y+16,3.4);} }if(e.foxCharm>0){sustainedMotion(g,'charm',e.x,e.y+6,20,e.foxCharm,battleTime,quality.cheap);label(e.x,e.y-62,'♡ 魅惑','#ffd0f8','14px');}if(e.foxVulnerable>0){g.lineStyle(3,0xf4a0e4,.85).strokeEllipse(e.x,e.y+8,78,18);label(e.x,e.y-110,'易傷 +25%','#ffd0f8','15px');}}
+ for(const e of state.enemies){if(e.difficultyAffix&&e.hp>0){const a=AFFIXES[e.difficultyAffix];if(a){g.lineStyle(2,a.color,.72).strokeEllipse(e.x,e.y+7,42,16);label(e.x,e.y-67,a.name,'#f5e1b0','13px');}}if(e.moonMarks>0){for(let j=0;j<e.moonMarks;j++){g.fillStyle(0xe0bdff,.95).fillCircle(e.x+(j-(e.moonMarks-1)/2)*10,e.y+16,3.4);} }if(e.foxCharm>0){label(e.x,e.y-62,'♡ 魅惑','#ffd0f8','14px');}if(e.foxVulnerable>0){g.lineStyle(3,0xf4a0e4,.85).strokeEllipse(e.x,e.y+8,78,18);label(e.x,e.y-110,'易傷 +25%','#ffd0f8','15px');}}
 
  enemyTacticsView(g,state,label);
  if(target?.hp>0){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.ritualAnchor?70:isRoseDragon(state.stage,target)?146:target.kind==='boss'?76:39,target.ritualAnchor?25:isRoseDragon(state.stage,target)?36:16);}
- for(const f of state.fx||[]){
+ const effectPriority=(f:any)=>['hitSpark','playerImpact'].includes(f.kind)?3:f.kind==='enemy'?2:f.owner&&state.players.some((p:any)=>p.id===f.owner)?0:1;
+ for(const f of [...(state.fx||[])].sort((a,b)=>effectPriority(a)-effectPriority(b))){
  // Give profession-specific paintings first refusal, with the existing graphics as pool fallback.
  if(['vineBolt','vineImpact','healBloom','bloomField','bloomBurst'].includes(f.kind)&&this.paint.cast(f,'flower')){
   if(!['vineBolt','vineImpact'].includes(f.kind)){const p=Math.max(0,Math.min(1,1-f.ttl/(f.visualDuration||.7)));g.lineStyle(1.6,0xcaf0af,(1-p)*.66).strokeCircle(f.x,f.y,f.radius);}
   if(f.text)label(f.x,f.y-25,f.text,'#ddf4c1','18px');continue;
  }
- if(animatedImpact(g,f,quality.cheap)){if(f.text)label(f.x,f.y-25,f.text,['healBloom','bloomField','bloomBurst'].includes(f.kind)?'#ddf4c1':'#ffe6ba','18px');continue;}
+ if(f.kind==='lightning'){const caster=state.players.find((p:any)=>p.id===f.owner);this.paint.cast(f,caster?.job||f.job);animatedImpact(g,f,quality.cheap);if(f.text)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
+ if(f.kind==='enemy'&&animatedImpact(g,f,quality.cheap)){if(f.text)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
  if(f.kind==='slash'&&f.chain){const a=f.facing||0,phase=Math.max(0,Math.min(1,1-f.ttl/(f.visualDuration||.42))),r=f.radius*(.67+.13*phase),alpha=(1-phase)*.85,side=f.chain===2?-1:1,start=a-side*1.1,end=start+side*(.6+1.6*phase);g.lineStyle(f.chain===3?5:2.4,f.job==='cat'?0xe8d3ff:0xffe1a0,alpha).beginPath().arc(f.x,f.y,r,Math.min(start,end),Math.max(start,end)).strokePath();if(f.chain===3)g.lineStyle(2,0xfff4d5,alpha).beginPath().arc(f.x,f.y,r+8,a-1.16,a+1.16).strokePath();}
  const caster=state.players.find((p:any)=>p.id===f.owner),painted=this.paint.cast(f,caster?.job||f.job);
  if(painted){if(f.kind==='enemy'&&f.radius){g.lineStyle(1.6,0xf4dbbb,.30).strokeCircle(f.x,f.y,f.radius);if(f.inner)g.strokeCircle(f.x,f.y,f.inner);}if(f.text)label(f.x,f.y-25,f.text,f.kind==='heal'?'#ccf2c0':'#ffe6ba','18px');if(f.kind==='hitSpark'&&f.heavy&&!this.impactSeen.has(f)){this.impactSeen.add(f);if(mode==='solo'&&quality.shake&&Math.hypot((self?.x||0)-f.x,(self?.y||0)-f.y)<320)this.cameras.main.shake(65,.0015);}continue;}
+  if(animatedImpact(g,f,quality.cheap)){if(f.text)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
   if(f.kind.startsWith('lance')){const a=Math.min(1,f.ttl/.28),r=f.radius||35,ang=f.facing||0,c=0x9ef0cd;if(f.kind==='lanceSweep'){g.fillStyle(c,.10*a).fillCircle(f.x,f.y,r);for(let i=0;i<3;i++)g.lineStyle(5-i,c,a*.8).beginPath().arc(f.x,f.y,r*(.76+i*.1),ang+i*2.1,ang+i*2.1+2).strokePath();}else if(f.kind==='lanceParry'){g.lineStyle(4,c,a).strokeCircle(f.x,f.y,r);g.lineStyle(2,0xffe8ad,a).beginPath().arc(f.x,f.y,r+7,ang-1.4,ang+1.4).strokePath();}else{const dx=Math.cos(ang),dy=Math.sin(ang);g.fillStyle(c,.18*a).fillTriangle(f.x-dy*20,f.y+dx*20,f.x+dy*20,f.y-dx*20,f.x+dx*r,f.y+dy*r);g.lineStyle(5,c,a*.9).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);g.lineStyle(2,0xfff3c1,a).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);}if(f.text)label(f.x,f.y-25,f.text,'#e0ffdc','18px');continue;}
  if(f.kind==='blessing')blessingLight(g,f,t,particleBudget);else skillParticles(g,f,t,particleBudget);
  if(['dodgeStart','dodgeTrail','chargeStart','chargeTrail','fireLaunch','boltLaunch','arrowLaunch'].includes(f.kind))continue;

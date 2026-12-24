@@ -75,7 +75,7 @@ export function skillPreviewArena(job,index){
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,freshProfile());step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
  p.x=390;p.y=320;p.facing=0;p.mp=p.maxMp;p.hp=Math.round(p.maxHp*.55);
  const kind=entry.kind,near=['spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat','lancer'].includes(job);
- const e=g.enemies[0];Object.assign(e,{x:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
+ const e=g.enemies[0];Object.assign(e,{x:kind==='trap'?540:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
  if(kind==='foxCharm'){const other={...e,id:'guide-other',x:620,y:370};g.enemies.push(other);}
  if(kind==='lanceParry'){e.frozen=0;e.cd=999;e.telegraph={remaining:.36,x:p.x,y:p.y,radius:90,pattern:'突襲'};}
  if(kind==='moonBurst'){e.moonMarks=3;e.moonOwner=p.id;e.moonMarkTime=9;}
@@ -88,6 +88,7 @@ export function tickSkillPreview(d,dt){
  if(!d||d.elapsed>=d.duration)return false;
  const delta=Math.min(.05,Math.max(0,dt));d.elapsed+=delta;
  if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}
+ if(d.kind==='trap'&&d.elapsed>=1.2&&d.p.traps.length)d.e.x=d.p.x+52;
  step(d.g,delta);setInput(d.g,d.p.id,{});
  return d.elapsed<d.duration;
 }
