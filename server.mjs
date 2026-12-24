@@ -1,3 +1,4 @@
+import {isSuspendedJob} from './src/roster-availability.mjs';
 import {createServer} from 'node:http';
 import {createReadStream,readFileSync,writeFileSync,renameSync} from 'node:fs';
 import {stat} from 'node:fs/promises';
@@ -42,6 +43,7 @@ ws.on('connection',s=>{
   if(!m||typeof m!=='object')return;
   if(m.type==='join'){
    if(room)return;
+   if(isSuspendedJob(m.job))return fail(s,'長槍手暫時停止開放，請選擇其他職業。');
    code=typeof m.room==='string'?m.room.trim().toUpperCase():'';
    if(!/^[A-Z0-9]{3,12}$/.test(code))return fail(s,'房間碼需為 3～12 位英文字母或數字');
    if(!rooms.has(code)){if(rooms.size>=100)return fail(s,'房間數已滿');rooms.set(code,newRoom(id,m.lobby===true))}
