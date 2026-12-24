@@ -10,7 +10,8 @@
     "start": "node server.mjs",
     "test": "node --test",
     "deploy": "npm run build && wrangler deploy",
-    "preview:cloudflare": "npm run build && wrangler preview"
+    "preview:cloudflare": "npm run build && wrangler preview",
+    "balance": "node scripts/balance-baseline.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0",

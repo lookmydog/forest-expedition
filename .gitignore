@@ -11,3 +11,6 @@ lan-profiles.json.tmp
 *.bak
 *.zip
 *.tar.gz
+
+# Generated local balance benchmark data
+balance-results.json
