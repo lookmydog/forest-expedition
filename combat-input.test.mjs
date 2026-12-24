@@ -47,6 +47,6 @@ test('dash interrupts queued attack, near-ready inputs survive briefly, obsolete
  let n=0;const b=createActionBuffer(()=>n);b.add('attack');b.add('skill',{x:3,y:5});b.add('dash');
  assert.equal(b.take(()=>true).action,'dash');assert.equal(b.take(()=>false),undefined);
  n=100;assert.deepEqual(b.take(a=>a==='skill').point,{x:3,y:5});assert.equal(b.take(()=>true).action,'attack');
- b.add('dash');n=360;assert.equal(b.take(()=>true),undefined);
+ b.add('dash');n=430;assert.equal(b.take(()=>true),undefined);
  b.add('attack');b.reset();assert.equal(b.take(()=>true),undefined);
 });

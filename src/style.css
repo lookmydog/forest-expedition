@@ -522,3 +522,10 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .gearCompareDetails{border:1px solid #607962;border-radius:8px;padding:8px;min-width:0}.gearCompareDetails summary{cursor:pointer;min-height:30px;color:#ead49d}.gearCompareSkill{margin-top:8px}
 .gearCompareActions{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gearCompareActions button{min-height:44px;padding:8px 3px;white-space:normal}
 @media(max-width:360px){.gearCompareTable{font-size:11px}.gearCompareTable th,.gearCompareTable td{padding:6px 2px}}
+
+/* Ready-to-execute presses use a subtle, immediate ring independent of HUD cadence. */
+#touch .actions button.inputBuffered,#touch #potion.inputBuffered{border-color:#e8dba2;box-shadow:0 0 0 3px #e9dba66b}
+#touch .actions .skillButton.inputBuffered .skillStatus{color:#fff2bc;border-color:#ffdc90}
+#touch .actions button.inputBuffered::after,#touch #potion.inputBuffered::after{content:'預備';position:absolute;top:-8px;left:50%;transform:translateX(-50%);border-radius:5px;background:#314639;color:#fff2c4;font-size:10px;line-height:1.2;padding:2px 4px;white-space:nowrap;pointer-events:none;z-index:4}
+.gearCompare{scroll-margin-top:60px}
+#inventory .gearCompareActions button{text-align:center}
