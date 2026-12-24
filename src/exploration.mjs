@@ -1,3 +1,4 @@
+import {BAG_LIMIT} from './inventory-management.mjs';
 import {runeQuest,altarObjects} from './rune-quest.mjs';
 // Optional encounters are per expedition, never part of the persisted save schema.
 export const discoveries={
@@ -33,6 +34,7 @@ export function optionAffordability(p,id,g){
  if(id==='merchantRelief'&&p.hp>=p.maxHp)return '生命已滿';
  if(id==='merchantRelief'&&p.profile.materials<10)return '鍛造石不足';
  if(id==='curseTrial'&&p.hp<=Math.ceil(p.maxHp*.20))return '生命不足以締約';
+ if(id==='merchantGear'&&p.profile.inventory.length>=BAG_LIMIT)return '背包已滿，請先整理';
  if(id==='merchantGear'&&p.profile.materials<18)return '鍛造石不足';
  if(id==='merchantPotion'&&p.potions>=3)return '藥水已滿';
  if(id==='merchantPotion'&&p.profile.materials<6)return '鍛造石不足';

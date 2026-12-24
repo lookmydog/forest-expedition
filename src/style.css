@@ -402,3 +402,31 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #autoAttackQuick{font-size:12px;min-height:32px;padding:3px 8px;flex-shrink:0;color:#d8dfd4;background:#294b40;border-color:#76998a;white-space:nowrap;pointer-events:auto}
 #autoAttackQuick[aria-pressed=true]{background:#426c4f;border-color:#b8edb4;color:#efffdb}
 #touch .actions [data-action=attack].autoBasicOn{border-color:#b9efbb;box-shadow:0 0 0 3px #9be7aa55,0 2px 6px #0e2119aa}
+
+/* Inventory management: thumb-friendly controls, persistent item protection. */
+.inventorySummary{padding:9px 10px;border:1px solid #879d79;border-radius:9px;background:#233e34;color:#f6ddb0;font-weight:700;font-size:13px}
+.inventorySummary.bagFull{border-color:#e29c70;background:#533c2e;color:#ffd8a9}
+#inventoryTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#inventoryTabs button{min-height:40px;white-space:normal}
+#inventoryTools{margin:8px 0 10px;display:grid;gap:7px}
+.inventoryFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.inventoryFilters label{display:grid;gap:4px;font-size:12px;color:#ddc994;margin:0}
+.inventoryFilters select{width:100%;min-width:0;border:1px solid #8d977a;border-radius:8px;color:#f6ead3;background:#20352c;font:inherit;padding:8px 5px;min-height:40px}
+.inventoryBatch,.inventoryItemActions{display:flex;flex-wrap:wrap;gap:5px}
+.inventoryBatch button,.inventoryItemActions button{flex:1;min-width:0;min-height:40px;padding:7px 5px;text-align:center!important;font-size:12px;white-space:normal}
+.inventoryNotice,.inventoryQuote{font-size:12px!important;line-height:1.5;color:#d5c7a2;margin:0!important}
+.inventoryQuote{color:#f7dca4;font-weight:700}
+.inventoryConfirm{border:1px solid #d99c76;border-radius:8px;background:#493629;padding:10px;color:#ffe0bb}
+.inventoryConfirm p{max-height:100px;overflow:auto;font-size:12px!important;overflow-wrap:anywhere}
+.inventoryConfirm button{min-height:40px;margin:3px 5px 0 0;font-size:13px}
+.inventoryCard{border:1px solid #687e68;border-radius:10px;padding:7px;display:grid;gap:6px;background:#21372f;min-width:0}
+.inventoryCard.equipped{border-color:#9fca99}
+.inventoryCard.selected{border-color:#e6c788;background:#4c4432}
+#inventory .inventoryItem{display:grid;gap:5px;text-align:left;white-space:normal;padding:9px;line-height:1.4;min-width:0;width:100%}
+#inventory .inventoryItem b{padding:0;overflow-wrap:anywhere;font-size:14px}
+#inventory .inventoryItem small{line-height:1.4;font-size:12px;overflow-wrap:anywhere}
+#inventory .inventoryItem:disabled{opacity:.88}
+.gearBadges{font-size:12px;color:#e5ce97}
+.inventoryItemActions .salvage{border-color:#b38773;background:#48352e}
+.inventoryItemActions .salvage:disabled{opacity:.65;background:#283a32;border-color:#718779}
+@media(max-width:360px){#inventoryTabs button{font-size:11px}.inventoryItemActions button{font-size:11px}}
