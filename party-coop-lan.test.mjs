@@ -15,6 +15,7 @@ test('real WebSocket: host lobby, seven-job whitelist, forest boss threat/taunt 
  try{
   const port=await until(()=>out.match(/listening on 127\.0\.0\.1:(\d+)/)?.[1],4000);
   const connect=async(job,token,expectError=false)=>{const s=new WebSocket('ws://127.0.0.1:'+port+'/ws');clients.push(s);const c={s,id:null,state:null,error:null};s.on('message',data=>{const m=JSON.parse(data);if(m.type==='joined')c.id=m.id;if(m.type==='state')c.state=m.state;if(m.type==='error')c.error=m.message;});await until(()=>s.readyState===WebSocket.OPEN,3000);s.send(JSON.stringify({type:'join',lobby:true,room:'COOPQA',job,token,profile:{level:60}}));await until(()=>expectError?c.error:c.id,3000);return c;};
+  const retired=await connect('lancer','f'.repeat(48),true);assert.match(retired.error,/暫時停止開放/);assert.equal(retired.id,null);retired.s.close();
   const w=await connect('warrior','a'.repeat(48)),m=await connect('mage','b'.repeat(48)),fox=await connect('fox','c'.repeat(48)),cat=await connect('cat','d'.repeat(48));await until(()=>w.state?.players.length===4);
   const player=(c)=>w.state.players.find(p=>p.id===c.id);
   assert.equal(player(w).profile.level,20);assert.equal(player(m).profile.level,35);assert.equal(player(fox).job,'fox');assert.equal(player(cat).job,'cat');

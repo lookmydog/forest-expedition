@@ -763,3 +763,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #backupPanel #backupStatus{margin:3px 0 6px;padding:7px;border:1px solid #b2a26d;background:#3b4330;border-radius:7px;color:#f4e0a8;min-height:0;font-size:12px;line-height:1.4}
 #backupPanel #backupStatus:empty{display:none}
 @media(max-width:650px){#backupPanel .backupTop{top:-12px}}
+
+/* Temporary roster gate: three public base jobs, while archived portraits remain in assets. */
+#setupRole #baseJobGroup .jobs{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:335px) and (orientation:portrait){#setupRole #baseJobGroup .jobs{gap:4px}#setupRole #baseJobGroup .jobs button{padding:5px 2px}#setupRole #baseJobGroup .jobs button small{font-size:10px}}
