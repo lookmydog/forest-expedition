@@ -19,12 +19,12 @@ test('painted rune journal keeps actual glyph paths, unknown labels and undiscov
  }
  globalThis.document={createElement:tag=>new Node(tag),createElementNS:(_,tag)=>new Node(tag)};
  try{
-  const root=new Node('main'),q=runeQuest(10,.67);q.seen=true;
+  const root=new Node('main'),q=runeQuest(10,.67);q.seen=true;q.mechanism.fragment.restored=true;
   const known='AE';renderRuneJournal(root,known,{graph:{runeVault:q,runeLexicon:true}});
   const all=(n,c)=>[...(n.className.split(' ').includes(c)?[n]:[]),...n.children.flatMap(x=>all(x,c))];
-  const words=all(all(root,'runeSentence')[0],'runeWord');
-  assert.equal(words.length,3);
-  for(let i=0;i<words.length;i++)for(const [j,c] of [...q.order[i]].entries()){
+  const words=all(all(root,'runeClueRows')[0],'runeWord'),expected=q.mechanism.clues.flat().filter(w=>/^[A-Z]{2,}$/.test(w)&&w!=='ON');
+  assert.equal(words.length,expected.length);
+  for(let i=0;i<words.length;i++)for(const [j,c] of [...expected[i]].entries()){
    const [face,label]=words[i].children[j].children;
    assert.equal(face.className,'runeStone');assert.equal(face.children[0].children[0].attrs.d,data.glyphs[c].d);
    assert.equal(label.textContent,known.includes(c)?c:'？');

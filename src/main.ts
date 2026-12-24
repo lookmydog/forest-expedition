@@ -1,4 +1,5 @@
 import {BAG_LIMIT,salvageReason,salvageQuote,salvageValue,inventoryItems} from './inventory-management.mjs';
+import {createRuneMechanismView} from './rune-mechanism-view';
 import {renderRuneJournal} from './rune-journal';
 import {cleanLetters} from './rune-quest.mjs';
 import {skillButtonState} from './skill-button.mjs';
@@ -17,7 +18,7 @@ import {enemyTacticsView} from './enemy-tactics-view';
 import {mapModel,graphProgress} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,difficultyTitle,recommendedLevel,hasDifficultyClear,AFFIXES} from './difficulty.mjs';
 import Phaser from 'phaser';
-import { createGame,addPlayer,setInput,step,autoBasicTarget,skills,skillUpgradeStats,foxIsUnlocked,catIsUnlocked,flowerIsUnlocked,summonerIsUnlocked,withRosterUnlocks,changeLoadout,freshProfile,sanitizeProfile,xpNeed,slotNames,stages,stageAvailable,upgradeCost,specialties,allSpecialties,specialtyAllowed,affixLabel,combatBonuses,routeOptions,selectRoute,monsterCards,cardLabel,cardCost,classSets,setCount,dungeonRoutes,retreatExpedition,nextStoryStage,continueStory } from './engine.mjs';
+import { createGame,addPlayer,setInput,step,autoBasicTarget,skills,skillUpgradeStats,foxIsUnlocked,catIsUnlocked,flowerIsUnlocked,summonerIsUnlocked,withRosterUnlocks,changeLoadout,freshProfile,sanitizeProfile,xpNeed,slotNames,stages,stageAvailable,upgradeCost,specialties,allSpecialties,specialtyAllowed,affixLabel,combatBonuses,routeOptions,selectRoute,monsterCards,cardLabel,cardCost,classSets,setCount,dungeonRoutes,retreatExpedition,nextStoryStage,continueStory,runeConsole,applyRuneMechanism } from './engine.mjs';
 import './style.css';
 import {evolutions,evolutionLevel,evolutionFor,cardPowers} from './builds.mjs';
 import {CONTRACTS,RUN_PERKS,ENDGAME_MODES,endgameAvailable,hiddenSpecialtyUnlocked,effectiveSkillCost,ritualZones,RUSH_ROUNDS} from './advanced-expedition.mjs';
@@ -332,7 +333,7 @@ function solo(prepare=true){if(job==='summoner'&&!unlockedSummoner()){notice('�
 function leave(reason=''){
  skillGuide.close();
  saveProfile(state?.players.find((p:any)=>p.id===id));audioScene(false,stageId);audioReset();audioDirector.reset();show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;stopMovement();
- show('runeJournal',false);show('menu',true);menuPage('setup');show('audioBtn',false);show('characterStatsPanel',false);show('settingsPanel',false);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
+ show('runeJournal',false);show('runeMechanismPanel',false);show('runeInteract',false);show('menu',true);menuPage('setup');show('audioBtn',false);show('characterStatsPanel',false);show('settingsPanel',false);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
  $('modeLabel').textContent='RC 1.0';notice(reason);$('join').removeAttribute('disabled');$('solo').removeAttribute('disabled');
 }
 function send(message:object){if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(message));}
@@ -402,7 +403,7 @@ const audioDirector=createAudioDirector();
 function soundTick(){
  if(!state||!['solo','multi'].includes(mode))return;
  const playing=!state.partyLobby&&['playing','passage','explore'].includes(state.phase);
- const paused=mode==='solo'&&(!$('hudDetails').hidden||!$('loadout').hidden||!$('runeJournal').hidden);
+ const paused=mode==='solo'&&(!$('hudDetails').hidden||!$('loadout').hidden||!$('runeJournal').hidden||!$('runeMechanismPanel').hidden);
  audioScene(playing&&!paused,state.stage,!!state.enemies?.some((e:any)=>e.kind==='boss'&&e.hp>0));
  for(const {cue,level} of audioDirector.collect(state,id,mode==='multi'))audioEffect(cue,level);
 }
@@ -415,7 +416,8 @@ function drawGraphMap(ctx:CanvasRenderingContext2D,w:number,h:number,compact:boo
  const rooms=new Map(model.rooms.map((n:any)=>[n.id,n]));
  for(const e of model.links){const a=coord(rooms.get(e.a)),b=coord(rooms.get(e.b));ctx.strokeStyle=e.locked?'#caa66e':e.secret?'#c9a4ed':e.walked?'#80b29d':'#53615d';ctx.lineWidth=compact?1.5:2.4;ctx.setLineDash(e.secret||!e.walked?[3,3]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
  ctx.setLineDash([]);const size=compact?8:15;
- for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();if(state.escort?.target===n.id&&!state.escort.completed){ctx.strokeStyle='#9ce4d2';ctx.lineWidth=2;ctx.strokeRect(p.x-size/2-3,p.y-size/2-3,size+6,size+6);}if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
+ for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();const rune=n.visited&&(n.id==='battle1'&&n.cleared?graph.runeVault:n.route==='puzzle'?graph.runeEvent:null);if(rune){const rr=compact?3.5:5,xx=p.x+size/2+4,yy=p.y-size/2-3;ctx.strokeStyle=rune.solved?'#a3e1b2':rune.seen&&graph.runeLexicon?'#ffdf92':'#b3a07e';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(xx,yy-rr);ctx.lineTo(xx+rr,yy);ctx.lineTo(xx,yy+rr);ctx.lineTo(xx-rr,yy);ctx.closePath();ctx.stroke();}
+ if(state.escort?.target===n.id&&!state.escort.completed){ctx.strokeStyle='#9ce4d2';ctx.lineWidth=2;ctx.strokeRect(p.x-size/2-3,p.y-size/2-3,size+6,size+6);}if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
 }
 function corridorHint(state:any){const rest=state.room?.rest;return '休整回廊 · '+(state.chest&&!state.chest.opened?'寶箱＋':'')+(rest?.notice||(!rest?.choice?'補給／祝福擇一':rest.receipt+' · 已領取'));}
 function graphGates(){return state?.graph&&!state.detour?state.graph.gates||[]:[];}
@@ -428,6 +430,20 @@ function openRuneJournal(){
 }
 $('runeMenu').onclick=openRuneJournal;$('runeBattle').onclick=openRuneJournal;$('runeQuick').onclick=openRuneJournal;$('runeClose').onclick=()=>{stopMovement();show('runeJournal',false);};
 function graphRunes(){return state?.graph&&!state.detour?state.graph.runeObjects||[]:[];}
+function currentRuneConsole(){return mode==='solo'?runeConsole(state,id):null;}
+const knownRunes=()=>cleanLetters(Object.values(readRoster()).map((p:any)=>p.runeLetters||'').join('')+(state?.players?.find((p:any)=>p.id===id)?.profile?.runeLetters||''));
+function closeMechanism(){stopMovement();show('runeMechanismPanel',false);if(!$('runeInteract').hidden)$('runeInteract').focus();}
+const mechanismView=createRuneMechanismView($('runeMechanismPanel'),currentRuneConsole,(scope,action)=>mode==='solo'&&applyRuneMechanism(state,id,scope,action),knownRunes,closeMechanism);
+$('runeInteract').onclick=()=>{const c=currentRuneConsole();if(!c?.near||c.q.solved)return;stopMovement();if(c.ready){mechanismView.open(c);show('runeInteract',false);}else openRuneJournal();};
+function updateRuneButton(camera:Phaser.Cameras.Scene2D.Camera,canvas:HTMLCanvasElement){
+ const c=currentRuneConsole(),allowed=!!(c?.near&&!c.q.solved&&['hudDetails','loadout','characterStatsPanel','settingsPanel','runeJournal','runeMechanismPanel','routePanel','menu','result'].every(k=>$(k).hidden));
+ show('runeInteract',allowed);if(!allowed||!c)return;
+ const b=$('runeInteract'),r=canvas.getBoundingClientRect(),st=$('stage').getBoundingClientRect();
+ setText('runeInteract',c.ready?'◇ 調查機關':'◇ 查看線索');
+ const x=r.left-st.left+(c.o.x-camera.scrollX)*r.width/camera.width,y=r.top-st.top+(c.o.y-camera.scrollY-48)*r.height/camera.height;
+ b.style.left=Math.min(st.width-76,Math.max(76,x+74))+'px';b.style.top=Math.max(82,Math.min(st.height-135,Math.max(108,y)))+'px';
+}
+
 
 function renderMinimap(p:any){const visible=mode==='solo'&&!!state?.room;show('miniMap',visible);if(!visible||!p)return;
  show('mapToggle',!!state.graph);show('graphMapPanel',!!state.graph);
@@ -435,14 +451,14 @@ function renderMinimap(p:any){const visible=mode==='solo'&&!!state?.room;show('m
  mctx.clearRect(0,0,144,96);mctx.fillStyle='#304a40';mctx.fillRect(0,0,144,96);mctx.strokeStyle='#8ca096';mctx.strokeRect(1,1,142,94);mctx.fillStyle='#cbbca0';for(const w of state.walls||[])if(!w.secret)mctx.fillRect(w.x*.15,w.y*.15,w.w*.15,w.h*.15);
  const dot=(o:any,col:string,r:number)=>{mctx.fillStyle=col;mctx.beginPath();mctx.arc(o.x*.15,o.y*.15,r,0,Math.PI*2);mctx.fill();};for(const e of state.enemies||[])if(e.hp>0)dot(e,e.kind==='boss'?'#ea997e':'#d67c6a',e.kind==='boss'?4:2);
  for(const gate of [...(state.portals||[]),...(state.portal?[state.portal]:[]),...graphGates()])dot(gate,gate.color?'#'+gate.color.toString(16).padStart(6,'0'):gate.route?'#'+dungeonRoutes[gate.route].color.toString(16).padStart(6,'0'):'#9dece8',3.8);
- for(const o of graphRunes())dot(o,'#ffdb80',3.5);const r=state.room;if(r?.graphEvent&&!r.claimed){if(r.npc&&!r.rescue?.started)dot(r.npc,'#c5e8aa',3);for(const o of r.altars||[])dot(o,'#cdb0ff',2.7);if(r.patrol&&!r.patrol.engaged)dot(r.patrol,'#ec9c72',3);}if(r?.type==='corridor'&&!r.rest?.choice)for(const o of r.rest?.options||[])dot(o,'#'+o.color.toString(16).padStart(6,'0'),3.5);if(state.escort&&!state.detour&&state.graph?.current===state.escort.room){dot(state.escort.npc,'#9ce4d2',3);if(state.escort.safe&&state.escort.room===state.escort.target)dot(state.escort.safe,'#b9ffe3',5);}if(state.graph?.eventClue)dot(state.graph.eventClue,'#e6d2a3',3);if(state.chest&&!state.chest.opened)dot(state.chest,'#f4ce86',3);if(state.room?.object&&!state.room.claimed)dot(state.room.object,'#f4ce86',3);for(const seal of state.room?.seals||[])if(!state.room.claimed)dot(seal,seal.lit?'#90d5bd':'#cdb0ff',2.8);if(state.discovery?.revealed)dot(state.discovery,'#edda9c',3.2);if(state.room?.tablet&&!state.room.puzzle?.seen)dot(state.room.tablet,'#edda9c',3);for(const o of state.room?.altars||[])dot(o,'#cdb0ff',2.7);if(state.room?.chest&&!state.room.chest.opened)dot(state.room.chest,'#edda9c',3);for(const o of state.room?.options||[])if(!state.room.claimed)dot(o,'#cdb0ff',3);dot(p,'#fff3cf',3.5);$('miniText').textContent=state.room.name;
+ const diamond=(o:any,col:string)=>{mctx.strokeStyle=col;mctx.lineWidth=1.8;const x=o.x*.15,y=o.y*.15;mctx.beginPath();mctx.moveTo(x,y-5);mctx.lineTo(x+5,y);mctx.lineTo(x,y+5);mctx.lineTo(x-5,y);mctx.closePath();mctx.stroke();};for(const o of graphRunes())if(o.kind==='mechanism')diamond(o,o.status==='solved'?'#9de0ac':o.status==='ready'?'#ffd982':'#af9871');else dot(o,'#ffdb80',3.5);const r=state.room,consoleInfo=currentRuneConsole();if(consoleInfo?.scope==='room')diamond(consoleInfo.o,consoleInfo.q.solved?'#9de0ac':consoleInfo.ready?'#ffd982':'#af9871');if(r?.graphEvent&&!r.claimed){if(r.npc&&!r.rescue?.started)dot(r.npc,'#c5e8aa',3);if(r.patrol&&!r.patrol.engaged)dot(r.patrol,'#ec9c72',3);}if(r?.type==='corridor'&&!r.rest?.choice)for(const o of r.rest?.options||[])dot(o,'#'+o.color.toString(16).padStart(6,'0'),3.5);if(state.escort&&!state.detour&&state.graph?.current===state.escort.room){dot(state.escort.npc,'#9ce4d2',3);if(state.escort.safe&&state.escort.room===state.escort.target)dot(state.escort.safe,'#b9ffe3',5);}if(state.graph?.eventClue)dot(state.graph.eventClue,'#e6d2a3',3);if(state.chest&&!state.chest.opened)dot(state.chest,'#f4ce86',3);if(state.room?.object&&!state.room.claimed)dot(state.room.object,'#f4ce86',3);for(const seal of state.room?.seals||[])if(!state.room.claimed)dot(seal,seal.lit?'#90d5bd':'#cdb0ff',2.8);if(state.discovery?.revealed)dot(state.discovery,'#edda9c',3.2);if(state.room?.tablet&&!state.room.puzzle?.seen)dot(state.room.tablet,'#edda9c',3);if(state.room?.chest&&!state.room.chest.opened)dot(state.room.chest,'#edda9c',3);for(const o of state.room?.options||[])if(!state.room.claimed)dot(o,'#cdb0ff',3);dot(p,'#fff3cf',3.5);$('miniText').textContent=state.room.name;
 }
 $('hudMore').onclick=()=>{ $('retreat').textContent='安全撤離（保留戰利品）';stopMovement();show('hudDetails',true);$('hudMore').setAttribute('aria-expanded','true');$('hudPauseHint').textContent=mode==='multi'?'多人連線不會暫停，請在安全位置查看。':'單人查看詳情時會暫停戰鬥。';};
 $('retreat').onclick=()=>{if(mode!=='solo'||!canRetreat(state,id))return;const b=$('retreat');if(!b.textContent?.startsWith('確認')){b.textContent='確認撤離 · 不計通關';return;}if(retreatExpedition(state,id)){saveProfile(state.players.find((p:any)=>p.id===id));stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');}};
 $('hudClose').onclick=()=>{stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');};
 const map:Record<string,Action>={KeyV:'revive',Space:'attack',KeyQ:'skill',KeyE:'skill1',KeyR:'skill2',KeyF:'skill3',KeyH:'potion',ShiftLeft:'dash',ShiftRight:'dash'};
 const move=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('characterStatsPanel').hidden||!$('settingsPanel').hidden||!$('routePanel').hidden||!$('runeJournal').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
+window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('characterStatsPanel').hidden||!$('settingsPanel').hidden||!$('routePanel').hidden||!$('runeJournal').hidden||!$('runeMechanismPanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
 window.addEventListener('keyup',e=>keys.delete(e.code));
 function stopMovement(){keys.clear();contacts.reset();heldAttack=false;resetStick();actions.reset();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0});}
 window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMovement();});
@@ -457,7 +473,7 @@ function resetStick(){joystick.reset();}
 window.addEventListener('pagehide',()=>{stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id))});window.addEventListener('orientationchange',stopMovement);
 function canInteract(action:string){
  const p=state?.players.find((p:any)=>p.id===id);
- return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||mode==='multi'&&state.party)&&$('loadout').hidden&&$('hudDetails').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('routePanel').hidden&&$('runeJournal').hidden&&!document.hidden&&
+ return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||mode==='multi'&&state.party)&&$('loadout').hidden&&$('hudDetails').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('routePanel').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&!document.hidden&&
    (state.phase==='playing'||(['passage','explore'].includes(state.phase)&&['dash','potion'].includes(action)))&&
    !(mode==='solo'&&state.phase==='playing'&&readyUntil>performance.now()));
 }
@@ -504,7 +520,7 @@ function feed(t:number,dt:number){
  if (!state||!mode||mode==='camp')return;
  const self=state.players.find((p:any)=>p.id===id);
  const roomKey=mode==='solo'?state.room:null;if(inputRoom!==roomKey){if(inputRoom!==null)actions.reset();inputRoom=roomKey;if(self)movementHeading={x:Math.cos(self.facing||0),y:Math.sin(self.facing||0)};aim=null;}
- if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('runeJournal').hidden&&$('routePanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
+ if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&$('routePanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){if(state.phase==='playing'&&!self.dodge&&!self.chargeMotion&&!self.cast&&(heldAttack||keys.has('Space'))&&self.cooldowns.attack<=.001&&!actions.has('attack'))queueAction('attack');const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
  movementHeading=headingVector(dx,dy,movementHeading);
  const directional=controlPrefs.attackMode==='direction';
  let q=actions.take(action=>readyAction(action,self)),autoTarget:any=null;
@@ -540,7 +556,7 @@ function feed(t:number,dt:number){
    if(m.entryGuard?.blocked)setText('task','入口保護 · 鬆開搖桿並離開門邊，再返回');
    else if(room?.graphEvent){/* preserve event-specific instruction */}
    else if(tablet)setText('task',tablet.label+' '+dir(tablet)+' · 靠近停留閱讀');
-   else if(nearLock||props.some((o:any)=>o.kind==='altar'))setText('task',m.runeVault.seen&&m.runeLexicon?(m.runeVault.notice||'依古文圖鑑啟動祭壇'):'精靈密庫 · 回廊古籍 → 第二魔物廳石碑 → 返回祭壇');
+   else if(nearLock||props.some((o:any)=>o.kind==='mechanism'))setText('task',m.runeVault.seen&&m.runeLexicon?(m.runeVault.notice||'靠近精靈機關 · 調查解謎'):'精靈密庫 · 回廊古籍 → 第二魔物廳石碑 → 返回精靈機關');
    else if(m.eventClue)setText('task','微弱鈴聲 '+dir(m.eventClue)+' · 可停留探查');
    else if(m.crack)setText('task','密庫裂縫 '+dir(m.crack)+' · 靠近停留探查');
    else if(room?.type==='corridor')setText('task',corridorHint(state));
@@ -625,7 +641,7 @@ class Arena extends Phaser.Scene{
  create(){this.roomArt=new RoomArt(this);this.discoveryArt=new DiscoveryArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(controlPrefs.attackMode==='direction'||p.wasTouch&&controlPrefs.joystick==='floating')return;aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
  update(t:number,dt:number){
  feed(t,dt);if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin();this.paint.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
- if(!state){if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
+ if(!state){show('runeInteract',false);if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
  const roomKey=roomVisualKey(state);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
  const battleTime=state.time*1000;
@@ -648,7 +664,7 @@ class Arena extends Phaser.Scene{
  if(gate.locked){this.over.fillStyle(0x302a21,.94).fillRoundedRect(gate.x-18,gate.y-41,36,28,5);this.over.lineStyle(4,0xe4c389,.9).strokeRoundedRect(gate.x-10,gate.y-57,20,24,9);this.over.fillStyle(0xe1bd78).fillCircle(gate.x,gate.y-27,4);}
  label(gate.x,gate.y+35,gate.to&&gate.to===escortNext?'護送路線 → '+(state.graph.nodes[gate.to]?.name||'下一房間'):gate.label??opt?.name??(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'回廊入口':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口'),'#'+c.toString(16).padStart(6,'0'),'20px');if(opt)label(gate.x,gate.y+72,opt.desc+(gate.training?'＋'+RUN_PERKS[gate.training]?.name:''),'#fff0cb','13px');
  }
- this.discoveryArt.render(g,state,self,t,label);if(state.graph&&!state.detour)this.discoveryArt.renderGraph(g,state.graph,self,t,label);this.discoveryArt.end();
+ updateRuneButton(this.cameras.main,this.game.canvas);this.discoveryArt.render(g,state,self,t,label);if(state.graph&&!state.detour)this.discoveryArt.renderGraph(g,state.graph,self,t,label);this.discoveryArt.end();
  const room=state.room;
  if(room?.type==='corridor'&&room.rest){
   const rest=room.rest;

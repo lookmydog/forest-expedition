@@ -1,3 +1,4 @@
+import {solveRune} from './test-support/rune-solve.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,addPlayer,step,setInput,freshProfile,continueStory} from './src/engine.mjs';
@@ -6,7 +7,7 @@ import {blocked,routeAround} from './src/dungeon.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
 const at=(g,p,pos)=>{p.x=pos.x;p.y=pos.y;setInput(g,p.id,{});tick(g);};
 const read=(g,p,id)=>{const o=g.graph.runeObjects.find(o=>o.id===id);assert(o,'missing rune '+id);p.x=o.x;p.y=o.y;setInput(g,p.id,{});tick(g,17);};
-const unlock=(g,p)=>{for(const word of g.graph.runeVault.order)read(g,p,word);assert(g.graph.vaultUnlocked);};
+const unlock=(g,p)=>{solveRune(g,p);assert(g.graph.vaultUnlocked);};
 const gate=(g,to)=>{const q=g.graph.gates.find(a=>a.to===to);assert(q,'missing gate to '+to+' in '+g.graph.current);return q};
 const enter=(g,p,to)=>{const q=gate(g,to);at(g,p,q);assert.equal(g.graph.current,to);};
 const clear=(g)=>{g.enemies.forEach(e=>e.hp=0);tick(g);assert.equal(g.phase,'passage')};

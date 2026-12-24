@@ -1,5 +1,6 @@
+import {RUNE_MECHANISM_NAMES,mechanismReady as runeMechanismReady,manipulateRune,mechanismWords} from './rune-mechanism.mjs';
 import {BAG_LIMIT,salvageValue,applySalvage} from './inventory-management.mjs';
-import {runeQuest,readingLetters,cleanLetters,learnLetters,altarObjects,holdRune,activateRune} from './rune-quest.mjs';
+import {runeQuest,readingLetters,cleanLetters,learnLetters,holdRune} from './rune-quest.mjs';
 import {FENRIR_JOB,FENRIR_SETTINGS,FENRIR_SKILLS,FENRIR_EVOLUTIONS,FENRIR_SPECIALTIES,FENRIR_SET,isFenrir,wolfForm,fenrirModifiers,initFenrir,fenrirGain,fenrirTick,fenrirReady,fenrirActivate,fenrirDirectHit,fenrirApplyBleed,fenrirBleeding,fenrirBleedTicks} from './fenrir.mjs';
 import {safeGraphArrival,startEntryGuard,updateEntryGuard,entryGuardBlocks} from './graph-arrival.mjs';
 import {CORRIDOR_DOORS,CORRIDOR_CHEST,newCorridorRest,tickCorridorRest} from './corridor-rest.mjs';
@@ -385,24 +386,41 @@ function refreshRuneObjects(g){
  const m=g.graph,n=m.nodes[m.current];m.runeObjects=[];
  const add=(o)=>{const pos=freePosition(o.x,o.y,g.walls,35);m.runeObjects.push({...o,...pos});};
  if(n.id==='hall'&&!m.runeLexicon)add({id:'lexicon',kind:'tablet',label:'精靈古籍',inscription:'ELF',x:480,y:385});
- if(n.id==='battle2'&&n.cleared&&!m.runeVault.endSeen&&!m.runeVault.seen)add({id:'vaultClue',kind:'tablet',label:m.runeVault.order.length===3?'密庫石碑・後段':'密庫石碑',inscription:m.runeVault.order[m.runeVault.order.length===3?1:0],x:480,y:390});
- if(n.id==='battle1'&&n.cleared&&m.runeVault.order.length===3&&!m.runeVault.partSeen)add({id:'vaultPart',kind:'tablet',label:'密庫石碑・首段',inscription:m.runeVault.order[0],x:480,y:420});
- if(n.cleared&&m.runeEvent&&!m.runeEvent.seen&&m.edges.some(e=>e.event&&e.a===n.id&&m.nodes[e.b]?.route==='puzzle'))add({id:'eventClueRune',kind:'tablet',label:'星印石碑',inscription:m.runeEvent.order[0],x:480,y:190});
- if(n.id==='battle1'&&n.cleared&&!m.vaultUnlocked)for(const o of altarObjects(m.runeVault))add(o);
+ if(n.id==='battle2'&&n.cleared&&!m.runeVault.endSeen&&!m.runeVault.seen)add({id:'vaultClue',kind:'tablet',label:!!m.runeVault.mechanism.fragment?'密庫石碑・後段':'密庫石碑',inscription:m.runeVault.mechanism.fragment?m.runeVault.mechanism.fragment.word[m.runeVault.mechanism.fragment.at]:mechanismWords(m.runeVault.mechanism)[0],x:480,y:390});
+ if(n.id==='battle1'&&n.cleared&&!!m.runeVault.mechanism.fragment&&!m.runeVault.partSeen)add({id:'vaultPart',kind:'tablet',label:'密庫石碑・首段',inscription:m.runeVault.mechanism.fragment.word.slice(0,m.runeVault.mechanism.fragment.at)+'?'+m.runeVault.mechanism.fragment.word.slice(m.runeVault.mechanism.fragment.at+1),x:480,y:420});
+ if(n.cleared&&m.runeEvent&&!m.runeEvent.seen&&m.edges.some(e=>e.event&&e.a===n.id&&m.nodes[e.b]?.route==='puzzle'))add({id:'eventClueRune',kind:'tablet',label:'星印石碑',inscription:mechanismWords(m.runeEvent.mechanism)[0],x:480,y:190});
+ if(n.id==='battle1'&&n.cleared)add({id:'vaultMechanism',kind:'mechanism',label:'精靈機關',status:m.runeVault.solved?'solved':runeMechanismReady(m.runeVault,m.runeLexicon)?'ready':'locked',x:480,y:245});
 }
 function tickGraphRunes(g,p,dt){
- const m=g.graph,o=holdRune(m.runeHold,p,m.runeObjects,dt,!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);if(!o)return;
+ const m=g.graph,o=holdRune(m.runeHold,p,m.runeObjects.filter(o=>o.kind==='tablet'),dt,!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);if(!o)return;
  if(o.id==='lexicon'){
   m.runeLexicon=true;m.runeVault.notice='';if(m.runeEvent)m.runeEvent.notice='';learnLetters(p.profile,readingLetters(m.runeIndex||0,[m.runeVault,...(m.runeEvent?[m.runeEvent]:[])]));m.notice='古籍已收錄 · 前往第二間魔物廳尋找石碑';
  }else if(o.id==='vaultPart'){m.runeVault.partSeen=true;m.runeVault.notice='';m.runeVault.seen=!!m.runeVault.endSeen;m.notice='首段石碑已記錄 · 尋找第二間魔物廳後段';}
- else if(o.id==='vaultClue'){m.runeVault.endSeen=true;m.runeVault.notice='';m.runeVault.seen=m.runeVault.order.length<3||!!m.runeVault.partSeen;m.notice='密庫古文已記錄 · 返回第一間魔物廳';}
+ else if(o.id==='vaultClue'){m.runeVault.endSeen=true;m.runeVault.notice='';m.runeVault.seen=!m.runeVault.mechanism.fragment||!!m.runeVault.partSeen;m.notice='密庫古文已記錄 · 返回第一間魔物廳';}
  else if(o.id==='eventClueRune'){m.runeEvent.seen=true;m.runeEvent.notice='';m.notice='星印古文已記錄 · 前往精靈星印殿';}
- else if(o.kind==='altar'){
-  if(activateRune(m.runeVault,o.id,m.runeLexicon))m.vaultUnlocked=true;
-  m.notice=m.runeVault.notice;
- }
+
  g.fx.push({kind:'blessing',x:o.x,y:o.y,radius:25,ttl:1.3,owner:p.id,text:m.notice});
  graphRefreshGates(g);
+}
+// Only the nearby, cleared-room console may accept explicit puzzle actions.
+export function runeConsole(g,id){
+ const p=g?.players?.find(a=>a.id===id);if(!p||p.hp<=0||g.party||g.players.length!==1||!['passage','explore'].includes(g.phase)||g.enemies?.some(e=>e.hp>0))return null;
+ const r=g.room,m=g.graph;
+ let q,o,scope,lexicon=true;
+ if(r?.puzzle&&r.console){q=r.puzzle;o=r.console;scope='room';lexicon=r.graphEvent?!!m?.runeLexicon:true;}
+ else if(m&&!g.detour){o=m.runeObjects.find(o=>o.kind==='mechanism');q=m.runeVault;scope='vault';lexicon=m.runeLexicon;}
+ if(!q||!o)return null;
+ return {scope,q,o,lexicon,near:!p.dodge&&Math.hypot(p.x-o.x,p.y-o.y)<=100,ready:runeMechanismReady(q,lexicon)&&!q.solved,name:RUNE_MECHANISM_NAMES[q.mechanism.kind]};
+}
+export function applyRuneMechanism(g,id,scope,action){
+ const c=runeConsole(g,id);if(!c?.near||!c.ready||scope!==c.scope)return false;
+ if(!manipulateRune(c.q,action,c.lexicon))return false;
+ if(c.q.solved){
+  if(scope==='vault'){g.graph.vaultUnlocked=true;g.graph.notice=c.q.notice;graphRefreshGates(g);}
+  else g.room.notice=c.q.notice;
+  const p=g.players.find(a=>a.id===id);g.fx.push({kind:'blessing',x:c.o.x,y:c.o.y,radius:40,ttl:1.4,owner:p.id,text:c.q.notice});
+ }
+ return true;
 }
 function graphRefreshGates(g){
  const m=g.graph;if(!m||g.detour)return;
@@ -424,7 +442,7 @@ function graphEnter(g,p,gate){
  const m=g.graph,link=linksFor(m).find(l=>l.edge.id===gate.edgeId&&l.to===gate.to);
  if(!link||g.detour||!['passage','explore'].includes(g.phase)||!nearby(p,gate,gate.radius))return false;
  if(entryGuardBlocks(m,gate)||!escortReadyForDoor(g,p))return false;
- if(link.locked){m.notice='古文封印：回廊學習文字，第二間魔物廳閱讀石碑，返回啟動祭壇。';return false;}
+ if(link.locked){m.notice='古文封印：回廊學習文字，第二間魔物廳閱讀石碑，返回調查精靈機關。';return false;}
  if(link.edge.lock)m.vaultUnlocked=true;
  const old=m.current,entryInput=inputMap(g).get(p.id),moving=!!p.dodge||Math.hypot(entryInput?.dx||0,entryInput?.dy||0)>.05;graphSaveRoom(g);m.current=link.to;m.gates=[];m.runeObjects=[];m.runeHold={};m.crack=null;m.eventClue=null;m.secretHold=0;m.notice='';
  const n=m.nodes[link.to],saved=m.states[n.id];n.visited=true;
@@ -434,7 +452,7 @@ function graphEnter(g,p,gate){
  }else if(n.type==='battle'||n.type==='boss'||n.type==='elite'){
   g.wave=n.wave-1;startBattle(g,p,n.type==='elite'?'elite':'normal');g.room.name=n.name;
  }else if(n.type==='event'){
-  g.phase='explore';g.room=graphEventRoom(n.route);if(n.route==='puzzle'){g.room.puzzle=m.runeEvent;g.room.altars=altarObjects(m.runeEvent);}if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
+  g.phase='explore';g.room=graphEventRoom(n.route);if(n.route==='puzzle'){g.room.puzzle=m.runeEvent;}if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
  }else if(n.type==='corridor'){
   enterCorridor(g,p);g.portal=null;
  }else{
@@ -449,7 +467,7 @@ function graphEnter(g,p,gate){
  if(incoming){
   const point=graphDoorPoint(g,incoming.door),gates=linksFor(m).map(l=>({...graphDoorPoint(g,l.door),radius:41}));
   if(n.type==='boss'&&n.cleared)gates.push({...freePosition(480,90,g.walls,45),radius:43});
-  const objects=[g.chest,g.room.object,g.room.npc,...(g.room.rest?.options||[]),...(g.room.options||[]),...(g.room.altars||[]),g.room.tablet,...(m.runeObjects||[])].filter(Boolean);
+  const objects=[g.chest,g.room.object,g.room.npc,...(g.room.rest?.options||[]),...(g.room.options||[]),g.room.console,g.room.tablet,...(m.runeObjects||[])].filter(Boolean);
   const pos=safeGraphArrival(point,g.walls,gates,objects);p.x=pos.x;p.y=pos.y;p.facing=Math.atan2(pos.y-point.y,pos.x-point.x);
   startEntryGuard(m,incoming.edge.id,point,pos,moving);
  }else m.entryGuard=null;
@@ -512,7 +530,7 @@ function offerDiscovery(g,p){
 function enterDiscovery(g,p){
  const d=g.discovery;if(!d||g.detour||!d.revealed)return false;
  const resume={room:g.room,walls:g.walls.filter(w=>w!==d.wall),portal:g.portal,portals:g.portals,chest:g.chest,x:d.x,y:d.y};
- resetRoom(g,p);g.detour=resume;g.phase='explore';g.room=discoveryRoom(d.kind);if(d.kind==='secret'){const index=Math.max(0,stages.findIndex(s=>s.id===g.stage));g.room.puzzle=runeQuest(index,Math.random(),2);g.room.altars=altarObjects(g.room.puzzle,[{x:240,y:300},{x:480,y:300},{x:720,y:300}]);}g.rooms.push(g.room.name);g.route.push(g.room.name);
+ resetRoom(g,p);g.detour=resume;g.phase='explore';g.room=discoveryRoom(d.kind);if(d.kind==='secret'){const index=Math.max(0,stages.findIndex(s=>s.id===g.stage));g.room.puzzle=runeQuest(index,Math.random(),2);}g.rooms.push(g.room.name);g.route.push(g.room.name);
  g.portal={x:480,y:560,radius:40,kind:'return'};return true;
 }
 function returnDiscovery(g,p){
@@ -559,9 +577,8 @@ function exploreGraphEvent(g,p,dt){
   else r.notice=r.claimed?'旅人已安全抵達':'旅人跟隨中，請前往下一間主線房';
 
  }else if(r.event==='puzzle'){
-   const q=r.puzzle,o=holdRune(q,p,r.altars,dt,!q.solved&&!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);
-   if(o)activateRune(q,o.id,g.graph.runeLexicon);
-   r.notice=q.notice||(q.seen&&g.graph.runeLexicon?'依古文圖鑑的線索啟動祭壇':'先到回廊學習古文、外側魔物廳閱讀石碑');
+   const q=r.puzzle;
+   r.notice=q.notice||(runeMechanismReady(q,g.graph.runeLexicon)?'靠近精靈機關 · 調查解謎':'先到回廊學習古文、外側魔物廳閱讀石碑');
    if(q.solved&&nearby(p,r.chest,45)){r.chest.opened=true;eventLoot(g,p,r,'星印解謎完成',g.hard?26:18,2);}
 
  }else if(r.event==='patrol'){
@@ -582,9 +599,9 @@ function exploreDiscovery(g,p,dt){
  const r=g.room;r.clock+=dt;if(!g.graph)g.time+=dt;
  if(r.graphEvent&&(r.event==='rescue'||r.event==='puzzle'||r.event==='patrol')){exploreGraphEvent(g,p,dt);return;}
  if(r.event==='secret'&&!r.claimed){
-  const q=r.puzzle,o=holdRune(q,p,[r.tablet,...r.altars],dt,!q.solved&&!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);
+  const q=r.puzzle,o=holdRune(q,p,[r.tablet],dt,!q.solved&&!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);
   if(o?.kind==='tablet'){q.seen=true;q.notice='';learnLetters(p.profile,readingLetters(Math.max(0,stages.findIndex(s=>s.id===g.stage)),[q]));r.notice='已記錄石碑 · 對照古文圖鑑';}
-  else if(o){activateRune(q,o.id);r.notice=q.notice;}
+
   if(q.solved&&nearby(p,r.chest,44)){r.chest.opened=true;eventLoot(g,p,r,'精靈密室解謎完成',g.hard?32:20,2);p.potions=Math.min(3,p.potions+1);}
   return;
  }
