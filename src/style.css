@@ -504,3 +504,5 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .presetRow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #567567}
 .presetRow button{min-height:37px}.presetRow span{font-size:12px}.buildPresets p{margin:5px 0}.buildPresets[hidden]{display:none}
 @media(max-width:420px){.trainingChoices{grid-template-columns:1fr}.trainingStats{font-size:11px}.trainingStats small{font-size:9px}}
+
+.trainingBest{color:#ffe0a0;font-weight:700;font-size:12px;line-height:1.4;overflow-wrap:anywhere}.trainingBestSetup{margin:6px 0;background:#152e26;border-left:3px solid #cfaf68;padding:7px 9px;border-radius:3px}@media(max-width:420px){.trainingStats .trainingBest{font-size:10px}}
