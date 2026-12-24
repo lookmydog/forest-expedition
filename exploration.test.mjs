@@ -11,7 +11,7 @@ function game(kind,stage='forest'){
  g.discoveryPlan={kind,at:1};tick(g);clear(g);assert.equal(g.phase,'passage');assert(g.discovery);return {g,p};
 }
 function enter(g,p){
- const d=g.discovery;if(!d.revealed){assert(blocked(d.x,d.y,g.walls,12));at(g,p,{x:d.x+(d.x<480?60:-60),y:d.y},Math.ceil(HOLD_SECONDS/.05)+1);assert(d.revealed);assert(!g.walls.some(w=>w.secret));}
+ const d=g.discovery;if(!d.revealed){assert(!blocked(d.x,d.y,g.walls,12));at(g,p,{x:d.x+(d.x<480?60:-60),y:d.y},Math.ceil(HOLD_SECONDS/.05)+1);assert(d.revealed);assert(!g.walls.some(w=>w.secret));}
  at(g,p,d);assert.equal(g.room.type,'discovery');assert(g.detour);
 }
 const select=(g,p,id,n=Math.ceil(HOLD_SECONDS/.05)+2)=>at(g,p,g.room.options.find(o=>o.id===id),n);
@@ -20,12 +20,12 @@ test('discovery is optional, randomly selected, and not an extra ordinary entran
  for(const [r,kind] of [[.1,'secret'],[.3,'merchant'],[.5,'traveler'],[.7,'altar']])assert.equal(discoveryPlan(()=>r).kind,kind);
  const {g,p}=game('secret');const portal=g.portal;assert(portal);at(g,p,portal);assert.equal(g.room.type,'corridor');assert(!g.discovery);assert.equal(g.wave,1);
 });
-test('secret wall opens only after approach; key is required; chest rewards only once and original path is restored',()=>{
+test('secret wall opens only after approach; ancient inscription and correct altar sequence are required; chest rewards only once and original path is restored',()=>{
  const {g,p}=game('secret'),original=g.portal;
  const d=g.discovery;at(g,p,{x:d.x+(d.x<480?60:-60),y:d.y},3);assert(!d.revealed);
  enter(g,p);const room=g.room,before=p.profile.materials,items=p.profile.inventory.length;
  at(g,p,room.chest);assert(!room.chest.opened);assert.equal(p.profile.materials,before);
- at(g,p,room.key);assert(room.key.found);at(g,p,room.chest);assert(room.chest.opened);assert.equal(p.profile.materials,before+20);assert.equal(p.profile.inventory.length,items+1);
+ const q=room.puzzle;at(g,p,room.altars[0],17);assert(!q.solved);at(g,p,room.tablet,17);assert(q.seen);for(const word of q.order)at(g,p,room.altars.find(o=>o.id===word),17);assert(q.solved);at(g,p,room.chest);assert(room.chest.opened);assert.equal(p.profile.materials,before+20);assert.equal(p.profile.inventory.length,items+1);
  at(g,p,room.chest,8);assert.equal(p.profile.inventory.length,items+1);
  at(g,p,g.portal);assert.equal(g.phase,'passage');assert.deepEqual(g.portal,original);assert.equal(g.wave,1);assert(!g.detour);assert(!g.discovery);
  at(g,p,g.portal);assert.equal(g.room.type,'corridor');

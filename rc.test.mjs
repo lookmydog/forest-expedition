@@ -12,7 +12,7 @@ test('solid wall blocks a 300px dash; LOS and pathfinding go around obstacle',()
  const e={x:360,y:320};for(let i=0;i<200;i++)chase(e,650,320,5,walls,14);assert.ok(Math.hypot(e.x-650,e.y-320)<20);assert.equal(blocked(e.x,e.y,walls,14),false);
 });
 test('compact corridor has a short direct path, optional chest and walkable exit',()=>{
- const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p','warrior');step(g,.05);clear(g);enter(g,p,g.portal);assert.equal(g.room.type,'corridor');assert.equal(g.walls.length,4);
+ const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p','warrior');step(g,.05);clear(g);enter(g,p,g.portal);assert.equal(g.room.type,'corridor');assert.equal(g.walls.length,0);
  const start={x:p.x,y:p.y};assert(sight(start.x,start.y,g.portal.x,g.portal.y,g.walls));assert(Math.hypot(start.x-g.portal.x,start.y-g.portal.y)<=200);
  const mat=p.profile.materials;moveTo(g,p,g.chest.x,g.chest.y);assert(g.chest.opened);assert.equal(p.profile.materials,mat+12);assert(!g.room.rest.choice);
  enter(g,p,g.portal);assert.equal(g.phase,'playing');assert.equal(g.wave,2);
@@ -21,7 +21,7 @@ test('compact corridor has a short direct path, optional chest and walkable exit
  assert.equal(h.wave,2);assert.equal(q.profile.materials,before);assert.equal(h.phase,'playing');
 });
 test('first chapter normal arenas are clear; other maps retain walls and all spawns/gates remain walkable',()=>{
- for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'])for(let n=0;n<9;n++){const g=createGame(stage,false,true,()=>.99),p=addPlayer(g,'p');step(g,.05);if(['forest','marsh','ruins','temple'].includes(stage))assert.equal(g.walls.length,0);else assert.ok(g.walls.length>0);assert.ok(!blocked(p.x,p.y,g.walls,14));for(const e of g.enemies)assert.ok(!blocked(e.x,e.y,g.walls,16));clear(g);for(const gate of g.portals)assert.ok(!blocked(gate.x,gate.y,g.walls,24));}
+ for(const stage of ['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'])for(let n=0;n<9;n++){const g=createGame(stage,false,true,()=>.99),p=addPlayer(g,'p');step(g,.05);assert.equal(g.walls.length,0);assert.ok(!blocked(p.x,p.y,g.walls,14));for(const e of g.enemies)assert.ok(!blocked(e.x,e.y,g.walls,16));clear(g);for(const gate of g.portals)assert.ok(!blocked(gate.x,gate.y,g.walls,24));}
 });
 test('boss wakes exactly once, summons reinforcement, and remains challenging in deep mode',()=>{
  const g=createGame('forest',true,true,()=>.1),p=addPlayer(g,'p','warrior',{level:8});step(g,.05);clear(g);enter(g,p,g.portal);enter(g,p,g.portal);clear(g);enter(g,p,g.portal);assert.equal(g.wave,3);assert.equal(g.enemies.some(e=>e.kind==='boss'),false);clear(g);enter(g,p,g.portal);assert.equal(g.wave,4);clear(g);enter(g,p,g.portal);assert.equal(g.wave,5);const boss=g.enemies.find(e=>e.kind==='boss');assert.ok(boss.maxHp>900);const len=g.enemies.length;

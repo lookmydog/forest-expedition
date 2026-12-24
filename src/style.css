@@ -361,3 +361,14 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .jobPortrait.lancer{background-image:url(/art/battle/lancer-portrait.webp);background-size:cover;background-position:center 25%;background-repeat:no-repeat;border-color:#9ccbb3}
 #baseJobGroup .jobs{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:410px){#baseJobGroup .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Original elven script: readable on small touch screens, no keyboard required. */
+#runeQuick{font-size:12px;min-height:27px;padding:3px 9px;background:#294b40;color:#f1dca1;border-color:#a79162;align-self:flex-start;pointer-events:auto}
+#runeJournal{z-index:12}.runeJournalPanel{max-height:calc(100% - 12px);overflow-y:auto}.runeCard{border:1px solid #a48f61;border-radius:9px;background:#213d34;padding:10px;margin:10px 0}.runeCard h3,.runeCard h4{margin:4px 0;color:#f1d89b}.runeStatus{font-size:13px;line-height:1.5;color:#d7e8cd;margin:6px 0}.runeSentence{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:6px 0}.runeWord{display:flex;gap:2px;align-items:center}.runeLetter{display:grid;justify-items:center;color:#e9d2a0;font-size:12px}.runeLetter svg{width:26px;height:26px}.runeLetter small{color:#b3d9c5}.runeArrow{color:#ebd69c}.runeGlossary{display:grid;gap:5px}.runeMeaning{display:flex;align-items:center;justify-content:space-between;background:#192f28;border-radius:6px;padding:4px 8px;font-size:13px}.runeGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.runeTile{display:grid;justify-items:center;border:1px solid #537164;border-radius:6px;background:#1d352d;color:#8ea89b;padding:5px}.runeTile.learned{color:#f2d69c;border-color:#b5a06d;background:#30463a}.runeTile svg{width:35px;height:35px}.runeTile b{font-size:13px}
+.runeUnknown{height:35px;display:grid;place-items:center;font-size:26px;color:#82a395}.runeTile:not(.learned) b{font-size:10px}
+.runeTaskRow{display:flex;align-items:center;gap:6px}.runeTaskRow #task{flex:1}#runeQuick{min-height:32px;flex-shrink:0;white-space:nowrap}.runeUnknownWord{border:1px dashed #789186;padding:5px;border-radius:4px;font-size:12px;color:#b1c9b9}
+
+/* Independent quick toggle in the HUD; does not overlap either thumb zone. */
+#autoAttackQuick{font-size:12px;min-height:32px;padding:3px 8px;flex-shrink:0;color:#d8dfd4;background:#294b40;border-color:#76998a;white-space:nowrap;pointer-events:auto}
+#autoAttackQuick[aria-pressed=true]{background:#426c4f;border-color:#b8edb4;color:#efffdb}
+#touch .actions [data-action=attack].autoBasicOn{border-color:#b9efbb;box-shadow:0 0 0 3px #9be7aa55,0 2px 6px #0e2119aa}
