@@ -14,7 +14,7 @@ export class DiscoveryArt{
  begin(){this.used=0;this.runeUsed=0;this.consoleUsed=0;this.patrolSprite?.setVisible(false)}
  end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let i=this.runeUsed;i<this.runePool.length;i++)this.runePool[i].setVisible(false);for(let i=this.consoleUsed;i<this.consolePool.length;i++)this.consolePool[i].setVisible(false)}
  private item(g:G,art:string,x:number,y:number,size:number,alpha=1,variant=0,flip=false){
-  const texture=art==='book'?'rune-book':art==='tablet'?'rune-tablet':art==='merchant'&&this.scene.textures.exists('merchant-npc')?'merchant-npc':art==='traveler'&&this.scene.textures.exists('traveler-npc')?'traveler-npc':key,frame=texture===key?frames[art]:texture==='traveler-npc'?variant:undefined;if((texture===key&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
+  const texture=art==='nest'&&this.scene.textures.exists('blessing-flame')?'blessing-flame':art==='book'?'rune-book':art==='tablet'?'rune-tablet':art==='merchant'&&this.scene.textures.exists('merchant-npc')?'merchant-npc':art==='traveler'&&this.scene.textures.exists('traveler-npc')?'traveler-npc':key,frame=texture===key?frames[art]:texture==='traveler-npc'?variant:undefined;if((texture===key&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
   let s=this.pool[this.used++];if(!s){s=this.scene.add.image(x,y,texture,frame).setOrigin(.5,.84).setDepth(1.56);this.pool.push(s);}
   s.setTexture(texture,frame).setOrigin(.5,texture==='traveler-npc'?.90:.84).setPosition(x,y+7).setDisplaySize(size,size).setFlipX(texture==='traveler-npc'&&flip).setAlpha(alpha).setVisible(true);
   g.fillStyle(0x15221e,.32).fillEllipse(x,y+6,size*.55,12);
@@ -78,6 +78,21 @@ export class DiscoveryArt{
    if(escort.safe&&escort.room===escort.target){const o=escort.safe;this.item(g,'seal',o.x,o.y,78,escort.completed?.65:1);g.lineStyle(3,0x9ce4d2,.9).strokeCircle(o.x,o.y,54);g.fillStyle(0x9ce4d2,.13).fillCircle(o.x,o.y,54);label(o.x,o.y+62,escort.completed?'✓ 護送完成':'安全撤離點 · 等旅人抵達','#b9ffe3','15px');}
   }
   const r=state.room;if(r?.type!=='discovery')return;
+  if(r.objective){
+   const q=r.objective,ready=q.status==='ready',active=q.status==='active',guard=q.kind==='ritualGuard',nest=q.kind==='summoningNest';
+   const color=q.failed?0xe39784:q.status==='success'?0x9ee1b0:guard?0x9adaae:nest?0xdf986f:0xc5a2ef;
+   if(guard||ready||q.status==='success'){
+    const x=q.x,y=guard?q.y:145;
+    this.item(g,guard?'altar':nest?'nest':'seal',x,y,guard?126:114,q.failed?.36:q.status==='success'&&!guard?.45:1);
+    g.fillStyle(color,.09).fillCircle(x,y,guard?53:38);g.lineStyle(2,color,.68).strokeEllipse(x,y+6,guard?105:86,30);
+    label(x,y-85,guard?'精靈祭壇':nest?'召喚巢穴':'力量封印','#'+color.toString(16),'17px');
+    if(guard){g.fillStyle(0x182c26,.94).fillRoundedRect(x-48,y-62,96,10,3);g.fillStyle(color,.96).fillRoundedRect(x-46,y-60,92*Math.max(0,q.hp/q.maxHp),6,2);label(x,y+31,'祭壇生命 '+Math.ceil(q.hp)+'/'+q.maxHp,'#'+color.toString(16),'14px');}
+   }
+   if(ready){
+    const o=q.trigger;this.item(g,'seal',o.x,o.y,73);g.fillStyle(color,.08).fillCircle(o.x,o.y,57);g.lineStyle(2,color,.75).strokeCircle(o.x,o.y,57);label(o.x,o.y+39,'停留開啟挑戰・可跳過','#f2e3bb','14px');this.hold(g,o.x,o.y+53,r.hold);
+   }else if(!active)label(480,390,q.failed?'挑戰失敗 · 可返回主路':r.notice+' · 可返回','#'+color.toString(16),'16px');
+   return;
+  }
   if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?88:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,traveler&&r.claimed?1:0);label(r.npc.x,r.npc.y-(merchant?72:traveler?64:r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
