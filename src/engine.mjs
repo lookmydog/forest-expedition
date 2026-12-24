@@ -1,3 +1,4 @@
+import {BAG_LIMIT,salvageValue,applySalvage} from './inventory-management.mjs';
 import {runeQuest,readingLetters,cleanLetters,learnLetters,altarObjects,holdRune,activateRune} from './rune-quest.mjs';
 import {FENRIR_JOB,FENRIR_SETTINGS,FENRIR_SKILLS,FENRIR_EVOLUTIONS,FENRIR_SPECIALTIES,FENRIR_SET,isFenrir,wolfForm,fenrirModifiers,initFenrir,fenrirGain,fenrirTick,fenrirReady,fenrirActivate,fenrirDirectHit,fenrirApplyBleed,fenrirBleeding,fenrirBleedTicks} from './fenrir.mjs';
 import {safeGraphArrival,startEntryGuard,updateEntryGuard,entryGuardBlocks} from './graph-arrival.mjs';
@@ -15,7 +16,7 @@ import {assignEnemyTactics,guardMultiplier,tickEnemyTactic,augmentAmbush,interru
 import {createDungeonGraph,linksFor,discoverSecret,attachGraphEvent,GRAPH_GATE_POINTS} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,hasAnyClear,affixFor,AFFIXES} from './difficulty.mjs';
 import {CONTRACTS,RUN_PERKS,runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,skillCooldownFactor,dodgeCooldownFactor,enemyDamageFactor,emptyEndgame,sanitizeEndgame,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones,RUSH_ROUNDS} from './advanced-expedition.mjs';
-import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,safeRelicEquip,queueRelicEffect,relicSkillMods} from './relics.mjs';
+import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,claimRelicReason,safeRelicEquip,queueRelicEffect,relicSkillMods} from './relics.mjs';
 import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,nearby,optionAffordability,graphEvents,graphEventPlan,graphEventRoom,advanceGraphPatrol} from './exploration.mjs';
 import {mechanismLayout,mechanismPhase,mechanismContains,mechanismReady} from './trap-room.mjs';
 import {lateStage,rangedMonster,armoredMonster,leapingMonster,lateTelegraph,lateGround} from './late-dungeons.mjs';
@@ -123,7 +124,7 @@ export const stages=[
  {id:'bloom',name:'森羅花境',boss:'腐化樹靈王',level:34,theme:'bloom',description:'第三章開端；花神故鄉被腐化根系侵蝕，擊退腐化樹靈王，救回森羅花神。',waves:[['thornling','blight_sprite','thornling'],['blight_sprite','thornling','star_knight','blight_sprite'],['boss','thornling','blight_sprite']]},
  ...CHAPTER_THREE_STAGES
 ];
-export const freshProfile=()=>({runeLetters:'',level:1,xp:0,points:0,upgrades:[0,0,0,0],evolutions:['','','',''],inventory:[],equipped:{},wins:0,kills:0,materials:0,clears:{},best:{},specialty:'none',bestRC:{},cards:{},cardPity:{},cardSlots:{},talents:{},relicBook:{},relicPity:0,dungeonMarks:{},dungeonBook:{},endgame:emptyEndgame(),foxUnlocked:false,catUnlocked:false,flowerUnlocked:false,summonerUnlocked:false});
+export const freshProfile=()=>({runeLetters:'',level:1,xp:0,points:0,upgrades:[0,0,0,0],evolutions:['','','',''],inventory:[],equipped:{},wins:0,kills:0,materials:0,clears:{},best:{},specialty:'none',bestRC:{},cards:{},cardPity:{},cardSlots:{},talents:{},relicBook:{},pendingRelics:{},relicPity:0,dungeonMarks:{},dungeonBook:{},endgame:emptyEndgame(),foxUnlocked:false,catUnlocked:false,flowerUnlocked:false,summonerUnlocked:false});
 export const xpNeed=l=>40+l*25+Math.max(0,l-30)*10;
 export function sanitizeProfile(v,job){
  const p=freshProfile();if(!v||typeof v!=='object')return p;
@@ -145,14 +146,17 @@ export function sanitizeProfile(v,job){
  p.upgrades=p.upgrades.map((_,i)=>clamp(Math.floor(num(v.upgrades?.[i])),0,3));
  p.talents=sanitizeTalents(v.talents,job,p.level,p.points,p.upgrades);
  p.relicPity=clamp(Math.floor(num(v.relicPity)),0,5);
- for(const [key,r] of Object.entries(RELICS))if((!job||r.job===job)&&Object.hasOwn(v.relicBook||{},key)&&v.relicBook[key]===true)p.relicBook[key]=true;
+ for(const [key,r] of Object.entries(RELICS))if(!job||r.job===job){
+  if(v.relicBook?.[key]===true)p.relicBook[key]=true;
+  if(v.pendingRelics?.[key]===true){p.pendingRelics[key]=true;p.relicBook[key]=true;}
+ }
  for(const key of Object.keys(DUNGEON_TREASURES)){const marks=treasureMarks(v,key);if(marks)p.dungeonMarks[key]=marks;if(v.dungeonBook?.[key]===true)p.dungeonBook[key]=true;}
- p.inventory=(Array.isArray(v.inventory)?v.inventory:[]).filter(i=>i&&typeof i.id==='string'&&i.id.length<=80&&slots.includes(i.slot)&&Number.isInteger(i.rarity)&&i.rarity>=0&&i.rarity<=3).slice(0,60).map(i=>{
+ p.inventory=(Array.isArray(v.inventory)?v.inventory:[]).filter(i=>i&&typeof i.id==='string'&&i.id.length<=80&&slots.includes(i.slot)&&Number.isInteger(i.rarity)&&i.rarity>=0&&i.rarity<=3).slice(0,BAG_LIMIT).map(i=>{
   const relic=itemRelic(i,job),r=RELICS[relic],rank=clamp(Math.floor(num(i.rank)),0,5),set=r?r.job:(Object.hasOwn(classSets,i.set)||job===FENRIR_JOB&&i.set===FENRIR_JOB)&&i.rarity>=1&&(!isDungeonSet(i.set)||!!treasureForItem(i))?i.set:'';
   if(r)p.relicBook[relic]=true;const treasure=!r&&treasureForItem(i);if(treasure)p.dungeonBook[treasure.stage]=true;
-  return {id:i.id,slot:i.slot,rarity:i.rarity,name:r?r.name:set?(set===FENRIR_JOB?FENRIR_SET:classSets[set]).pieces[i.slot]:gearNames[i.slot][i.rarity],set,rank,affix:Object.hasOwn(affixes,i.affix)&&(!isSpecialAffix(i.affix)||i.rarity>=2)?i.affix:'',power:4+6*i.rarity+3*rank,...(r?{relic}:{})};
+  return {id:i.id,slot:i.slot,rarity:i.rarity,name:r?r.name:set?(set===FENRIR_JOB?FENRIR_SET:classSets[set]).pieces[i.slot]:gearNames[i.slot][i.rarity],set,rank,affix:Object.hasOwn(affixes,i.affix)&&(!isSpecialAffix(i.affix)||i.rarity>=2)?i.affix:'',power:4+6*i.rarity+3*rank,...(r?{relic}:{}),...(i.locked===true?{locked:true}:{}),...(i.favorite===true?{favorite:true}:{})};
  });
- p.inventory=p.inventory.filter((i,j,a)=>a.findIndex(x=>x.id===i.id)===j);
+ p.inventory=p.inventory.filter((i,j,a)=>a.findIndex(x=>x.id===i.id)===j);for(const i of p.inventory)if(i.relic)delete p.pendingRelics[i.relic];
  for(const s of slots){const item=p.inventory.find(i=>i.id===v.equipped?.[s]&&i.slot===s);if(item)p.equipped[s]=item.id}return p;
 }
 const inputs=new WeakMap();let serial=0;
@@ -255,7 +259,9 @@ export function changeLoadout(g,id,cmd){
  if(cmd.type==='claimDungeonTreasure')return claimDungeonTreasure(g,p,cmd.stage);
  if(cmd.type==='craftMixedSet'){const key=cmd.set,slot=cmd.slot;if(mixedSetCraftReason(g,p,key,slot))return false;p.profile.materials-=SET_CRAFT_COST;const item={id:Date.now().toString(36)+'-'+g.serial+'-'+p.id+'-'+(++g.lootSerial),slot,rarity:3,name:MIXED_SETS[key].pieces[slot],set:key,rank:0,affix:'',power:22};p.profile.inventory.push(item);p.lastLoot='工坊・'+item.name;return true;}
  if(cmd.type==='reforgeSpecial'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(reforgeReason(g,p,item,cmd.affix))return false;p.profile.materials-=REFORGE_COST;item.affix=cmd.affix;return true;}
- if(cmd.type==='craftRelic'){const key=cmd.relic;if(craftRelicReason(g,p,key))return false;p.profile.materials-=RELIC_COST;drop(p,g,3,p.x,p.y,true,key);return true;}
+ if(cmd.type==='craftRelic'){const key=cmd.relic;if(craftRelicReason(g,p,key))return false;const item=drop(p,g,3,p.x,p.y,true,key);if(!item)return false;p.profile.materials-=RELIC_COST;return true;}
+ if(cmd.type==='claimReservedRelic'){const key=cmd.relic;if(claimRelicReason(g,p,key))return false;delete p.profile.pendingRelics[key];return !!drop(p,g,3,p.x,p.y,true,key);}
+ if(cmd.type==='gearLock'||cmd.type==='gearFavorite'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item||typeof cmd.value!=='boolean')return false;const prop=cmd.type==='gearLock'?'locked':'favorite';if(cmd.value)item[prop]=true;else delete item[prop];return true;}
  if(cmd.type==='talent'||cmd.type==='talentReset'){if(g.camp!==true||g.wave!==0||!g.expedition)return false;if(cmd.type==='talentReset'){const spent=talentSpent(p.profile,p.job);if(!spent)return false;p.profile.points+=spent;p.profile.talents={};return true;}const t=talentState(p.profile,p.job,cmd.id);if(!t.canBuy)return false;p.profile.points--;p.profile.talents[cmd.id]=t.rank+1;return true;}
  if(cmd.type==='cardEquip'){const key=cmd.card,c=Object.hasOwn(monsterCards,key)?monsterCards[key]:null;if(!c||!Object.hasOwn(p.profile.cards,key)||!p.profile.inventory.some(i=>i.id===p.profile.equipped[c.slot]))return false;p.profile.cardSlots[c.slot]=key;return true}
  if(cmd.type==='cardRemove'){if(!slots.includes(cmd.slot))return false;delete p.profile.cardSlots[cmd.slot];return true}
@@ -263,7 +269,8 @@ export function changeLoadout(g,id,cmd){
  if(cmd.type==='evolution'){const i=cmd.index;if(g.wave!==0||!Number.isInteger(i)||i<0||i>3||p.profile.level<evolutionLevel(i)||!['',...(isFenrir(p)?FENRIR_EVOLUTIONS:evolutions[p.job])[i].map(o=>o.id)].includes(cmd.evolution))return false;p.profile.evolutions[i]=cmd.evolution;return true}
  if(cmd.type==='specialty'){if(g.wave!==0||p.profile.level<4||!specialtyAllowed(p.profile,p.job,cmd.specialty))return false;p.profile.specialty=cmd.specialty;return true}
  if(cmd.type==='upgrade'&&Number.isInteger(cmd.index)&&cmd.index>=0&&cmd.index<4&&p.profile.points>0&&p.profile.upgrades[cmd.index]<3){p.profile.points--;p.profile.upgrades[cmd.index]++;return true}
- if(cmd.type==='salvage'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item||Object.values(p.profile.equipped).includes(item.id))return false;p.profile.inventory=p.profile.inventory.filter(i=>i.id!==item.id);p.profile.materials+=3+item.rarity*4+item.rank*5;return true}
+ if(cmd.type==='salvage')return applySalvage(p.profile,[cmd.item]);
+ if(cmd.type==='salvageBatch')return applySalvage(p.profile,cmd.items,true);
  if(cmd.type==='forge'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item||item.rank>=5||p.profile.materials<upgradeCost(item))return false;p.profile.materials-=upgradeCost(item);item.rank++;item.power+=3;const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+p.maxHp-old);return true}
  if(cmd.type==='equip'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item)return false;if(((item.slot==='weapon'&&(itemRelic(item,p.job)||activeRelic(p)))||treasureForItem(item)||treasureForItem(p.profile.inventory.find(i=>i.id===p.profile.equipped[item.slot])))&&!safeRelicEquip(g))return false;const oldHp=p.maxHp,oldMp=p.maxMp;p.profile.equipped[item.slot]=item.id;stats(p);if(p.hp>0)p.hp=clamp(p.hp+p.maxHp-oldHp,1,p.maxHp);p.mp=clamp(p.mp+p.maxMp-oldMp,0,p.maxMp);return true}
  return false;
@@ -318,15 +325,18 @@ function awardCard(p,g,key,x,y){
 function drop(p,g,rarity,x,y,boss=false,relic=''){
  const profile=p.profile,keys=Object.keys(affixes).filter(k=>!isSpecialAffix(k)),affix=chooseDropAffix(keys,rarity,Math.random,g.expedition);
  const unique=Object.hasOwn(RELICS,relic)&&RELICS[relic].job===p.job?RELICS[relic]:null;
- if(unique&&profile.inventory.some(i=>itemRelic(i,p.job)===relic)){profile.materials+=25;p.lastLoot=unique.name+'（重複轉成 25 鍛造石）';g.fx.push({kind:'loot',x,y,radius:24,ttl:1.5,owner:p.id,text:p.lastLoot,rarity:3});return null;}
+ if(unique&&(profile.inventory.some(i=>itemRelic(i,p.job)===relic)||profile.pendingRelics?.[relic])){profile.materials+=25;p.lastLoot=unique.name+'（重複轉成 25 鍛造石）';g.fx.push({kind:'loot',x,y,radius:24,ttl:1.5,owner:p.id,text:p.lastLoot,rarity:3});return null;}
  if(unique)rarity=3;
  const mixed=!unique&&!boss&&g.expedition&&g.stage!=='forest'&&rarity>=2&&Math.random()<.22?chooseMixedSet():'';
  const set=mixed||(unique||rarity>=1&&(boss||Math.random()<.50)?p.job:'');
  const missing=set?slots.filter(slot=>!profile.inventory.some(i=>i.slot===slot&&i.set===set)):[];
  const pool=boss&&missing.length?missing:slots,slot=unique?'weapon':pool[Math.floor(Math.random()*pool.length)];
  const item={id:Date.now().toString(36)+'-'+g.serial+'-'+p.id+'-'+(++g.lootSerial),slot,rarity,name:unique?unique.name:set?classSets[set].pieces[slot]:gearNames[slot][rarity],set,rank:0,affix,power:4+6*rarity,...(unique?{relic}:{})};
- if(profile.inventory.length>=60){const equipped=new Set(Object.values(profile.equipped));let index=profile.inventory.findIndex(i=>!equipped.has(i.id)&&!i.relic&&!treasureForItem(i)&&!i.set&&!i.affix);if(index<0)index=profile.inventory.findIndex(i=>!equipped.has(i.id)&&!i.relic&&!treasureForItem(i)&&(!i.set||profile.inventory.some(j=>j.id!==i.id&&j.set===i.set&&j.slot===i.slot)));if(index<0)index=profile.inventory.findIndex(i=>!equipped.has(i.id)&&!i.relic&&!treasureForItem(i));if(index>=0){const old=profile.inventory.splice(index,1)[0];profile.materials+=3+old.rarity*4+old.rank*5}}
- if(profile.inventory.length>=60){profile.materials+=15;return null;}
+ if(profile.inventory.length>=BAG_LIMIT){
+  if(unique){profile.pendingRelics??={};profile.pendingRelics[relic]=true;profile.relicBook??={};profile.relicBook[relic]=true;p.lastLoot='背包已滿・'+unique.name+' 已保留，營地免費領取';}
+  else {const stones=salvageValue(item);profile.materials+=stones;p.lastLoot='背包已滿・新'+item.name+'轉為 '+stones+' 鍛造石';}
+  g.fx.push({kind:'loot',x,y,radius:24,ttl:2.2,owner:p.id,text:p.lastLoot,rarity});return null;
+ }
  profile.inventory.push(item);if(unique){profile.relicBook??={};profile.relicBook[relic]=true;}p.lastLoot=(unique?'專屬傳說':rarities[rarity])+'・'+item.name+(affix?' · '+affixes[affix].name:'');
  g.fx.push({kind:'loot',x,y,radius:24,ttl:1.5,owner:p.id,text:p.lastLoot,rarity});
  const equipped=profile.inventory.find(i=>i.id===profile.equipped[slot]);if(!unique&&(!equipped||(!equipped.relic&&!equipped.affix&&!equipped.set&&equipped.power<item.power)))changeLoadout(g,p.id,{type:'equip',item:item.id});

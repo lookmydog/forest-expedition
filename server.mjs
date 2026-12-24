@@ -19,7 +19,7 @@ const server=createServer(async(req,res)=>{
  if(req.method==='HEAD')res.end();else createReadStream(filename).on('error',()=>res.destroy()).pipe(res);
  }catch{res.writeHead(404);res.end('Not found');}
 });
-const ws=new WebSocketServer({server,path:'/ws',maxPayload:1024,perMessageDeflate:false});
+const ws=new WebSocketServer({server,path:'/ws',maxPayload:8192,perMessageDeflate:false});
 const makeParty=()=>createGame('forest',false,false,Math.random,{party:true});
 function newRoom(host,lobby=true){const game=makeParty();game.partyLobby=true;game.hostId=host;return {game,users:new Map(),host,autoStart:lobby?0:Date.now()+850};}
 const rooms=new Map(),profiles=new Map(),activeProfiles=new Set();
@@ -54,7 +54,7 @@ ws.on('connection',s=>{
   if(!room)return;
   if(m.type==='input'&&(!room.game.partyLobby||room.autoStart))setInput(room.game,id,m);
   if(m.type==='startParty'&&room.host===id&&room.game.partyLobby){room.game.partyLobby=false;room.autoStart=0;}
-  if(['equip','upgrade','forge','salvage','specialty','cardEquip','cardRemove','cardUpgrade'].includes(m.type)){changeLoadout(room.game,id,m);cacheProfile(room,id);}
+  if(['equip','upgrade','forge','salvage','salvageBatch','gearLock','gearFavorite','specialty','cardEquip','cardRemove','cardUpgrade'].includes(m.type)){changeLoadout(room.game,id,m);cacheProfile(room,id);}
   if(m.type==='restart'&&id===room.host&&room.game.phase!=='playing'){const old=room.game;room.game=makeParty();room.game.partyLobby=true;room.game.hostId=room.host;room.autoStart=0;for(const [uid,u] of room.users)addPlayer(room.game,uid,u.job,old.players.find(p=>p.id===uid)?.profile)}
  });
  s.on('close',()=>{

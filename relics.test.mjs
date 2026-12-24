@@ -62,8 +62,8 @@ test('hidden guardian guarantees new relic or duplicate conversion without main 
  const first=fight([gear('fox_split','already')]);assert(first.inventory.some(i=>['fox_echo','fox_siren'].includes(i.relic)));assert(first.relicBook.fox_echo||first.relicBook.fox_siren);
  const third=fight([gear('fox_split','one'),gear('fox_echo','two')]);assert(third.inventory.some(i=>i.relic==='fox_siren'));const all=fight([gear('fox_split','one'),gear('fox_echo','two'),gear('fox_siren','three')]);assert.equal(all.inventory.length,3);assert.equal(all.materials,53);assert(all.relicBook.fox_split&&all.relicBook.fox_echo&&all.relicBook.fox_siren);
 });
-test('relics are not deleted during full ordinary inventory replacement; collection persists after dismantle',()=>{
+test('full bag refuses crafting without deleting any owned item; collection persists after deliberate dismantle',()=>{
  const entries=[gear('thorn_sweep','precious'),...Array.from({length:59},(_,i)=>({id:'ordinary'+i,slot:'weapon',rarity:0,rank:0}))];
  const g=createGame('forest',false,true,()=>.9),p=addPlayer(g,'p','warrior',{...freshProfile(),level:20,materials:300,clears:{temple:1},inventory:entries});
- g.camp=true;assert(changeLoadout(g,'p',{type:'craftRelic',relic:'oath_charge'}));assert.equal(p.profile.inventory.length,60);assert(p.profile.inventory.some(i=>i.id==='precious'));assert(changeLoadout(g,'p',{type:'salvage',item:'precious'}));assert(p.profile.relicBook.thorn_sweep);
+ g.camp=true;assert(!changeLoadout(g,'p',{type:'craftRelic',relic:'oath_charge'}));assert.equal(p.profile.materials,300);assert.equal(p.profile.inventory.length,60);assert(changeLoadout(g,'p',{type:'salvage',item:'ordinary0'}));assert(changeLoadout(g,'p',{type:'craftRelic',relic:'oath_charge'}));assert.equal(p.profile.inventory.length,60);assert(p.profile.inventory.some(i=>i.id==='precious'));assert(changeLoadout(g,'p',{type:'salvage',item:'precious'}));assert(p.profile.relicBook.thorn_sweep);
 });
