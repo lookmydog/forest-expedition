@@ -12,11 +12,12 @@ function dimensions(buf){
  }
  throw Error('missing WebP image chunk');
 }
-test('three updated portraits are square compressed art, same central crop on all class portraits',()=>{
+test('updated portraits are square compressed art, same central crop on all class portraits',()=>{
  const css=read('./src/style.css');
- for(const job of ['flower','summoner','lancer']){
-  const b=fs.readFileSync(new URL('./public/art/battle/'+job+'-portrait.webp',import.meta.url));assert.deepEqual(dimensions(b),[512,512]);assert(b.length<160000);
-  const rule=css.match(new RegExp('\\.jobPortrait\\.'+job+'\\{([^}]+)\\}'))?.[1];assert(rule);assert(rule.includes(job+'-portrait.webp'));assert.match(rule,/background-position:center;/);assert.match(rule,/background-size:cover/);
+ for(const job of ['flower','summoner','lancer','cat']){
+  const name=job==='cat'?'cat-class-portrait.webp':job+'-portrait.webp';
+  const b=fs.readFileSync(new URL('./public/art/battle/'+name,import.meta.url));assert.deepEqual(dimensions(b),[512,512]);assert(b.length<160000);
+  const rule=css.match(new RegExp('\\.jobPortrait\\.'+job+'\\{([^}]+)\\}'))?.[1];assert(rule);assert(rule.includes(name));assert.match(rule,/background-position:center;/);assert.match(rule,/background-size:cover/);
  }
 });
 test('selection, loadout and skill guide share class portrait styles without changing character skill preview sprites',()=>{
