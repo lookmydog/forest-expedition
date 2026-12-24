@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import {PATROL_ATLASES,PATROL_CELL,patrolPose} from './patrol-motion.mjs';
+import {TRAVELER_CELL,travelerFrame} from './traveler-motion.mjs';
 import {discoveries,HOLD_SECONDS,optionAffordability} from './exploration.mjs';
 const key='discovery-props',cell=160;
 const patrolReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
 const frames:Record<string,number>={wall:0,key:1,chest:2,merchant:3,traveler:4,altar:5,guardian:6,supply:7,seal:8};
-export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.image('merchant-npc','/art/battle/merchant-npc.webp');for(let i=0;i<PATROL_ATLASES.length;i++)scene.load.spritesheet('patrol-'+i,'/art/battle/patrol-'+i+'.webp',{frameWidth:PATROL_CELL,frameHeight:PATROL_CELL});scene.load.image('rune-book','/art/battle/rune-book.webp');scene.load.image('rune-tablet','/art/battle/rune-tablet.webp');scene.load.image('rune-console','/art/battle/rune-console.webp');scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
+export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.image('merchant-npc','/art/battle/merchant-npc.webp');scene.load.spritesheet('traveler-npc','/art/battle/traveler-npc.webp',{frameWidth:TRAVELER_CELL,frameHeight:TRAVELER_CELL});for(let i=0;i<PATROL_ATLASES.length;i++)scene.load.spritesheet('patrol-'+i,'/art/battle/patrol-'+i+'.webp',{frameWidth:PATROL_CELL,frameHeight:PATROL_CELL});scene.load.image('rune-book','/art/battle/rune-book.webp');scene.load.image('rune-tablet','/art/battle/rune-tablet.webp');scene.load.image('rune-console','/art/battle/rune-console.webp');scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
 type G=Phaser.GameObjects.Graphics;
 type Label=(x:number,y:number,text:string,color?:string,size?:string)=>void;
 export class DiscoveryArt{
@@ -12,10 +13,10 @@ export class DiscoveryArt{
  constructor(private scene:Phaser.Scene){}
  begin(){this.used=0;this.runeUsed=0;this.consoleUsed=0;this.patrolSprite?.setVisible(false)}
  end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let i=this.runeUsed;i<this.runePool.length;i++)this.runePool[i].setVisible(false);for(let i=this.consoleUsed;i<this.consolePool.length;i++)this.consolePool[i].setVisible(false)}
- private item(g:G,art:string,x:number,y:number,size:number,alpha=1){
-  const texture=art==='book'?'rune-book':art==='tablet'?'rune-tablet':art==='merchant'&&this.scene.textures.exists('merchant-npc')?'merchant-npc':key,frame=texture===key?frames[art]:undefined;if((texture===key&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
+ private item(g:G,art:string,x:number,y:number,size:number,alpha=1,variant=0,flip=false){
+  const texture=art==='book'?'rune-book':art==='tablet'?'rune-tablet':art==='merchant'&&this.scene.textures.exists('merchant-npc')?'merchant-npc':art==='traveler'&&this.scene.textures.exists('traveler-npc')?'traveler-npc':key,frame=texture===key?frames[art]:texture==='traveler-npc'?variant:undefined;if((texture===key&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
   let s=this.pool[this.used++];if(!s){s=this.scene.add.image(x,y,texture,frame).setOrigin(.5,.84).setDepth(1.56);this.pool.push(s);}
-  s.setTexture(texture,frame).setPosition(x,y+7).setDisplaySize(size,size).setAlpha(alpha).setVisible(true);
+  s.setTexture(texture,frame).setOrigin(.5,texture==='traveler-npc'?.90:.84).setPosition(x,y+7).setDisplaySize(size,size).setFlipX(texture==='traveler-npc'&&flip).setAlpha(alpha).setVisible(true);
   g.fillStyle(0x15221e,.32).fillEllipse(x,y+6,size*.55,12);
  }
  private hold(g:G,x:number,y:number,value:number){
@@ -71,13 +72,13 @@ export class DiscoveryArt{
   }
   const escort=state.escort;
   if(escort&&!state.detour&&state.graph?.current===escort.room){
-   const n=escort.npc;this.item(g,'traveler',n.x,n.y,78,escort.completed?.8:1);
+   const n=escort.npc;this.item(g,'traveler',n.x,n.y,78,1,travelerFrame(n,false,patrolReduced?.matches===true),!!n.flip);
    g.lineStyle(2,0x9ce4d2,.8).strokeEllipse(n.x,n.y+7,44,15);
-   label(n.x,n.y-60,escort.completed?'旅人・已安全抵達':escort.waiting?'旅人・等我一下！':'旅人・護送中','#c9f7de','15px');
+   label(n.x,n.y-70,escort.completed?'旅人・已安全抵達':escort.waiting?'旅人・等我一下！':'旅人・護送中','#c9f7de','15px');
    if(escort.safe&&escort.room===escort.target){const o=escort.safe;this.item(g,'seal',o.x,o.y,78,escort.completed?.65:1);g.lineStyle(3,0x9ce4d2,.9).strokeCircle(o.x,o.y,54);g.fillStyle(0x9ce4d2,.13).fillCircle(o.x,o.y,54);label(o.x,o.y+62,escort.completed?'✓ 護送完成':'安全撤離點 · 等旅人抵達','#b9ffe3','15px');}
   }
   const r=state.room;if(r?.type!=='discovery')return;
-  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant';this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:r.rescue?94:112,merchant?1:r.claimed?.72:1);label(r.npc.x,r.npc.y-(merchant?72:r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
+  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?88:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,traveler&&r.claimed?1:0);label(r.npc.x,r.npc.y-(merchant?72:traveler?64:r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
 

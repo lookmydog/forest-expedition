@@ -5,8 +5,9 @@ import ts from 'typescript';
 import {runeQuest} from './src/rune-quest.mjs';
 import {graphEventRoom,discoveryRoom,advanceGraphPatrol} from './src/exploration.mjs';
 import {PATROL_MOTION,PATROL_ATLASES,patrolPose} from './src/patrol-motion.mjs';
+import {travelerFrame,recordTravelerTravel} from './src/traveler-motion.mjs';
 const source=fs.readFileSync(new URL('./src/discovery-art.ts',import.meta.url),'utf8');
-const js=ts.transpileModule(source.replace("from './exploration.mjs'",'from '+JSON.stringify(new URL('./src/exploration.mjs',import.meta.url).href)).replace("from './patrol-motion.mjs'",'from '+JSON.stringify(new URL('./src/patrol-motion.mjs',import.meta.url).href)),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const js=ts.transpileModule(source.replace("from './exploration.mjs'",'from '+JSON.stringify(new URL('./src/exploration.mjs',import.meta.url).href)).replace("from './patrol-motion.mjs'",'from '+JSON.stringify(new URL('./src/patrol-motion.mjs',import.meta.url).href)).replace("from './traveler-motion.mjs'",'from '+JSON.stringify(new URL('./src/traveler-motion.mjs',import.meta.url).href)),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const {DiscoveryArt,loadDiscoveryArt}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 function sceneMock(){
  const loaded=[],sprites=[];
@@ -55,4 +56,18 @@ test('every patrol guard renders distinct atlas frames during actual movement an
   q.next=0;advanceGraphPatrol(q,.05);art.begin();art.render(g,{room},null,0,label);art.end();assert.equal(sprites.find(s=>s.visible&&s.key===PATROL_MOTION[kind].key).flip,kind!=='wolf',kind);
   room.patrol.engaged=true;art.begin();art.render(g,{room},null,0,label);art.end();assert(!sprites.some(s=>s.visible&&s.key===PATROL_MOTION[kind].key));
  }
+});
+
+test('rescue traveler uses painted waiting, walking and safe idle sprites without affecting other pooled art',()=>{
+ const {scene,loaded,sprites,g}=sceneMock(),label=()=>{},art=new DiscoveryArt(scene);loadDiscoveryArt(scene);
+ assert(loaded.some(x=>x.key==='traveler-npc'));
+ const room=graphEventRoom('rescue');art.begin();art.render(g,{room},null,0,label);art.end();
+ assert(sprites.some(s=>s.visible&&s.key==='traveler-npc'&&s.frame===0));
+ room.rescue.started=true;const n={...room.npc,walking:false},graph={current:'event2'},escort={room:'event2',target:'battle3',npc:n,completed:false};
+ const frames=new Set();for(let i=0;i<8;i++){const x=n.x;n.x-=10;recordTravelerTravel(n,x,n.y);art.begin();art.render(g,{room,graph,escort},null,0,label);art.end();
+  const s=sprites.find(s=>s.visible&&s.key==='traveler-npc');assert(s.flip);frames.add(s.frame);}
+ assert.deepEqual([...frames].sort(),[2,3,4,5]);n.walking=false;escort.completed=true;
+ art.begin();art.render(g,{room,graph,escort},null,0,label);art.end();assert(sprites.some(s=>s.visible&&s.key==='traveler-npc'&&s.frame===1));
+ const shop=graphEventRoom('shop');art.begin();art.render(g,{room:shop}, {hp:10,maxHp:20,potions:1,profile:{materials:30,inventory:[]}},0,label);art.end();
+ assert(sprites.some(s=>s.visible&&s.key==='merchant-npc'&&!s.flip));assert(!sprites.some(s=>s.visible&&s.key==='traveler-npc'));assert.equal(travelerFrame({walking:true,traveled:60},false,true),1);
 });
