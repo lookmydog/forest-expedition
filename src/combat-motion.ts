@@ -26,6 +26,7 @@ export function sustainedMotion(g:G,kind:Sustain,x:number,y:number,r:number,ttl:
    const xx=x+Math.cos(angle)*rr,yy=y+Math.sin(angle)*rr;
    g.lineStyle(1.7,0xb9dc91,fade*.72).beginPath().arc(x,y,rr,angle,angle+.5).strokePath();
    g.fillStyle(light,fade*.76).fillEllipse(xx,yy,8,5);g.fillStyle(0xffedc1,fade*.8).fillCircle(xx,yy,1.5);
+   if(!quiet){const rise=(time*.46+j/n)%1;g.fillStyle(0xffefd4,Math.sin(rise*Math.PI)*fade*.65).fillCircle(xx,yy-12*rise,2);}
   }else{
    g.lineStyle(kind==='guard'?3:2.3,light,fade*.68).beginPath().arc(x,y,rr,angle,angle+.62).strokePath();
    const xx=x+Math.cos(angle+.62)*rr,yy=y+Math.sin(angle+.62)*rr;
@@ -78,7 +79,7 @@ export function lightningMotion(g:G,f:any){
  g.lineStyle(1.8,0xf3ddff,alpha*.78).strokeCircle(x1,y1,5+18*p);
 }
 export function animatedImpact(g:G,f:any,cheap:boolean){
- if(['healBloom','bloomField','bloomBurst','vineBolt'].includes(f.kind)){
+ if(['healBloom','bloomField','bloomBurst','vineBolt','vineImpact'].includes(f.kind)){
   const p=effectProgress(f),a=1-p,r=f.radius||28,c=f.kind==='bloomBurst'?0xf3c1d5:0xb5e79d;
   g.fillStyle(c,a*.08).fillCircle(f.x,f.y,r*.9);g.lineStyle(2.2,c,a*.85).strokeCircle(f.x,f.y,r*(.35+.65*p));
   for(let j=0;j<(cheap?4:7);j++){const t=j*2.39996+p*.9,rr=r*(.2+.64*p),x=f.x+Math.cos(t)*rr,y=f.y+Math.sin(t)*rr-8*p;g.fillStyle(0xf5d0ca,a*.72).fillEllipse(x,y,7,4);g.fillStyle(0xffedbc,a*.9).fillCircle(x,y,1.4);}
@@ -135,7 +136,7 @@ export function enemyPreparation(g:G,e:any,t:number){
 export function projectileTrail(g:G,q:any,t:number){
  if(q.type==='rain'||!Number.isFinite(q.dx)||!Number.isFinite(q.dy))return;
  const dx=q.dx,dy=q.dy,len=q.type==='arrow'?24:q.type==='moonBlade'?29:20,x=q.x,y=q.y-14;
- const color=q.type==='vineBolt'?0xaee49b:q.type==='fire'?0xffad68:q.type==='foxfire'?0xf4b7a2:q.type==='moonBlade'?0xdad1ff:q.type==='arrow'?0xf0db9e:0xc4ccfa;
+ const color=q.type==='vineBolt'||q.type==='vine'?0xaee49b:q.type==='fire'?0xffad68:q.type==='foxfire'?0xf4b7a2:q.type==='moonBlade'?0xdad1ff:q.type==='arrow'?0xf0db9e:0xc4ccfa;
  const pulse=reduced()?1:.82+.18*Math.sin(t*.015);
  g.lineStyle(q.type==='arrow'?1.5:3,color,.36*pulse).lineBetween(x-dx*len,y-dy*len,x-dx*4,y-dy*4);
  g.lineStyle(1,color,.70*pulse).lineBetween(x-dx*len*.6,y-dy*len*.6,x,y);

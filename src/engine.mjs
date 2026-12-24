@@ -804,6 +804,7 @@ export function step(g,seconds){
      if(e.hp<=0||e.ritual||q.hitIds.includes(e.id)||Math.hypot(e.x-nx,e.y-ny)>(e.kind==='boss'?33:21)+roseHitAssist(g.stage,e)+(e.ritualAnchor?CORE_HIT_ASSIST:0)+(q.type==='moonBlade'?10:0)||!sight(nx,ny,e.x,e.y,g.walls))continue;
      if(q.type==='fire'||q.type==='foxfire'){impactProjectile(q,p,nx,ny);q.done=true;break;}
      hit(e,p,q.damage,q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10});
+     if(q.type==='vineBolt')flash('vineImpact',e.x,e.y,30,p.id,{ttl:.36,facing:Math.atan2(q.dy,q.dx)});
      if(q.mods?.dot){e.dot=Math.max(e.dot||0,q.mods.dot);e.dotUntil=Math.max(e.dotUntil||0,q.mods.duration);e.dotTick=.8;}if(q.mods?.slow&&!e.ritualAnchor)e.slow=Math.max(e.slow||0,q.mods.slow);
      q.hitIds.push(e.id);if(q.hitIds.length>=q.pierce){q.done=true;break;}
     }

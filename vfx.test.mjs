@@ -2,9 +2,9 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
-import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose,lancerFxLayout} from './src/vfx.mjs';
+import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose,lancerFxLayout,flowerFxLayout} from './src/vfx.mjs';
 test('seven classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
- const all=FX_ATLASES.flat();assert.equal(new Set(all).size,102);
+ const all=FX_ATLASES.flat();assert.equal(new Set(all).size,118);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}
   assert(fxFrame(effectArt({kind:'attack'},job)));
@@ -41,7 +41,7 @@ test('enemy visual preparation and strike remain aligned to authoritative damage
 });
 
 test('eight existing atlases remain under 1MB and new spear atlas is independently capped',()=>{
- let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<120_000);}assert(bytes<1_000_000);
+ let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<(i===9?160_000:120_000));}assert(bytes<1_000_000);
 });
 
 test('new hand-painted four-frame movement sequences show distinct brush poses',()=>{
@@ -110,4 +110,38 @@ test('lancer visual fallback belongs to effects loop, never projectile loop',()=
  const shot=source.indexOf('for(const q of state.projectiles||[])'),end=source.indexOf('for(const p of state.players)castPreparation',shot);
  assert(shot>=0&&end>shot);assert(!source.slice(shot,end).includes("f.kind.startsWith('lance')"));
  const paint=source.indexOf('painted=this.paint.cast(f');assert(source.indexOf("f.kind.startsWith('lance')")>paint);
+});
+
+test('flower goddess has four individually animated painted skills, dedicated vine shots and looped field',()=>{
+ const kinds=['vineBolt','healBloom','bloomField','bloomBurst'],keys=kinds.map(kind=>effectArt({kind},'flower'));
+ assert.equal(new Set(keys).size,4);
+ for(const art of keys){
+  const frames=[.05,.30,.55,.80].map(p=>effectPose(art,p));
+  assert.equal(new Set(frames.map(f=>f.key)).size,4);assert(frames.every(f=>f.frame.atlas===9));
+  assert.equal(effectPose(art,.05,true).key,effectPose(art,.80,true).key);
+ }
+ assert.equal(projectileArt({type:'vineBolt'},'flower'),'vineA');
+ assert.equal(projectileArt({type:'bolt'},'flower'),'vineA');
+ assert.equal(projectileArt({type:'bolt'},'mage'),'bolt');
+ assert.equal(new Set([0,115,230,345].map(t=>projectilePose('vineA',t).key)).size,4);
+ assert.equal(new Set([0,290,580,870].map(t=>sustainPose('bloomFieldA',t,4).key)).size,4);
+ assert.equal(sustainPose('bloomFieldA',0,0).alpha,0);
+ assert.equal(sustainPose('bloomFieldA',0,4,true).key,sustainPose('bloomFieldA',650,4,true).key);
+ assert.equal(atlasCellSize(9),144);
+});
+test('flower art placement respects vine direction, true support centers and distinct ultimate scale',()=>{
+ const f={x:280,y:310,radius:120,facing:Math.PI/2};
+ const vine=flowerFxLayout({...f,kind:'vineBolt'}),heal=flowerFxLayout({...f,kind:'healBloom'}),field=flowerFxLayout({...f,kind:'bloomField'}),burst=flowerFxLayout({...f,kind:'bloomBurst',radius:175});
+ assert.equal(vine.angle,Math.PI/2);assert(vine.y>f.y);assert.equal(heal.x,f.x);assert.equal(heal.y,f.y);
+ assert.equal(field.x,f.x);assert.equal(field.y,f.y);assert(burst.size>heal.size);assert(field.opacity<heal.opacity);
+ assert.equal(flowerFxLayout({kind:'attack'}),null);
+});
+
+test('vine impact appears at an actual projectile hit, not before contact',()=>{
+ const g=createGame('forest',false,true,()=>.5),p=addPlayer(g,'p','flower');step(g,.05);g.walls=[];g.terrain=null;
+ const e=g.enemies[0];g.enemies=[e];Object.assign(e,{x:p.x+170,y:p.y,hp:10000,maxHp:10000,cd:999,frozen:999});
+ setInput(g,p.id,{action:'skill',aimX:e.x,aimY:e.y});step(g,.05);setInput(g,p.id,{});
+ assert.equal(e.hp,10000);assert(!g.fx.some(f=>f.kind==='vineImpact'));
+ for(let i=0;i<32&&!g.fx.some(f=>f.kind==='vineImpact');i++)step(g,.05);
+ assert(e.hp<10000);assert(g.fx.some(f=>f.kind==='vineImpact'&&Math.hypot(f.x-e.x,f.y-e.y)<6));
 });
