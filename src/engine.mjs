@@ -3,7 +3,7 @@ import {BAG_LIMIT,salvageValue,applySalvage} from './inventory-management.mjs';
 import {runeQuest,readingLetters,cleanLetters,learnLetters,holdRune} from './rune-quest.mjs';
 import {FENRIR_JOB,FENRIR_SETTINGS,FENRIR_SKILLS,FENRIR_EVOLUTIONS,FENRIR_SPECIALTIES,FENRIR_SET,isFenrir,wolfForm,fenrirModifiers,initFenrir,fenrirGain,fenrirTick,fenrirReady,fenrirActivate,fenrirDirectHit,fenrirApplyBleed,fenrirBleeding,fenrirBleedTicks} from './fenrir.mjs';
 import {safeGraphArrival,startEntryGuard,updateEntryGuard,entryGuardBlocks} from './graph-arrival.mjs';
-import {CORRIDOR_DOORS,CORRIDOR_CHEST,newCorridorRest,tickCorridorRest} from './corridor-rest.mjs';
+import {CORRIDOR_DOORS,CORRIDOR_CHEST,corridorReward,newCorridorRest,tickCorridorRest} from './corridor-rest.mjs';
 import {activeEscort,startEscort,followEscort,escortReadyForDoor,placeEscort,prepareEscortSafe,escortCanFinish} from './escort.mjs';
 import {beginTimedDodge,rewardTimedDodge,beginTimedGuard,rewardTimedGuard,tickDefense,clearCombatDepth,nextMeleeChain,bossOpening,openingMultiplier,interruptWindup,tickEnemyDepth,canWindup,meleeOrbit,rangedRetreat} from './combat-depth.mjs';
 import {spaceEntryEnemies} from './entry-spawn.mjs';
@@ -180,7 +180,7 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
  const graph=tiered&&options.graph===true?createDungeonGraph(totalWaves,counts,random):null;
  const variation=expedition&&options.variation?runVariation(random):null,legacyPlan=expedition&&!endgameMode?discoveryPlan(random,totalWaves):null;
  if(graph){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);const index=Math.max(0,stages.findIndex(s=>s.id===stageId));graph.runeIndex=index;graph.runeVault=runeQuest(index,random());if(graph.runeEvent)graph.runeEvent=runeQuest(index,random(),1);}
- return {party:!!options.party,partyLobby:false,...(options.fenrirLab===true&&expedition&&!options.party?{fenrirLab:true}:{}),expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
+ return {corridorReward:expedition&&!endgameMode?corridorReward(random()):null,party:!!options.party,partyLobby:false,...(options.fenrirLab===true&&expedition&&!options.party?{fenrirLab:true}:{}),expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
 };
 
 export function nextStoryStage(g,p){
@@ -385,7 +385,7 @@ function graphDoorPoint(g,door){
 function refreshRuneObjects(g){
  const m=g.graph,n=m.nodes[m.current];m.runeObjects=[];
  const add=(o)=>{const pos=freePosition(o.x,o.y,g.walls,35);m.runeObjects.push({...o,...pos});};
- if(n.id==='hall'&&!m.runeLexicon)add({id:'lexicon',kind:'tablet',label:'精靈古籍',inscription:'ELF',x:480,y:385});
+ if(n.id==='hall'&&!m.runeLexicon)add({id:'lexicon',kind:'tablet',art:'book',label:'精靈古籍',inscription:'ELF',x:480,y:385});
  if(n.id==='battle2'&&n.cleared&&!m.runeVault.endSeen&&!m.runeVault.seen)add({id:'vaultClue',kind:'tablet',label:!!m.runeVault.mechanism.fragment?'密庫石碑・後段':'密庫石碑',inscription:m.runeVault.mechanism.fragment?m.runeVault.mechanism.fragment.word[m.runeVault.mechanism.fragment.at]:mechanismWords(m.runeVault.mechanism)[0],x:480,y:390});
  if(n.id==='battle1'&&n.cleared&&!!m.runeVault.mechanism.fragment&&!m.runeVault.partSeen)add({id:'vaultPart',kind:'tablet',label:'密庫石碑・首段',inscription:m.runeVault.mechanism.fragment.word.slice(0,m.runeVault.mechanism.fragment.at)+'?'+m.runeVault.mechanism.fragment.word.slice(m.runeVault.mechanism.fragment.at+1),x:480,y:420});
  if(n.cleared&&m.runeEvent&&!m.runeEvent.seen&&m.edges.some(e=>e.event&&e.a===n.id&&m.nodes[e.b]?.route==='puzzle'))add({id:'eventClueRune',kind:'tablet',label:'星印石碑',inscription:mechanismWords(m.runeEvent.mechanism)[0],x:480,y:190});
@@ -649,11 +649,11 @@ function finishEndgame(g,p){
  g.portal={...freePosition(480,p.y<250?490:145,g.walls,45),radius:46,kind:done?'victory':'endgame'};
 }
 function enterCorridor(g,p){
- resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,compact:true,rest:newCorridorRest(),claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
+ resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,compact:true,rest:newCorridorRest(g.corridorReward||undefined),claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
  p.x=CORRIDOR_DOORS.west.x+100;p.y=CORRIDOR_DOORS.west.y;p.facing=0;
- g.chest={...CORRIDOR_CHEST,opened:false,optional:true};g.portal={...CORRIDOR_DOORS.east,radius:43,kind:'battle'};
+ g.chest=g.room.rest.reward==='chest'?{...CORRIDOR_CHEST,opened:false,optional:true}:null;g.portal={...CORRIDOR_DOORS.east,radius:43,kind:'battle'};
 }
-function collectChest(g,p){if(g.chest&&!g.chest.opened&&Math.hypot(p.x-g.chest.x,p.y-g.chest.y)<42){g.chest.opened=true;for(const member of g.players){member.profile.materials+=g.hard?22:12;member.potions=Math.min(3,member.potions+1)}g.fx.push({kind:'loot',x:g.chest.x,y:g.chest.y,radius:28,owner:p.id,ttl:1.5,text:'秘藏：鍛造石＋藥水'})}}
+function collectChest(g,p){if(g.chest&&!g.chest.opened&&Math.hypot(p.x-g.chest.x,p.y-g.chest.y)<42){g.chest.opened=true;if(g.room?.type==='corridor'&&g.room.rest){g.room.rest.choice='chest';g.room.rest.receipt='秘藏已領取';}for(const member of g.players){member.profile.materials+=g.hard?22:12;member.potions=Math.min(3,member.potions+1)}g.fx.push({kind:'loot',x:g.chest.x,y:g.chest.y,radius:28,owner:p.id,ttl:1.5,text:'秘藏：鍛造石＋藥水'})}}
 function exploreRoom(g,p,dt){
  const room=g.room;if(!room||g.phase!=='explore')return;
  if(room.type==='corridor'){const reward=tickCorridorRest(room,p,dt);if(reward)g.fx.push({kind:'blessing',route:reward.id,x:reward.x,y:reward.y,radius:36,ttl:1.45,owner:p.id,text:reward.text});return;}
