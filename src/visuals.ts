@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import {actorAttackPose,playerCastPose} from './vfx.mjs';
 import {idlePose} from './idle-motion.mjs';
 import {patrolPose} from './patrol-motion.mjs';
+import {sealGateTexture} from './dungeon-art-layout.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
 const ACTORS=['lancer','lancer-attack','lancer-sweep','warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss','summoner','summoner-move','summoner-attack','summonWolf','summonWolf-move','summonWolf-attack','summonBird','summonBird-move','summonBird-attack','summonGolem','summonGolem-move','summonGolem-attack'];
 export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
@@ -15,6 +16,7 @@ export function loadVisuals(scene:Phaser.Scene){
  for(const key of MAPS)scene.load.image('floor-'+key,'/art/battle/floor-'+key+'.webp');
  for(const key of Object.keys(BLESSINGS))scene.load.image('blessing-'+key,'/art/battle/blessing-'+key+'.webp');
  scene.load.image('painted-gate','/art/battle/portal.webp');
+ for(const k of ['seal-gate-locked','seal-gate-open'])scene.load.image(k,'/art/battle/'+k+'.webp');
  scene.load.image('painted-chest','/art/battle/chest.webp');
  scene.load.image('royal-chest','/art/battle/chest-royal.webp');
 }
@@ -25,12 +27,17 @@ export class BattleVisuals {
  stage(key:string){const k='floor-'+key;if(!this.scene.textures.exists(k)){this.floor.setVisible(false);return false}this.floor.setVisible(true).setTexture(k).setDisplaySize(960,640);return true}
  begin(){this.used=0;this.gateUsed=0;this.chestUsed=0;this.shrineUsed=0}
  end(){for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);for(let i=this.gateUsed;i<this.gates.length;i++)this.gates[i].setVisible(false);for(let i=this.chestUsed;i<this.chests.length;i++)this.chests[i].setVisible(false);for(let i=this.shrineUsed;i<this.shrines.length;i++)this.shrines[i].setVisible(false)}
+ hasSealedGateArt(o:any){const texture=sealGateTexture(o);return !!texture&&this.scene.textures.exists(texture);}
  gate(g:G,o:any,c:number,t:number){
-  if(!this.scene.textures.exists('painted-gate'))return false;
-  const i=this.gateUsed++;let s=this.gates[i];if(!s){s=this.scene.add.image(0,0,'painted-gate').setOrigin(.5,.91).setDepth(1.5);this.gates.push(s)}
-  const r=o.radius,pulse=this.quality.cheap?.65:.5+.5*Math.sin(t/350),h=Math.min(113,2.35*r),w=h*s.width/s.height;
+  const sealed=this.hasSealedGateArt(o),key=sealed?sealGateTexture(o)!:'painted-gate';
+  if(!this.scene.textures.exists(key))return false;
+  const i=this.gateUsed++;let s=this.gates[i];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.91).setDepth(1.5);this.gates.push(s)}
+  if(s.texture.key!==key)s.setTexture(key);
+  const r=o.radius,pulse=this.quality.cheap?.65:.5+.5*Math.sin(t/350),h=sealed?Math.min(115,2.7*r):Math.min(113,2.35*r),w=h*s.width/s.height;
   g.fillStyle(0x10232c,.48).fillEllipse(o.x,o.y+12,r*2,23);g.fillStyle(c,.12).fillEllipse(o.x,o.y+9,r*1.8,24);g.lineStyle(3,c,.82).strokeEllipse(o.x,o.y+9,r*1.8,24);
-  s.setVisible(true).setPosition(o.x,o.y+12).setDisplaySize(w,h).setTint(Phaser.Display.Color.GetColor(Math.min(255,165+(c>>16)*.36),Math.min(255,165+((c>>8)&255)*.36),Math.min(255,165+(c&255)*.36)));
+  s.setVisible(true).setPosition(o.x,o.y+12).setDisplaySize(w,h);
+  if(sealed){s.clearTint();return true;}
+  s.setTint(Phaser.Display.Color.GetColor(Math.min(255,165+(c>>16)*.36),Math.min(255,165+((c>>8)&255)*.36),Math.min(255,165+(c&255)*.36)));
   // Route colors stay visible on a distinct ring and glowing inset, even with particles off.
   g.fillStyle(c,.18+pulse*.13).fillEllipse(o.x,o.y-17,r*.82,r*1.3);
   if(!this.quality.cheap)for(let j=0;j<4;j++){const a=t*.001+j*Math.PI/2;g.fillStyle(c,.72).fillCircle(o.x+Math.cos(a)*r*.70,o.y+5+Math.sin(a)*12,2)}

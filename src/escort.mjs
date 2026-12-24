@@ -2,6 +2,7 @@
 // to the expedition, so room resets cannot duplicate or strand the traveler.
 import {blocked,freePosition,moveOnFloor,chase,routeAround,sight} from './dungeon.mjs';
 import {linksFor} from './dungeon-graph.mjs';
+import {recordTravelerTravel} from './traveler-motion.mjs';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function activeEscort(g){const e=g.escort;return e&&!e.completed&&!g.detour&&g.graph?.current===e.room?e:null;}
 export function startEscort(g){
@@ -12,12 +13,13 @@ export function startEscort(g){
  r.rescue.started=true;r.notice='旅人已跟上，護送至'+m.nodes[target].name+'的安全撤離點';return true;
 }
 export function followEscort(g,p,dt){
- const e=activeEscort(g);if(!e||p.hp<=0)return;
- const npc=e.npc,d=distance(npc,p);if(d<=38)return;
+ const e=activeEscort(g);if(!e)return;
+ const npc=e.npc,d=distance(npc,p);npc.walking=false;if(p.hp<=0||d<=38)return;const oldX=npc.x,oldY=npc.y;
  const s=Math.min(d-38,(d>140?260:200)*dt);
  // A smaller collision footprint than the player makes narrow corridors passable.
  if(g.walls?.length)chase(npc,p.x,p.y,s,g.walls,12);
  else moveOnFloor(npc,(p.x-npc.x)/d*s,(p.y-npc.y)/d*s,g.walls,12);
+ recordTravelerTravel(npc,oldX,oldY);
 }
 export function escortReadyForDoor(g,p){
  const e=activeEscort(g);if(!e)return true;
@@ -29,8 +31,8 @@ export function placeEscort(g,p){
  e.room=g.graph.current;e.waiting=false;
  const a=p.facing||0;
  const pos=freePosition(Math.max(50,Math.min(910,p.x-Math.cos(a)*55)),Math.max(50,Math.min(590,p.y-Math.sin(a)*55)),g.walls,14);
- e.npc={...pos,art:'traveler'};
- if(distance(e.npc,p)>95||!routeAround(e.npc.x,e.npc.y,p.x,p.y,g.walls,12))e.npc={x:p.x,y:p.y,art:'traveler'};
+ e.npc={...pos,art:'traveler',walking:false,flip:Math.cos(a)<-.15,traveled:0};
+ if(distance(e.npc,p)>95||!routeAround(e.npc.x,e.npc.y,p.x,p.y,g.walls,12))e.npc={x:p.x,y:p.y,art:'traveler',walking:false,flip:Math.cos(a)<-.15,traveled:0};
 }
 export function prepareEscortSafe(g,p){
  const e=activeEscort(g);if(!e||e.room!==e.target||!g.graph.nodes[e.target].cleared)return;

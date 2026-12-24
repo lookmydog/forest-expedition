@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
+import {TRAP_ART_CELL,trapArtLayout,sealArtLayout} from './dungeon-art-layout.mjs';
 import {wallArt} from './art';
 import {wallTileLayout} from './wall-tiles.mjs';
 import {enhanceWallPixels,visibleWallEdges,wallEdgeColor} from './wall-readability.mjs';
 const stages=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison'];
 const key='room-props-v1',cell=160;
 let wallTextureSerial=0;
-export function loadRoomArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/room-props-v1.webp',{frameWidth:cell,frameHeight:cell});}
+export function loadRoomArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/room-props-v1.webp',{frameWidth:cell,frameHeight:cell});scene.load.spritesheet('trap-props','/art/battle/trap-props.webp',{frameWidth:TRAP_ART_CELL,frameHeight:TRAP_ART_CELL});scene.load.image('trap-beam','/art/battle/trap-beam.webp');}
 const propPositions=[[{x:140,y:300},{x:820,y:300}],[{x:200,y:180},{x:760,y:440}],[{x:240,y:440},{x:720,y:180}]];
 export class RoomArt{
  private items:Phaser.GameObjects.Image[]=[];
@@ -56,18 +57,37 @@ export class RoomArt{
   }
  }
 }
-export function drawMechanism(g:Phaser.GameObjects.Graphics,tr:any,t:number,paint:any){
+// One reusable pool independent of combat particles. Trap art lies below the
+// exact warning outlines and character sprites; all geometry stays readable.
+export class MechanismArt{
+ private pool:Phaser.GameObjects.Image[]=[];private used=0;
+ constructor(private scene:Phaser.Scene){}
+ begin(){this.used=0}
+ end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);}
+ private draw(parts:any[]){
+  if(!parts.length||parts.some(p=>!this.scene.textures.exists(p.texture)))return false;
+  for(const p of parts){
+   let s=this.pool[this.used++];if(!s){s=this.scene.add.image(0,0,p.texture,p.frame).setDepth(.8);this.pool.push(s);}
+   s.setTexture(p.texture,p.frame).setPosition(p.x,p.y).setDisplaySize(p.w,p.h).setAngle(p.angle).setAlpha(p.alpha).setVisible(true);
+  }
+  return true;
+ }
+ trap(tr:any){return this.draw(trapArtLayout(tr))}
+ seal(seal:any){return this.draw([sealArtLayout(seal)])}
+}
+export function drawMechanism(g:Phaser.GameObjects.Graphics,tr:any,t:number,paint:any,art?:MechanismArt){
+ const painted=art?.trap(tr)===true;
  const color=tr.active?0xff765f:tr.warning?0xffc078:0x9c8cb9;
  if(tr.kind==='beam'){
   if(tr.warning||tr.active){
-   const x=tr.x-tr.w/2,y=tr.y-tr.h/2,a=tr.active?.42:.13+tr.progress*.16;
+   const x=tr.x-tr.w/2,y=tr.y-tr.h/2,a=tr.active?(painted?.17:.42):.13+tr.progress*.16;
    g.fillStyle(color,a).fillRect(x,y,tr.w,tr.h);g.lineStyle(tr.active?3:2,color,.90).strokeRect(x,y,tr.w,tr.h);
    const horizontal=tr.w>tr.h;g.lineStyle(tr.active?8:2,tr.active?0xffe2c8:color,tr.active?.82:.7);
-   if(horizontal)g.lineBetween(x,tr.y,x+tr.w,tr.y);else g.lineBetween(tr.x,y,tr.x,y+tr.h);
-   if(tr.active){g.lineStyle(2,0xffffff,.8);if(horizontal)g.lineBetween(x,tr.y,x+tr.w,tr.y);else g.lineBetween(tr.x,y,tr.x,y+tr.h);}
+   if(!painted||tr.warning){if(horizontal)g.lineBetween(x,tr.y,x+tr.w,tr.y);else g.lineBetween(tr.x,y,tr.x,y+tr.h);}
+   if(tr.active&&!painted){g.lineStyle(2,0xffffff,.8);if(horizontal)g.lineBetween(x,tr.y,x+tr.w,tr.y);else g.lineBetween(tr.x,y,tr.x,y+tr.h);}
   }
   const horizontal=tr.w>tr.h,ends=horizontal?[[tr.x-tr.w/2,tr.y],[tr.x+tr.w/2,tr.y]]:[[tr.x,tr.y-tr.h/2],[tr.x,tr.y+tr.h/2]];
-  for(const [x,y] of ends){g.fillStyle(0x241f36,.7).fillCircle(x,y,11);g.lineStyle(2,color,.9).strokeCircle(x,y,9);g.fillStyle(color,.72).fillCircle(x,y,4);}
+  if(!painted)for(const [x,y] of ends){g.fillStyle(0x241f36,.7).fillCircle(x,y,11);g.lineStyle(2,color,.9).strokeCircle(x,y,9);g.fillStyle(color,.72).fillCircle(x,y,4);}
   return;
  }
  const r=tr.radius,inner=tr.kind==='ring'?tr.inner:0;
@@ -75,15 +95,17 @@ export function drawMechanism(g:Phaser.GameObjects.Graphics,tr:any,t:number,pain
   if(inner){g.lineStyle(r-inner,color,tr.active?.34:.14+tr.progress*.14).strokeCircle(tr.x,tr.y,(r+inner)/2);g.lineStyle(2,color,.9).strokeCircle(tr.x,tr.y,inner)}
   else g.fillStyle(color,tr.active?.3:.1+tr.progress*.16).fillCircle(tr.x,tr.y,r);
   g.lineStyle(tr.active?3:2,color,.92).strokeCircle(tr.x,tr.y,r);
-  if(tr.active)paint.ground(tr.kind==='ring'?'enemyRing':'enemyHeavy',tr.x,tr.y,r,t,.8);
+  if(tr.active&&!painted)paint.ground(tr.kind==='ring'?'enemyRing':'enemyHeavy',tr.x,tr.y,r,t,.8);
  }
+ if(painted)return;
  // Inactive traps show an engraved rune rather than a large faint danger circle.
  const rr=tr.active||tr.warning?r-6:24;
  g.lineStyle(1.5,color,tr.active?.9:.57).strokeCircle(tr.x,tr.y,rr);
  for(let i=0;i<8;i++){const a=i*Math.PI/4,x=tr.x+Math.cos(a)*rr,y=tr.y+Math.sin(a)*rr;g.lineStyle(1.5,color,.76).beginPath().moveTo(x-4,y).lineTo(x,y-4).lineTo(x+4,y).lineTo(x,y+4).closePath().strokePath();}
  if(!(tr.active||tr.warning))g.lineStyle(1,color,.7).strokeCircle(tr.x,tr.y,12);
 }
-export function drawSeal(g:Phaser.GameObjects.Graphics,seal:any,t:number,paint:any){
+export function drawSeal(g:Phaser.GameObjects.Graphics,seal:any,t:number,paint:any,art?:MechanismArt){
+ if(art?.seal(seal))return;
  const c=seal.lit?0x9ee8c6:0xe6bb79;
  g.fillStyle(0x222938,.87).fillCircle(seal.x,seal.y,25);g.lineStyle(2,c,.85).strokeCircle(seal.x,seal.y,23);g.lineStyle(1,c,.55).strokeCircle(seal.x,seal.y,17);
  g.lineStyle(2,c,.85).beginPath().moveTo(seal.x,seal.y-14).lineTo(seal.x+12,seal.y).lineTo(seal.x,seal.y+14).lineTo(seal.x-12,seal.y).closePath().strokePath();

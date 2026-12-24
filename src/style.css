@@ -221,7 +221,7 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .jobGroup[open] summary{border-bottom:1px solid #526760}
 #jobGroups .jobs{margin:0;padding:7px;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #jobGroups .jobs .jobPortrait{max-height:85px;width:min(85px,100%);flex:0 0 auto}
-.jobPortrait.flower{background-image:url('/art/battle/flower-portrait.webp');background-size:cover;background-position:center 28%;background-repeat:no-repeat;border-color:#a0bf8a}
+.jobPortrait.flower{background-image:url('/art/battle/flower-portrait.webp');background-size:cover;background-position:center;background-repeat:no-repeat;border-color:#a0bf8a}
 .jobs button[data-job="flower"]:disabled .jobPortrait{filter:grayscale(.75) brightness(.55)}
 .jobs button[data-job="flower"][aria-pressed=true]{background:#425d45;border-color:#b5dfa2}
 .stageChoice.bloom{background:#3e5b43}
@@ -242,7 +242,7 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .stageChoice.roots{background:#3f513a}.stageChoice.roots[aria-pressed=true]{border-color:#b9d498}
 .stageChoice.rose{background:#60354c}.stageChoice.rose[aria-pressed=true]{border-color:#f3a8cf}
 
-.jobPortrait.summoner{background-image:url('/art/battle/summoner-portrait.webp');background-size:cover;background-position:center 24%;background-repeat:no-repeat;border-color:#bc9edb}
+.jobPortrait.summoner{background-image:url('/art/battle/summoner-portrait.webp');background-size:cover;background-position:center;background-repeat:no-repeat;border-color:#bc9edb}
 .jobs button[data-job="summoner"]:disabled .jobPortrait{filter:grayscale(.75) brightness(.55)}
 .jobs button[data-job="summoner"][aria-pressed=true]{background:#55436d;border-color:#dfc5f6}
 #summonerPact{border:1px solid #b998da;background:linear-gradient(135deg,#392b52,#605076);color:#f4eafa;border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;text-align:left;margin:10px 0}
@@ -260,6 +260,7 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 .skillGuideSheet .loadoutHead button{min-height:40px}
 #skillGuideJobs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #skillGuideJobs button{font-size:12px;min-height:42px;padding:6px 2px;white-space:normal}
+.skillGuideHero{display:flex;align-items:center;gap:10px;margin:10px 0;padding:6px;border-radius:7px;background:#223b32}.skillGuideHero .jobPortrait{width:62px;flex:0 0 62px;height:62px}.skillGuideHero>div:last-child{min-width:0}.skillGuideHero h3,.skillGuideHero p{margin:3px 0}
 #skillGuideList{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:8px 0}
 #skillGuideList button{min-height:52px;min-width:0;padding:5px 2px;line-height:1.2;font-size:12px}
 #skillGuideList small{display:block;opacity:.75;margin-top:3px}
@@ -358,7 +359,7 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #touch .actions .skillButton[data-skill-job=fox][data-action=skill3] .skillResource{color:#edcfff}
 #touch .actions .skillButton.aiming{border-color:#b9ffe0}
 
-.jobPortrait.lancer{background-image:url(/art/battle/lancer-portrait.webp);background-size:cover;background-position:center 25%;background-repeat:no-repeat;border-color:#9ccbb3}
+.jobPortrait.lancer{background-image:url(/art/battle/lancer-portrait.webp);background-size:cover;background-position:center;background-repeat:no-repeat;border-color:#9ccbb3}
 #baseJobGroup .jobs{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:410px){#baseJobGroup .jobs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

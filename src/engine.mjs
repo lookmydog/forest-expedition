@@ -427,7 +427,7 @@ function graphRefreshGates(g){
  const m=g.graph;if(!m||g.detour)return;
  m.gates=linksFor(m).map(l=>{
   const n=m.nodes[l.to],pos=graphDoorPoint(g,l.door);
-  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,secret:!!l.edge.secret,label:l.locked?'古文封印門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'精靈密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
+  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,sealGate:!!l.edge.lock,secret:!!l.edge.secret,label:l.locked?'古文封印門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'精靈密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
  });
  const n=m.nodes[m.current];
  refreshRuneObjects(g);
