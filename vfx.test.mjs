@@ -3,8 +3,8 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose,lancerFxLayout,flowerFxLayout} from './src/vfx.mjs';
-test('seven classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
- const all=FX_ATLASES.flat();assert.equal(new Set(all).size,118);
+test('eight classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
+ const all=FX_ATLASES.flat();assert.equal(new Set(all).size,178);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}
   assert(fxFrame(effectArt({kind:'attack'},job)));
@@ -40,8 +40,8 @@ test('enemy visual preparation and strike remain aligned to authoritative damage
  e.telegraph.remaining=.01;step(g,.05);assert(p.hp<hp);assert(e.attackPose>0);const fx=g.fx.find(f=>f.kind==='enemy');assert(fx&&fx.visualDuration===.60&&fx.monster==='sentry');
 });
 
-test('eight existing atlases remain under 1MB and new spear atlas is independently capped',()=>{
- let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<(i===9?160_000:120_000));}assert(bytes<1_000_000);
+test('original eight atlases remain under 1MB and each new atlas stays bounded',()=>{
+ let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<(i>=10?180_000:i===9?160_000:120_000));}assert(bytes<1_000_000);
 });
 
 test('new hand-painted four-frame movement sequences show distinct brush poses',()=>{
@@ -144,4 +144,67 @@ test('vine impact appears at an actual projectile hit, not before contact',()=>{
  assert.equal(e.hp,10000);assert(!g.fx.some(f=>f.kind==='vineImpact'));
  for(let i=0;i<32&&!g.fx.some(f=>f.kind==='vineImpact');i++)step(g,.05);
  assert(e.hp<10000);assert(g.fx.some(f=>f.kind==='vineImpact'&&Math.hypot(f.x-e.x,f.y-e.y)<6));
+});
+
+test('all eight playable professions use real painted cast or projectile effects in engine-driven preview',async()=>{
+ const {GUIDE_JOBS,skillPreviewArena,tickSkillPreview}=await import('./src/skill-guide.mjs');
+ const {persistentFx,rainPose}=await import('./src/vfx.mjs');
+ let passed=0;
+ for(const job of Object.keys(GUIDE_JOBS))for(let i=-1;i<4;i++){
+  const d=skillPreviewArena(job,i);let hasPaint=false;
+  for(let n=0;n<Math.ceil(d.duration/.05);n++){
+   tickSkillPreview(d,.05);
+   for(const f of d.g.fx){if(['damage','hurt','heal','hitSpark','playerImpact','combo','enemy','level'].includes(f.kind))continue;if(fxFrame(effectArt(f,job)))hasPaint=true;}
+   for(const q of d.g.projectiles)if(q.delay<=0&&fxFrame(projectileArt(q,job)))hasPaint=true;
+   for(const e of persistentFx([d.p],d.g.enemies,d.g.time*1000,d.p.id))if(fxFrame(e.art))hasPaint=true;
+  }
+  assert(hasPaint,job+' '+i);passed++;
+ }
+ assert.equal(passed,40);
+ assert.notEqual(rainPose({left:.28}).key,rainPose({left:.01}).key);
+});
+test('new visual sequences have 4 distinct frames, persistent active variations and deterministic reduced motion',async()=>{
+ const {persistentFx,playerFxLayout}=await import('./src/vfx.mjs');
+ for(const [kind,job,atlas] of [
+  ['break','warrior',10],['charge','warrior',10],['guard','warrior',10],['guard','mage',10],
+  ['triple','archer',11],['rain','archer',11],['trap','archer',11],['backshot','archer',11],
+  ['summonWolf','summoner',12],['summonBird','summoner',12],['summonGolem','summoner',12],['summonResonance','summoner',12],
+  ['moonStep','cat',13],['moonField','cat',13]]){
+  const a=effectArt({kind},job),frames=[.05,.30,.55,.80].map(p=>effectPose(a,p));
+  assert.equal(new Set(frames.map(f=>f.key)).size,4,kind);assert(frames.every(f=>f.frame.atlas===atlas),kind);
+  assert.equal(effectPose(a,.05,true).key,effectPose(a,.80,true).key);
+ }
+ for(const art of ['warriorWardA','mageWardA','archerTrapA','foxAuraA','moonDomainA','dreamResonanceA','bloomFieldA']){
+  assert(new Set([0,200,400,600,800,1000].map(t=>sustainPose(art,t,4).key)).size>1,art);
+  assert.equal(sustainPose(art,0,0).alpha,0);
+  assert.equal(sustainPose(art,0,4,true).key,sustainPose(art,800,4,true).key);
+ }
+ const data={id:'p',hp:100,job:'warrior',x:100,y:100,facing:Math.PI/2,shield:2,traps:[{x:400,y:400,r:80,ttl:5}],summons:[{hp:1,x:200,y:100,boost:3}],foxRelease:5,foxOrbs:{count:3,initial:3,ttl:5},foxClone:{x:80,y:80,r:92,ttl:2}};
+ const enemies=[{hp:4,x:500,y:300,foxCharm:2}];
+ let effects=persistentFx([data],enemies,1000,'p');
+ assert.equal(effects.filter(e=>e.art==='foxFire').length,3);assert(effects.some(e=>e.art==='warriorWardA'&&e.y===91));assert(effects.some(e=>e.art==='archerTrapA'&&e.range===80));assert(effects.some(e=>e.art==='foxCharm'));assert(effects.some(e=>e.art==='dreamResonanceA'));
+ assert(!persistentFx([{...data,hp:0}],[],1000,'p').length);
+ const layout=playerFxLayout({kind:'break',x:100,y:100,radius:120,facing:Math.PI/2},'warrior');assert(layout.y>100&&Math.abs(layout.x-100)<.001);
+});
+test('real summon appearances use distinct spirit material and trap actually triggers after the visible placement',async()=>{
+ const {skillPreviewArena,tickSkillPreview}=await import('./src/skill-guide.mjs');
+ const keys=new Set();
+ for(let i=0;i<3;i++){
+  // Sample while the short summon entrance is visible.
+  const e=skillPreviewArena('summoner',i);for(let n=0;n<6;n++)tickSkillPreview(e,.05);
+  const cast=e.g.fx.find(f=>f.kind==='summonAppear');assert(cast);keys.add(effectArt(cast,'summoner'));
+ }
+ assert.equal(keys.size,3);
+ const t=skillPreviewArena('archer',2);for(let n=0;n<15;n++)tickSkillPreview(t,.05);
+ assert(t.p.traps.length===1);assert(!t.g.fx.some(f=>f.kind==='trap'&&f.impact));
+ for(let n=0;n<15;n++)tickSkillPreview(t,.05);
+ assert(!t.p.traps.length);assert(t.g.fx.some(f=>f.kind==='trap'&&f.impact));
+});
+test('actual battle dispatch gives painted guard, rain and fox effects priority, both screens use shared live status model',()=>{
+ const main=readFileSync(new URL('./src/main.ts',import.meta.url),'utf8'),guide=readFileSync(new URL('./src/skill-guide-view.ts',import.meta.url),'utf8');
+ const start=main.indexOf('const effectPriority='),fx=main.indexOf('painted=this.paint.cast(f',start),fallback=main.indexOf('if(animatedImpact(g,f,quality.cheap))',start);
+ assert(start>=0&&fx>start&&fallback>fx);
+ assert(main.includes('persistentFx(state.players,state.enemies,battleTime,id)'));assert(guide.includes('persistentFx([p],g.enemies,t,p.id)'));
+ assert(main.includes("drawPersistent('ground')"));assert(main.includes("drawPersistent('shot');drawPersistent('windup')"));
+ const lab=readFileSync(new URL('./src/fenrir-lab.ts',import.meta.url),'utf8');assert(lab.includes('/art/fenrir-lab/claw-vfx.webp'));
 });
