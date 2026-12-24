@@ -2,6 +2,7 @@ import {ROSE_DRAGON,isRoseDragon} from './rose-dragon.mjs';
 import Phaser from 'phaser';
 import {actorAttackPose,playerCastPose} from './vfx.mjs';
 import {idlePose} from './idle-motion.mjs';
+import {patrolPose} from './patrol-motion.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
 const ACTORS=['lancer','lancer-attack','lancer-sweep','warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss','summoner','summoner-move','summoner-attack','summonWolf','summonWolf-move','summonWolf-attack','summonBird','summonBird-move','summonBird-attack','summonGolem','summonGolem-move','summonGolem-attack'];
 export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
@@ -62,6 +63,20 @@ export class BattleVisuals {
   if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
  }
  actor(g:G,o:any,t:number,stage:string){
+  // Patrol guards keep their actual movement art after engagement. Use the
+  // original attack art during telegraphs, strikes and leaps.
+  if(o.patrolGuard&&o.walk>0&&o.patrolMoving&&!o.telegraph&&!o.leap&&!(o.attackPose>0)&&!reduced()){
+   const pose=patrolPose(o,false,true);
+   if(pose.animated&&this.scene.textures.exists(pose.key)){
+    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,pose.key,pose.frame).setDepth(2+this.used*.001);this.sprites.push(s);}
+    if(s.texture.key!==pose.key)s.setTexture(pose.key,pose.frame);else s.setFrame(pose.frame);
+    s.setVisible(true).setOrigin(.5,.90).setPosition(o.x,o.y+10+pose.bob).setDisplaySize(70,70).setFlipX(pose.flip).setAngle(pose.angle).setAlpha(1);
+    if(o.hit>0)s.setTint(0xffc4ae);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
+    g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,38*pose.shadow,12);
+    if(o.elite)g.lineStyle(3,0xffcb7a,.85).strokeEllipse(o.x,o.y+8,45,18);
+    return true;
+   }
+  }
   const player=!!o.job,boss=o.kind==='boss',dragon=isRoseDragon(stage,o),summon=!!o.summonKind,animatedSummon=summon||o.job==='summoner';
   const base=o.secretGuardian||o.ritualAnchor?'discovery-props':'actor-'+(summon?o.summonKind:player?o.job:boss?stage+'_boss':o.kind);
   const animated=o.job==='lancer'&&!reduced()&&o.pose?(o.pose.kind==='lanceSweep'?'-sweep':'-attack'):animatedSummon&&!reduced()?(o.attackPose>0||o.pose||o.cast?'-attack':o.walk>0&&Math.floor(t*.012)%2===0?'-move':summon&&o.summonKind==='summonBird'&&Math.floor(t*.009)%2===0?'-move':''):'';
