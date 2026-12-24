@@ -34,8 +34,9 @@ test('floating movement and separate skill finger have independent native touch 
 });
 test('attack and joystick settings persist, defaults preserve automatic lock and floating movement',()=>{
  const m=new Map(),store={getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,v)};
- assert.deepEqual(readControls(store),{attackMode:'auto',joystick:'floating'});
- saveControls(store,{attackMode:'direction',joystick:'fixed'});assert.deepEqual(readControls(store),{attackMode:'direction',joystick:'fixed'});
+ assert.deepEqual(readControls(store),{attackMode:'auto',joystick:'floating',autoAttack:false});
+ saveControls(store,{attackMode:'direction',joystick:'fixed',autoAttack:true});assert.deepEqual(readControls(store),{attackMode:'direction',joystick:'fixed',autoAttack:true});
+ m.set(CONTROL_KEY,JSON.stringify({attackMode:'direction',joystick:'fixed'}));assert.equal(readControls(store).autoAttack,false);
  m.set(CONTROL_KEY,'bad');assert.deepEqual(readControls(store),normalizeControls(null));
  const dir=headingVector(0,1);assert.deepEqual(headingVector(0,0,dir),dir);
  const p={x:400,y:300},aim=manualAim(p,dir,'rain');assert.equal(aim.x,400);assert.equal(aim.y,540);assert.equal(aim.dirY,1);

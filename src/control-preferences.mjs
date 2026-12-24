@@ -1,6 +1,6 @@
 export const CONTROL_KEY='forest-control-settings-v1';
 export function normalizeControls(value){
- return {attackMode:value?.attackMode==='direction'?'direction':'auto',joystick:value?.joystick==='fixed'?'fixed':'floating'};
+ return {attackMode:value?.attackMode==='direction'?'direction':'auto',joystick:value?.joystick==='fixed'?'fixed':'floating',autoAttack:value?.autoAttack===true};
 }
 export function readControls(storage){try{return normalizeControls(JSON.parse(storage.getItem(CONTROL_KEY)||'null'));}catch{return normalizeControls(null)}}
 export function saveControls(storage,value){const prefs=normalizeControls(value);try{storage.setItem(CONTROL_KEY,JSON.stringify(prefs));}catch{}return prefs;}

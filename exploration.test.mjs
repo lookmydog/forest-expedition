@@ -11,7 +11,7 @@ function game(kind,stage='forest'){
  g.discoveryPlan={kind,at:1};tick(g);clear(g);assert.equal(g.phase,'passage');assert(g.discovery);return {g,p};
 }
 function enter(g,p){
- const d=g.discovery;if(!d.revealed){assert(blocked(d.x,d.y,g.walls,12));at(g,p,{x:d.x+(d.x<480?60:-60),y:d.y},Math.ceil(HOLD_SECONDS/.05)+1);assert(d.revealed);assert(!g.walls.some(w=>w.secret));}
+ const d=g.discovery;if(!d.revealed){assert(!blocked(d.x,d.y,g.walls,12));at(g,p,{x:d.x+(d.x<480?60:-60),y:d.y},Math.ceil(HOLD_SECONDS/.05)+1);assert(d.revealed);assert(!g.walls.some(w=>w.secret));}
  at(g,p,d);assert.equal(g.room.type,'discovery');assert(g.detour);
 }
 const select=(g,p,id,n=Math.ceil(HOLD_SECONDS/.05)+2)=>at(g,p,g.room.options.find(o=>o.id===id),n);

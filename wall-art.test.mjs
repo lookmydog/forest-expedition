@@ -5,7 +5,7 @@ import {roomGeometry,blocked} from './src/dungeon.mjs';
 import {wallTileLayout} from './src/wall-tiles.mjs';
 test('loaded transparent wall atlas is composited without an opaque rectangle or oversized dark shadow',()=>{
  const source=readFileSync(new URL('./src/room-art.ts',import.meta.url),'utf8');
- const wallLoop=source.slice(source.indexOf('for(const w of walls)'),source.indexOf('if(room&&room.type'));
+ const wallLoop=source.slice(source.indexOf('for(const w of walls)'),source.indexOf('if(walls.length&&room&&room.type'));
  assert.match(wallLoop,/if\(w\.secret\)continue/);
  assert.match(wallLoop,/wallArt\(g,w,stage\)/); // asset failure still has a readable fallback
  assert.match(wallLoop,/wallTileLayout\(w\.w,w\.h\)/);
@@ -14,7 +14,7 @@ test('loaded transparent wall atlas is composited without an opaque rectangle or
  assert.doesNotMatch(wallLoop,/fill(?:Rounded)?Rect\(/);
  assert.doesNotMatch(wallLoop,/fillStyle\(/);
 });
-test('compact amber corridor has four real side pillars and no wall blocking the direct refuge',()=>{
+test('archived compact amber corridor layout has four side pillars and no wall blocking the direct refuge',()=>{
  const walls=roomGeometry('pollen',0,'corridor');assert.equal(walls.length,4);
  assert(blocked(260,170,walls,0));assert(blocked(680,460,walls,0));
  for(let x=340;x<=620;x+=5)assert(!blocked(x,320,walls,14));
