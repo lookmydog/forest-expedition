@@ -3,14 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import ts from 'typescript';
 import {runeQuest} from './src/rune-quest.mjs';
+import {graphEventRoom,discoveryRoom,advanceGraphPatrol} from './src/exploration.mjs';
+import {PATROL_MOTION,PATROL_ATLASES,patrolPose} from './src/patrol-motion.mjs';
 const source=fs.readFileSync(new URL('./src/discovery-art.ts',import.meta.url),'utf8');
-const js=ts.transpileModule(source.replace("from './exploration.mjs'",'from '+JSON.stringify(new URL('./src/exploration.mjs',import.meta.url).href)),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const js=ts.transpileModule(source.replace("from './exploration.mjs'",'from '+JSON.stringify(new URL('./src/exploration.mjs',import.meta.url).href)).replace("from './patrol-motion.mjs'",'from '+JSON.stringify(new URL('./src/patrol-motion.mjs',import.meta.url).href)),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const {DiscoveryArt,loadDiscoveryArt}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 function sceneMock(){
  const loaded=[],sprites=[];
  const g=new Proxy({}, {get:()=>()=>g});
  const scene={load:{image:(key,path)=>loaded.push({key,path}),spritesheet:(key,path)=>loaded.push({key,path})},textures:{exists:()=>true},add:{image(x,y,key,frame){
-  const s={x,y,key,frame,visible:true,setOrigin(){return this;},setDepth(){return this;},setPosition(x,y){this.x=x;this.y=y;return this;},setDisplaySize(w,h){this.w=w;this.h=h;return this;},setAlpha(){return this;},setVisible(v){this.visible=v;return this;},setFrame(f){this.frame=f;return this;},setTexture(k,f){this.key=k;this.frame=f;return this;}};
+  const s={x,y,key,frame,texture:{key},visible:true,setOrigin(){return this;},setDepth(){return this;},setPosition(x,y){this.x=x;this.y=y;return this;},setDisplaySize(w,h){this.w=w;this.h=h;return this;},setAlpha(alpha){this.alpha=alpha;return this;},setFlipX(flip){this.flip=flip;return this;},setAngle(angle){this.angle=angle;return this;},setVisible(v){this.visible=v;return this;},setFrame(f){this.frame=f;return this;},setTexture(k,f){this.key=k;this.texture.key=k;this.frame=f;return this;}};
   sprites.push(s);return s;
  }}};
  return {scene,loaded,sprites,g};
@@ -30,4 +32,27 @@ test('all map reading tablets and the ancient book have distinct textures; wall 
  assert(sprites.some(s=>s.visible&&s.key==='rune-tablet'));
  art.begin();art.renderGraph(g,{runeObjects:[],runeHold:{},runeVault:q,crack:{x:200,y:200}},p,0,label);art.end();
  assert(sprites.some(s=>s.visible&&s.key==='discovery-props'&&s.frame===0));assert(!sprites.some(s=>s.visible&&s.key==='rune-tablet'));
+});
+
+test('merchant NPC uses new painted texture in legacy and connected shops, remains visible after purchase',()=>{
+ const {scene,loaded,sprites,g}=sceneMock(),label=()=>{},p={profile:{materials:30,inventory:[]},hp:20,maxHp:100,potions:1};loadDiscoveryArt(scene);
+ assert(loaded.some(x=>x.key==='merchant-npc'&&x.path==='/art/battle/merchant-npc.webp'));
+ const art=new DiscoveryArt(scene);
+ for(const room of [discoveryRoom('merchant'),graphEventRoom('shop')]){
+  for(const claimed of [false,true]){room.claimed=claimed;art.begin();art.render(g,{room},p,0,label);art.end();
+   const npc=sprites.find(s=>s.visible&&s.key==='merchant-npc');assert(npc);assert.equal(npc.alpha,1);assert.equal(npc.w,94);assert.equal(npc.x,room.npc.x);assert.equal(npc.y,room.npc.y+7);
+   assert.equal(sprites.filter(s=>s.visible&&s.key==='discovery-props').length,room.options.length);
+  }
+ }
+});
+test('every patrol guard renders distinct atlas frames during actual movement and flips when reversing',()=>{
+ const {scene,loaded,sprites,g}=sceneMock(),label=()=>{},art=new DiscoveryArt(scene);loadDiscoveryArt(scene);
+ for(let i=0;i<PATROL_ATLASES.length;i++)assert(loaded.some(x=>x.key==='patrol-'+i&&x.path==='/art/battle/patrol-'+i+'.webp'));
+ for(const kind of Object.keys(PATROL_MOTION)){
+  const room=graphEventRoom('patrol'),q=room.patrol;q.kind=kind;const seen=new Set();
+  for(let i=0;i<20;i++){advanceGraphPatrol(q,.05);art.begin();art.render(g,{room},null,0,label);art.end();const s=sprites.find(x=>x.visible&&x.key===PATROL_MOTION[kind].key);assert(s);seen.add(s.frame);assert.equal(s.x,q.x);assert.equal(s.flip,kind==='wolf');}
+  assert.equal(seen.size,4,kind);
+  q.next=0;advanceGraphPatrol(q,.05);art.begin();art.render(g,{room},null,0,label);art.end();assert.equal(sprites.find(s=>s.visible&&s.key===PATROL_MOTION[kind].key).flip,kind!=='wolf',kind);
+  room.patrol.engaged=true;art.begin();art.render(g,{room},null,0,label);art.end();assert(!sprites.some(s=>s.visible&&s.key===PATROL_MOTION[kind].key));
+ }
 });

@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
+import {PATROL_ATLASES,PATROL_CELL,patrolPose} from './patrol-motion.mjs';
 import {discoveries,HOLD_SECONDS,optionAffordability} from './exploration.mjs';
 const key='discovery-props',cell=160;
+const patrolReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
 const frames:Record<string,number>={wall:0,key:1,chest:2,merchant:3,traveler:4,altar:5,guardian:6,supply:7,seal:8};
-export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.image('rune-book','/art/battle/rune-book.webp');scene.load.image('rune-tablet','/art/battle/rune-tablet.webp');scene.load.image('rune-console','/art/battle/rune-console.webp');scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
+export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.image('merchant-npc','/art/battle/merchant-npc.webp');for(let i=0;i<PATROL_ATLASES.length;i++)scene.load.spritesheet('patrol-'+i,'/art/battle/patrol-'+i+'.webp',{frameWidth:PATROL_CELL,frameHeight:PATROL_CELL});scene.load.image('rune-book','/art/battle/rune-book.webp');scene.load.image('rune-tablet','/art/battle/rune-tablet.webp');scene.load.image('rune-console','/art/battle/rune-console.webp');scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
 type G=Phaser.GameObjects.Graphics;
 type Label=(x:number,y:number,text:string,color?:string,size?:string)=>void;
 export class DiscoveryArt{
@@ -11,7 +13,7 @@ export class DiscoveryArt{
  begin(){this.used=0;this.runeUsed=0;this.consoleUsed=0;this.patrolSprite?.setVisible(false)}
  end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let i=this.runeUsed;i<this.runePool.length;i++)this.runePool[i].setVisible(false);for(let i=this.consoleUsed;i<this.consolePool.length;i++)this.consolePool[i].setVisible(false)}
  private item(g:G,art:string,x:number,y:number,size:number,alpha=1){
-  const texture=art==='book'?'rune-book':art==='tablet'?'rune-tablet':key,frame=texture===key?frames[art]:undefined;if((texture===key&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
+  const texture=art==='book'?'rune-book':art==='tablet'?'rune-tablet':art==='merchant'&&this.scene.textures.exists('merchant-npc')?'merchant-npc':key,frame=texture===key?frames[art]:undefined;if((texture===key&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
   let s=this.pool[this.used++];if(!s){s=this.scene.add.image(x,y,texture,frame).setOrigin(.5,.84).setDepth(1.56);this.pool.push(s);}
   s.setTexture(texture,frame).setPosition(x,y+7).setDisplaySize(size,size).setAlpha(alpha).setVisible(true);
   g.fillStyle(0x15221e,.32).fillEllipse(x,y+6,size*.55,12);
@@ -75,12 +77,18 @@ export class DiscoveryArt{
    if(escort.safe&&escort.room===escort.target){const o=escort.safe;this.item(g,'seal',o.x,o.y,78,escort.completed?.65:1);g.lineStyle(3,0x9ce4d2,.9).strokeCircle(o.x,o.y,54);g.fillStyle(0x9ce4d2,.13).fillCircle(o.x,o.y,54);label(o.x,o.y+62,escort.completed?'✓ 護送完成':'安全撤離點 · 等旅人抵達','#b9ffe3','15px');}
   }
   const r=state.room;if(r?.type!=='discovery')return;
-  if(r.npc&&!r.rescue?.started){this.item(g,r.npc.art,r.npc.x,r.npc.y,r.rescue?94:112,r.claimed?.72:1);label(r.npc.x,r.npc.y-(r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
+  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant';this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:r.rescue?94:112,merchant?1:r.claimed?.72:1);label(r.npc.x,r.npc.y-(merchant?72:r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
 
-  if(r.patrol&&!r.patrol.engaged&&!r.claimed){const q=r.patrol,key='actor-'+q.kind;
-   if(this.scene.textures.exists(key)){let a=this.patrolSprite;if(!a){a=this.scene.add.image(0,0,key).setDepth(1.56).setOrigin(.5,.94);this.patrolSprite=a;}if(a.texture.key!==key)a.setTexture(key);const h=54,w=Math.min(58,h*a.width/a.height);a.setPosition(q.x,q.y+9).setDisplaySize(w,h).setVisible(true);g.fillStyle(0x17241b,.55).fillEllipse(q.x,q.y+7,40,13);}else this.item(g,'guardian',q.x,q.y,88);g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-68,'巡邏守衛','#ffe4bd','15px');}
+  if(r.patrol&&!r.patrol.engaged&&!r.claimed){const q=r.patrol,reduced=patrolReduced?.matches===true,pose=patrolPose(q,reduced),base='actor-'+q.kind,animated=pose.animated&&this.scene.textures.exists(pose.key),key=animated?pose.key:base;
+   if(this.scene.textures.exists(key)){let a=this.patrolSprite;if(!a){a=this.scene.add.image(0,0,key).setDepth(1.56);this.patrolSprite=a;}if(a.texture.key!==key)a.setTexture(key,animated?pose.frame:undefined);else if(animated)a.setFrame(pose.frame);
+    const h=animated?70:54,w=animated?70:Math.min(58,h*a.width/a.height);
+    a.setOrigin(.5,animated?.90:.94).setPosition(q.x,q.y+9+(animated?pose.bob:0)).setDisplaySize(w,h).setFlipX(animated&&pose.flip).setAngle(animated?pose.angle:0).setVisible(true);
+    g.fillStyle(0x17241b,.55).fillEllipse(q.x,q.y+7,40*(animated?pose.shadow:1),13);
+   }else this.item(g,'guardian',q.x,q.y,88);
+   g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-68,'巡邏守衛','#ffe4bd','15px');
+  }
 
   if(r.chest&&!r.chest.opened){this.item(g,'chest',r.chest.x,r.chest.y,108);label(r.chest.x,r.chest.y+35,r.puzzle?.solved?'靠近領取寶箱':'古文封印寶箱','#f3ddb1','15px');}
   for(const o of r.options||[]){

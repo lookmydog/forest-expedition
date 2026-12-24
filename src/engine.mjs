@@ -1,3 +1,4 @@
+import {recordPatrolTravel} from './patrol-motion.mjs';
 import {RUNE_MECHANISM_NAMES,mechanismReady as runeMechanismReady,manipulateRune,mechanismWords} from './rune-mechanism.mjs';
 import {BAG_LIMIT,salvageValue,applySalvage} from './inventory-management.mjs';
 import {runeQuest,readingLetters,cleanLetters,learnLetters,holdRune} from './rune-quest.mjs';
@@ -586,7 +587,7 @@ function exploreGraphEvent(g,p,dt){
   if(nearby(p,q,q.radius)){
    q.engaged=true;r.notice='巡邏守衛發現你了！';g.phase='playing';g.graph.gates=[];g.projectiles=[];g.hazards=[];
    const stage=stages.find(s=>s.id===g.stage),idx=stages.indexOf(stage),hp=Math.round(360*(1+idx*.65)*difficultyHP(g)*(1+.025*Math.max(0,p.profile.level-stage.level)));
-   g.enemies=[{id:'patrol-'+g.serial,kind:q.kind||stage.waves[1][0],x:q.x,y:q.y,hp,maxHp:hp,elite:true,cd:.75,pattern:0,slow:0,armor:0,frozen:0,dot:0,dotTick:0}];
+   g.enemies=[{id:'patrol-'+g.serial,kind:q.kind||stage.waves[1][0],x:q.x,y:q.y,patrolGuard:true,patrolDistance:q.patrolDistance||0,patrolFlip:!!q.patrolFlip,patrolX:q.x,patrolY:q.y,hp,maxHp:hp,elite:true,cd:.75,pattern:0,slow:0,armor:0,frozen:0,dot:0,dotTick:0}];
    inputMap(g).delete(p.id);
   }
  }
@@ -1050,6 +1051,7 @@ if(kind==='moonBlade'){
    const px=e.x,py=e.y;if(g.walls.length)chase(e,tx,ty,s,g.walls,isRoseDragon(g.stage,e)?ROSE_DRAGON.body:boss?26:16);else{const [mx,my]=unit(tx-e.x,ty-e.y);move(e,mx*s,my*s);}if(isRoseDragon(g.stage,e)){const next=roseMoveTarget(e.x,e.y);if(!blocked(next.x,next.y,g.walls,ROSE_DRAGON.body))Object.assign(e,next);else Object.assign(e,{x:px,y:py});}e.walk=Math.hypot(e.x-px,e.y-py)>.15?1:0;
   }else e.walk=0;
  }
+ if(g.room?.event==='patrol'){for(const e of g.enemies)if(e.patrolGuard&&e.hp>0){recordPatrolTravel(e,e.patrolX,e.patrolY);e.patrolX=e.x;e.patrolY=e.y;}}
  if(g.terrain){const t=g.terrain;t.next-=dt;
   if(t.next<=0&&living.some(p=>p.hp>0)){const p=living.find(p=>p.hp>0),kind=({forest:'藤蔓束縛',marsh:'毒沼湧泉',ruins:'冰霜裂縫',temple:'月蝕地脈',shrine:'狐火地脈',volcano:'熔岩地裂',castle:'幻鏡裂隙',moonprison:'鎖月印記',frost:'霜晶裂隙',astral:'星墜印記',bloom:'枯根侵蝕',...CHAPTER_THREE_TERRAIN})[g.stage];const pos=freePosition(p.x,p.y,g.walls,10);t.zones=[{...pos,radius:['temple','shrine'].includes(g.stage)?100:75,inner:['temple','shrine'].includes(g.stage)?37:0,remaining:1.25,kind}];if(g.hard)t.zones.push({...freePosition(clamp(p.x+100,40,920),clamp(p.y-85,40,600),g.walls,10),radius:52,inner:0,remaining:1.65,kind});const special=lateGround(g.stage,pos,g.hard);if(special)t.zones=special;t.next=g.tiered&&g.difficulty==='abyss'?5.8:g.tiered&&g.difficulty==='nightmare'?6.7:g.hard?7.6:11;}
   for(const z of t.zones){z.remaining-=dt;if(z.remaining<=0){flash('enemy',z.x,z.y,z.radius,'terrain',{pattern:z.kind,inner:z.inner});for(const p of living){if(rewardTimedDodge(p,[z])){fenrirGain(p,14+talentValue(p,'fn_perfect'));flash('combo',p.x,p.y-46,0,p.id,{ttl:.72,text:'完美閃避 · CD−0.25s'});}const d=Math.hypot(p.x-z.x,p.y-z.y);if(p.hp>0&&d<z.radius&&d>=(z.inner||0)){if(p.inv>0){foxDodgeReward(p);continue;}const damage=Math.max(1,Math.round((g.tiered?12*difficultyDamage(g):g.hard?19:12)*combatBonuses(p).defense*treasureHazard(p)*(p.shield>0?.3:1)));p.hp=Math.max(0,p.hp-damage);p.inv=.35;p.hurtTime=.19;if(['forest','ruins','frost','bloom','roots'].includes(g.stage))p.terrainSlow=2;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.75,text:'−'+damage});}}if(g.stage==='marsh'||g.stage==='volcano'||g.stage==='toxin')g.hazards.push({x:z.x,y:z.y,radius:z.radius,ttl:3.4,tick:.5,kind:g.stage==='volcano'?'lava':'poison'});}}

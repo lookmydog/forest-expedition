@@ -1,3 +1,4 @@
+import {recordPatrolTravel} from './patrol-motion.mjs';
 import {BAG_LIMIT} from './inventory-management.mjs';
 import {runeQuest} from './rune-quest.mjs';
 // Optional encounters are per expedition, never part of the persisted save schema.
@@ -78,6 +79,7 @@ export function graphEventRoom(kind){
  return {...r,patrol:{x:280,y:190,points:[{x:280,y:190},{x:680,y:190},{x:680,y:355},{x:280,y:355}],next:1,speed:74,engaged:false,radius:100},notice:'守衛正在巡邏，靠近 100 範圍會開戰'};
 }
 export function advanceGraphPatrol(q,dt){
- const target=q.points[q.next],dx=target.x-q.x,dy=target.y-q.y,d=Math.hypot(dx,dy),s=Math.min(d,q.speed*dt);
+ const oldX=q.x,oldY=q.y,target=q.points[q.next],dx=target.x-q.x,dy=target.y-q.y,d=Math.hypot(dx,dy),s=Math.min(d,q.speed*dt);
  if(d<=s||d<.001){q.x=target.x;q.y=target.y;q.next=(q.next+1)%q.points.length;}else{q.x+=dx/d*s;q.y+=dy/d*s;}
+ recordPatrolTravel(q,oldX,oldY);
 }

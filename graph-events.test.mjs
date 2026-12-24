@@ -63,7 +63,7 @@ test('curse requires survivable explicit HP sacrifice, raises power, and is not 
 test('patrol actually moves, can leave before engagement, cannot re-award loot or advance story',()=>{
  const {g,p}=make('patrol');enter(g,p,'event2');const r=g.room,q=r.patrol,x=q.x;tick(g,10);assert(q.x>x);assert.equal(g.phase,'explore');assert(!q.engaged);
  enter(g,p,'battle2');enter(g,p,'event2');assert.equal(g.room,r);assert(!q.engaged);
- at(g,p,q);assert(q.engaged);assert.equal(g.phase,'playing');assert(g.enemies.some(e=>e.elite));assert.equal(g.graph.gates.length,0);assert.equal(p.profile.wins,0);
+ at(g,p,q);assert(q.engaged);assert.equal(g.phase,'playing');assert(g.enemies.some(e=>e.elite));const guard=g.enemies[0];assert(guard.patrolGuard);assert.equal(guard.patrolDistance,q.patrolDistance);p.x=850;p.y=530;p.inv=30;tick(g,15);assert(guard.patrolDistance>q.patrolDistance);assert.equal(g.graph.gates.length,0);assert.equal(p.profile.wins,0);
  clear(g);assert.equal(g.phase,'explore');assert(r.claimed);assert.equal(graphProgress(g.graph),2);assert.equal(p.profile.wins,0);
  const stones=p.profile.materials,items=p.profile.inventory.length;
  enter(g,p,'battle2');enter(g,p,'event2');tick(g,100);assert.equal(g.enemies.length,0);assert.equal(p.profile.materials,stones);assert.equal(p.profile.inventory.length,items);
