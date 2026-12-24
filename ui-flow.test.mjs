@@ -35,3 +35,14 @@ test('complete task remains available in details and result has a return path in
  assert.match(css,/\.hudDetailsPanel \.loadoutHead/);
  assert.match(css,/\.resultMetrics\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
 });
+test('difficulty is visible before chapter scrolling; task detail mirrors the final training/party text',()=>{
+ const route=html.slice(html.indexOf('id="setupRoute"'),html.indexOf('id="setupCamp"'));
+ assert(route.indexOf('id="difficultyPanel"')<route.indexOf('id="stageList"'));
+ const main=readFileSync(new URL('./src/main.ts',import.meta.url),'utf8');
+ const feed=main.slice(main.indexOf('function feed('),main.indexOf('let reportSignature'));
+ assert(feed.indexOf("setText('hudTaskFull'")>feed.indexOf("setText('wave','訓練場"));
+ assert(feed.indexOf("setText('hudTaskFull'")>feed.indexOf('renderParty(self,boss)'));
+ const backup=html.slice(html.indexOf('id="backupPanel"'),html.indexOf('id="skillGuidePanel"'));
+ assert.equal((backup.match(/class="backupSection"/g)||[]).length,3);
+ assert.deepEqual(resultReport({phase:'lost',profile:freshProfile(),progress:'2/3'}).metrics[2],['已清戰鬥房','2/3']);
+});

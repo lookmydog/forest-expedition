@@ -727,3 +727,39 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
  #hudMore{min-height:28px}.hudMeter{height:18px}.hudMeter span{line-height:16px;font-size:11px}
  #autoAttackQuick,#runeQuick{min-height:29px}
 }
+
+/* Final play-through refinements: put difficulty next to the selected stage,
+   avoid a full extra HUD row when just one quick action is visible. */
+#setupRoute .sharedAccessChoice{display:grid;grid-template-columns:22px minmax(0,1fr);gap:3px 8px;align-items:center;text-align:left}
+#setupRoute .sharedAccessChoice input{width:18px;height:18px;margin:0;justify-self:center}
+#setupRoute .sharedAccessChoice small{grid-column:2;padding:0;line-height:1.5}
+#setupRoute .stageChoice[aria-pressed=true] b:after{content:'　已選';font-size:11px}
+#setupRoute #difficultyPanel{margin:8px 0 12px}
+#setupRoute #difficultyHint{margin-bottom:0}
+.titleActions .titleUtility button{justify-items:start;text-align:left;padding:10px 12px}
+#backupPanel .loadoutHead{position:sticky;top:-12px;z-index:3;background:#1a3329;border-bottom:1px solid #7b8e70;padding:8px 0}
+.backupSection{border:1px solid #6b836c;border-radius:10px;padding:12px;margin:12px 0;background:#20382d}
+.backupSection h3{font-size:16px;margin:0 0 7px}
+.backupSection button{min-height:44px;width:100%;margin-top:6px}
+.backupSection .filePick{font-size:13px}
+#guidePanel .guideSteps p{border:1px solid #647f69;background:#20392e;padding:10px;border-radius:8px;line-height:1.55;margin:8px 0}
+#guidePanel .guideSteps b{display:inline-block;margin-bottom:4px}
+@media(max-width:650px) and (orientation:portrait){
+ .titleActions .titleUtility button{padding:8px 6px}
+ .runeTaskRow{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .runeTaskRow #task{grid-column:auto}
+ .runeTaskRow:has(button:not([hidden]) + button:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .runeTaskRow:has(button:not([hidden]) + button:not([hidden])) #task,.runeTaskRow:not(:has(button:not([hidden]))) #task{grid-column:1/-1}
+ .runeTaskRow button:not([hidden]):has(+button[hidden]),.runeTaskRow button[hidden]+button:not([hidden]){grid-column:auto;min-width:65px}
+ .trainingStats div>small:last-child{display:none}
+}
+@media(min-width:390px) and (max-width:650px) and (orientation:portrait){
+ .hudVitals:has(.foxMeter:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hudVitals .foxMeter:not([hidden]){grid-column:auto;height:20px}
+ .hudVitals .foxMeter:not([hidden]) span{line-height:18px;font-size:10px}
+}
+#backupPanel .backupTop{position:sticky;top:-16px;z-index:4;background:#1a3329;padding:4px 0;border-bottom:1px solid #7b8e70}
+#backupPanel .backupTop .loadoutHead{position:static;border:0;padding:6px 0}
+#backupPanel #backupStatus{margin:3px 0 6px;padding:7px;border:1px solid #b2a26d;background:#3b4330;border-radius:7px;color:#f4e0a8;min-height:0;font-size:12px;line-height:1.4}
+#backupPanel #backupStatus:empty{display:none}
+@media(max-width:650px){#backupPanel .backupTop{top:-12px}}

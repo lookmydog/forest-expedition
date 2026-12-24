@@ -2,7 +2,7 @@
 // rewards, training records, and checkpoint behaviour.
 export const SETUP_VIEWS=['role','route','camp','modes'];
 export function setupView(value){return SETUP_VIEWS.includes(value)?value:'role';}
-export function resultReport({phase,profile,stageName,difficultyName,modeName='',time=0,route=[],record='',training=null,best=''}) {
+export function resultReport({phase,profile,stageName,difficultyName,modeName='',time=0,progress='',route=[],record='',training=null,best=''}) {
  const outcome=phase==='won'?'won':phase==='retreated'?'retreated':'lost';
  const symbols={won:'✦',retreated:'◇',lost:'✧'};
  const kicker=training?'TRAINING REPORT':outcome==='won'?'EXPEDITION COMPLETE':outcome==='retreated'?'SAFE RETREAT':'EXPEDITION REPORT';
@@ -12,7 +12,7 @@ export function resultReport({phase,profile,stageName,difficultyName,modeName=''
  ],notes:best};
  const note=[route.length?'探索路線：'+route.join('、'):'',record].filter(Boolean).join('｜');
  return {outcome,kicker,badge:symbols[outcome],subtitle:[modeName||stageName,modeName?'':difficultyName].filter(Boolean).join(' · '),metrics:profile?[
-  ['遠征時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+profile.level],['挑戰模式',modeName||difficultyName],
+  ['遠征時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+profile.level],progress?['已清戰鬥房',progress]:['挑戰模式',modeName||difficultyName],
   ['持有鍛造石',String(profile.materials)],['背包裝備總數',profile.inventory.length+' 件'],['角色累計通關',profile.wins+' 次']
  ]:[],notes:[note,'鍛造石、背包及通關為角色目前總計，並非本次獎勵。'].filter(Boolean).join('｜')};
 }
