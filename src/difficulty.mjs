@@ -11,14 +11,25 @@ export const difficultyInfo=v=>DIFFICULTIES[difficultyId(v)];
 export const difficultyKey=(stage,difficulty='normal')=>stage+(difficultyId(difficulty)==='normal'?'':':'+difficultyId(difficulty));
 export const hasDifficultyClear=(p,stage,difficulty='normal')=>!!p?.clears?.[difficultyKey(stage,difficulty)];
 export const hasAnyClear=(p,stage)=>DIFFICULTY_IDS.some(d=>hasDifficultyClear(p,stage,d));
-export function difficultyReason(profile,stage,difficulty,stages){
+// Roster exploration is opt-in, normal-only and never marks a clear.
+export function rosterNormalAccess(roster,currentJob,stages){
+ return stages.filter(s=>Object.entries(roster||{}).some(([job,p])=>job!==currentJob&&hasDifficultyClear(p,s.id,'normal'))).map(s=>s.id);
+}
+export function sharedNormalAccess(profile,stage,rosterAccess){
+ return Array.isArray(rosterAccess)&&rosterAccess.includes(stage.id)&&Number.isFinite(profile?.level)&&profile.level>=recommendedLevel(stage,'normal');
+}
+export function difficultyReason(profile,stage,difficulty,stages,rosterAccess=[]){
  const d=difficultyId(difficulty),i=stages.findIndex(s=>s.id===stage),rank=DIFFICULTY_IDS.indexOf(d);
  if(i<0)return '無此關卡';
  // Previously recorded clears stay replayable, even legacy deep clears whose
  // old unlock rules did not require clearing the preceding map on Hard.
  if(hasDifficultyClear(profile,stage,d))return '';
  if(rank>0&&!hasDifficultyClear(profile,stage,DIFFICULTY_IDS[rank-1]))return '先通關本關'+DIFFICULTIES[DIFFICULTY_IDS[rank-1]].name;
- if(i>0&&!hasDifficultyClear(profile,stages[i-1].id,d))return '先通關'+stages[i-1].name+'（'+DIFFICULTIES[d].name+'）';
+ if(i>0&&!hasDifficultyClear(profile,stages[i-1].id,d)){
+  if(d==='normal'&&sharedNormalAccess(profile,stages[i],rosterAccess))return '';
+  if(d==='normal'&&Array.isArray(rosterAccess)&&rosterAccess.includes(stage))return '共享探索需 Lv.'+recommendedLevel(stages[i],'normal');
+  return '先通關'+stages[i-1].name+'（'+DIFFICULTIES[d].name+'）';
+ }
  return '';
 }
 export const recommendedLevel=(stage,d)=>Math.min(60,Math.max(difficultyInfo(d).minimum,stage.level+difficultyInfo(d).offset));

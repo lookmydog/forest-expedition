@@ -1,3 +1,5 @@
+import {recordTrainingDamage,recordTrainingHealing} from './training-telemetry.mjs';
+import {OBJECTIVES,OBJECTIVE_HOLD,attachDungeonObjective,objectiveRoom,activateObjective,objectiveTarget,strikeObjective,objectiveInProgress,advanceObjective,objectiveBossFactor} from './dungeon-objectives.mjs';
 import {recordPatrolTravel} from './patrol-motion.mjs';
 import {RUNE_MECHANISM_NAMES,mechanismReady as runeMechanismReady,manipulateRune,mechanismWords} from './rune-mechanism.mjs';
 import {BAG_LIMIT,salvageValue,applySalvage} from './inventory-management.mjs';
@@ -17,7 +19,7 @@ import {CHAPTER_THREE_STAGES,CHAPTER_THREE_CARDS,CHAPTER_THREE_HP,CHAPTER_THREE_
 import {assignEnemyTactics,guardMultiplier,tickEnemyTactic,augmentAmbush,interruptEnemyTactic} from './enemy-tactics.mjs';
 import {createDungeonGraph,linksFor,discoverSecret,attachGraphEvent,GRAPH_GATE_POINTS} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,hasAnyClear,affixFor,AFFIXES} from './difficulty.mjs';
-import {CONTRACTS,RUN_PERKS,runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,skillCooldownFactor,dodgeCooldownFactor,enemyDamageFactor,emptyEndgame,sanitizeEndgame,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones,RUSH_ROUNDS} from './advanced-expedition.mjs';
+import {CONTRACTS,RUN_PERKS,runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,skillCooldownFactor,dodgeCooldownFactor,enemyDamageFactor,emptyEndgame,sanitizeEndgame,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones,endgameRounds} from './advanced-expedition.mjs';
 import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,claimRelicReason,safeRelicEquip,queueRelicEffect,relicSkillMods} from './relics.mjs';
 import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,nearby,optionAffordability,graphEvents,graphEventPlan,graphEventRoom,advanceGraphPatrol} from './exploration.mjs';
 import {mechanismLayout,mechanismPhase,mechanismContains,mechanismReady} from './trap-room.mjs';
@@ -169,32 +171,33 @@ export function catIsUnlocked(profiles){return Object.values(profiles||{}).some(
 export function flowerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.flowerUnlocked===true||hasAnyClear(p,'bloom'))}
 export function summonerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.summonerUnlocked===true||hasAnyClear(p,'rose'))}
 export function withRosterUnlocks(profile,profiles){const all={...profiles,current:profile};return {...profile,runeLetters:cleanLetters(Object.values(all).map(p=>p?.runeLetters||'').join('')),foxUnlocked:foxIsUnlocked(all),catUnlocked:catIsUnlocked(all),flowerUnlocked:flowerIsUnlocked(all),summonerUnlocked:summonerIsUnlocked(all)}}
-export function stageAvailable(profile,stageId,hard=false){if(typeof hard==='string')return !difficultyReason(profile,stageId,hard,stages);const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
+export function stageAvailable(profile,stageId,hard=false,rosterAccess=[]){if(typeof hard==='string')return !difficultyReason(profile,stageId,hard,stages,rosterAccess);const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
 export const doorCount=roll=>roll<.60?1:roll<.85?2:3;
 export const createGame=(stageId='forest',hard=false,expedition=false,random=Math.random,options={})=>{
- const endgameMode=expedition&&['rush','abyss'].includes(options.mode)?options.mode:'',advanced=!!expedition&&!!options.advanced;
+ const endgameMode=expedition&&['rush','abyss','bloomRush'].includes(options.mode)?options.mode:'',advanced=!!expedition&&!!options.advanced;
  const tiered=!!expedition&&!endgameMode&&typeof options.difficulty==='string';
  const difficulty=difficultyId(tiered?options.difficulty:hard),tier=difficultyInfo(difficulty);
  if(tiered)hard=difficulty!=='normal';
- const totalWaves=endgameMode==='rush'?RUSH_ROUNDS:endgameMode==='abyss'?0:tiered?tier.waves:expedition&&hard?5:3;
+ const totalWaves=endgameMode?endgameRounds(endgameMode):tiered?tier.waves:expedition&&hard?5:3;
+ const rosterAccess=tiered&&difficulty==='normal'&&!options.party&&Array.isArray(options.rosterAccess)?stages.filter(s=>options.rosterAccess.includes(s.id)).map(s=>s.id):[];
  const counts=expedition&&!endgameMode?Array.from({length:totalWaves-1},()=>doorCount(random())):[];
  const graph=tiered&&options.graph===true?createDungeonGraph(totalWaves,counts,random):null;
  const variation=expedition&&options.variation?runVariation(random):null,legacyPlan=expedition&&!endgameMode?discoveryPlan(random,totalWaves):null;
- if(graph){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);const index=Math.max(0,stages.findIndex(s=>s.id===stageId));graph.runeIndex=index;graph.runeVault=runeQuest(index,random());if(graph.runeEvent)graph.runeEvent=runeQuest(index,random(),1);}
- return {corridorReward:expedition&&!endgameMode?corridorReward(random()):null,party:!!options.party,partyLobby:false,...(options.fenrirLab===true&&expedition&&!options.party?{fenrirLab:true}:{}),expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
+ if(graph){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);const index=Math.max(0,stages.findIndex(s=>s.id===stageId));graph.runeIndex=index;graph.runeVault=runeQuest(index,random());if(graph.runeEvent)graph.runeEvent=runeQuest(index,random(),1);attachDungeonObjective(graph,index,random);}
+ return {corridorReward:expedition&&!endgameMode?corridorReward(random()):null,party:!!options.party,partyLobby:false,rosterAccess,...(options.fenrirLab===true&&expedition&&!options.party?{fenrirLab:true}:{}),expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
 };
 
 export function nextStoryStage(g,p){
- if(!g?.expedition||g.endgameMode||g.phase!=='won'||!p||p.hp<=0)return null;
+ if(!g?.expedition||g.training||g.endgameMode||g.phase!=='won'||!p||p.hp<=0)return null;
  const next=stages[stages.findIndex(s=>s.id===g.stage)+1];if(!next)return null;
  const difficulty=difficultyId(g.difficulty??g.hard);
- const reason=difficultyReason(p.profile,next.id,difficulty,stages);
+ const reason=difficultyReason(p.profile,next.id,difficulty,stages,g.rosterAccess);
  return {stage:next,difficulty,reason};
 }
 export function continueStory(g,id,random=Math.random){
  const old=g?.players?.find(p=>p.id===id),next=nextStoryStage(g,old);
  if(!next||next.reason||g.players.length!==1)return null;
- const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty,graph:!!g.graph});
+ const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty,graph:!!g.graph,rosterAccess:g.rosterAccess});
  const p=addPlayer(fresh,id,old.job,old.profile);
  p.hp=clamp(old.hp,1,p.maxHp);p.mp=clamp(old.mp,0,p.maxMp);p.potions=old.potions;p.foxPower=old.foxPower;if(p.job==='summoner'){p.summons=structuredClone(summonActors(old));p.summonSerial=old.summonSerial||0;repositionSummons(p,fresh.walls);}
  Object.assign(p.cooldowns,old.cooldowns);
@@ -293,6 +296,7 @@ function spawn(g,variant='normal'){
  if(variant==='elite')kinds.push(kinds[0]);if(rule(g).extra&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));if(g.expedition&&g.hard&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));
  if(g.expedition)g.rooms.push(g.room.name);
  g.enemies=kinds.map((kind,i)=>{const hp=Math.round(({slime:72,wolf:96,spore:82,wisp:104,sentry:160,phantom:115,lava_lizard:106,ember:96,haunted:135,mirror:109,shadowbat:99,locksentinel:128,frost_wolf:115,ice_sprite:108,astrolabe:118,star_knight:155,thornling:168,blight_sprite:148,...CHAPTER_THREE_HP,boss:515})[kind]*factor*(g.expedition&&kind==='boss'?(g.tiered?1.80:g.hard?1.65:1.80):1));return {id:'w'+g.wave+'-'+i,kind,elite:variant==='elite',x:g.expedition&&g.room?.variant===1?240+(i%3)*240:480+(i-(kinds.length-1)/2)*Math.min(155,720/kinds.length),y:g.expedition&&g.room?.variant===1?165+Math.floor(i/3)*125:g.expedition&&g.room?.variant===2?150+(i%3)*75:190+(i%2)*50+Math.floor(i/3)*55,hp,maxHp:hp,cd:.5+i*.24,slow:0,armor:0,frozen:0,pattern:0}});
+ for(const e of g.enemies){const factor=objectiveBossFactor(g,e);if(factor<1){e.hp=e.maxHp=Math.max(1,Math.round(e.maxHp*factor));}}
  if(g.tiered&&g.hard){const elites=g.enemies.filter(e=>e.kind!=='boss');if(elites.length){const e=elites[0];e.elite=true;if(['nightmare','abyss'].includes(g.difficulty)){e.difficultyAffix=affixFor();const factor=AFFIXES[e.difficultyAffix].hp||1;e.hp=e.maxHp=Math.round(e.maxHp*factor);}}}
  if(g.expedition)for(const e of g.enemies){if(g.stage==='rose'&&g.wave===g.totalWaves){const i=g.enemies.indexOf(e);Object.assign(e,isRoseDragon(g.stage,e)?{x:480,y:230}:{x:i%2?330:630,y:350});}Object.assign(e,freePosition(e.x,e.y,g.walls,isRoseDragon(g.stage,e)?ROSE_DRAGON.body:e.kind==='boss'?28:17));e.phase2=false;e.phase3=false;e.dot=0;e.dotTick=0;e.eliteSkill=e.elite?'charge':null;}
  spaceEntryEnemies(g);
@@ -303,7 +307,7 @@ function spawn(g,variant='normal'){
  if(g.wave===2){g.chest={...freePosition(g.stage==='marsh'?835:125,g.stage==='ruins'?110:525,g.walls,24),opened:false};}
 }
 function award(p,e,g){
- if(e.ritualAnchor||e.summoned)return;
+ if(g.training||e.ritualAnchor||e.summoned)return;
  const profile=p.profile;if(g.expedition){const c=activeCard(p,'accessory');if(['spore','marsh_boss','ember','astrolabe','blight_sprite','venom_moth','seed_wisp'].includes(c))p.mp=Math.min(p.maxMp,p.mp+(c==='spore'?8:c==='ember'?12:c==='astrolabe'?18:c==='blight_sprite'?20:c==='venom_moth'?22:c==='seed_wisp'?24:15));}profile.kills++;profile.xp+=Math.round(({slime:16,wolf:24,spore:25,wisp:30,sentry:42,phantom:38,lava_lizard:48,ember:48,haunted:55,mirror:55,shadowbat:60,locksentinel:65,frost_wolf:72,ice_sprite:74,astrolabe:80,star_knight:85,thornling:90,blight_sprite:92,...CHAPTER_THREE_XP,boss:100})[e.kind]*(g.tiered?difficultyInfo(g.difficulty).xp:g.hard?1.6:1)*(g.stage==='forest'?1:1.35));
  while(profile.level<MAX_LEVEL&&profile.xp>=xpNeed(profile.level)){profile.xp-=xpNeed(profile.level);profile.level++;profile.points++;const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-old)+Math.ceil(p.maxHp*.18));p.mp=p.maxMp;g.fx.push({kind:'level',x:p.x,y:p.y,radius:38,ttl:1.2,owner:p.id,text:'LEVEL UP!'})}
  if(profile.level===MAX_LEVEL)profile.xp=Math.min(profile.xp,xpNeed(MAX_LEVEL)-1);
@@ -453,7 +457,7 @@ function graphEnter(g,p,gate){
  }else if(n.type==='battle'||n.type==='boss'||n.type==='elite'){
   g.wave=n.wave-1;startBattle(g,p,n.type==='elite'?'elite':'normal');g.room.name=n.name;
  }else if(n.type==='event'){
-  g.phase='explore';g.room=graphEventRoom(n.route);if(n.route==='puzzle'){g.room.puzzle=m.runeEvent;}if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
+  g.phase='explore';g.room=objectiveRoom(n.route)||graphEventRoom(n.route);if(n.route==='puzzle'){g.room.puzzle=m.runeEvent;}if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
  }else if(n.type==='corridor'){
   enterCorridor(g,p);g.portal=null;
  }else{
@@ -468,7 +472,7 @@ function graphEnter(g,p,gate){
  if(incoming){
   const point=graphDoorPoint(g,incoming.door),gates=linksFor(m).map(l=>({...graphDoorPoint(g,l.door),radius:41}));
   if(n.type==='boss'&&n.cleared)gates.push({...freePosition(480,90,g.walls,45),radius:43});
-  const objects=[g.chest,g.room.object,g.room.npc,...(g.room.rest?.options||[]),...(g.room.options||[]),g.room.console,g.room.tablet,...(m.runeObjects||[])].filter(Boolean);
+  const objects=[g.chest,g.room.object,g.room.npc,g.room.objective?.trigger,...(g.room.rest?.options||[]),...(g.room.options||[]),g.room.console,g.room.tablet,...(m.runeObjects||[])].filter(Boolean);
   const pos=safeGraphArrival(point,g.walls,gates,objects);p.x=pos.x;p.y=pos.y;p.facing=Math.atan2(pos.y-point.y,pos.x-point.x);
   startEntryGuard(m,incoming.edge.id,point,pos,moving);
  }else m.entryGuard=null;
@@ -489,7 +493,7 @@ function graphExplore(g,p,dt){
  const n=m.nodes[m.current];
  tickGraphRunes(g,p,dt);
  if(n.type==='side'||n.type==='vault'){if(g.room.claimed){n.cleared=true;if(n.type==='vault'&&!m.crack&&!m.edges.some(e=>e.secret&&!e.event&&e.revealed))graphRefreshGates(g);}}
- if(n.type==='event'&&g.room.claimed)n.cleared=true;
+ if(n.type==='event'&&g.room.claimed&&!g.room.objective?.failed)n.cleared=true;
  if(n.type==='corridor')n.cleared=true;
  if(m.eventClue){const c=m.eventClue;c.hold=nearby(p,c,76)?c.hold+dt:0;if(c.hold>=HOLD_SECONDS){const edge=m.edges.find(e=>e.id===c.edgeId);if(edge){edge.revealed=true;m.notice='發現隱密旅商的入口！';graphRefreshGates(g);return false;}}}
  if(m.crack){m.secretHold=nearby(p,m.crack,70)?Math.min(HOLD_SECONDS,m.secretHold+dt):0;if(m.secretHold>=HOLD_SECONDS&&discoverSecret(m)){m.notice='隱藏捷徑已開啟，可直接返回第二間魔物廳。';graphRefreshGates(g);return false;}}
@@ -573,6 +577,12 @@ function tickEscort(g,p,dt){
 }
 function exploreGraphEvent(g,p,dt){
  const r=g.room;if(r.claimed)return;
+ if(r.objective){
+  const q=r.objective;if(q.status!=='ready')return;
+  r.hold=nearby(p,q.trigger,58)?r.hold+dt:0;
+  if(r.hold>=OBJECTIVE_HOLD){const stage=stages.find(s=>s.id===g.stage);if(activateObjective(g,p,stage,stages.indexOf(stage),difficultyHP(g))){inputMap(g).delete(p.id);g.fx.push({kind:'combo',x:q.trigger.x,y:q.trigger.y,radius:36,ttl:1.2,owner:p.id,text:r.name+'・開始'});}else r.hold=0;}
+  return;
+ }
  if(r.event==='rescue'){
   if(!r.rescue.started){r.hold=nearby(p,r.npc,44)?r.hold+dt:0;if(r.hold>=HOLD_SECONDS)startEscort(g);}
   else r.notice=r.claimed?'旅人已安全抵達':'旅人跟隨中，請前往下一間主線房';
@@ -592,13 +602,25 @@ function exploreGraphEvent(g,p,dt){
   }
  }
 }
+function finishObjective(g,p,outcome){
+ const r=g.room,q=r.objective,n=g.graph.nodes[g.graph.current];
+ q.status=outcome;q.failed=outcome==='failed';
+ if(q.failed){r.claimed=true;r.notice='祭壇已被摧毀・防衛失敗，主線仍可繼續';n.failed=true;n.cleared=false;}
+ else{
+  if(q.kind==='weakeningSeal')g.bossWeakened=true;
+  eventLoot(g,p,r,OBJECTIVES[q.kind].reward,g.hard?34:22,2);n.cleared=true;
+ }
+ g.phase='explore';g.enemies=[];g.hazards=[];g.projectiles=[];g.terrain=null;g.portals=[];g.portal=null;
+ clearCombatDepth(p);p.cast=null;p.pose=null;p.dodge=null;p.chargeMotion=null;p.relicEffects=[];p.talentEffects=[];p.traps=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;
+ inputMap(g).delete(p.id);graphRefreshGates(g);
+}
 function finishGraphPatrol(g,p){
  const r=g.room;eventLoot(g,p,r,'巡邏守衛已擊退',g.hard?30:20,2);g.phase='explore';g.terrain=null;g.projectiles=[];g.hazards=[];g.graph.nodes[g.graph.current].cleared=true;
  graphRefreshGates(g);inputMap(g).delete(p.id);
 }
 function exploreDiscovery(g,p,dt){
  const r=g.room;r.clock+=dt;if(!g.graph)g.time+=dt;
- if(r.graphEvent&&(r.event==='rescue'||r.event==='puzzle'||r.event==='patrol')){exploreGraphEvent(g,p,dt);return;}
+ if(r.graphEvent&&(r.objective||r.event==='rescue'||r.event==='puzzle'||r.event==='patrol')){exploreGraphEvent(g,p,dt);return;}
  if(r.event==='secret'&&!r.claimed){
   const q=r.puzzle,o=holdRune(q,p,[r.tablet],dt,!q.solved&&!p.dodge&&Math.hypot(inputMap(g).get(p.id)?.dx||0,inputMap(g).get(p.id)?.dy||0)<.05);
   if(o?.kind==='tablet'){q.seen=true;q.notice='';learnLetters(p.profile,readingLetters(Math.max(0,stages.findIndex(s=>s.id===g.stage)),[q]));r.notice='已記錄石碑 · 對照古文圖鑑';}
@@ -631,20 +653,29 @@ function spawnEndgame(g,p){
  if(g.wave>0){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).heal||.20)));p.mp=p.maxMp;}
  resetRoom(g,p);g.wave++;const round=endgameRound(g.endgameMode,g.wave),stage=stages[round.index];
  g.stage=stage.id;g.endgameDamageScale=round.damageScale;g.phase='playing';
- g.room={type:round.boss?'endgameBoss':'endgameBattle',name:g.endgameMode==='rush'?'王戰 '+g.wave+'・'+stage.boss:'深淵第 '+g.wave+' 層',variant:g.wave%3};
+ const bloomRush=g.endgameMode==='bloomRush';
+ g.room={type:round.boss?'endgameBoss':'endgameBattle',name:bloomRush?'花境王戰 '+g.wave+'・'+stage.boss:g.endgameMode==='rush'?'王戰 '+g.wave+'・'+stage.boss:'深淵第 '+g.wave+' 層',variant:g.wave%3};
  g.rooms.push(g.room.name);g.room.openArena=true;g.walls=runRoomWalls(g,g.room.variant,'normal');
- const kinds=round.boss?[...stage.waves[2]]:[...stage.waves[g.wave%2]];if(rule(g).extra&&(!round.boss||g.endgameMode==='rush')){const extra=kinds.find(k=>k!=='boss');if(extra)kinds.push(extra);}
+ const kinds=round.boss?[...stage.waves[2]]:[...stage.waves[g.wave%2]];if(rule(g).extra&&(!round.boss||g.endgameMode==='rush'||bloomRush)){const extra=kinds.find(k=>k!=='boss');if(extra)kinds.push(extra);}
  g.enemies=kinds.map((kind,i)=>{const base=({slime:72,wolf:96,spore:82,wisp:104,sentry:160,phantom:115,lava_lizard:106,ember:96,haunted:135,mirror:109,shadowbat:99,locksentinel:128,frost_wolf:115,ice_sprite:108,astrolabe:118,star_knight:155,thornling:168,blight_sprite:148,...CHAPTER_THREE_HP,boss:760})[kind],hp=Math.round(base*round.factor*(rule(g).hp||1)*(round.boss?1.40:1));return {id:'end'+g.wave+'-'+i,kind,...freePosition(480+(i-(kinds.length-1)/2)*140,170+(i%2)*55,g.walls,kind==='boss'?28:17),hp,maxHp:hp,cd:.6+i*.20,slow:0,armor:0,frozen:0,pattern:0,phase2:false,dot:0,dotTick:0,elite:!round.boss&&g.wave%3===2&&i===0}});
+ if(bloomRush){
+  const escort=g.enemies.find(e=>e.kind!=='boss');
+  if(escort){escort.elite=true;escort.difficultyAffix=['stout','swift','savage'][(g.wave-1)%3];escort.hp=escort.maxHp=Math.round(escort.maxHp*(AFFIXES[escort.difficultyAffix].hp||1));}
+  if(g.stage==='rose')for(const [i,e] of g.enemies.entries())Object.assign(e,freePosition(isRoseDragon(g.stage,e)?480:i%2?330:630,isRoseDragon(g.stage,e)?230:350,g.walls,isRoseDragon(g.stage,e)?ROSE_DRAGON.body:17));
+  g.terrain={next:4.8,zones:[]};
+ }
  spaceEntryEnemies(g);
 }
 function finishEndgame(g,p){
  const record=p.profile.endgame??=emptyEndgame(),before=hiddenSpecialtyUnlocked(p.profile);
  if(g.endgameMode==='abyss')record.abyssBest=Math.max(record.abyssBest,g.wave);
+ else if(g.endgameMode==='bloomRush')record.bloomBest=Math.max(record.bloomBest||0,g.wave);
  else record.rushBest=Math.max(record.rushBest,g.wave);
  p.profile.materials+=Math.min(24,4+g.wave)+(g.room.type==='endgameBoss'?18:0)+(g.endgameMode==='abyss'&&rule(g).extra?3:0);
  if(g.variation&&!g.variation.perk&&g.room.type==='endgameBoss')g.variation.perk=g.variation.offer;
- const done=g.endgameMode==='rush'&&g.wave>=RUSH_ROUNDS;
- if(done){record.rushClears++;record.rushTime=Math.min(record.rushTime||Infinity,Math.ceil(g.time));p.profile.materials+=40+(rule(g).reward||0);}
+ const rounds=endgameRounds(g.endgameMode),done=rounds>0&&g.wave>=rounds;
+ if(done&&g.endgameMode==='bloomRush'){record.bloomClears=(record.bloomClears||0)+1;record.bloomTime=Math.min(record.bloomTime||Infinity,Math.ceil(g.time));p.profile.materials+=65+(rule(g).reward||0);}
+ else if(done){record.rushClears++;record.rushTime=Math.min(record.rushTime||Infinity,Math.ceil(g.time));p.profile.materials+=40+(rule(g).reward||0);}
  if(!before&&hiddenSpecialtyUnlocked(p.profile)){g.hiddenPromotion=true;g.fx.push({kind:'loot',x:p.x,y:p.y-25,radius:0,ttl:2,owner:p.id,text:'隱藏轉職已解鎖！'});}
  g.phase='passage';g.projectiles=[];g.hazards=[];g.terrain=null;g.portals=[];p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;inputMap(g).delete(p.id);
  g.portal={...freePosition(480,p.y<250?490:145,g.walls,45),radius:46,kind:done?'victory':'endgame'};
@@ -733,7 +764,7 @@ export function step(g,seconds){
  if(g.phase==='passage'||g.phase==='explore')return stepPassage(g,seconds);
  if(g.phase!=='playing'||!g.players.length||g.partyLobby)return g;
  let dt=clamp(num(seconds),0,.1);g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
- if(g.wave===0){if(g.tiered&&!stageAvailable(g.players[0].profile,g.stage,g.difficulty)){g.phase='lost';return g;}if(g.endgameMode){if(!endgameAvailable(g.players[0].profile)){g.phase='lost';return g;}spawnEndgame(g,g.players[0]);}else spawn(g);}
+ if(g.wave===0){if(g.tiered&&!stageAvailable(g.players[0].profile,g.stage,g.difficulty,g.rosterAccess)){g.phase='lost';return g;}if(g.endgameMode){if(!endgameAvailable(g.players[0].profile,g.endgameMode)){g.phase='lost';return g;}spawnEndgame(g,g.players[0]);}else spawn(g);}
  // Visual linger only: hit resolution remains synchronous to the original
  // simulation event; longer painted frames improve readability at 30 fps.
  const linger={slash:.42,spin:.68,charge:.60,break:.62,fire:.70,ice:.70,lightning:.65,guard:.56,rain:.70,trap:.58,foxfire:.50,foxOrbit:.58,foxClone:.66,foxCharm:.72,foxRelease:.88,moonBlade:.48,moonStep:.57,moonField:.54,moonBurst:.85,vineBolt:.42,healBloom:.7,bloomField:.55,bloomBurst:.8,enemy:.60};
@@ -742,12 +773,12 @@ export function step(g,seconds){
  function hit(e,p,dmg,kind='attack',statScale=1,source=p){if(e.hp<=0||e.awakenTime>0||e.ritual)return;const bonuses=combatBonuses(p),spec=p.profile.specialty;let boosted=dmg*(e.armor>0?1.25:1)*(e.kind==='boss'&&e.foxVulnerable>0?1.25:1)+(kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24):0);
  if(spec==='vanguard'&&kind==='attack')boosted*=1.20;if(spec==='vanguard'&&kind==='charge')boosted*=1.30;if(spec==='seal_saint'&&kind==='charge')boosted*=1.15;if(spec==='pyromancer'&&kind==='fire')boosted*=1.40;if(spec==='foxfire'&&['fire','foxOrbit','foxClone'].includes(kind))boosted*=1.25;if(spec==='marksman'&&kind==='triple')boosted*=1.25;if(spec==='moonblade'&&['moonBlade','moonStep'].includes(kind))boosted*=1.25;if(spec==='thornwarden'&&['vineBolt','bloomBurst'].includes(kind))boosted*=1.25;if(spec==='fen_ravager'&&['fenrirClaw','fenrirPounce'].includes(kind))boosted*=1.15;
  const talentDamage=kind==='attack'?basicTalentPercent(p):kind==='vineBolt'?talentValue(p,'b_thorn'):kind==='bloomBurst'?talentValue(p,'b_burstdmg'):kind==='moonBlade'?talentValue(p,'c_blade'):kind==='moonBurst'?talentValue(p,'c_burst'):kind==='spin'?talentValue(p,'w_whirl'):['charge','break'].includes(kind)?talentValue(p,'w_breaker'):['fire','foxOrbit'].includes(kind)?talentValue(p,'m_fire')+talentValue(p,'f_fire'):kind==='rain'?talentValue(p,'a_rain'):kind==='fenrirClaw'?talentValue(p,'fn_claw'):kind==='fenrirPounce'?talentValue(p,'fn_pouncedmg'):kind==='fenrirBite'?talentValue(p,'fn_bite'):0;boosted*=1+talentDamage/100;if(kind==='lightning'&&e.frozen>0)boosted+=talentValue(p,'m_storm');
- const crit=bonuses.crit>0&&Math.random()<bonuses.crit;const value=Math.round((boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*conditionalGearDamage(p,e,kind)*treasureDamage(p,e,kind)*(rule(g).damage||1)*(crit?1.5:1));let extra=talentFlatHit(p,e,kind,crit,g.time);if(g.expedition){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf','thornling','poisoncap','root_wolf'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:c==='thornling'?20:c==='poisoncap'?24:c==='root_wolf'?26:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss','toxin_boss','rose_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:c==='toxin_boss'?85:c==='rose_boss'?105:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}const hpBefore=e.hp,actual=Math.max(1,Math.round((value+extra)*guardMultiplier(g,e,kind)*openingMultiplier(e)));e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-actual));e.hit=.18;damageThreat(g,e,p,hpBefore-e.hp);if(p.job==='summoner'&&kind==='attack'&&e.hp<hpBefore)markDream(p,e,talentValue);if((g.expedition||g.party)&&e.hp<hpBefore){
+ const crit=bonuses.crit>0&&Math.random()<bonuses.crit;const value=Math.round((boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*conditionalGearDamage(p,e,kind)*treasureDamage(p,e,kind)*(rule(g).damage||1)*(crit?1.5:1));let extra=talentFlatHit(p,e,kind,crit,g.time);if(g.expedition){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf','thornling','poisoncap','root_wolf'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:c==='thornling'?20:c==='poisoncap'?24:c==='root_wolf'?26:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss','toxin_boss','rose_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:c==='toxin_boss'?85:c==='rose_boss'?105:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}const hpBefore=e.hp,actual=Math.max(1,Math.round((value+extra)*guardMultiplier(g,e,kind)*openingMultiplier(e)));e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-actual));e.hit=.18;recordTrainingDamage(g,kind,hpBefore-e.hp,crit);damageThreat(g,e,p,hpBefore-e.hp);if(p.job==='summoner'&&kind==='attack'&&e.hp<hpBefore)markDream(p,e,talentValue);if((g.expedition||g.party)&&e.hp<hpBefore){
   foxGain(p,kind==='attack'?7:4);const wolfHeal=fenrirDirectHit(p,g.time,kind,talentValue);if(wolfHeal>0)flash('heal',p.x,p.y-22,22,p.id,{ttl:.55,text:'獵狼回血 +'+wolfHeal});if(kind==='fenrirPounce'&&e.kind!=='boss'&&!e.ritualAnchor&&!e.awakenTime&&!e.interruptLock){e.stagger=Math.max(e.stagger||0,.22);interruptWindup(e,'fenrirPounce');}if(['break','charge','ice','moonStep','foxCharm','bloomBurst'].includes(kind))interruptEnemyTactic(g,e);if(interruptWindup(e,kind))flash('combo',e.x,e.y-35,0,p.id,{ttl:.65,text:'攻擊中斷'});
-  if(p.job==='cat'&&['attack','moonBlade','moonStep','moonField'].includes(kind)){e.moonMarks=Math.min(moonMarkCap(p),(e.moonMarks||0)+(kind==='moonStep'?2+talentValue(p,'c_stepmark'):kind==='moonBlade'&&p.profile.evolutions[0]==='cat_double'?2:1));e.moonMarkTime=9; e.moonOwner=p.id;}const [kx,ky]=unit(e.x-source.x,e.y-source.y),heavy=crit||['spin','charge','break','fire','lightning','rain','moonStep','moonBurst','fenrirClaw','fenrirPounce','fenrirBite'].includes(kind),push=e.kind==='boss'?0:e.ritualAnchor?0:e.kind==='sentry'?3:kind==='attack'&&['warrior','cat','fenrir'].includes(p.job)?3:heavy?17:7;
+  if(p.job==='cat'&&['attack','moonBlade','moonStep','moonField'].includes(kind)){e.moonMarks=Math.min(moonMarkCap(p),(e.moonMarks||0)+(kind==='moonStep'?2+talentValue(p,'c_stepmark'):kind==='moonBlade'&&p.profile.evolutions[0]==='cat_double'?2:1));e.moonMarkTime=9; e.moonOwner=p.id;}const [kx,ky]=unit(e.x-source.x,e.y-source.y),heavy=crit||['spin','charge','break','fire','lightning','rain','moonStep','moonBurst','fenrirClaw','fenrirPounce','fenrirBite'].includes(kind),push=e.trainingDummy||e.kind==='boss'?0:e.ritualAnchor?0:e.kind==='sentry'?3:kind==='attack'&&['warrior','cat','fenrir'].includes(p.job)?3:heavy?17:7;
   if(push){e.recoil={dx:kx,dy:ky,left:push,time:.12};e.stagger=Math.max(e.stagger||0,e.kind==='sentry'?.025:heavy?.10:.035);}
   flash('hitSpark',e.x,e.y-9,crit?29:heavy?21:13,p.id,{ttl:.20,heavy,crit,kindOfHit:kind,dirX:kx,dirY:ky});
-  triggerGearHit(p,kind,flash);treasureOnHit(p,e,kind,flash);afterTalentHit(g,p,e,kind,crit,hit,flash);
+  const beforeGearHeal=p.hp;triggerGearHit(p,kind,flash);recordTrainingHealing(g,p.hp-beforeGearHeal);treasureOnHit(p,e,kind,flash);afterTalentHit(g,p,e,kind,crit,hit,flash);
  }if(kind==='vineBolt'&&e.hp<hpBefore){e.slow=Math.max(e.slow||0,1.5+talentValue(p,'b_root'));const bleed=talentValue(p,'b_poison');if(bleed){e.dot=Math.max(e.dot||0,bleed);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=.8;}if(talentValue(p,'b_burstreset')&&!p.procs.flowerBurst){p.cooldowns.skill3=Math.max(0,p.cooldowns.skill3-talentValue(p,'b_burstreset'));p.procs.flowerBurst=1.2;}}
  if(kind==='lightning'&&e.frozen>0){e.frozen=0;flash('combo',e.x,e.y,38,p.id,{ttl:.85,text:'冰雷連攜!'})}flash('damage',e.x+((e.pattern||0)%3-1)*4,e.y-20,0,p.id,{ttl:.7,text:crit?'爆擊 '+(hpBefore-e.hp):String(hpBefore-e.hp)});}
  const livingTargets=(x,y,r)=>g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-x,e.y-y)<r+roseHitAssist(g.stage,e)+(e.ritualAnchor?CORE_HIT_ASSIST:0)&&sight(x,y,e.x,e.y,g.walls));
@@ -765,7 +796,7 @@ export function step(g,seconds){
    if(kind==='bloomField'&&activeRelic(p)==='flower_seed')ratio+=.015;
    if(kind==='bloomBurst'&&activeRelic(p)==='flower_haven')q.shield=Math.max(q.shield||0,1);
    const before=q.hp;q.hp=Math.min(q.maxHp,q.hp+Math.max(1,Math.round(q.maxHp*ratio)));
-   if(q.hp>before){count++;healingThreat(g,p,q,q.hp-before);flash('heal',q.x,q.y,28,p.id,{ttl:.7,text:'花神 +'+(q.hp-before)});if(kind==='healBloom'&&talentValue(p,'b_guardheal'))q.shield=Math.max(q.shield,talentValue(p,'b_guardheal'));}
+   if(q.hp>before){count++;recordTrainingHealing(g,q.hp-before);healingThreat(g,p,q,q.hp-before);flash('heal',q.x,q.y,28,p.id,{ttl:.7,text:'花神 +'+(q.hp-before)});if(kind==='healBloom'&&talentValue(p,'b_guardheal'))q.shield=Math.max(q.shield,talentValue(p,'b_guardheal'));}
    if(kind==='bloomField'){q.mp=Math.min(q.maxMp,q.mp+talentValue(p,'b_fieldmp'));q.shield=Math.max(q.shield,talentValue(p,'b_fieldguard'));}
   }
   if(count&&kind==='healBloom')p.mp=Math.min(p.maxMp,p.mp+talentValue(p,'b_manaheal'));
@@ -859,7 +890,7 @@ export function step(g,seconds){
    tickRelics(p);
    for(const tr of p.traps){tr.ttl-=dt;const hits=livingTargets(tr.x,tr.y,tr.r);if(hits.length){for(const e of hits){hit(e,p,tr.damage,'trap');e.slow=3+talentValue(p,'a_snare');const freeze=p.job==='fox'&&e.kind==='boss'?0:(tr.mods?.freeze||0)+(e.kind==='boss'?0:talentValue(p,'a_bind')+(p.job==='fox'?.7:0));if(freeze)e.frozen=Math.max(e.frozen,freeze);if(tr.mods?.dot){e.dot=tr.mods.dot;e.dotUntil=tr.mods.duration;e.dotTick=.8;}}tr.ttl=0;afterTalentArea(p,'trap',tr.x,tr.y,tr.r,hits.length);flash('trap',tr.x,tr.y,tr.r,p.id,{impact:true});if(activeRelic(p)==='hunter_echo')echo(p,'trap',tr.x,tr.y,tr.r*.82,tr.damage*.45,.45)}}
    p.traps=p.traps.filter(tr=>tr.ttl>0);
-   if(p.moonField){const f=p.moonField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.moonField=null;else {if(Math.hypot(p.x-f.x,p.y-f.y)<f.r)p.shield=Math.max(p.shield,.18);if(f.tick<=0){f.tick=1;if(Math.hypot(p.x-f.x,p.y-f.y)<f.r)talentFieldPulse(p);if(activeRelic(p)==='cat_ward'&&Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*.02)));if(p.hp>before)flash('heal',p.x,p.y,22,p.id,{ttl:.4,text:'月華 +'+(p.hp-before)});}for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'moonField',.25,f);e.slow=Math.max(e.slow||0,1.3);if(e.kind!=='boss'&&f.freeze)e.frozen=Math.max(e.frozen||0,.4);}flash('moonField',f.x,f.y,f.r,p.id,{ttl:.45});}}}
+   if(p.moonField){const f=p.moonField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.moonField=null;else {if(Math.hypot(p.x-f.x,p.y-f.y)<f.r)p.shield=Math.max(p.shield,.18);if(f.tick<=0){f.tick=1;if(Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;talentFieldPulse(p);recordTrainingHealing(g,p.hp-before);}if(activeRelic(p)==='cat_ward'&&Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*.02)));recordTrainingHealing(g,p.hp-before);if(p.hp>before)flash('heal',p.x,p.y,22,p.id,{ttl:.4,text:'月華 +'+(p.hp-before)});}for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'moonField',.25,f);e.slow=Math.max(e.slow||0,1.3);if(e.kind!=='boss'&&f.freeze)e.frozen=Math.max(e.frozen||0,.4);}flash('moonField',f.x,f.y,f.r,p.id,{ttl:.45});}}}
        if(p.bloomField){const f=p.bloomField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.bloomField=null;else if(f.tick<=0){f.tick=1;healTeam(p,f.x,f.y,f.r,f.heal,'bloomField');for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'bloomField',.20,f);e.slow=Math.max(e.slow||0,1.3);}flash('bloomField',f.x,f.y,f.r,p.id,{ttl:.5});}}
 if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){const target=chooseCombatTarget(livingTargets(p.x,p.y,330).filter(e=>!e.ritual),p,g.walls);if(target){const angle=g.time*3+o.count*2.1,x=p.x+Math.cos(angle)*28,y=p.y+Math.sin(angle)*22;const [dx,dy]=unit(target.x-x,target.y-y);g.projectiles.push({type:'foxfire',owner:p.id,x,y,dx,dy,target:target.id,speed:510,left:450,delay:0,radius:o.r,damage:o.damage,statScale:.4,kind:'foxOrbit',mods:o.mods,pierce:1,hitIds:[]});o.count--;o.delay=.46;}}if(o.ttl<=0||!o.count)p.foxOrbs=null;}
    if(p.foxClone){const c=p.foxClone;c.ttl-=dt;if(c.ttl<=0){p.foxClone=null;for(const e of livingTargets(c.x,c.y,c.r))hit(e,p,c.damage,'foxClone',1,c);flash('foxClone',c.x,c.y,c.r,p.id,{ttl:.5,impact:true});if(activeRelic(p)==='fox_echo')echo(p,'foxClone',c.x,c.y,c.r*.82,c.damage*.45,.45);}}
@@ -874,7 +905,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    collectChest(g,p);tickEscort(g,p,dt);
    for(const input of actions){
      const a=input.action;
-     if(a==='potion'){if(p.potions>0&&p.hp>0&&p.hp<p.maxHp){p.potions--;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));flash('heal',p.x,p.y,42,p.id,{ttl:.9,text:'回復生命'})}continue}
+     if(a==='potion'){if(p.potions>0&&p.hp>0&&p.hp<p.maxHp){p.potions--;const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));recordTrainingHealing(g,p.hp-before,'potion');flash('heal',p.x,p.y,42,p.id,{ttl:.9,text:'回復生命'})}continue}
      if(a==='dash'||rolling||charging||casting||p.cast||p.chargeMotion||p.cooldowns[a]>0)continue;
      let tx=input.aimX,ty=input.aimY;const directed=Number.isFinite(input.dirDistance);if(directed){tx=p.x+input.dirX*input.dirDistance;ty=p.y+input.dirY*input.dirDistance;}
      if(!directed&&!tx&&!ty){const target=p.job==='flower'&&['skill1','skill2'].includes(a)?lowestAlly(p,280):chooseCombatTarget(g.enemies,p,g.walls);tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
@@ -903,7 +934,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      const s={...base,cost:runtime.cost,r:runtime.r};
      p.mp-=s.cost;if(g.expedition&&['wisp','mirror','locksentinel','ice_sprite','pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory')))p.mp=Math.min(p.maxMp,p.mp+(['pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory'))?8:activeCard(p,'accessory')==='ice_sprite'?7:activeCard(p,'accessory')==='locksentinel'?6:activeCard(p,'accessory')==='mirror'?5:3));p.cooldowns[a]=runtime.cd;const damage=runtime.damage,dist=Math.min(Math.hypot(tx-p.x,ty-p.y),p.job==='warrior'?140:p.job==='cat'?325:430);
      let x=p.x+ax*dist,y=p.y+ay*dist;
-     const kind=s.kind;afterTalentCast(g,p,kind,damage,flash);pose(p,kind,kind==='guard'?.42:kind==='fire'?.42:kind==='triple'?.50:.32,kind==='fire'?.18:kind==='triple'?.11:.05);
+     const kind=s.kind;const beforeTalentHeal=p.hp;afterTalentCast(g,p,kind,damage,flash);recordTrainingHealing(g,p.hp-beforeTalentHeal);pose(p,kind,kind==='guard'?.42:kind==='fire'?.42:kind==='triple'?.50:.32,kind==='fire'?.18:kind==='triple'?.11:.05);
       if(kind==='fenrirClaw'||kind==='fenrirBite'){
        const range=s.r+(wolfForm(p)?15:0),targets=g.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=range+roseHitAssist(g.stage,e)&&(e.x-p.x)*ax+(e.y-p.y)*ay>=-4&&Math.abs((e.x-p.x)*ay-(e.y-p.y)*ax)<(kind==='fenrirBite'?48:76)&&sight(p.x,p.y,e.x,e.y,g.walls)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
        if(kind==='fenrirClaw'){
@@ -984,7 +1015,7 @@ if(kind==='moonBlade'){
  function beginRitual(e,phase=2){
   const base=bossRitual(g.stage,e.secretGuardian),type=phase===3?(base==='shield'?'channel':'shield'):base,ids=[];
   for(const [j,pos] of ritualCorePositions(e,g.walls,isRoseDragon(g.stage,e)).entries()){const id=e.id+'-core-'+phase+'-'+j,baseHp=Math.max(90,Math.round(e.maxHp*.11)),level=g.players[0]?.profile.level||1,hp=g.tiered?Math.min(baseHp,type==='channel'?120+6*level:200+12*level):baseHp;ids.push(id);g.enemies.push({id,kind:'sentry',ritualAnchor:true,...pos,hp,maxHp:hp,cd:999,slow:0,armor:0,frozen:999,pattern:0});}
-  e.ritual={type,ids,remaining:type==='channel'?(g.stage==='pollen'?6:5):0,heal:!e.secretGuardian&&!g.endgameMode&&g.stage==='pollen'&&phase===2};e.cd=1;delete e.telegraph;
+  e.ritual={type,ids,remaining:type==='channel'?(g.stage==='pollen'?6:5):0,heal:!e.secretGuardian&&(!g.endgameMode||g.endgameMode==='bloomRush')&&g.stage==='pollen'&&phase===2};e.cd=1;delete e.telegraph;
   flash('combo',e.x,e.y,48,e.id,{ttl:1.4,text:e.ritual.heal?'破壞核心，阻止首領治癒！':type==='channel'?'破壞核心，阻止儀式！':'破壞雙核心解除護盾'});
  }
  function processRitual(e){
@@ -1001,9 +1032,10 @@ if(kind==='moonBlade'){
    if(p.inv>0){foxDodgeReward(p);continue;}
    const parry=p.job==='lancer'&&p.lanceParry?.left>0?p.lanceParry:null; if(parry)p.lanceParry=null;const perfectGuard=!!parry||rewardTimedGuard(p);if(perfectGuard)flash('combo',p.x,p.y-46,0,p.id,{ttl:.72,text:'精準格擋'});const dmg=Math.round((boss?(angry?34:29):wolf?19:ranged?17:sentry?25:13)*difficultyDamage(g)*(e.elite?1.30:1)*(AFFIXES[e.difficultyAffix]?.damage||1)*(e.phase3?1.15:1)*(g.expedition&&boss&&angry?1.2:1)*(perfectGuard?.10:p.shield>0?.25:1)*combatBonuses(p).defense*enemyDamageFactor(g));
    const wasShielded=p.shield>0;p.hp=Math.max(0,p.hp-dmg);afterTalentDamage(g,p,e,wasShielded,hit,flash);if(['幽鎖追擊','月鎖束縛','鎖月囚籠','霜牙撲擊','冰晶寒刺','寒極震波','冰魄裂晶','荊棘刺擊','枯萎毒花','腐化藤環','枯花連爆','古根狼撲擊','根脈束縛','古根震環','薔薇斬擊'].includes(pattern))p.terrainSlow=Math.max(p.terrainSlow||0,1.6);p.inv=.3;p.hurtTime=.19;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.7,text:'−'+dmg});if(g.expedition)flash('playerImpact',p.x,p.y,18,p.id,{ttl:.20,heavy:boss});
-   if(parry&&p.hp>0){p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*talentValue(p,'l_parryheal')/100));if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=parry.r&&sight(p.x,p.y,e.x,e.y,g.walls)){hit(e,p,parry.damage,'lanceParry');flash('lanceThrust',p.x,p.y,parry.r,p.id,{facing:Math.atan2(e.y-p.y,e.x-p.x),ttl:.53,text:'架槍反擊'});}}
+   if(parry&&p.hp>0){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*talentValue(p,'l_parryheal')/100));recordTrainingHealing(g,p.hp-before);if(e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=parry.r&&sight(p.x,p.y,e.x,e.y,g.walls)){hit(e,p,parry.damage,'lanceParry');flash('lanceThrust',p.x,p.y,parry.r,p.id,{facing:Math.atan2(e.y-p.y,e.x-p.x),ttl:.53,text:'架槍反擊'});}}
    const counter=talentValue(p,'w_counter');if(counter&&p.hp>0&&p.shield>0&&!p.procs.counter&&e.hp>0&&Math.hypot(e.x-p.x,e.y-p.y)<=145&&sight(p.x,p.y,e.x,e.y,g.walls)){p.procs.counter=2;hit(e,p,counter,'guard',0);flash('guard',p.x,p.y,46,p.id,{ttl:.60,text:'格擋反擊'});}
   }
+  const altarDamage=strikeObjective(g,e,zones);if(altarDamage){const q=g.room.objective;flash('hurt',q.x,q.y-30,0,e.id,{ttl:.72,text:'祭壇 −'+altarDamage});}
   for(const s of liveSummons(g))if(zones.some(z=>{const d=Math.hypot(s.x-z.x,s.y-z.y);return d<z.radius&&d>=(z.inner||0)})){
    const damage=(boss?(angry?34:29):wolf?19:ranged?17:sentry?25:13)*difficultyDamage(g)*(e.elite?1.30:1)*(AFFIXES[e.difficultyAffix]?.damage||1)*(e.phase3?1.15:1)*enemyDamageFactor(g);
    hurtSummon(g,s,damage,talentValue,flash);
@@ -1014,19 +1046,20 @@ if(kind==='moonBlade'){
  }
  for(const e of g.enemies){
   if(e.hp<=0)continue;
-  const wolfBleed=fenrirBleedTicks(e,dt);if(wolfBleed>0&&!e.awakenTime&&!e.ritual){const before=e.hp;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-wolfBleed));if(e.hp<before)flash('damage',e.x,e.y-20,0,e.id,{ttl:.58,text:'流血 '+(before-e.hp)});if(!e.hp)continue;}tickEnemyDepth(e,dt);e.attackPose=Math.max(0,(e.attackPose||0)-dt);e.awakenTime=Math.max(0,(e.awakenTime||0)-dt);if(e.dotUntil>0){e.dotUntil-=dt;e.dotTick-=dt;if(e.dotTick<=0){e.dotTick=.8;if(!e.awakenTime&&!e.ritual){e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-(e.dot||0)));flash('damage',e.x,e.y-20,0,e.id,{ttl:.6,text:String(e.dot||0)});}if(!e.hp)continue;}}
+  const wolfBleed=fenrirBleedTicks(e,dt);if(wolfBleed>0&&!e.awakenTime&&!e.ritual){const before=e.hp;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-wolfBleed));if(e.hp<before)flash('damage',e.x,e.y-20,0,e.id,{ttl:.58,text:'流血 '+(before-e.hp)});if(!e.hp)continue;}tickEnemyDepth(e,dt);e.attackPose=Math.max(0,(e.attackPose||0)-dt);e.awakenTime=Math.max(0,(e.awakenTime||0)-dt);if(e.dotUntil>0){e.dotUntil-=dt;e.dotTick-=dt;if(e.dotTick<=0){e.dotTick=.8;if(!e.awakenTime&&!e.ritual){const before=e.hp;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-(e.dot||0)));recordTrainingDamage(g,'dot',before-e.hp);flash('damage',e.x,e.y-20,0,e.id,{ttl:.6,text:String(e.dot||0)});}if(!e.hp)continue;}}
   if(g.expedition&&e.kind==='boss'&&!e.phase2&&e.hp<e.maxHp*.48){e.phase2=true;e.recovery=0;e.awakenTime=1.0;e.cd=.9;delete e.telegraph;flash('enemy',e.x,e.y,90,e.id,{ttl:1,text:'第二階段・覺醒'});if(chapterRitualRequired(g,e)||g.advanced&&(!g.tiered||e.secretGuardian||['nightmare','abyss'].includes(g.difficulty)))beginRitual(e);else {const kind=g.stage==='forest'?'wolf':g.stage==='marsh'?'spore':g.stage==='ruins'?'wisp':g.stage==='volcano'?'ember':g.stage==='castle'?'mirror':g.stage==='moonprison'?'locksentinel':g.stage==='frost'?'ice_sprite':g.stage==='astral'?'star_knight':g.stage==='bloom'?'thornling':CHAPTER_THREE_REINFORCE[g.stage]||'phantom';for(let j=0;j<(g.hard?2:1);j++){const pos=freePosition(e.x+(j?100:-100),e.y+70,g.walls);g.enemies.push({id:e.id+'-reinforce-'+j,kind,...pos,hp:Math.round(e.maxHp*.14),maxHp:Math.round(e.maxHp*.14),cd:1.5,slow:0,armor:0,frozen:0,pattern:0});}}}
   if((chapterThirdPhase(g,e)||g.tiered&&g.difficulty==='abyss')&&e.kind==='boss'&&e.phase2&&!e.phase3&&!e.ritual&&!(e.awakenTime>0)&&e.hp<e.maxHp*.22){e.phase3=true;e.recovery=0;e.awakenTime=1;e.cd=.65;delete e.telegraph;flash('enemy',e.x,e.y,90,e.id,{ttl:1.1,text:g.stage==='rose'?'第三階段・黑薔薇終焉':'第三階段・深淵解放'});beginRitual(e,3);}
   if(e.ritualAnchor){e.hit=Math.max(0,(e.hit||0)-dt);e.walk=0;continue;}if(processRitual(e)){e.hit=Math.max(0,(e.hit||0)-dt);continue;}
   e.hit=Math.max(0,(e.hit||0)-dt);e.stagger=Math.max(0,(e.stagger||0)-dt);if(e.recoil?.time>0){const a=e.recoil,part=Math.min(a.left,a.left*dt/a.time);move(e,a.dx*part,a.dy*part);a.left-=part;a.time=Math.max(0,a.time-dt);}e.armor=Math.max(0,e.armor-dt);e.frozen=Math.max(0,e.frozen-dt);
   e.moonMarkTime=Math.max(0,(e.moonMarkTime||0)-dt);if(!e.moonMarkTime)e.moonMarks=0;
   e.foxVulnerable=Math.max(0,(e.foxVulnerable||0)-dt);
+  if(e.trainingDummy){e.walk=0;continue;}
   if(tickEnemyTactic(g,e,dt))continue;
   if(e.foxCharm>0){e.foxCharm=Math.max(0,e.foxCharm-dt);const owner=living.find(p=>p.id===e.charmOwner);if(owner&&e.foxCharm>0){const target=g.enemies.filter(a=>a!==e&&a.hp>0&&!a.foxCharm).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];e.walk=0;e.charmTick-=dt;if(target){const d=Math.hypot(target.x-e.x,target.y-e.y);e.facing=Math.atan2(target.y-e.y,target.x-e.x);if(d<135&&sight(e.x,e.y,target.x,target.y,g.walls)){if(e.charmTick<=0){hit(target,owner,e.charmDamage,'foxCharm',.3,e);e.charmTick=.8;flash('foxCharm',target.x,target.y,26,owner.id,{ttl:.36,fromX:e.x,fromY:e.y});}}else {chase(e,target.x,target.y,104*dt,g.walls,16);e.walk=1;}}continue;}}
   const decoys=living.filter(p=>p.foxClone).map(p=>p.foxClone);
   const taunt=e.kind!=='boss'?decoys.filter(c=>Math.hypot(c.x-e.x,c.y-e.y)<340&&sight(e.x,e.y,c.x,c.y,g.walls)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0]:null;
   const partyTarget=partyThreatTarget(g,e,dt),forced=g.party&&e.tauntUntil>g.time&&partyTarget?.id===e.tauntId;
-  const target=(forced?partyTarget:null)||taunt||(e.kind!=='boss'?summonTaunt(g,e):null)||partyTarget||[...living.filter(p=>p.hp>0),...decoys,...(e.kind==='boss'?[]:liveSummons(g))].sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];if(g.party)e.targetId=target?.id||'';if(!target)break;
+  const target=(forced?partyTarget:null)||taunt||(e.kind!=='boss'?summonTaunt(g,e):null)||objectiveTarget(g,e,living)||partyTarget||[...living.filter(p=>p.hp>0),...decoys,...(e.kind==='boss'?[]:liveSummons(g))].sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];if(g.party)e.targetId=target?.id||'';if(!target)break;
   const boss=e.kind==='boss',angry=boss&&e.hp<e.maxHp*.48,wolf=['wolf','lava_lizard','frost_wolf','root_wolf'].includes(e.kind),ranged=rangedMonster(e.kind),sentry=armoredMonster(e.kind);
   if(e.leap){const l=e.leap;const old=l.elapsed;l.elapsed=Math.min(l.duration,l.elapsed+dt);const fraction=(l.elapsed-old)/l.duration;move(e,(l.tx-l.ox)*fraction,(l.ty-l.oy)*fraction);e.walk=1;e.hopHeight=Math.sin(Math.PI*l.elapsed/l.duration)*(e.kind==='wolf'?13:28);
    if(l.elapsed>=l.duration-1e-8){enemyStrike(e,[{x:e.x,y:e.y,radius:l.radius}],l.pattern);e.leap=null;e.hopHeight=0;}continue;
@@ -1065,6 +1098,8 @@ if(kind==='moonBlade'){
  g.enemies=g.enemies.filter(e=>e.hp>0);
  if(!g.players.some(p=>p.hp>0)){g.phase='lost';return g;}
  if(g.fenrirLab){g.labCleared=!g.enemies.length;return g;}
+ if(g.training){if(!g.enemies.length)g.phase='won';return g;}
+ if(objectiveInProgress(g)){const stage=stages.find(s=>s.id===g.stage),outcome=advanceObjective(g,g.players[0],stage,stages.indexOf(stage),difficultyHP(g),dt);if(outcome)finishObjective(g,g.players[0],outcome);return g;}
  if(!g.enemies.length){if(g.endgameMode){finishEndgame(g,g.players[0]);return g;}if(g.room?.type==='hiddenGuardian'&&g.detour){finishHiddenGuardian(g,g.players[0]);return g;}if(g.room?.graphEvent&&g.room.event==='patrol'){finishGraphPatrol(g,g.players[0]);return g;}if(g.graph&&!g.detour&&g.graph.nodes[g.graph.current].type==='elite'){const n=g.graph.nodes[g.graph.current],p=g.players[0];drop(p,g,2,p.x,p.y);p.profile.materials+=10;if(n.route==='curse')g.challenge=true;openPassage(g,'next');return g;}if(g.wave>=g.totalWaves){g.phase='won';for(const p of g.players){const pr=p.profile,key=difficultyKey(g.stage,g.difficulty??g.hard);pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;if(g.expedition&&g.stage==='moonprison'){if(!pr.catUnlocked&&p.job!=='cat'){p.newUnlocks.cat=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'月影貓靈已救出！'});}}pr.catUnlocked=true;}if(g.expedition&&g.stage==='bloom'){if(!pr.flowerUnlocked&&p.job!=='flower'){p.newUnlocks.flower=true;if(g.rescue){g.rescue.freed=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'森羅花神的故鄉已重獲生機！'});}}pr.flowerUnlocked=true;}if(g.expedition&&g.stage==='rose'){if(!pr.summonerUnlocked&&p.job!=='summoner'){p.newUnlocks.summoner=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'夢貘御靈召喚師已解鎖！'});}pr.summonerUnlocked=true;}if(g.expedition&&g.stage==='shrine'){if(!pr.foxUnlocked&&p.job!=='fox'){p.newUnlocks.fox=true;flash('loot',p.x,p.y,40,p.id,{ttl:2,text:'九尾狐已解鎖！'});}pr.foxUnlocked=true;}if(g.expedition)pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));else pr.best[key]=Math.min(pr.best[key]||Infinity,Math.max(1,Math.ceil(g.time)));pr.materials+=(rule(g).reward||0)+(g.tiered?12+difficultyInfo(g.difficulty).stones:g.hard?(g.expedition?38:24):12)+(CHAPTER_THREE_REWARDS[g.stage]??(g.stage==='bloom'?110:g.stage==='astral'?90:g.stage==='frost'?75:g.stage==='moonprison'?60:g.stage==='castle'?48:g.stage==='volcano'?36:g.stage==='shrine'?25:g.stage==='temple'?18:g.stage==='ruins'?10:g.stage==='marsh'?5:0));if(g.challenge){pr.materials+=20;drop(p,g,2,p.x,p.y)}if(g.eventCurse){pr.materials+=20;drop(p,g,2,p.x,p.y)}awardDungeonTreasure(g,p);}if(g.expedition&&g.players.length===1)openPassage(g,'victory');}else if(g.expedition&&g.players.length===1){if(g.room?.type==='elite')for(const p of g.players){drop(p,g,2,p.x,p.y);p.profile.materials+=10;}openPassage(g,'next');}else{for(const p of g.players){if(g.party&&p.hp<=0)continue;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.3));p.mp=p.maxMp}spawn(g)}}
  return g;
 }

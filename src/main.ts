@@ -1,3 +1,8 @@
+import {RUN_CHECKPOINT_KEY,isActiveRun,readRunCheckpoint,writeRunCheckpoint,restoreRunCheckpoint,discardRunCheckpoint} from './run-checkpoint.mjs';
+import {createTrainingGame,TRAINING_SCENARIOS,TRAINING_JOBS} from './training-room.mjs';
+import {trainingSummary} from './training-telemetry.mjs';
+import {capturePreset,readPresets,writePreset,applyPreset} from './build-presets.mjs';
+import {objectiveText} from './dungeon-objectives.mjs';
 import {BAG_LIMIT,salvageReason,salvageQuote,salvageValue,inventoryItems} from './inventory-management.mjs';
 import {createRuneMechanismView} from './rune-mechanism-view';
 import {renderRuneJournal} from './rune-journal';
@@ -16,12 +21,12 @@ import {createSkillGuide} from './skill-guide-view';
 import {SUMMONS,summonReady,summonActors} from './summoner.mjs';
 import {enemyTacticsView} from './enemy-tactics-view';
 import {mapModel,graphProgress} from './dungeon-graph.mjs';
-import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,difficultyTitle,recommendedLevel,hasDifficultyClear,AFFIXES} from './difficulty.mjs';
+import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,difficultyTitle,recommendedLevel,hasDifficultyClear,AFFIXES,rosterNormalAccess} from './difficulty.mjs';
 import Phaser from 'phaser';
 import { createGame,addPlayer,setInput,step,autoBasicTarget,skills,skillUpgradeStats,foxIsUnlocked,catIsUnlocked,flowerIsUnlocked,summonerIsUnlocked,withRosterUnlocks,changeLoadout,freshProfile,sanitizeProfile,xpNeed,slotNames,stages,stageAvailable,upgradeCost,specialties,allSpecialties,specialtyAllowed,affixLabel,combatBonuses,routeOptions,selectRoute,monsterCards,cardLabel,cardCost,classSets,setCount,dungeonRoutes,retreatExpedition,nextStoryStage,continueStory,runeConsole,applyRuneMechanism } from './engine.mjs';
 import './style.css';
 import {evolutions,evolutionLevel,evolutionFor,cardPowers} from './builds.mjs';
-import {CONTRACTS,RUN_PERKS,ENDGAME_MODES,endgameAvailable,hiddenSpecialtyUnlocked,effectiveSkillCost,ritualZones,RUSH_ROUNDS} from './advanced-expedition.mjs';
+import {CONTRACTS,RUN_PERKS,ENDGAME_MODES,endgameAvailable,hiddenSpecialtyUnlocked,effectiveSkillCost,ritualZones,RUSH_ROUNDS,BLOOM_RUSH_ROUNDS,endgameRounds,endgameLockHint} from './advanced-expedition.mjs';
 import {RELICS,RELIC_COST,relicKeys,itemRelic,activeRelic,craftRelicReason,claimRelicReason,safeRelicEquip} from './relics.mjs';
 import {makeBackup,parseBackup,restoreBackup,jobs as backupJobs} from './save.mjs';
 import {backupFile,setDownloadLink} from './backup-export.mjs';
@@ -64,8 +69,66 @@ let autoLastSentAt=-Infinity,inputRoom:any=null,previousInput=0,previousHud=0,la
 const skillActions=['skill','skill1','skill2','skill3'];
 const profileKey=(j:string)=>'forest-mvp2-profile-'+j;
 const volatileProfiles:Record<string,any>={};
+let runOwner='',lastCheckpointAt=0,lastCheckpointRoom='',checkpointConflict=false,checkpointOK=true,checkpointOwned=false,checkpointClosed=false,discardArmed=false;
+const makeRunOwner=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+function currentCheckpoint(){try{return readRunCheckpoint(localStorage)}catch{return {status:'unavailable'}}}
+function refreshResume(){
+ const info=currentCheckpoint(),record=info.record,ready=info.status==='ready';
+ show('resumeTitle',ready);show('resumePanel',!['empty','unavailable'].includes(info.status));show('resumeSetup',ready);
+ const g=record?.state,p=g?.players?.[0],label=ready&&p?(jobs[p.job]?.name||p.job)+' · '+(g.endgameMode?ENDGAME_MODES[g.endgameMode]:(stages.find(s=>s.id===g.stage)?.name||g.stage))+' · '+(g.room?.name||'出發準備')+'｜HP '+Math.ceil(p.hp)+'/'+p.maxHp+' · MP '+Math.floor(p.mp)+'/'+p.maxMp:info.status==='stale'?'角色存檔較新，為避免回溯進度，不能恢復此暫存。':'暫存無法讀取，角色存檔不受影響。';
+ setText('resumeTitleHint',label);setText('resumeHint',label);
+ if(!discardArmed)setText('discardResume','放棄暫存');
+}
+function checkpointBeforeProfile(p:any,force=false){
+ if(mode!=='solo'||state?.training||!runOwner)return true;
+ if(checkpointConflict)return false;
+ if(!isActiveRun(state)){
+  if(checkpointClosed)return true;
+  // Closing a finished or defeated run must never leave an older playable snapshot.
+  const old=currentCheckpoint();
+  if((old.record&&old.record.owner!==runOwner)||(checkpointOwned&&old.status==='empty')){checkpointConflict=true;return false}
+  checkpointOK=discardRunCheckpoint(localStorage,runOwner);checkpointClosed=checkpointOK;return true;
+ }
+ const roomKey=state.phase+':'+state.wave+':'+(state.graph?.current||state.room?.name||'')+':'+!!state.detour;
+ const now=performance.now(),changed=p&&JSON.stringify(p.profile)!==lastSaved;
+ if(!force&&!changed&&roomKey===lastCheckpointRoom&&now-lastCheckpointAt<1000)return true;
+ let result;try{result=writeRunCheckpoint(localStorage,state,runOwner,{requireOwned:checkpointOwned})}catch{result={ok:false,reason:'storage'}}
+ checkpointOK=!!result.ok;
+ if(!result.ok&&(result.reason==='owner'||result.reason==='stale')){checkpointConflict=true;show('saveWarn',true);setText('saveWarn','⚠ 暫存已由其他分頁更新，請返回選單後重新繼續。');stopMovement();return false;}
+ if(result.ok){checkpointOwned=true;lastCheckpointAt=now;lastCheckpointRoom=roomKey;}
+ else{show('saveWarn',true);setText('saveWarn','⚠ 遠征暫存未完成，請先保留遊戲畫面或匯出角色備份。');}
+ return true; // Profile saving remains available if the run snapshot exceeds quota.
+}
+function beginCheckpoint(claim=false){
+ if(mode!=='solo'||state?.training||!isActiveRun(state))return;
+ runOwner=makeRunOwner();lastCheckpointAt=0;lastCheckpointRoom='';checkpointConflict=false;checkpointOwned=false;checkpointClosed=false;
+ let result;try{result=writeRunCheckpoint(localStorage,state,runOwner,{claim})}catch{result={ok:false,reason:'storage'}}
+ checkpointOK=!!result.ok;checkpointOwned=checkpointOK;checkpointConflict=!result.ok&&['owner','stale'].includes(result.reason);
+ if(result.ok){show('saveWarn',false);setText('saveWarn','⚠ 儲存失敗，請匯出備份');lastCheckpointAt=performance.now();lastCheckpointRoom=state.phase+':'+state.wave+':'+(state.graph?.current||state.room?.name||'')+':'+!!state.detour;}
+ else{show('saveWarn',true);setText('saveWarn','⚠ 遠征暫存未完成。');}
+}
+function resumeSavedExpedition(){
+ const info=currentCheckpoint();if(info.status!=='ready'||!info.record){refreshResume();return;}
+ const g=restoreRunCheckpoint(info.record),p=g.players[0];
+ job=p.job;stageId=g.stage;difficulty=g.difficulty;runMode=g.endgameMode||'story';id='solo';state=g;show('guidePanel',false);
+ start('solo',true,true);saveProfile(p,true);
+}
+function discardSavedExpedition(){
+ const info=currentCheckpoint();if(info.status==='empty'){refreshResume();return}
+ if(!discardArmed){discardArmed=true;setText('discardResume','再次確認放棄');return}
+ try{
+  // If the browser stopped between checkpoint and profile writes, commit the
+  // matching checkpoint's earned profile before discarding the run itself.
+  if(info.status==='ready'&&info.record){const p=info.record.state.players[0];localStorage.setItem(profileKey(p.job),JSON.stringify(p.profile));delete volatileProfiles[p.job];}
+  if(!discardRunCheckpoint(localStorage))throw Error('無法清除暫存');
+  discardArmed=false;refreshResume();summary();notice('已放棄暫存遠征，已取得的角色戰利品保留。');
+ }catch{notice('無法放棄暫存，請先匯出備份，確認裝置儲存空間。');}
+}
+function hasSuspendedRun(){const info=currentCheckpoint();return !['empty','unavailable'].includes(info.status)}
+
 function readProfile(j:string){if(volatileProfiles[j])return sanitizeProfile(volatileProfiles[j],j);try{return sanitizeProfile(JSON.parse(localStorage.getItem(profileKey(j))||'null'),j);}catch{return freshProfile()}}
 function readRoster(){return Object.fromEntries(backupJobs.map(j=>[j,readProfile(j)]))}
+function currentRosterAccess(roster=readRoster()){return ($<HTMLInputElement>('sharedNormalAccess')).checked?rosterNormalAccess(roster,job,stages):[];}
 function unlockedFox(){return foxIsUnlocked(readRoster())}
 function unlockedCat(){return catIsUnlocked(readRoster())}
 function unlockedFlower(){return flowerIsUnlocked(readRoster())}
@@ -77,7 +140,7 @@ function rememberSummoner(){const f=readProfile('summoner');if(f.summonerUnlocke
 function rememberFlower(){const f=readProfile('flower');if(f.flowerUnlocked)return;f.flowerUnlocked=true;try{localStorage.setItem(profileKey('flower'),JSON.stringify(f));delete volatileProfiles.flower;}catch{volatileProfiles.flower=f;}}
 function rememberCat(){const f=readProfile('cat');if(f.catUnlocked)return;f.catUnlocked=true;try{localStorage.setItem(profileKey('cat'),JSON.stringify(f));delete volatileProfiles.cat;}catch{volatileProfiles.cat=f;}}
 function rememberFox(){const f=readProfile('fox');if(f.foxUnlocked)return;f.foxUnlocked=true;try{localStorage.setItem(profileKey('fox'),JSON.stringify(f));delete volatileProfiles.fox;}catch{volatileProfiles.fox=f;}}
-function saveProfile(p:any){if(!['solo','camp'].includes(mode)||!p?.profile)return;const raw=JSON.stringify(p.profile);if(raw!==lastSaved){if(p.profile.foxUnlocked&&p.job!=='fox')rememberFox();if(p.profile.catUnlocked&&p.job!=='cat')rememberCat();if(p.profile.flowerUnlocked&&p.job!=='flower')rememberFlower();if(p.profile.summonerUnlocked&&p.job!=='summoner')rememberSummoner();try{localStorage.setItem(profileKey(p.job),raw);delete volatileProfiles[p.job];lastSaved=raw;show('saveWarn',false);}catch{volatileProfiles[p.job]=JSON.parse(raw);lastSaved=raw;show('saveWarn',true);notice('無法保存：請先使用備份匯出目前進度。');}}}
+function saveProfile(p:any,forceCheckpoint=false){if(state?.training||!['solo','camp'].includes(mode)||!p?.profile)return;if(!checkpointBeforeProfile(p,forceCheckpoint))return;const raw=JSON.stringify(p.profile);if(raw!==lastSaved){if(p.profile.foxUnlocked&&p.job!=='fox')rememberFox();if(p.profile.catUnlocked&&p.job!=='cat')rememberCat();if(p.profile.flowerUnlocked&&p.job!=='flower')rememberFlower();if(p.profile.summonerUnlocked&&p.job!=='summoner')rememberSummoner();try{localStorage.setItem(profileKey(p.job),raw);delete volatileProfiles[p.job];lastSaved=raw;if(checkpointOK||mode==='camp'){show('saveWarn',false);setText('saveWarn','⚠ 儲存失敗，請匯出備份');}}catch{volatileProfiles[p.job]=JSON.parse(raw);lastSaved=raw;show('saveWarn',true);notice('無法保存：請先使用備份匯出目前進度。');}}}
 function specName(p:any){return allSpecialties(p.job).find((s:any)=>s.id===p.profile.specialty)?.name||jobs[p.job]?.name||'冒險者'}
 let lastJobGroupSelection='';
 function syncJobGroups(unlockedCount:number){
@@ -85,15 +148,17 @@ function syncJobGroups(unlockedCount:number){
  setText('baseJobSummary',base.querySelectorAll('[data-job]').length+' 位'+(!linked?' · 已選 '+jobs[job].name:''));setText('linkJobSummary','瓶中微森 · '+unlockedCount+'/'+link.querySelectorAll('[data-job]').length+' 解鎖'+(linked?' · 已選 '+jobs[job].name:''));
  if(lastJobGroupSelection!==job){base.open=!linked;link.open=linked;lastJobGroupSelection=job;}
 }
-function summary(){const summoner=unlockedSummoner(),summonerButton=document.querySelector<HTMLButtonElement>('[data-job=summoner]')!;summonerButton.disabled=!summoner;$('summonerLockLabel').textContent=summoner?'夢燈・召喚・共鳴':'第15關通關解鎖';if(job==='summoner'&&!summoner){job='warrior';stageId='forest';difficulty='normal'}const flower=unlockedFlower(),flowerButton=document.querySelector<HTMLButtonElement>('[data-job=flower]')!;flowerButton.disabled=!flower;$('flowerLockLabel').textContent=flower?'藤刺・治癒・百花結界':'森羅花境救援解鎖';if(job==='flower'&&!flower){job='warrior';stageId='forest';difficulty='normal'}const cat=unlockedCat(),catButton=document.querySelector<HTMLButtonElement>('[data-job=cat]')!;catButton.disabled=!cat;$('catLockLabel').textContent=cat?'月印・影步・破印':'鎖月幽牢救援解鎖';if(job==='cat'&&!cat){job='warrior';stageId='forest';difficulty='normal'}const unlocked=unlockedFox(),foxButton=document.querySelector<HTMLButtonElement>('[data-job=fox]')!;foxButton.disabled=!unlocked;$('foxLockLabel').textContent=unlocked?'狐火・幻影・魅惑':'擊敗狐火神社首領解鎖';if(job==='fox'&&!unlocked){job='warrior';stageId='forest';difficulty='normal'}document.querySelectorAll<HTMLButtonElement>('[data-job]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.job===job)));const p=readProfile(job),spec=allSpecialties(job).find((s:any)=>s.id===p.specialty);$('profileSummary').textContent='Lv. '+p.level+' '+(spec?.name||jobs[job].name)+' · 裝備 '+p.inventory.length+' 件 · 通關 '+p.wins+' 次 · 卡冊 '+Object.keys(p.cards).length+'/'+Object.keys(monsterCards).length+(difficultyTitle(p)?' · '+difficultyTitle(p):'');
- if(!stageAvailable(p,stageId))stageId='forest';if(!stageAvailable(p,stageId,difficulty))difficulty='normal';
+function summary(){refreshResume();const summoner=unlockedSummoner(),summonerButton=document.querySelector<HTMLButtonElement>('[data-job=summoner]')!;summonerButton.disabled=!summoner;$('summonerLockLabel').textContent=summoner?'夢燈・召喚・共鳴':'第15關通關解鎖';if(job==='summoner'&&!summoner){job='warrior';stageId='forest';difficulty='normal'}const flower=unlockedFlower(),flowerButton=document.querySelector<HTMLButtonElement>('[data-job=flower]')!;flowerButton.disabled=!flower;$('flowerLockLabel').textContent=flower?'藤刺・治癒・百花結界':'森羅花境救援解鎖';if(job==='flower'&&!flower){job='warrior';stageId='forest';difficulty='normal'}const cat=unlockedCat(),catButton=document.querySelector<HTMLButtonElement>('[data-job=cat]')!;catButton.disabled=!cat;$('catLockLabel').textContent=cat?'月印・影步・破印':'鎖月幽牢救援解鎖';if(job==='cat'&&!cat){job='warrior';stageId='forest';difficulty='normal'}const unlocked=unlockedFox(),foxButton=document.querySelector<HTMLButtonElement>('[data-job=fox]')!;foxButton.disabled=!unlocked;$('foxLockLabel').textContent=unlocked?'狐火・幻影・魅惑':'擊敗狐火神社首領解鎖';if(job==='fox'&&!unlocked){job='warrior';stageId='forest';difficulty='normal'}document.querySelectorAll<HTMLButtonElement>('[data-job]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.job===job)));const p=readProfile(job),spec=allSpecialties(job).find((s:any)=>s.id===p.specialty);$('profileSummary').textContent='Lv. '+p.level+' '+(spec?.name||jobs[job].name)+' · 裝備 '+p.inventory.length+' 件 · 通關 '+p.wins+' 次 · 卡冊 '+Object.keys(p.cards).length+'/'+Object.keys(monsterCards).length+(difficultyTitle(p)?' · '+difficultyTitle(p):'');
+ const access=currentRosterAccess();
+ if(!stageAvailable(p,stageId,'normal',access))stageId='forest';if(!stageAvailable(p,stageId,difficulty,access))difficulty='normal';
  syncJobGroups(Number(unlocked)+Number(cat)+Number(flower)+Number(summoner));setText('stageSummaryText','穿越 '+stages.length+' 座地城，探索秘藏與岔路，挑戰覺醒首領，打造專屬技能流派。');
- renderStageChapters(p,unlocked,cat,flower);
- if(runMode!=='story'&&!endgameAvailable(p))runMode='story';$('endgameStatus').textContent=endgameAvailable(p)?'深淵最高 '+(p.endgame?.abyssBest||0)+' 層 · 十王連戰 '+(p.endgame?.rushBest||0)+'/'+RUSH_ROUNDS+(hiddenSpecialtyUnlocked(p)?' · 隱藏轉職已解鎖':' · 深淵第 8 層或完成十王連戰解鎖隱藏轉職'):'本職業 Lv.25 且通關第十關星墜王庭後開放';
- document.querySelectorAll<HTMLButtonElement>('[data-run-mode]').forEach(b=>{b.disabled=b.dataset.runMode!=='story'&&!endgameAvailable(p);b.setAttribute('aria-pressed',String(b.dataset.runMode===runMode));});
+ renderStageChapters(p,unlocked,cat,flower,access);
+ if(runMode!=='story'&&!endgameAvailable(p,runMode))runMode='story';$('endgameStatus').textContent=endgameAvailable(p)?'深淵最高 '+(p.endgame?.abyssBest||0)+' 層 · 十王連戰 '+(p.endgame?.rushBest||0)+'/'+RUSH_ROUNDS+(hiddenSpecialtyUnlocked(p)?' · 隱藏轉職已解鎖':' · 深淵第 8 層或完成十王連戰解鎖隱藏轉職'):'本職業 Lv.25 且通關第十關星墜王庭後開放';
+ $('bloomRushStatus').textContent=endgameAvailable(p,'bloomRush')?'花境五王：'+(p.endgame?.bloomBest||0)+'/'+BLOOM_RUSH_ROUNDS+' · 完成 '+(p.endgame?.bloomClears||0)+' 次'+(p.endgame?.bloomTime?' · 最快 '+p.endgame.bloomTime+' 秒':'')+(p.endgame?.bloomClears?' · 花境試煉者':''):endgameLockHint('bloomRush');
+ document.querySelectorAll<HTMLButtonElement>('[data-run-mode]').forEach(b=>{b.disabled=b.dataset.runMode!=='story'&&!endgameAvailable(p,b.dataset.runMode);b.setAttribute('aria-pressed',String(b.dataset.runMode===runMode));});
  const stage=stages.find(s=>s.id===stageId)!;show('difficultyPanel',runMode==='story');
  for(const b of document.querySelectorAll<HTMLButtonElement>('[data-difficulty]')){
-  const d=b.dataset.difficulty!,reason=difficultyReason(p,stageId,d,stages);
+  const d=b.dataset.difficulty!,reason=difficultyReason(p,stageId,d,stages,access);
   b.disabled=!!reason||runMode!=='story';b.setAttribute('aria-pressed',String(d===difficulty));
   b.querySelector('small')!.textContent=reason?'🔒 '+reason:hasDifficultyClear(p,stageId,d)?'✓ 已通關':'建議 Lv.'+recommendedLevel(stage,d);
   b.onclick=()=>{if(!b.disabled){difficulty=d;summary();}};
@@ -103,8 +168,8 @@ function summary(){const summoner=unlockedSummoner(),summonerButton=document.que
  $('solo').textContent=runMode==='story'?'單人出發 · '+selected.name:'開始'+ENDGAME_MODES[runMode];
 }
 let openChapter:string|null|undefined,chapterSelection='';
-function renderStageChapters(p:any,foxUnlocked:boolean,catUnlocked:boolean,flowerUnlocked:boolean){
- const groups=stageChapters(stages,p,stageId,stageAvailable);
+function renderStageChapters(p:any,foxUnlocked:boolean,catUnlocked:boolean,flowerUnlocked:boolean,access:string[]){
+ const groups=stageChapters(stages,p,stageId,(pr:any,stage:string)=>stageAvailable(pr,stage,'normal',access));
  // A role change or selecting a stage in another chapter reveals that chapter.
  // Within one role and stage, manual collapse survives ordinary menu redraws.
  const selection=job+':'+stageId;
@@ -117,7 +182,7 @@ function renderStageChapters(p:any,foxUnlocked:boolean,catUnlocked:boolean,flowe
   const title=document.createElement('span');title.className='chapterTitle';const name=document.createElement('b');name.textContent='第 '+group.number+' 章 · '+group.title;const detail=document.createElement('small');detail.textContent='第 '+group.first+'–'+group.last+' 關 · 通關 '+group.cleared+'/'+group.entries.length+(group.available===0?' · 尚未解鎖':'')+(group.selected?' · 已選 '+group.selected.name:'');title.append(name,detail);
   const sign=document.createElement('span');sign.className='chapterSign';sign.setAttribute('aria-hidden','true');header.append(title,sign);
   const body=document.createElement('div');body.className='chapterBody';body.id=group.id+'-stages';body.hidden=true;
-  for(const s of group.entries){const b=document.createElement('button'),unlocked=stageAvailable(p,s.id);b.className='stageChoice '+s.theme;b.disabled=!unlocked;b.setAttribute('aria-pressed',String(runMode==='story'&&s.id===stageId));const label=document.createElement('b');label.textContent=(stages.indexOf(s)+1)+'. '+s.name+(p.clears[s.id]?' ✓':'');const cleared=DIFFICULTY_IDS.filter(d=>hasDifficultyClear(p,s.id,d)).map(d=>difficultyInfo(d).name);const line=document.createElement('small');line.textContent=unlocked?'建議 Lv.'+s.level+' · '+(p.bestRC?.[s.id]?'最佳 '+p.bestRC[s.id]+'秒':p.best[s.id]?'舊版紀錄 '+p.best[s.id]+'秒':s.id==='shrine'&&foxUnlocked?'楓月幻靈與狐火試煉':s.id==='moonprison'&&catUnlocked?'影翼蝠、縛月鎖靈與鎖月監守':s.id==='bloom'&&flowerUnlocked?'故鄉甦醒 · 森羅花神已加入':s.description):'🔒 通關前一地圖解鎖';b.append(label,line);const loot=DUNGEON_TREASURES[s.id];if(unlocked&&loot){const hint=document.createElement('small');hint.className='stageTreasureHint';hint.textContent='秘寶：'+loot.name+' · '+(treasureOwned(p,s.id)?'已持有':treasureMarks(p,s.id)+'/'+TREASURE_MARK_COST+' 碎片');b.append(hint);}if(cleared.length){const badge=document.createElement('small');badge.className='difficultyClears';badge.textContent='已通關：'+cleared.join('・');b.append(badge);}b.onclick=()=>{stageId=s.id;runMode='story';summary()};body.append(b);}
+  for(const s of group.entries){const b=document.createElement('button'),unlocked=stageAvailable(p,s.id,'normal',access),shared=unlocked&&!stageAvailable(p,s.id,'normal');b.className='stageChoice '+s.theme;b.disabled=!unlocked;b.setAttribute('aria-pressed',String(runMode==='story'&&s.id===stageId));const label=document.createElement('b');label.textContent=(stages.indexOf(s)+1)+'. '+s.name+(p.clears[s.id]?' ✓':'');const cleared=DIFFICULTY_IDS.filter(d=>hasDifficultyClear(p,s.id,d)).map(d=>difficultyInfo(d).name);const line=document.createElement('small');line.textContent=unlocked?(shared?'共享探索 · ':'')+'建議 Lv.'+s.level+' · '+(p.bestRC?.[s.id]?'最佳 '+p.bestRC[s.id]+'秒':p.best[s.id]?'舊版紀錄 '+p.best[s.id]+'秒':s.id==='shrine'&&foxUnlocked?'楓月幻靈與狐火試煉':s.id==='moonprison'&&catUnlocked?'影翼蝠、縛月鎖靈與鎖月監守':s.id==='bloom'&&flowerUnlocked?'故鄉甦醒 · 森羅花神已加入':s.description):'🔒 '+difficultyReason(p,s.id,'normal',stages,access);b.append(label,line);const loot=DUNGEON_TREASURES[s.id];if(unlocked&&loot){const hint=document.createElement('small');hint.className='stageTreasureHint';hint.textContent='秘寶：'+loot.name+' · '+(treasureOwned(p,s.id)?'已持有':treasureMarks(p,s.id)+'/'+TREASURE_MARK_COST+' 碎片');b.append(hint);}if(cleared.length){const badge=document.createElement('small');badge.className='difficultyClears';badge.textContent='已通關：'+cleared.join('・');b.append(badge);}b.onclick=()=>{stageId=s.id;runMode='story';summary()};body.append(b);}
   header.onclick=()=>{openChapter=openChapter===group.id?null:group.id;sync()};section.append(header,body);return section;
  });
  list.replaceChildren(...sections);sync();
@@ -178,7 +243,23 @@ function renderTalents(p:any){
  const reset=$<HTMLButtonElement>('talentReset');reset.textContent=spent?'免費重置 '+spent+' 點':'免費重置';reset.disabled=!isCamp||spent===0;
  reset.onclick=()=>{reset.textContent='確認退還 '+spent+' 點';reset.onclick=()=>command({type:'talentReset'});};
 }
-function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.profile)return;const pr=p.profile,signature=JSON.stringify(pr)+'|'+inventoryTab+'|'+state.wave+'|'+mode;if(signature===lastLoadout)return;lastLoadout=signature;
+function renderBuildPresets(p:any){
+ const box=$('buildPresets');show('buildPresets',mode==='camp');if(mode!=='camp')return;
+ const status=$('presetStatus'),rows=$('presetRows');rows.replaceChildren();
+ const current=readPresets(localStorage,p.job);
+ for(let i=0;i<3;i++){
+  const line=document.createElement('div');line.className='presetRow';
+  const label=document.createElement('span');label.textContent='配置 '+(i+1)+(current[i]?' · 已保存':' · 尚未保存');
+  const save=document.createElement('button');save.textContent='儲存';
+  save.onclick=()=>{if(current[i]&&!window.confirm('覆蓋配置 '+(i+1)+'？'))return;const ok=writePreset(localStorage,p.job,i,capturePreset(p.profile));renderBuildPresets(p);status.textContent=ok?'配置 '+(i+1)+' 已儲存':'無法儲存配置'};
+  const load=document.createElement('button');load.textContent='套用';load.disabled=!current[i];
+  load.onclick=()=>{const result=applyPreset(p.profile,p.job,current[i]);if(!result.ok){status.textContent=result.reason;return;}if(!window.confirm('套用配置 '+(i+1)+'？只切換配裝、卡片、專精、進化和天賦，不改變裝備、技能強化或材料。'))return;
+   const newCamp=createGame(stageId,false,true);newCamp.camp=true;const actor=addPlayer(newCamp,id,p.job,result.profile);state=newCamp;saveProfile(actor);lastLoadout='';renderLoadout();status.textContent='配置 '+(i+1)+' 已套用';
+  };
+  line.append(label,save,load);rows.append(line);
+ }
+}
+function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.profile)return;const pr=p.profile,signature=JSON.stringify(pr)+'|'+inventoryTab+'|'+state.wave+'|'+mode;if(signature===lastLoadout)return;lastLoadout=signature;renderBuildPresets(p);
  $('loadoutStats').textContent='Lv. '+pr.level+'/'+MAX_LEVEL+' · '+(pr.level>=MAX_LEVEL?'已達等級上限':'經驗 '+pr.xp+'/'+xpNeed(pr.level))+' · 技能點 '+pr.points+' · 鍛造石 '+pr.materials;
  $('heroPortrait').className='jobPortrait '+p.job;$('heroStyle').textContent=specName(p);const itemNames=['weapon','armor','accessory'].map(slot=>pr.inventory.find((i:any)=>i.id===pr.equipped[slot])?.name||'初始裝備');$('heroEquipment').textContent=itemNames.join(' · ');
  show('foxGuide',p.job==='fox');show('catGuide',p.job==='cat');show('flowerGuide',p.job==='flower');const specList=$('specialtyList');specList.replaceChildren();
@@ -300,8 +381,8 @@ function openCharacterStats(){
 function closeCharacterStats(){show('characterStatsPanel',false);statsTemporary=null;statsCache='';stopMovement();}
 for(const key of ['statMenu','statCamp','statBattle'])$(key).onclick=openCharacterStats;
 $('statsClose').onclick=closeCharacterStats;document.querySelectorAll<HTMLButtonElement>('[data-stat-tab]').forEach(b=>b.onclick=()=>{statTab=b.dataset.statTab||'overview';document.querySelectorAll('[data-stat-tab]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderStatsPanel(true);$('characterStatsPanel').querySelector('.panel')?.scrollTo({top:0});});
-function menuPage(page:string){show('titleScreen',page==='title');show('setupScreen',page==='setup');$('menu').querySelector('.panel')?.scrollTo({top:0});}
-$('enterGame').onclick=()=>menuPage('setup');$('setupBack').onclick=()=>menuPage('title');
+function menuPage(page:string){discardArmed=false;refreshResume();show('titleScreen',page==='title');show('setupScreen',page==='setup');$('menu').querySelector('.panel')?.scrollTo({top:0});}
+$('resumeTitle').onclick=resumeSavedExpedition;$('resumeSetup').onclick=resumeSavedExpedition;$('discardResume').onclick=discardSavedExpedition;$('enterGame').onclick=()=>menuPage('setup');$('setupBack').onclick=()=>menuPage('title');
 function reflectControlPrefs(){
  const auto=controlPrefs.autoAttack,button=$('autoAttackQuick');
  for(const el of document.querySelectorAll<HTMLButtonElement>('[data-auto-attack]'))el.setAttribute('aria-pressed',String((el.dataset.autoAttack==='auto')===auto));
@@ -324,16 +405,26 @@ function openSettings(){stopMovement();reflectControlPrefs();show('settingsPanel
 $('openSettings').onclick=openSettings;$('battleSettings').onclick=openSettings;$('settingsClose').onclick=()=>{show('settingsPanel',false);stopMovement()};
 
 function notice(t:string){$('notice').textContent=t;}
-function start(next:string,prepare=true){
+let previousTrainingSelection:{job:string,stage:string}|null=null;
+function start(next:string,prepare=true,resuming=false){
  mode=next;autoLastSentAt=-Infinity;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; movementHeading={x:0,y:-1};stopMovement();inputRoom=null;target=null;
  controls();lastSaved='';show('loadout',false);show('characterStatsPanel',false);show('settingsPanel',false);show('audioBtn',true);show('gear',true);
  show('menu',false); show('result',false);show('chooseFox',false);show('foxPact',false);show('chooseCat',false);show('catPact',false);show('chooseFlower',false);show('flowerPact',false);show('chooseSummoner',false);show('summonerPact',false); show('hud',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.add('hudActive'); show('touch',true); show('leave',true);
- $('modeLabel').textContent=next==='solo'?'單人冒險':'區網合作';
+ $('modeLabel').textContent=state?.training?'實戰訓練場':next==='solo'?'單人冒險':'區網合作';show('trainingStats',!!state?.training);show('gear',!state?.training);show('resultGear',!state?.training);setText('leave',next==='solo'&&!state?.training?'暫存返回':'離開');if(next==='solo'&&!state?.training)beginCheckpoint(resuming);
 }
-function solo(prepare=true){if(job==='summoner'&&!unlockedSummoner()){notice('需先通關第15關黑薔薇王座。');return;}if(job==='flower'&&!unlockedFlower()){notice('需先在森羅花境拯救花神的故鄉。');return;}if(job==='cat'&&!unlockedCat()){notice('需先在鎖月幽牢救出月影貓靈。');return;}if(job==='fox'&&!unlockedFox()){notice('需先擊敗狐火神社的九尾狐。');return;}const roster=readRoster(),p=withRosterUnlocks(roster[job],roster);if(runMode==='story'&&!stageAvailable(p,stageId,difficulty)){notice(difficultyReason(p,stageId,difficulty,stages));return;}if(runMode!=='story'&&!endgameAvailable(p)){notice('需 Lv.25 且通關第十關星墜王庭。');return;}id='solo';state=createGame(runMode==='story'?stageId:'forest',runMode==='story'&&difficulty!=='normal',true,Math.random,{advanced:true,variation:true,mode:runMode,difficulty,graph:runMode==='story'});addPlayer(state,id,job,p);start('solo',prepare);}
+function solo(prepare=true){if(hasSuspendedRun()){refreshResume();notice('有一場暫存遠征，請先繼續或確認放棄。');return;}if(job==='summoner'&&!unlockedSummoner()){notice('需先通關第15關黑薔薇王座。');return;}if(job==='flower'&&!unlockedFlower()){notice('需先在森羅花境拯救花神的故鄉。');return;}if(job==='cat'&&!unlockedCat()){notice('需先在鎖月幽牢救出月影貓靈。');return;}if(job==='fox'&&!unlockedFox()){notice('需先擊敗狐火神社的九尾狐。');return;}const roster=readRoster(),p=withRosterUnlocks(roster[job],roster),access=currentRosterAccess(roster);if(runMode==='story'&&!stageAvailable(p,stageId,difficulty,access)){notice(difficultyReason(p,stageId,difficulty,stages,access));return;}if(runMode!=='story'&&!endgameAvailable(p,runMode)){notice(endgameLockHint(runMode));return;}id='solo';state=createGame(runMode==='story'?stageId:'forest',runMode==='story'&&difficulty!=='normal',true,Math.random,{advanced:true,variation:true,mode:runMode,difficulty,graph:runMode==='story',rosterAccess:access});addPlayer(state,id,job,p);start('solo',prepare);}
+function openTraining(restart=false){
+ const chosen=restart?job:$<HTMLSelectElement>('trainingJob').value||job;
+ const scenario=restart?state?.training?.scenario:$<HTMLSelectElement>('trainingScenario').value;
+ if(!TRAINING_JOBS.includes(chosen)||!Object.hasOwn(TRAINING_SCENARIOS,scenario))return;
+ if(!restart)previousTrainingSelection={job,stage:stageId};
+ job=chosen;id='solo';const available=job==='fox'?unlockedFox():job==='cat'?unlockedCat():job==='flower'?unlockedFlower():job==='summoner'?unlockedSummoner():true;state=createTrainingGame(job,scenario,available?readProfile(job):freshProfile());start('solo',false);
+}
+$('trainingStart').onclick=()=>openTraining();$('trainingReset').onclick=()=>{if(state?.training)openTraining(true)};
 function leave(reason=''){
+ if(state?.training&&previousTrainingSelection){job=previousTrainingSelection.job;stageId=previousTrainingSelection.stage;previousTrainingSelection=null;show('trainingStats',false);show('resultGear',true);}
  skillGuide.close();
- saveProfile(state?.players.find((p:any)=>p.id===id));audioScene(false,stageId);audioReset();audioDirector.reset();show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;stopMovement();
+ saveProfile(state?.players.find((p:any)=>p.id===id),true);audioScene(false,stageId);audioReset();audioDirector.reset();show('miniMap',false);show('doorLegend',false);const old=ws; ws=null; old?.close(); sequence++;mode='';state=null;runOwner='';checkpointConflict=false;stopMovement();
  show('runeJournal',false);show('runeMechanismPanel',false);show('runeInteract',false);show('menu',true);menuPage('setup');show('audioBtn',false);show('characterStatsPanel',false);show('settingsPanel',false);show('partyLobby',false);show('partyStrip',false);show('rescueAction',false);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.remove('hudActive');show('routePanel',false);show('ready',false);show('loadout',false);show('gear',false);show('result',false);summary();show('hud',false);show('touch',false);show('leave',false);
  $('modeLabel').textContent='RC 1.0';notice(reason);$('join').removeAttribute('disabled');$('solo').removeAttribute('disabled');
 }
@@ -367,9 +458,10 @@ function join(){
  socket.addEventListener('error',()=>{clearTimeout(timer);if(seq===sequence)leave('連不上遊戲伺服器。請從 Node 主機的網址進入。');});
 }
 document.querySelectorAll<HTMLButtonElement>('[data-job]').forEach(b=>b.onclick=()=>{if((b.dataset.job==='fox'&&!unlockedFox())||(b.dataset.job==='cat'&&!unlockedCat())||(b.dataset.job==='flower'&&!unlockedFlower())||(b.dataset.job==='summoner'&&!unlockedSummoner()))return;job=b.dataset.job!;runMode='story';document.querySelectorAll('[data-job]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));summary();});
+$('sharedNormalAccess').addEventListener('change',summary);
 document.querySelectorAll<HTMLButtonElement>('[data-run-mode]').forEach(b=>b.onclick=()=>{runMode=b.dataset.runMode||'story';if(runMode!=='story')difficulty='normal';summary();});
-summary();function openCamp(section:string){id='solo';state=createGame(stageId,false,true);state.camp=true;addPlayer(state,id,job,readProfile(job));mode='camp';lastSaved='';openGear();loadoutSection(section)}$('camp').onclick=()=>openCamp('skills');$('gearCamp').onclick=()=>openCamp('gear');$('cardCamp').onclick=()=>openCamp('cards');$('treasureCamp').onclick=()=>openCamp('treasures');$('nextStage').onclick=()=>{if(mode!=='solo')return;const old=state.players.find((p:any)=>p.id===id),next=nextStoryStage(state,old),fresh=continueStory(state,id);if(!fresh){if(next?.reason)setText('nextStageHint',next.reason);return;}saveProfile(old);state=fresh;stageId=fresh.stage;difficulty=fresh.difficulty;runMode='story';start('solo',false);};$('chooseFox').onclick=()=>{if(!unlockedFox())return;leave();job='fox';stageId='forest';difficulty='normal';summary();notice('九尾狐已加入隊伍，從暮色森林開始養成。');};$('chooseCat').onclick=()=>{if(!unlockedCat())return;leave();job='cat';stageId='forest';difficulty='normal';summary();notice('月影貓靈已加入隊伍，從暮色森林開始養成。');};$('chooseFlower').onclick=()=>{if(!unlockedFlower())return;leave();job='flower';stageId='forest';difficulty='normal';runMode='story';summary();notice('森羅花神已加入隊伍，從暮色森林開始養成。');};$('chooseSummoner').onclick=()=>{if(!unlockedSummoner())return;leave();job='summoner';stageId='forest';difficulty='normal';runMode='story';summary();notice('御靈召喚師已加入隊伍，從暮色森林開始養成。');};$('gear').onclick=openGear;$('resultGear').onclick=openGear;$('closeGear').onclick=()=>{show('loadout',false);if(mode==='camp'){saveProfile(state.players.find((p:any)=>p.id===id));mode='';state=null;summary()}};$('solo').onclick=()=>{try{if(!localStorage.getItem('forest-guide-seen')){show('guidePanel',true);return;}}catch{}solo();};$('join').onclick=join;$('leave').onclick=()=>leave();
-$('restart').onclick=()=>{if(mode==='solo'){saveProfile(state?.players.find((p:any)=>p.id===id));runMode=state.endgameMode||'story';stageId=state.stage;difficulty=difficultyId(state.difficulty??state.hard);solo();}else send({type:'restart'});};
+summary();function openCamp(section:string){const saved=currentCheckpoint();if(saved.record?.job===job){notice('該角色有暫存遠征，請先繼續遠征，在戰鬥中可查看裝備。');refreshResume();return;}id='solo';state=createGame(stageId,false,true);state.camp=true;addPlayer(state,id,job,readProfile(job));mode='camp';lastSaved='';openGear();loadoutSection(section)}$('camp').onclick=()=>openCamp('skills');$('gearCamp').onclick=()=>openCamp('gear');$('cardCamp').onclick=()=>openCamp('cards');$('treasureCamp').onclick=()=>openCamp('treasures');$('nextStage').onclick=()=>{if(mode!=='solo')return;const old=state.players.find((p:any)=>p.id===id),next=nextStoryStage(state,old),fresh=continueStory(state,id);if(!fresh){if(next?.reason)setText('nextStageHint',next.reason);return;}saveProfile(old);state=fresh;stageId=fresh.stage;difficulty=fresh.difficulty;runMode='story';start('solo',false);};$('chooseFox').onclick=()=>{if(!unlockedFox())return;leave();job='fox';stageId='forest';difficulty='normal';summary();notice('九尾狐已加入隊伍，從暮色森林開始養成。');};$('chooseCat').onclick=()=>{if(!unlockedCat())return;leave();job='cat';stageId='forest';difficulty='normal';summary();notice('月影貓靈已加入隊伍，從暮色森林開始養成。');};$('chooseFlower').onclick=()=>{if(!unlockedFlower())return;leave();job='flower';stageId='forest';difficulty='normal';runMode='story';summary();notice('森羅花神已加入隊伍，從暮色森林開始養成。');};$('chooseSummoner').onclick=()=>{if(!unlockedSummoner())return;leave();job='summoner';stageId='forest';difficulty='normal';runMode='story';summary();notice('御靈召喚師已加入隊伍，從暮色森林開始養成。');};$('gear').onclick=openGear;$('resultGear').onclick=openGear;$('closeGear').onclick=()=>{show('loadout',false);if(mode==='camp'){saveProfile(state.players.find((p:any)=>p.id===id));mode='';state=null;summary()}};$('solo').onclick=()=>{try{if(!localStorage.getItem('forest-guide-seen')){show('guidePanel',true);return;}}catch{}solo();};$('join').onclick=join;$('leave').onclick=()=>{if(mode==='solo'&&isActiveRun(state)&&!checkpointConflict){stopMovement();saveProfile(state.players[0],true);if(!checkpointOK){notice('目前無法暫存；請保留畫面並匯出角色備份。');show('saveWarn',true);return;}leave('遠征已暫存，可從選單繼續。');}else leave();};
+$('restart').onclick=()=>{if(state?.training){openTraining(true);return;}if(mode==='solo'){saveProfile(state?.players.find((p:any)=>p.id===id));runMode=state.endgameMode||'story';stageId=state.stage;difficulty=difficultyId(state.difficulty??state.hard);solo();}else send({type:'restart'});};
 const seenGuide=()=>{try{localStorage.setItem('forest-guide-seen','1')}catch{}};
 $('help').onclick=()=>show('guidePanel',true);$('guideClose').onclick=()=>{seenGuide();show('guidePanel',false)};$('guideStart').onclick=()=>{seenGuide();show('guidePanel',false);solo();};
 const audioButton=$('audioBtn');function reflectAudio(){audioButton.setAttribute('aria-pressed',String(audioEnabled()));audioButton.textContent=audioEnabled()?'♫':'靜音';$('settingsMute').setAttribute('aria-pressed',String(audioEnabled()));$('settingsMute').textContent=audioEnabled()?'音訊開啟':'音訊已靜音';}reflectAudio();const toggleAudio=()=>{audioSet(!audioEnabled());reflectAudio();};audioButton.onclick=toggleAudio;$('settingsMute').onclick=toggleAudio;
@@ -398,7 +490,7 @@ $('copySave').onclick=async()=>{try{if(!exportUrl)prepareExport();await navigato
 $('shareSave').onclick=async()=>{if(!currentFile)return;try{await navigator.share({files:[currentFile]});backupStatus('已開啟檔案分享，請確認是否已儲存。');}catch(e:any){backupStatus(e?.name==='AbortError'?'已取消分享，備份仍可下載。':'無法分享檔案，可改用下載或複製備份碼。');}};
 saveCode.oninput=()=>{invalidateBackup();clearExport();};saveFile.onchange=async()=>{invalidateBackup();clearExport();const f=saveFile.files?.[0];if(!f)return;if(f.size>500000){backupStatus('檔案過大');return;}try{saveCode.value=await f.text();backupStatus('檔案已讀取，請點檢查備份。');}catch{backupStatus('無法讀取檔案');}};
 $('validateSave').onclick=()=>{invalidateBackup();try{const result=parseBackup(saveCode.value.trim());checkedSave=saveCode.value.trim();restoreButton.disabled=false;backupStatus('備份有效：'+(result.version===1?backupJobs.slice(0,3):result.version===2?backupJobs.slice(0,4):result.version===3?backupJobs.slice(0,5):result.version===4?backupJobs.slice(0,6):backupJobs).map(j=>jobs[j].name+' Lv.'+result.profiles[j].level).join('、')+(result.version<4?'（舊版備份保留未包含的現有角色）':'')+'。確認後才會覆蓋原存檔。');}catch(e:any){backupStatus(e.message||'無效備份');}};
-restoreButton.onclick=()=>{if(!checkedSave||checkedSave!==saveCode.value.trim())return;try{restoreBackup(localStorage,checkedSave);for(const j of backupJobs)delete volatileProfiles[j];show('saveWarn',false);summary();lastSaved='';invalidateBackup();backupStatus('備份已還原；原存檔存於上一次匯入備份。');}catch(e:any){backupStatus(e.message||'還原失敗');}};
+restoreButton.onclick=()=>{if(!checkedSave||checkedSave!==saveCode.value.trim())return;try{restoreBackup(localStorage,checkedSave);discardRunCheckpoint(localStorage);for(const j of backupJobs)delete volatileProfiles[j];show('saveWarn',false);summary();lastSaved='';invalidateBackup();backupStatus('備份已還原；原存檔存於上一次匯入備份。');}catch(e:any){backupStatus(e.message||'還原失敗');}};
 $('undoSave').onclick=()=>{try{const text=localStorage.getItem('forest-previous-backup');if(!text){backupStatus('尚無上一次匯入備份');return;}clearExport();saveCode.value=text;$('validateSave').click();backupStatus('已載入匯入前備份，請確認還原備份。');}catch{backupStatus('無法讀取先前備份');}};
 const audioDirector=createAudioDirector();
 function soundTick(){
@@ -417,8 +509,8 @@ function drawGraphMap(ctx:CanvasRenderingContext2D,w:number,h:number,compact:boo
  const rooms=new Map(model.rooms.map((n:any)=>[n.id,n]));
  for(const e of model.links){const a=coord(rooms.get(e.a)),b=coord(rooms.get(e.b));ctx.strokeStyle=e.locked?'#caa66e':e.secret?'#c9a4ed':e.walked?'#80b29d':'#53615d';ctx.lineWidth=compact?1.5:2.4;ctx.setLineDash(e.secret||!e.walked?[3,3]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
  ctx.setLineDash([]);const size=compact?8:15;
- for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();const rune=n.visited&&(n.id==='battle1'&&n.cleared?graph.runeVault:n.route==='puzzle'?graph.runeEvent:null);if(rune){const rr=compact?3.5:5,xx=p.x+size/2+4,yy=p.y-size/2-3;ctx.strokeStyle=rune.solved?'#a3e1b2':rune.seen&&graph.runeLexicon?'#ffdf92':'#b3a07e';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(xx,yy-rr);ctx.lineTo(xx+rr,yy);ctx.lineTo(xx,yy+rr);ctx.lineTo(xx-rr,yy);ctx.closePath();ctx.stroke();}
- if(state.escort?.target===n.id&&!state.escort.completed){ctx.strokeStyle='#9ce4d2';ctx.lineWidth=2;ctx.strokeRect(p.x-size/2-3,p.y-size/2-3,size+6,size+6);}if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
+ for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.failed?'#985c60':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();const rune=n.visited&&(n.id==='battle1'&&n.cleared?graph.runeVault:n.route==='puzzle'?graph.runeEvent:null);if(rune){const rr=compact?3.5:5,xx=p.x+size/2+4,yy=p.y-size/2-3;ctx.strokeStyle=rune.solved?'#a3e1b2':rune.seen&&graph.runeLexicon?'#ffdf92':'#b3a07e';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(xx,yy-rr);ctx.lineTo(xx+rr,yy);ctx.lineTo(xx,yy+rr);ctx.lineTo(xx-rr,yy);ctx.closePath();ctx.stroke();}
+ if(state.escort?.target===n.id&&!state.escort.completed){ctx.strokeStyle='#9ce4d2';ctx.lineWidth=2;ctx.strokeRect(p.x-size/2-3,p.y-size/2-3,size+6,size+6);}if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.id==='objective1'?'任務':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
 }
 function corridorHint(state:any){const rest=state.room?.rest;return '休整回廊 · '+(rest?.notice||(rest?.choice?rest.receipt+(rest.choice==='chest'?'':' · 已領取'):state.chest&&!state.chest.opened?'靠近領取寶箱':rest?.options?.[0]?'靠近停留 · '+rest.options[0].name:'可直接前往下一房'));}
 function graphGates(){return state?.graph&&!state.detour?state.graph.gates||[]:[];}
@@ -462,7 +554,7 @@ const move=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','Arrow
 window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('characterStatsPanel').hidden||!$('settingsPanel').hidden||!$('routePanel').hidden||!$('runeJournal').hidden||!$('runeMechanismPanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
 window.addEventListener('keyup',e=>keys.delete(e.code));
 function stopMovement(){keys.clear();contacts.reset();heldAttack=false;resetStick();actions.reset();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0});}
-window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden)stopMovement();});
+window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id),true);}});
 const pad=$('stick'), knob=pad.querySelector('i')!;
 const joystick=createJoystick(pad,window,document,(v:{x:number,y:number},travel:number)=>{stick=v;movementHeading=headingVector(v.x,v.y,movementHeading);knob.style.transform=travel?'translate('+v.x*travel+'px,'+v.y*travel+'px)':'';},{
  touchCapable:'ontouchstart' in window||navigator.maxTouchPoints>0,surface:$('stage'),
@@ -471,7 +563,7 @@ const joystick=createJoystick(pad,window,document,(v:{x:number,y:number},travel:
  onOrigin:(point:Point|null)=>{if(point){const r=$('stage').getBoundingClientRect();pad.classList.add('floatingActive');pad.style.left=(point.x-r.left)+'px';pad.style.top=(point.y-r.top)+'px';pad.style.bottom='auto';}else{pad.classList.remove('floatingActive');pad.style.removeProperty('left');pad.style.removeProperty('top');pad.style.removeProperty('bottom');}}
 });
 function resetStick(){joystick.reset();}
-window.addEventListener('pagehide',()=>{stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id))});window.addEventListener('orientationchange',stopMovement);
+window.addEventListener('pagehide',()=>{stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id),true)});window.addEventListener('orientationchange',stopMovement);
 function canInteract(action:string){
  const p=state?.players.find((p:any)=>p.id===id);
  return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||mode==='multi'&&state.party)&&$('loadout').hidden&&$('hudDetails').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('routePanel').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&!document.hidden&&
@@ -538,14 +630,15 @@ function feed(t:number,dt:number){
  const support=self.job==='flower'?supportPoint(self,kind,direct||q?.point):null;
  const point=support||direct||(q?.point?snapRitualAim(state.enemies,self,state.walls||[],q.point):a);
  const input={dx:dx/n,dy:dy/n,aimX:point.x,aimY:point.y,...(direct&&(!support||kind==='bloomField'&&support===direct)?{dirX:direct.dirX,dirY:direct.dirY,dirDistance:direct.dirDistance}:{})};
- if(mode==='solo'){const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);}}
+ if(mode==='solo'){if(checkpointConflict){stopMovement();return;}const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);if(!state.training&&runOwner){const key=state.phase+':'+state.wave+':'+(state.graph?.current||state.room?.name||'')+':'+!!state.detour;if(key!==lastCheckpointRoom){lastCheckpointRoom=key;saveProfile(self,true);}}}}
  else if (q||t-previousInput>45){send({type:'input',...input,action:q?.action});previousInput=t;}
  }
  soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;show('autoAttackQuick',!!self&&self.hp>0&&state.phase==='playing'&&!state.partyLobby&&readyUntil<=performance.now());show('runeQuick',mode==='solo'&&(state.phase==='passage'||state.phase==='explore')&&!!(state.graph||state.room?.puzzle));saveProfile(self);if(!$('loadout').hidden)renderLoadout();if(!$('characterStatsPanel').hidden)renderStatsPanel();
- const contract=CONTRACTS[state.variation?.contract],runPerk=RUN_PERKS[state.variation?.perk];setText('wave',String(state.endgameMode==='rush'?'十王連戰 · '+state.wave+'/'+RUSH_ROUNDS:state.endgameMode==='abyss'?'無盡深淵 · 第 '+state.wave+' 層':stageInfo().name+' · '+difficultyInfo(state.difficulty??state.hard).name+' · '+(state.graph?'已清 '+graphProgress(state.graph):state.wave)+'/'+(state.totalWaves||3))+(contract?' · '+contract.name:''));setText('runContract',contract?'契約：'+contract.name+' · '+contract.desc:'');setText('runPerk',runPerk?'遠征刻印：'+runPerk.name+' · '+runPerk.desc:'');const gate=state.portal;const dir=(o:any)=>o&&self?(Math.abs(o.x-self.x)<55?'':o.x<self.x?'←':'→')+(Math.abs(o.y-self.y)<55?'':o.y<self.y?'↑':'↓'):'';const branches=state.portals||[],room=state.room,exploring=state.phase==='explore';
+ const contract=CONTRACTS[state.variation?.contract],runPerk=RUN_PERKS[state.variation?.perk];setText('wave',String(endgameRounds(state.endgameMode)>0?ENDGAME_MODES[state.endgameMode]+' · '+state.wave+'/'+endgameRounds(state.endgameMode):state.endgameMode==='abyss'?'無盡深淵 · 第 '+state.wave+' 層':stageInfo().name+' · '+difficultyInfo(state.difficulty??state.hard).name+' · '+(state.graph?'已清 '+graphProgress(state.graph):state.wave)+'/'+(state.totalWaves||3))+(contract?' · '+contract.name:''));setText('runContract',contract?'契約：'+contract.name+' · '+contract.desc:'');setText('runPerk',runPerk?'遠征刻印：'+runPerk.name+' · '+runPerk.desc:'');const gate=state.portal;const dir=(o:any)=>o&&self?(Math.abs(o.x-self.x)<55?'':o.x<self.x?'←':'→')+(Math.abs(o.y-self.y)<55?'':o.y<self.y?'↑':'↓'):'';const branches=state.portals||[],room=state.room,exploring=state.phase==='explore';
  renderMinimap(self);show('retreat',mode==='solo'&&canRetreat(state,id));show('dungeonInfo',mode==='solo');setText('dungeonInfo',String(room?'房間 '+state.rooms.length+' · '+room.name:'地城入口'));
  setText('task',String(branches.length?'岔路：'+branches.map((b:any)=>dir(b)+dungeonRoutes[b.route].name).join('／'):room?.type==='corridor'?corridorHint(state):gate?'✓ '+(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'進入回廊':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口')+' '+dir(gate)+(state.chest&&!state.chest.opened?'（仍可找秘藏）':''):exploring?(room.type==='trap'&&!mechanismReady(room)?'解除封印 '+mechanismSealCount(room)+'/2 '+dir(room.seals.find((s:any)=>!s.lit))+' · 閃避機關':'靠近'+(room.type==='sanctuary'?room.name:'寶箱')+' '+dir(room.object)+(room.type==='trap'?' · 閃避機關':'') ):state.chest&&!state.chest.opened?'秘藏：'+((state.chest.x<480?'西側':'東側')+dir(state.chest))+'，靠近開啟':state.wave===(state.totalWaves||3)?(state.rescue&&!state.rescue.freed?(state.rescue.job==='flower'?'拯救森羅花神的故鄉 · ':'救援月影貓靈 · '):'首領：')+stageInfo().boss:'清除魔物 '+state.enemies.length+' 隻'));
  if(state.discovery){const d=state.discovery,def=discoveries[d.kind];setText('task',d.revealed?'可選奇遇：'+def.name+' '+dir(d)+' · 或繼續前進':def.hint+' · 靠近探查或前往出口');}
+ else if(room?.objective){setText('task',objectiveText(state)+(state.phase==='explore'?' · 可返回主線':''));}
  else if(room?.type==='discovery'&&room.graphEvent){setText('task',room.claimed?(room.notice||'奇遇完成')+' · 可返回':room.patrol?.engaged?'擊退巡邏守衛 · 不計主關通關':(room.notice||'探索奇遇')+' · 可返回');}
  else if(room?.type==='discovery'){setText('task',room.claimed?(room.notice||'奇遇完成')+' · 返回原路':room.event==='secret'?(room.notice||'停留閱讀石碑 · 古文圖鑑') :'靠近並停留選擇 · 可直接返回');}
  else if(room?.type==='hiddenGuardian')setText('task','隱藏首領：古印守衛');
@@ -581,10 +674,17 @@ function feed(t:number,dt:number){
  setText('level',String(self?.profile?'Lv. '+self.profile.level+' · XP '+self.profile.xp+'/'+xpNeed(self.profile.level):''));setText('loot',String(self?.lastLoot?'獲得 '+self.lastLoot:''));setText('cardLoot',String(self?.lastCard?'獲得卡片 '+self.lastCard:''));setText('boons',String(state.route?.length?'探索路線：'+state.route.join('／'):''));
  const blessings=$('activeBlessings'),b=self?.boons||{},buffs=[['altar',b.damage>0?'傷害 +'+Math.round(b.damage*100)+'%':''],['hunter',b.crit>0?'暴擊率 +'+Math.round(b.crit*100)+'%':''],['ward',b.defense>0?'承傷 −'+Math.round(b.defense*100)+'%':''],['flame',b.cooldown>0?'冷卻 −'+Math.round(b.cooldown*100)+'% · MP/秒 +'+b.regen:'']].filter((v)=>v[1]);
  show('activeBlessings',buffs.length>0);const bsig=buffs.map(v=>v.join(':')).join('|');if(blessings.dataset.sig!==bsig){blessings.dataset.sig=bsig;blessings.replaceChildren(...buffs.map(([key,desc])=>{const row=document.createElement('div'),img=document.createElement('img'),copy=document.createElement('div'),name=document.createElement('b'),detail=document.createElement('small');row.className='activeBoon';img.src='/art/battle/blessing-'+key+'.webp';img.alt='';name.textContent=dungeonRoutes[key].name;detail.textContent=desc;copy.append(name,detail);row.append(img,copy);return row;}));}
- setText('resultStats',String(self?.profile?'Lv. '+self.profile.level+' · '+(state.endgameMode?ENDGAME_MODES[state.endgameMode]:difficultyInfo(state.difficulty??state.hard).name)+' · 本次 '+Math.ceil(state.time)+' 秒 · 鍛造石 '+self.profile.materials+' · 裝備 '+self.profile.inventory.length+' 件'+(state.route?.length?' · 路線 '+state.route.join('、'):'')+(state.hiddenPromotion?' · 隱藏轉職已解鎖！':'')+(state.endgameMode==='abyss'?' · 深淵最高 '+(self.profile.endgame?.abyssBest||0)+' 層':state.endgameMode==='rush'?' · 連戰最高 '+(self.profile.endgame?.rushBest||0)+'/'+RUSH_ROUNDS:''):''));const next=mode==='solo'?nextStoryStage(state,self):null;show('nextStage',!!next);show('nextStageHint',!!next);const nextButton=$<HTMLButtonElement>('nextStage');nextButton.disabled=!!next?.reason;if(next){setText('nextStage','前往'+next.stage.name+' · '+difficultyInfo(next.difficulty).name);setText('nextStageHint',next.reason?'🔒 '+next.reason+'，返回營地可改選難度。':'保留 HP、MP、藥水及難度；地圖祝福在接關時重置。');}setText('restart',String(mode==='multi'?'重新開始（全隊）':state.phase==='retreated'?'再次遠征':'再試一次'));const ended=state.phase==='won'||state.phase==='lost'||state.phase==='retreated',choosing=state.phase==='choice';
+ if(state.training){
+  const tr=trainingSummary(state),scenario=TRAINING_SCENARIOS[state.training.scenario];
+  setText('wave','訓練場 · '+scenario.name);if(!boss?.ritual)setText('task',scenario.hint);
+  setText('trainingDamage','DPS '+tr.dps.toFixed(1)+' · 傷害 '+Math.round(tr.totalDamage)+' · 暴擊 '+tr.critRate.toFixed(1)+'%');
+  setText('trainingHealing','技能＋追加 '+tr.skillShare.toFixed(0)+'% · 非藥水治療 '+Math.round(tr.skillHealing)+' · 藥水 '+Math.round(tr.potionHealing));
+ }
+ setText('resultStats',String(self?.profile?'Lv. '+self.profile.level+' · '+(state.endgameMode?ENDGAME_MODES[state.endgameMode]:difficultyInfo(state.difficulty??state.hard).name)+' · 本次 '+Math.ceil(state.time)+' 秒 · 鍛造石 '+self.profile.materials+' · 裝備 '+self.profile.inventory.length+' 件'+(state.route?.length?' · 路線 '+state.route.join('、'):'')+(state.hiddenPromotion?' · 隱藏轉職已解鎖！':'')+(state.endgameMode==='abyss'?' · 深淵最高 '+(self.profile.endgame?.abyssBest||0)+' 層':state.endgameMode==='rush'?' · 連戰最高 '+(self.profile.endgame?.rushBest||0)+'/'+RUSH_ROUNDS:state.endgameMode==='bloomRush'?' · 花境五王最高 '+(self.profile.endgame?.bloomBest||0)+'/'+BLOOM_RUSH_ROUNDS:''):''));const next=mode==='solo'?nextStoryStage(state,self):null;show('nextStage',!!next);show('nextStageHint',!!next);const nextButton=$<HTMLButtonElement>('nextStage');nextButton.disabled=!!next?.reason;if(next){setText('nextStage','前往'+next.stage.name+' · '+difficultyInfo(next.difficulty).name);setText('nextStageHint',next.reason?'🔒 '+next.reason+'，返回營地可改選難度。':'保留 HP、MP、藥水及難度；地圖祝福在接關時重置。');}setText('restart',String(mode==='multi'?'重新開始（全隊）':state.phase==='retreated'?'再次遠征':'再試一次'));const ended=state.phase==='won'||state.phase==='lost'||state.phase==='retreated',choosing=state.phase==='choice';
  if(ended&&$('result').hidden){stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');audioScene(false,state.stage);}show('result',ended);renderParty(self,boss);
  show('routePanel',false);
- const summonerPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.summoner;show('chooseSummoner',summonerPact);show('summonerPact',summonerPact);const flowerPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.flower;show('chooseFlower',flowerPact);show('flowerPact',flowerPact);const catPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.cat;show('chooseCat',catPact);show('catPact',catPact);const foxPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.fox;show('chooseFox',foxPact);show('foxPact',foxPact);setText('resultText',String(state.phase==='won'?(state.endgameMode==='rush'?'十王連戰完成！':summonerPact?'第三章通關・夢貘御靈召喚師加入！':flowerPact?'森羅花神的故鄉已拯救！':catPact?'月影貓靈已救出！':foxPact?'九尾狐認可了你的實力，狐火之約已締結！':state.stage==='astral'?'第二章・異界深處已通關！':state.stage==='bloom'?'森羅花境・花之故鄉已甦醒！':state.stage==='rose'?'第三章・花境復甦已通關！':stageInfo().boss+'已擊退！'):state.phase==='retreated'?'已安全撤離 · 戰利品保留':'此次遠征結束'));
+ const summonerPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.summoner;show('chooseSummoner',summonerPact);show('summonerPact',summonerPact);const flowerPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.flower;show('chooseFlower',flowerPact);show('flowerPact',flowerPact);const catPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.cat;show('chooseCat',catPact);show('catPact',catPact);const foxPact=mode==='solo'&&state.phase==='won'&&!!self?.newUnlocks?.fox;show('chooseFox',foxPact);show('foxPact',foxPact);setText('resultText',String(state.phase==='won'?(endgameRounds(state.endgameMode)>0?ENDGAME_MODES[state.endgameMode]+'完成！':summonerPact?'第三章通關・夢貘御靈召喚師加入！':flowerPact?'森羅花神的故鄉已拯救！':catPact?'月影貓靈已救出！':foxPact?'九尾狐認可了你的實力，狐火之約已締結！':state.stage==='astral'?'第二章・異界深處已通關！':state.stage==='bloom'?'森羅花境・花之故鄉已甦醒！':state.stage==='rose'?'第三章・花境復甦已通關！':stageInfo().boss+'已擊退！'):state.phase==='retreated'?'已安全撤離 · 戰利品保留':'此次遠征結束'));
+ if(state.training&&ended){const tr=trainingSummary(state);setText('resultText',state.phase==='won'?'訓練完成':'訓練結束');setText('resultStats','本次 '+tr.seconds.toFixed(1)+' 秒 · 傷害 '+Math.round(tr.totalDamage)+' · DPS '+tr.dps.toFixed(1)+' · 暴擊 '+tr.critRate.toFixed(1)+'% · 技能＋追加 '+tr.skillShare.toFixed(0)+'% · 非藥水治療 '+Math.round(tr.skillHealing)+' · 無經驗、裝備或通關獎勵');setText('restart','再訓練一次');show('nextStage',false);show('nextStageHint',false);show('resultGear',false);}
  document.querySelectorAll<HTMLButtonElement>('[data-action]').forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,cost=i>=0?effectiveSkillCost(state,self,skills[job][i].cost+(mode==='solo'&&self?evolutionFor(self,i)?.mods?.cost||0:0)):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!readyAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=skills[job][i];updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)}));}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let seed=1018;
@@ -742,7 +842,7 @@ class Arena extends Phaser.Scene{
   if(f.shadow)this.visuals.actor(g,{job:'cat',x:f.x,y:f.y,hp:1,facing:f.facing,decoy:true},t,state.stage);
   sustainedMotion(g,f.field?'frost':f.shadow?'moon':f.kind==='foxClone'?'fox':f.kind==='trap'?'trap':'guard',f.x,f.y,f.r,f.field?(f.ticks-1)+f.delay:f.delay,battleTime,quality.cheap);
  }
- const all=[...state.enemies,...state.players,...state.players.flatMap((p:any)=>summonActors(p))].sort((a,b)=>a.y-b.y);for(const o of all){const painted=o.hp>0&&this.visuals.actor(g,o,t,state.stage);creature(painted?this.over:g,o,o.id===id,t,painted);}
+ const all=[...state.enemies,...state.players,...state.players.flatMap((p:any)=>summonActors(p))].sort((a,b)=>a.y-b.y);for(const o of all){const painted=o.hp>0&&this.visuals.actor(g,o,t,state.stage);creature(painted?this.over:g,o,o.id===id,t,painted);if(o.hp>0&&o.objectiveKind)label(o.x,o.y-70,o.objectiveKind==='summoningNest'?'召喚巢穴':'首領力量封印',o.objectiveKind==='summoningNest'?'#ffcca4':'#dfc5ff','15px');}
  if(state.party&&state.phase==='playing'&&!state.partyLobby){
   const boss=state.enemies.find((e:any)=>e.kind==='boss'),target=boss&&state.players.find((p:any)=>p.id===(boss.telegraph?.targetId||boss.targetId));
   for(const p of state.players){if(p.hp<=0){const exhausted=(p.rescues||0)>=RESCUE_LIMIT;this.over.lineStyle(2,exhausted?0x9b8a80:0xffc582,.85).strokeEllipse(p.x,p.y,40,22);label(p.x,p.y-23,exhausted?'倒地・不可救援':'✚ 倒地','#ffd09b','14px');}else if(p.rescueCast){this.over.lineStyle(3,0xaff2ad,.85).beginPath().arc(p.x,p.y+3,22,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-p.rescueCast.remaining/RESCUE_SECONDS)).strokePath();label(p.x,p.y-62,'救援 '+p.rescueCast.remaining.toFixed(1)+'s','#c1fac1','14px');}}

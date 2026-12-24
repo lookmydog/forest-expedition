@@ -40,3 +40,8 @@ test('title routes, settings, stats entries, and solo pause guard are separated 
  assert.match(main,/function openCharacterStats\(\)\{\s*stopMovement\(\)/);
  assert.match(main,/\$\('hudDetails'\)\.hidden&&\$\('loadout'\)\.hidden&&\$\('characterStatsPanel'\)\.hidden&&\$\('settingsPanel'\)\.hidden/);
 });
+test('Nine-tail Fox data shows its actual dual-resource requirement without renaming MP',()=>{
+ const g=createGame('forest',false,true),p=addPlayer(g,'p','fox',freshProfile());p.foxPower=84;
+ const s=characterStats(g,p),row=s.groups.find(x=>x.title==='流派技能').rows.find(x=>x[0].startsWith('九尾解放'));
+ assert.match(row[1],/妖力 100（目前 84\/100）/);assert.match(row[2],/原始妖力 100/);assert(s.summary.some(r=>r[0]==='魔力 MP'));
+});

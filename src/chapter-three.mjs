@@ -11,5 +11,5 @@ export const CHAPTER_THREE_REINFORCE={"toxin":"venom_moth","pollen":"pollen_prie
 
 export const CHAPTER_THREE_IDS=CHAPTER_THREE_STAGES.map(s=>s.id);
 export const chapterRitual=stage=>stage==='pollen'?'channel':['roots','rose'].includes(stage)?'shield':null;
-export const chapterThirdPhase=(g,e)=>g.expedition&&!g.endgameMode&&!e.secretGuardian&&g.stage==='rose';
-export const chapterRitualRequired=(g,e)=>g.expedition&&!g.endgameMode&&!e.secretGuardian&&!!chapterRitual(g.stage);
+export const chapterThirdPhase=(g,e)=>g.expedition&&(!g.endgameMode||g.endgameMode==='bloomRush')&&!e.secretGuardian&&g.stage==='rose';
+export const chapterRitualRequired=(g,e)=>g.expedition&&(!g.endgameMode||g.endgameMode==='bloomRush')&&!e.secretGuardian&&!!chapterRitual(g.stage);
