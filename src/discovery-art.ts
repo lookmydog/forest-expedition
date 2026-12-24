@@ -2,14 +2,14 @@ import Phaser from 'phaser';
 import {discoveries,HOLD_SECONDS,optionAffordability} from './exploration.mjs';
 const key='discovery-props',cell=160;
 const frames:Record<string,number>={wall:0,key:1,chest:2,merchant:3,traveler:4,altar:5,guardian:6,supply:7,seal:8};
-export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
+export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,'/art/battle/discovery-props.webp',{frameWidth:cell,frameHeight:cell});scene.load.image('rune-console','/art/battle/rune-console.webp');scene.load.spritesheet('rune-glyphs','/art/battle/rune-glyphs.webp',{frameWidth:64,frameHeight:64});}
 type G=Phaser.GameObjects.Graphics;
 type Label=(x:number,y:number,text:string,color?:string,size?:string)=>void;
 export class DiscoveryArt{
- private pool:Phaser.GameObjects.Image[]=[];private used=0;private runePool:Phaser.GameObjects.Image[]=[];private runeUsed=0;private patrolSprite?:Phaser.GameObjects.Image;
+ private pool:Phaser.GameObjects.Image[]=[];private used=0;private runePool:Phaser.GameObjects.Image[]=[];private runeUsed=0;private consolePool:Phaser.GameObjects.Image[]=[];private consoleUsed=0;private patrolSprite?:Phaser.GameObjects.Image;
  constructor(private scene:Phaser.Scene){}
- begin(){this.used=0;this.runeUsed=0;this.patrolSprite?.setVisible(false)}
- end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let i=this.runeUsed;i<this.runePool.length;i++)this.runePool[i].setVisible(false)}
+ begin(){this.used=0;this.runeUsed=0;this.consoleUsed=0;this.patrolSprite?.setVisible(false)}
+ end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let i=this.runeUsed;i<this.runePool.length;i++)this.runePool[i].setVisible(false);for(let i=this.consoleUsed;i<this.consolePool.length;i++)this.consolePool[i].setVisible(false)}
  private item(g:G,art:string,x:number,y:number,size:number,alpha=1){
   const frame=frames[art];if(frame===undefined||!this.scene.textures.exists(key)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
   let s=this.pool[this.used++];if(!s){s=this.scene.add.image(x,y,key,frame).setOrigin(.5,.84).setDepth(1.56);this.pool.push(s);}
@@ -29,8 +29,25 @@ export class DiscoveryArt{
    image.setFrame(frame).setPosition(x+(i-(word.length-1)/2)*width,y).setDisplaySize(25,25).setVisible(true).setAlpha(.94);
   }
  }
- private runes(g:G,objects:any[],hold:any,quest:any,label:Label){
+ private console(g:G,o:any,p:any,label:Label){
+  const status=o.status||'locked',color=status==='solved'?0x9ce3a9:status==='ready'?0xffd078:0xae9674,near=p&&Math.hypot(p.x-o.x,p.y-o.y)<100;
+  if(this.scene.textures.exists('rune-console')){
+   let a=this.consolePool[this.consoleUsed++];if(!a){a=this.scene.add.image(0,0,'rune-console').setDepth(1.56).setOrigin(.5,.90);this.consolePool.push(a);}
+   a.setPosition(o.x,o.y+8).setDisplaySize(106,106).setAlpha(status==='locked'?.76:1).setVisible(true);
+  }else this.item(g,'seal',o.x,o.y,100);
+  g.fillStyle(color,near?.13:.05).fillCircle(o.x,o.y,44);g.lineStyle(near?2.1:1.1,color,near?.9:.48).strokeCircle(o.x,o.y,44);
+  const x=o.x,y=o.y-92,d=19;
+  g.fillStyle(0x192b24,.98).beginPath().moveTo(x,y-d).lineTo(x+d,y).lineTo(x,y+d).lineTo(x-d,y).closePath().fillPath();
+  g.lineStyle(2.5,color,.96).beginPath().moveTo(x,y-d).lineTo(x+d,y).lineTo(x,y+d).lineTo(x-d,y).closePath().strokePath();
+  this.inscription('G',x,o.y-40);
+  if(status==='ready')this.inscription('B',x,y);
+  else if(status==='solved')g.lineStyle(3,color,1).beginPath().moveTo(x-8,y).lineTo(x-2,y+7).lineTo(x+9,y-7).strokePath();
+  else{g.lineStyle(2,color,1).strokeRoundedRect(x-5,y-10,10,11,4);g.fillStyle(color,.9).fillRoundedRect(x-8,y-2,16,11,3);}
+  label(x,o.y+28,status==='solved'?'✓ 已解謎':status==='ready'?'精靈機關・可調查':'精靈機關・封印中','#'+color.toString(16),'15px');
+ }
+ private runes(g:G,objects:any[],hold:any,quest:any,label:Label,p?:any){
   for(const o of objects){
+   if(o.kind==='mechanism'){this.console(g,o,p,label);continue;}
    const done=quest?.order?.slice(0,quest.progress).includes(o.id);
    this.item(g,o.kind==='tablet'?'wall':'seal',o.x,o.y,o.kind==='tablet'?92:80,done?.75:1);
    g.lineStyle(2,done?0x8fdbb8:0xd6bb80,.9).strokeEllipse(o.x,o.y+7,84,28);
@@ -40,7 +57,7 @@ export class DiscoveryArt{
   }
  }
  renderGraph(g:G,graph:any,p:any,t:number,label:Label){
-  this.runes(g,graph.runeObjects||[],graph.runeHold,graph.runeVault,label);
+  this.runes(g,graph.runeObjects||[],graph.runeHold,graph.runeVault,label,p);
   const clue=graph.eventClue;if(clue){this.item(g,'wall',clue.x,clue.y,88);g.fillStyle(0xffd9a5,.64).fillCircle(clue.x,clue.y-25,3);label(clue.x,clue.y+32,'微弱鈴聲 · 靠近探查','#ecd9a6','14px');if(p&&Math.hypot(p.x-clue.x,p.y-clue.y)<115)this.hold(g,clue.x,clue.y+47,clue.hold);}
  const crack=graph.crack;if(crack){this.item(g,'wall',crack.x,crack.y,95);if(p&&Math.hypot(p.x-crack.x,p.y-crack.y)<120){label(crack.x,crack.y+34,'停留探查裂縫','#f5dfac','14px');this.hold(g,crack.x,crack.y+46,graph.secretHold);}}
  }
@@ -61,7 +78,7 @@ export class DiscoveryArt{
   const r=state.room;if(r?.type!=='discovery')return;
   if(r.npc&&!r.rescue?.started){this.item(g,r.npc.art,r.npc.x,r.npc.y,r.rescue?94:112,r.claimed?.72:1);label(r.npc.x,r.npc.y-(r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
-  if(r.puzzle&&!r.claimed){const q=r.puzzle;this.runes(g,[...(r.tablet&&!q.seen?[{...r.tablet,label:'精靈石碑',inscription:q.order[0]}]:[]),...(r.altars||[])],q,q,label);}
+  if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
 
   if(r.patrol&&!r.patrol.engaged&&!r.claimed){const q=r.patrol,key='actor-'+q.kind;
    if(this.scene.textures.exists(key)){let a=this.patrolSprite;if(!a){a=this.scene.add.image(0,0,key).setDepth(1.56).setOrigin(.5,.94);this.patrolSprite=a;}if(a.texture.key!==key)a.setTexture(key);const h=54,w=Math.min(58,h*a.width/a.height);a.setPosition(q.x,q.y+9).setDisplaySize(w,h).setVisible(true);g.fillStyle(0x17241b,.55).fillEllipse(q.x,q.y+7,40,13);}else this.item(g,'guardian',q.x,q.y,88);g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-68,'巡邏守衛','#ffe4bd','15px');}

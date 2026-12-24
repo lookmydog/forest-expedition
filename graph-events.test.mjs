@@ -1,6 +1,7 @@
+import {solveRune} from './test-support/rune-solve.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,addPlayer,step,setInput,freshProfile} from './src/engine.mjs';
+import {createGame,addPlayer,step,setInput,freshProfile,applyRuneMechanism,runeConsole} from './src/engine.mjs';
 import {attachGraphEvent,mapModel,graphProgress,linksFor} from './src/dungeon-graph.mjs';
 import {graphEventPlan,graphEvents,HOLD_SECONDS} from './src/exploration.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
@@ -43,13 +44,13 @@ test('rescue requires following across connected rooms, clearing the destination
  assert(e.completed);assert(r.claimed);assert(g.graph.nodes.event2.cleared);assert.equal(p.profile.materials,clearStones+24);assert.equal(p.profile.inventory.length,items+1);
  enter(g,p,'battle2');enter(g,p,'event2');hold(g,p,r.npc);assert(r.claimed);assert.equal(p.profile.materials,clearStones+24);assert.equal(p.profile.inventory.length,items+1);
 });
-test('puzzle requires cross-room inscription, deliberate physical altar choices and no duplicate reward',()=>{
+test('puzzle requires cross-room inscription, explicit nearby mechanism manipulation and no duplicate reward',()=>{
  const {g,p}=make('puzzle');const q=g.graph.runeEvent;
- enter(g,p,'event2');const r=g.room,before=p.profile.materials,stone=id=>r.altars.find(s=>s.id===id);
- at(g,p,r.chest);assert(!r.claimed);hold(g,p,stone(q.order[0]));assert.equal(q.progress,0);
+ enter(g,p,'event2');const r=g.room,before=p.profile.materials;
+ at(g,p,r.chest);assert(!r.claimed);hold(g,p,r.console);assert(!q.solved);assert(!applyRuneMechanism(g,p.id,'room',{type:'confirm'}));assert(!runeConsole(g,p.id).ready);
  enter(g,p,'battle2');hold(g,p,g.graph.runeObjects.find(o=>o.id==='eventClueRune'));assert(q.seen);
- enter(g,p,'event2');hold(g,p,stone(q.choices.find(word=>word!==q.order[0])));assert.equal(q.progress,0);
- for(const word of q.order)hold(g,p,stone(word));assert(q.solved);at(g,p,r.chest);assert(r.claimed);assert.equal(p.profile.materials,before+18);
+ enter(g,p,'event2');hold(g,p,r.console);assert(runeConsole(g,p.id).ready);assert(applyRuneMechanism(g,p.id,'room',{type:'confirm'}));assert(!q.solved);
+ solveRune(g,p,'room');at(g,p,r.chest);assert(r.claimed);assert.equal(p.profile.materials,before+18);
  enter(g,p,'battle2');enter(g,p,'event2');at(g,p,r.chest);assert.equal(p.profile.materials,before+18);
 });
 test('curse requires survivable explicit HP sacrifice, raises power, and is not repeatable',()=>{

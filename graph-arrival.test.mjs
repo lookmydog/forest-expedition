@@ -1,3 +1,4 @@
+import {solveRune} from './test-support/rune-solve.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {safeGraphArrival,startEntryGuard,updateEntryGuard,entryGuardBlocks} from './src/graph-arrival.mjs';
@@ -41,5 +42,5 @@ test('actual shrine rune backtracking with held joystick cannot bounce from corr
  // Deliberately keep the joystick pressed toward the incoming gate.
  setInput(g,p.id,{dx:1});tick(12);assert.equal(g.graph.current,'hall');assert(g.graph.entryGuard?.blocked);
  setInput(g,p.id,{dx:-1});tick(9);setInput(g,p.id,{});tick();assert.equal(g.graph.current,'hall');assert.equal(g.graph.entryGuard,null);
- enter('battle1');assert(g.graph.runeVault.seen);for(const word of g.graph.runeVault.order)read(word);enter('vault');assert(g.graph.vaultUnlocked);assert.equal(g.graph.current,'vault');
+ enter('battle1');assert(g.graph.runeVault.seen);solveRune(g,p);enter('vault');assert(g.graph.vaultUnlocked);assert.equal(g.graph.current,'vault');
 });
