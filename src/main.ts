@@ -126,7 +126,7 @@ function controls(){
   const s=skills[job][i],evo=mode==='solo'&&p?evolutionFor(p,i):null,cost=effectiveSkillCost(state,p,s.cost+(evo?.mods?.cost||0)),name=mode==='multi'&&job==='warrior'&&i===3?'格擋・嘲諷':evo?.name||s.name,b=document.querySelector<HTMLButtonElement>('[data-action='+skillActions[i]+']')!;
   const view=skillButtonState({skill:s,player:p,index:i,cost,summonAvailable:summonReady(p,s.kind)});
   b.classList.add('skillButton');b.dataset.skillName=name;b.dataset.skillKey=['Q','E','R','F'][i];b.dataset.skillState=view.kind;b.dataset.skillJob=job;
-  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(job==='lancer'?'<img class="summonSkillIcon" src="/art/battle/lancer-skill-'+i+'.svg" alt="">':job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
+  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(job==='lancer'?'<img class="summonSkillIcon" src="/art/battle/lancer-skill-'+i+'.svg" alt="">':job==='flower'?'<img class="summonSkillIcon" src="/art/battle/flower-skill-'+i+'.webp" alt="">':job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
   updateSkillButton(b,view);
  }
 }
@@ -715,7 +715,7 @@ class Arena extends Phaser.Scene{
   if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))sustainedMotion(g,'guard',p.x,p.y-11,32,p.shield,battleTime,quality.cheap);
   if(p.foxRelease>0)sustainedMotion(g,'fox',p.x,p.y+5,43,p.foxRelease,battleTime,quality.cheap);
   const f=p.moonField;if(f){this.paint.ground('moonField',f.x,f.y,f.r,battleTime,.46,f.ttl);sustainedMotion(g,'moon',f.x,f.y,f.r,f.ttl,battleTime,quality.cheap);}
-  const bloom=p.bloomField;if(bloom)sustainedMotion(g,'bloom',bloom.x,bloom.y,bloom.r,bloom.ttl,battleTime,quality.cheap);
+  const bloom=p.bloomField;if(bloom){this.paint.ground('bloomFieldA',bloom.x,bloom.y,bloom.r*1.08,battleTime,.85,bloom.ttl);sustainedMotion(g,'bloom',bloom.x,bloom.y,bloom.r,bloom.ttl,battleTime,quality.cheap);}
  }
  if(state.phase==='playing')for(const p of state.players)for(const f of (p.relicEffects||[])){
   if(f.shadow)this.visuals.actor(g,{job:'cat',x:f.x,y:f.y,hp:1,facing:f.facing,decoy:true},t,state.stage);
@@ -740,6 +740,11 @@ class Arena extends Phaser.Scene{
  enemyTacticsView(g,state,label);
  if(target?.hp>0){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.ritualAnchor?70:isRoseDragon(state.stage,target)?146:target.kind==='boss'?76:39,target.ritualAnchor?25:isRoseDragon(state.stage,target)?36:16);}
  for(const f of state.fx||[]){
+ // Give profession-specific paintings first refusal, with the existing graphics as pool fallback.
+ if(['vineBolt','vineImpact','healBloom','bloomField','bloomBurst'].includes(f.kind)&&this.paint.cast(f,'flower')){
+  if(!['vineBolt','vineImpact'].includes(f.kind)){const p=Math.max(0,Math.min(1,1-f.ttl/(f.visualDuration||.7)));g.lineStyle(1.6,0xcaf0af,(1-p)*.66).strokeCircle(f.x,f.y,f.radius);}
+  if(f.text)label(f.x,f.y-25,f.text,'#ddf4c1','18px');continue;
+ }
  if(animatedImpact(g,f,quality.cheap)){if(f.text)label(f.x,f.y-25,f.text,['healBloom','bloomField','bloomBurst'].includes(f.kind)?'#ddf4c1':'#ffe6ba','18px');continue;}
  if(f.kind==='slash'&&f.chain){const a=f.facing||0,phase=Math.max(0,Math.min(1,1-f.ttl/(f.visualDuration||.42))),r=f.radius*(.67+.13*phase),alpha=(1-phase)*.85,side=f.chain===2?-1:1,start=a-side*1.1,end=start+side*(.6+1.6*phase);g.lineStyle(f.chain===3?5:2.4,f.job==='cat'?0xe8d3ff:0xffe1a0,alpha).beginPath().arc(f.x,f.y,r,Math.min(start,end),Math.max(start,end)).strokePath();if(f.chain===3)g.lineStyle(2,0xfff4d5,alpha).beginPath().arc(f.x,f.y,r+8,a-1.16,a+1.16).strokePath();}
  const caster=state.players.find((p:any)=>p.id===f.owner),painted=this.paint.cast(f,caster?.job||f.job);
