@@ -529,3 +529,237 @@ button.talentBranchHead{width:100%;border:0;border-radius:0;text-align:left;just
 #touch .actions button.inputBuffered::after,#touch #potion.inputBuffered::after{content:'預備';position:absolute;top:-8px;left:50%;transform:translateX(-50%);border-radius:5px;background:#314639;color:#fff2c4;font-size:10px;line-height:1.2;padding:2px 4px;white-space:nowrap;pointer-events:none;z-index:4}
 .gearCompare{scroll-margin-top:60px}
 #inventory .gearCompareActions button{text-align:center}
+
+/* Expedition UI pass: one visual language, fixed navigation + launch dock,
+   separate scrollers, and readable summaries. Reuses the existing forest art. */
+:root{--ui-bg:#132921;--ui-surface:#1a3329;--ui-inset:#10261f;--ui-stroke:#637c67;--ui-gold:#f0d49b;--ui-muted:#bfcfbe;--ui-green:#b7e0af}
+body{background:radial-gradient(ellipse at 50% 12%,#23382b 0,#111f1a 65%);font-size:14px}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #f8db9d;outline-offset:2px}
+#app>header{gap:9px;min-height:44px;padding-inline:6px}
+#app>header strong{white-space:nowrap;font-weight:800;letter-spacing:.05em}
+#app>header button{min-height:40px;border-color:#819982;border-radius:8px}
+#app>header #audioBtn{min-width:40px}#app>header #leave{border-color:#b6a477}
+#stage{border-color:#8e956e;box-shadow:0 14px 50px #08181055}
+.panel{background:linear-gradient(160deg,#20392f,#152c24 65%);border-color:#829576;box-shadow:0 18px 56px #081910b8;scrollbar-color:#75927a #14291f}
+.panel h2,.panel h3{letter-spacing:.02em}.panel h2{font-weight:800}.panel .muted{color:var(--ui-muted)}
+#menu{background:linear-gradient(115deg,#0b2119a6,#10281b95)}
+#menu .mainMenuPanel:has(#titleScreen:not([hidden])){width:min(100%,540px);max-width:540px;border-color:#d0b67b;padding:0;background:#142d24;overflow:auto}
+.titleHero{position:relative;isolation:isolate;padding:22px 16px 19px;background:linear-gradient(180deg,#162e23b8,#18352ab5 45%,#10291fe8),url(/art/battle/floor-forest.webp) center 38%/cover;border-bottom:1px solid #ae9c685e}
+.titleHero:after{content:'';position:absolute;inset:8px;border:1px solid #dac09055;border-radius:12px;pointer-events:none;z-index:-1}
+.titleHero .kicker{letter-spacing:.18em;color:#e1d4ab;font-size:10px}
+.titleSigil{font-size:64px;line-height:1.06;color:#f0d99f;text-shadow:0 0 22px #d0f1b5aa}
+.titleScreen h1{font-size:clamp(33px,8vw,48px);text-shadow:0 3px 0 #12271f,0 0 20px #192c23;letter-spacing:.10em}
+.titleTagline{font-size:14px;color:#e1ead1!important;margin:8px 0 11px!important}
+.titleFeatures{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
+.titleFeatures span{font-size:11px;border:1px solid #afbb8c73;background:#152c23c9;padding:5px 9px;border-radius:20px;color:#d7e4c5}
+.titleActions{margin:0;gap:10px;padding:16px 18px 12px}
+.titleActions>#enterGame,.titleActions>#resumeTitle{font-size:18px;min-height:57px;border-radius:11px;background:linear-gradient(105deg,#f2d8a1,#d8b574);color:#31291d;box-shadow:inset 0 1px 0 #fff1bf}
+.titleActions>#resumeTitle{background:linear-gradient(110deg,#b4d7a7,#7fb18c);gap:10px}
+.titleActions>#resumeTitle span{max-width:64%;line-height:1.4;text-align:right;color:#193327}
+.titleUtility{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.titleActions .titleUtility button{display:grid;justify-items:center;align-content:center;gap:3px;text-align:center;padding:9px 3px;min-height:76px;border-color:#6d8c70;background:#223d30;overflow-wrap:anywhere}
+.titleUtility button i{font-style:normal;color:#e6cd96;font-size:19px;line-height:1}
+.titleUtility button b{font-size:13px;font-weight:750;white-space:nowrap}
+.titleUtility button span{font-size:10px;color:#c8d9c2}
+.titleScreen>small{display:block;padding:0 0 12px;color:#afc1ac}
+
+/* A single selected role/route follows every preparation tab. */
+#menu .mainMenuPanel:has(#setupScreen:not([hidden])){width:min(100%,750px);max-width:750px;height:min(100%,720px);max-height:100%;padding:0;overflow:hidden}
+#setupScreen:not([hidden]){display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%;min-height:0;text-align:left}
+.setupHeader{padding:12px 15px 7px;background:#18352b;border-bottom:1px solid #80926d}
+#setupScreen .loadoutHead{position:static;background:none;padding:0 0 8px}
+.setupHeader h2{margin:1px 0 0;font-size:22px}.setupHeader .kicker{color:#a9c4a6;font-size:9px}
+#setupBack{min-height:41px;padding:6px 11px;background:#284439;color:#e2e8d0;border-color:#7a947a}
+#setupNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#setupNav button{min-height:43px;padding:5px 3px;font-size:14px;font-weight:750;color:#d0e1cd;background:#203b2e;white-space:nowrap;border-color:#6e8870}
+#setupNav button span{color:#91b49a;font-size:10px;margin-right:2px;font-weight:500}
+#setupNav button[aria-pressed=true]{background:linear-gradient(135deg,#e9ce95,#cda970);color:#2d2d22;border-color:#f2ddb1;box-shadow:inset 0 1px 0 #fff0c4}
+#setupNav button[aria-pressed=true] span{color:#5c5437}
+#setupContent{overflow:auto;min-height:0;padding:13px 15px 18px;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-color:#77927b #172e24}
+.setupView{min-width:0}.sectionIntro{margin:0 0 12px}.sectionIntro h3{margin:0 0 3px;font-size:19px;color:#f1d9a5}.sectionIntro p{color:#c5d6c1;font-size:13px;line-height:1.5}
+.setupHeroCard,.stageFocus{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:12px;padding:10px;background:linear-gradient(105deg,#264739,#1b332b);border:1px solid #8c9f76;border-radius:12px;margin-bottom:12px}
+.setupHeroCard .jobPortrait{width:78px;height:78px;flex:none;box-shadow:0 0 0 2px #c2aa7040}
+.setupHeroInfo,.stageFocus>div:last-child{min-width:0;display:grid;gap:4px}
+.setupHeroInfo>b,.stageFocus b{font-size:19px;color:#f4dfad;line-height:1.2}.setupHeroInfo .kicker,.stageFocus .kicker{font-size:9px;color:#b2c9aa}
+#profileSummary{font-size:12px;color:#dae6d4;line-height:1.5;margin:0!important;overflow-wrap:anywhere}.setupProgress{height:5px;background:#112820;border-radius:4px;overflow:hidden}.setupProgress i{display:block;width:0;height:100%;background:#aed19b;border-radius:4px}#setupXpLabel{font-size:10px;color:#b8cdb5}
+#setupRole #jobGroups{margin:10px 0;gap:9px}
+#setupRole .jobGroup summary{min-height:45px}
+#setupRole .jobs{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#setupRole .jobs button{position:relative;min-width:0;min-height:112px;background:#274438;gap:5px;padding:7px 5px;border-color:#70866c}
+#setupRole .jobs button .jobPortrait{width:min(100%,85px);height:auto;max-height:none;aspect-ratio:1/1}
+#setupRole .jobs button b{font-size:13px;line-height:1.25}
+#setupRole .jobs button small{font-size:11px;color:#d1e1cc;opacity:1;line-height:1.25;min-height:0;overflow-wrap:anywhere}
+#setupRole .jobs button[aria-pressed=true]{background:#3a4933;border:2px solid #e8c88d;box-shadow:inset 0 0 0 1px #d6ba6c44}
+#setupRole .jobs button[aria-pressed=true]:after{content:'✓';position:absolute;right:6px;top:6px;min-width:19px;height:19px;font-size:12px;display:grid;place-items:center;border-radius:50%;background:#f1d398;color:#283024}
+#setupRole .jobs button:disabled{opacity:.63}
+.advanceView{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;text-align:left;border-color:#c5ad74;color:#f4dea9;background:#304633;margin-top:10px;font-weight:750}.advanceView span{font-size:18px}
+.stageFocusArt{width:78px;height:78px;border-radius:9px;background:#233d31 center/cover;border:1px solid #819874}
+#stageFocusInfo{font-size:12px;line-height:1.4;color:#cedfc8}
+#setupRoute .stageChoice{position:relative;isolation:isolate;overflow:hidden;padding:11px 70px 11px 12px;gap:4px;min-height:70px;border-radius:9px}
+#setupRoute .stageChoice:after{content:'';position:absolute;inset:0 0 0 auto;width:65px;z-index:-1;background:linear-gradient(90deg,#20372dc9,#20372d14),var(--stage-preview) center/cover;opacity:.83;pointer-events:none}
+#setupRoute .stageChoice[aria-pressed=true]:after{opacity:1}
+#setupRoute .stageChoice b{line-height:1.3;font-size:15px}
+#setupRoute .stageChoice small{line-height:1.4;text-align:left;white-space:normal}
+#setupRoute .stageChoice[aria-pressed=true] b:after{content:'　✓';color:#f2e1a8;font-size:12px}
+#setupRoute .stageChoice:disabled{opacity:.6}
+#setupRoute .sharedAccessChoice{background:#172d24;padding:10px;border:1px solid #587260;border-radius:9px;line-height:1.45}
+#setupRoute .chapterHeader{min-height:44px}
+#setupRoute #difficultyPanel{border-color:#819576}
+#setupRoute #difficultyOptions button{min-height:56px;overflow-wrap:anywhere}
+#setupRoute #difficultyOptions button small{line-height:1.3}
+#setupCamp .campActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#setupCamp .campActions button{display:flex;align-items:center;gap:9px;text-align:left;min-height:74px;margin:0;padding:10px 9px;background:#213e32;border-color:#789076}
+.campGlyph{font-size:21px;font-weight:500;color:#e2c68d;flex-shrink:0}
+#setupCamp .campActions button b{display:block;line-height:1.3;font-size:14px}
+#setupCamp .campActions button small{display:block;margin-top:4px;font-size:11px;line-height:1.4;color:#c1d2bf}
+.setupSubHeading{font-size:16px!important;margin:20px 0 8px!important}
+#setupCamp .setupQuick{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#setupCamp .setupQuick .camp{min-height:45px;margin:0;padding:5px 3px;background:#263d32;border-color:#81947b}
+#setupModes>details{padding:10px;margin:0 0 10px;background:#20392e;border:1px solid #6b846b;border-radius:10px}
+#setupModes>details summary{min-height:32px;display:flex;align-items:center;font-size:15px;font-weight:750}
+#setupModes>details summary:after{content:'＋';margin-left:auto;color:#a8bfa3;font-size:16px}
+#setupModes>details[open] summary:after{content:'−'}
+.setupFooter{display:grid;grid-template-columns:minmax(0,1fr) minmax(125px,auto);gap:8px;align-items:center;padding:10px 15px;border-top:1px solid #a5ab7b;background:linear-gradient(90deg,#1c382b,#233b2e);box-shadow:0 -8px 25px #101e195c}
+.setupFooter #notice{grid-column:1/-1;margin:0;line-height:1.4;color:#ffe0ad;font-weight:600}
+.launchSelection{display:grid;gap:3px;min-width:0}.launchSelection small{font-size:10px;color:#b0c7a9}.launchSelection b{font-size:14px;color:#f8e3b4;line-height:1.2;overflow-wrap:anywhere}.launchSelection span{font-size:12px;color:#d1e1ca;line-height:1.3;overflow-wrap:anywhere}
+.setupFooter #solo{margin:0;min-height:49px;padding:8px 12px;font-size:15px;background:linear-gradient(115deg,#f1d398,#d3b075);color:#30291f;white-space:normal;border-color:#f9dda6;border-radius:10px;box-shadow:inset 0 1px 0 #fff0c5}
+
+/* In-game hierarchy: compact essential HUD, complete task in details. */
+#hud{background:linear-gradient(180deg,#18372c,#142b21);border-bottom-color:#8fa482}
+.hudTop{gap:7px}#wave{flex:1;min-width:0;white-space:normal;line-height:1.25;font-weight:800;color:#f9dfaa;overflow-wrap:anywhere}
+#bossBar{flex-shrink:0;max-width:34%;background:#5b302f;border:1px solid #d68f83;border-radius:5px;padding:3px 5px}
+#hudMore{min-height:36px;min-width:48px;color:#f5e7c6}
+.hudMeter{height:21px;border-radius:5px;border-color:#80986d;background:#10271f}.hudMeter span{line-height:19px;font-size:12px}
+.hpMeter i{background:linear-gradient(90deg,#843b39,#b2685a)}.mpMeter i{background:linear-gradient(90deg,#285f75,#57a3ad)}
+.runeTaskRow{gap:7px}#task{color:#e1ecd8;font-size:12px;line-height:1.4}
+#autoAttackQuick,#runeQuick{border-radius:7px;min-height:34px}
+#miniMap{border-color:#839c80;padding:4px;border-radius:7px;background:#132b22}
+#miniMap #mapToggle{min-height:27px;padding:3px 6px}
+.hudDetailsPanel .loadoutHead,.settingsSheet .loadoutHead{position:sticky;top:-12px;z-index:3;background:#1a3329;padding:8px 0;border-bottom:1px solid #73896c}
+.hudDetailActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.hudDetailActions button{min-height:44px;padding:5px 4px;font-weight:700;font-size:13px}
+.hudTaskDetail{display:grid;gap:5px;border:1px solid #9da978;background:#304b35;border-radius:9px;padding:12px;margin:10px 0}
+.hudTaskDetail small{color:#c5d6bc;font-size:11px}.hudTaskDetail b{color:#f3dfac;line-height:1.45;font-size:14px}.hudTaskDetail span{font-size:12px;line-height:1.4;color:#d3dfc9}
+/* Consistent overlay controls, without changing the action-circle geometry. */
+#loadout .panel{width:min(100%,650px);padding:12px}
+#loadout .loadoutHead{top:-12px;background:#19332a;padding:8px 0;min-height:49px;border-bottom:1px solid #799073}
+#loadoutTabs{position:sticky;top:37px;z-index:2;background:#19332a;padding:7px 0;margin:0 0 12px;gap:5px}
+#loadoutTabs button{min-height:40px;font-size:12px;line-height:1.25;padding:5px 2px;white-space:normal}
+#loadoutTabs button[aria-pressed=true],#statsTabs button[aria-pressed=true]{background:#e3c78e;color:#302b20;border-color:#f6daa2}
+#loadout #heroPreview{padding:10px;background:linear-gradient(110deg,#2b4937,#213a2e);border-color:#8c9d77}
+#loadout #heroPreview .jobPortrait{width:72px;flex-basis:72px}
+#loadout #heroStyle{font-size:16px}
+#inventory .gearCompare{scroll-margin-top:116px}
+.settingsCard{padding:12px;border:1px solid #708b70;background:#20392d;border-radius:10px;margin:12px 0}
+.settingsCard h3{margin:0 0 9px;font-size:17px}
+.settingsCard .controlOptions button{min-height:56px;border-color:#759477}
+.settingsCard .controlOptions [aria-pressed=true]{border-color:#f1d49b;background:#665336;color:#ffebc0}
+.settingsCard .audioSettings label{display:grid;grid-template-columns:68px minmax(0,1fr) 44px;gap:7px;align-items:center;font-size:13px;min-height:42px}
+.settingsCard input[type=range]{width:100%;accent-color:#d8bf86}
+.settingsCard output{font-variant-numeric:tabular-nums;text-align:right}
+.settingsCard #settingsMute{width:100%;min-height:43px}
+.settingsCard #settingsMute[aria-pressed=true]{background:#345943;border-color:#a2c49c}
+/* Outcome is scannable; never label current stock as earned rewards. */
+#result .resultSheet{width:min(100%,560px);padding:14px}
+.resultHero{position:relative;text-align:center;padding:12px 9px 16px;border:1px solid #7c9677;background:radial-gradient(ellipse at top,#446044,#1b3428 75%);border-radius:12px}
+#resultBadge{display:grid;place-items:center;margin:0 auto 5px;width:46px;height:46px;border:1px solid #a9bd8e;border-radius:50%;background:#293e2e;color:#e7d29c;font-size:28px}
+.resultHero .kicker{font-size:10px;color:#b9ceb1;margin:3px 0!important}
+.resultHero h2{font-size:clamp(19px,5.8vw,27px);color:#f4e0b0;line-height:1.3;margin:6px 0}
+.resultHero #resultStats{font-size:13px;color:#d4e1ca;line-height:1.4;margin:4px 0 0}
+#result[data-outcome=won] .resultHero{border-color:#d8bc7c;background:radial-gradient(ellipse at top,#63724a,#233a29 75%)}#result[data-outcome=won] #resultBadge{border-color:#f2d69a;color:#ffe3a0}
+#result[data-outcome=lost] .resultHero{border-color:#bc8b7f;background:radial-gradient(ellipse at top,#694139,#29372b 75%)}#result[data-outcome=lost] #resultBadge{border-color:#d69d8b;color:#ffd0bd}
+.resultMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.resultMetrics>div{min-width:0;display:grid;gap:6px;align-content:center;min-height:62px;padding:8px 5px;border:1px solid #758d73;background:#20392c;border-radius:9px;text-align:center}
+.resultMetrics small{font-size:11px;color:#c1d1be;line-height:1.3}
+.resultMetrics b{font-size:clamp(15px,4vw,21px);color:#f4dea6;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.resultNotes{padding:9px;border:1px solid #647b68;border-radius:8px;background:#142c23;line-height:1.5}
+.resultActions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.resultActions button{min-height:45px;width:100%;margin:0!important;padding:7px 5px;font-weight:750;white-space:normal}
+#resultBack{grid-column:1/-1;background:#274437}
+#result #nextStage{min-height:48px;font-weight:800;margin:10px 0 0}
+#result[data-next=true] #restart{background:#314c3a;border-color:#8a9d79;color:#f3e3bc}
+#result[data-outcome=lost] #restart{background:#e6c78f;color:#302b21}
+@media(max-width:650px) and (orientation:portrait){
+ #app>header{gap:5px;padding-inline:3px}#app>header strong{font-size:13px;letter-spacing:0}#app>header button{min-height:40px;padding:4px 6px;font-size:12px}#app>header #audioBtn{min-width:36px}
+ #menu,#result{padding:5px}
+ #menu .mainMenuPanel:has(#setupScreen:not([hidden])){height:100%;border-radius:12px;padding:0}
+ #menu .mainMenuPanel:has(#titleScreen:not([hidden])){padding:0;max-width:460px}
+ .titleHero{padding:20px 10px 15px}.titleSigil{font-size:56px}.titleActions{padding:12px;gap:8px}.titleUtility{gap:5px}
+ .setupHeader{padding:10px 10px 6px}.setupHeader h2{font-size:20px}#setupNav button{font-size:12px;min-height:42px}
+ #setupContent{padding:10px 10px 16px;scrollbar-gutter:auto}
+ .setupHeroCard,.stageFocus{grid-template-columns:64px minmax(0,1fr);gap:9px;padding:8px}.setupHeroCard .jobPortrait,.stageFocusArt{width:64px;height:64px}
+ .setupHeroInfo>b,.stageFocus b{font-size:17px}
+ #setupRole .jobs{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #setupRole .jobs button{min-height:108px;padding:5px 3px}
+ #setupRoute .stageChoice{padding-right:55px}#setupRoute .stageChoice:after{width:49px}
+ #setupRoute #difficultyOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #setupCamp .campActions button{min-height:69px;padding:8px 6px;gap:6px}
+ #setupCamp .setupQuick .camp{font-size:12px}
+ .setupFooter{padding:8px 10px;grid-template-columns:minmax(0,1fr) minmax(120px,44%)}
+ .setupFooter #solo{min-height:47px;padding:6px;font-size:13px}
+ .launchSelection{gap:2px}.launchSelection b{font-size:13px}.launchSelection span{font-size:11px}
+ #hud{padding:5px 5px;gap:5px;align-items:start}
+ .hudTop{flex-wrap:wrap;gap:3px;min-height:32px}
+ #wave{font-size:11px;min-width:0;flex:1 1 70%;line-height:1.25}
+ #hudMore{min-width:42px;min-height:36px;font-size:11px}
+ #bossBar{order:3;max-width:100%;padding:2px 5px;line-height:1.25;font-size:11px;margin:0;flex:1 0 100%}
+ .hudVitals{gap:4px}.hudMeter{height:20px}.hudMeter span{line-height:18px;font-size:11px}
+ .hudVitals:has(.foxMeter:not([hidden])){grid-template-columns:1fr 1fr}.hudVitals .foxMeter:not([hidden]){grid-column:1/-1;height:16px}.hudVitals .foxMeter:not([hidden]) span{line-height:14px;font-size:10px}
+ .runeTaskRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+ .runeTaskRow #task{grid-column:1/-1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11px;line-height:1.35;min-height:0}
+ .runeTaskRow button{min-width:0;white-space:normal!important;overflow-wrap:anywhere;font-size:11px!important;padding:3px!important;min-height:32px!important}
+ .runeTaskRow button:only-of-type,.runeTaskRow button:not([hidden]):has(+button[hidden]),.runeTaskRow button[hidden]+button:not([hidden]){grid-column:1/-1}
+ #miniMap{max-width:65px;padding:3px}#miniMap canvas{width:58px;height:39px}#miniMap #mapToggle{min-width:47px;min-height:30px;padding:3px}
+ #loadout{padding:5px}#loadout .panel{padding:10px}
+ #loadout .loadoutHead{top:-10px;min-height:48px}#loadoutTabs{top:38px;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #loadoutTabs button{min-height:36px}
+ .hudDetailsPanel .loadoutHead,.settingsSheet .loadoutHead{top:-10px}
+ #result .resultSheet{padding:10px}
+ .resultMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .resultMetrics>div{min-height:56px}
+}
+@media(max-width:365px){#setupNav button span{display:none}.titleUtility button b{font-size:12px}#setupNav button{font-size:12px}#setupCamp .campActions button b{font-size:12px}#app>header{gap:3px}#app>header #gear{font-size:11px}#app>header #leave{font-size:11px}}
+@media(max-height:465px) and (orientation:landscape){
+ #menu .mainMenuPanel:has(#setupScreen:not([hidden])){height:100%;padding:0}.setupHeader{padding:6px 12px 4px}.setupHeader .kicker{display:none}.setupHeader .loadoutHead{padding-bottom:4px}.setupHeader h2{font-size:17px}
+ #setupNav button{min-height:36px;font-size:12px}#setupBack{min-height:32px}.setupFooter{padding:5px 12px}.setupFooter #solo{min-height:41px}
+ #setupContent{padding:8px 12px}.titleHero{padding:8px 10px}.titleSigil{font-size:38px}.titleScreen h1{font-size:29px}.titleTagline{margin:4px 0!important}.titleActions{padding:8px 12px}.titleUtility button{min-height:56px!important}
+ #loadoutTabs{position:static;grid-template-columns:repeat(6,minmax(0,1fr))}
+ #hudMore{min-height:28px}.hudMeter{height:18px}.hudMeter span{line-height:16px;font-size:11px}
+ #autoAttackQuick,#runeQuick{min-height:29px}
+}
+
+/* Final play-through refinements: put difficulty next to the selected stage,
+   avoid a full extra HUD row when just one quick action is visible. */
+#setupRoute .sharedAccessChoice{display:grid;grid-template-columns:22px minmax(0,1fr);gap:3px 8px;align-items:center;text-align:left}
+#setupRoute .sharedAccessChoice input{width:18px;height:18px;margin:0;justify-self:center}
+#setupRoute .sharedAccessChoice small{grid-column:2;padding:0;line-height:1.5}
+#setupRoute .stageChoice[aria-pressed=true] b:after{content:'　已選';font-size:11px}
+#setupRoute #difficultyPanel{margin:8px 0 12px}
+#setupRoute #difficultyHint{margin-bottom:0}
+.titleActions .titleUtility button{justify-items:start;text-align:left;padding:10px 12px}
+#backupPanel .loadoutHead{position:sticky;top:-12px;z-index:3;background:#1a3329;border-bottom:1px solid #7b8e70;padding:8px 0}
+.backupSection{border:1px solid #6b836c;border-radius:10px;padding:12px;margin:12px 0;background:#20382d}
+.backupSection h3{font-size:16px;margin:0 0 7px}
+.backupSection button{min-height:44px;width:100%;margin-top:6px}
+.backupSection .filePick{font-size:13px}
+#guidePanel .guideSteps p{border:1px solid #647f69;background:#20392e;padding:10px;border-radius:8px;line-height:1.55;margin:8px 0}
+#guidePanel .guideSteps b{display:inline-block;margin-bottom:4px}
+@media(max-width:650px) and (orientation:portrait){
+ .titleActions .titleUtility button{padding:8px 6px}
+ .runeTaskRow{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .runeTaskRow #task{grid-column:auto}
+ .runeTaskRow:has(button:not([hidden]) + button:not([hidden])){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .runeTaskRow:has(button:not([hidden]) + button:not([hidden])) #task,.runeTaskRow:not(:has(button:not([hidden]))) #task{grid-column:1/-1}
+ .runeTaskRow button:not([hidden]):has(+button[hidden]),.runeTaskRow button[hidden]+button:not([hidden]){grid-column:auto;min-width:65px}
+ .trainingStats div>small:last-child{display:none}
+}
+@media(min-width:390px) and (max-width:650px) and (orientation:portrait){
+ .hudVitals:has(.foxMeter:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .hudVitals .foxMeter:not([hidden]){grid-column:auto;height:20px}
+ .hudVitals .foxMeter:not([hidden]) span{line-height:18px;font-size:10px}
+}
+#backupPanel .backupTop{position:sticky;top:-16px;z-index:4;background:#1a3329;padding:4px 0;border-bottom:1px solid #7b8e70}
+#backupPanel .backupTop .loadoutHead{position:static;border:0;padding:6px 0}
+#backupPanel #backupStatus{margin:3px 0 6px;padding:7px;border:1px solid #b2a26d;background:#3b4330;border-radius:7px;color:#f4e0a8;min-height:0;font-size:12px;line-height:1.4}
+#backupPanel #backupStatus:empty{display:none}
+@media(max-width:650px){#backupPanel .backupTop{top:-12px}}
