@@ -767,3 +767,43 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 /* Temporary roster gate: three public base jobs, while archived portraits remain in assets. */
 #setupRole #baseJobGroup .jobs{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:335px) and (orientation:portrait){#setupRole #baseJobGroup .jobs{gap:4px}#setupRole #baseJobGroup .jobs button{padding:5px 2px}#setupRole #baseJobGroup .jobs button small{font-size:10px}}
+
+/* Sword-school loadout: two-column slots, readable cards, no new battle buttons. */
+#warriorKitCamp,#warriorKitTraining{border:1px solid #9d8b5e;background:linear-gradient(135deg,#20372e,#152a25);border-radius:10px;padding:10px;margin:8px 0;color:#eee3c9}
+#warriorKitCamp[hidden],#warriorKitTraining[hidden]{display:none}
+.warriorSlotGrid,.warriorSkillCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.warriorSlotGrid label{font-size:11px;color:#e7d2a0;display:flex;flex-direction:column;gap:3px}
+.warriorSlotGrid select{width:100%;min-width:0;padding:8px 4px;font-size:13px;background:#263c32;color:#f2e2ba;border:1px solid #997b49;border-radius:6px}
+.warriorPresets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+.warriorPresets button{font-size:12px;padding:6px 2px}
+.warriorSkillCard{padding:6px;display:flex;gap:6px;align-items:flex-start;border:1px solid #4d6551;border-radius:8px;min-width:0;background:#1b3028}
+.warriorSkillCard.selected{border-color:#e8bd72;background:#314536}
+.warriorSkillCard.locked{opacity:.68}
+.warriorSkillBadge{width:28px;height:28px;flex:0 0 28px;font-size:24px;display:grid;place-items:center}
+.warriorSkillBadge img{width:100%;height:100%}
+.warriorSkillCard b,.warriorSkillCard small{display:block;overflow-wrap:anywhere;line-height:1.35}
+.warriorSkillCard b{font-size:12px;color:#f2d99e}.warriorSkillCard small{font-size:10px;color:#d1ddbc}
+.warriorKeystone{border-color:#d3a65a!important;background:#3e4834!important}
+#touch .actions button.warriorCounterReady{border-color:#ffd487;box-shadow:0 0 12px #e6b748}
+
+.warriorCardActions{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.warriorCardActions button{font-size:11px;padding:4px 5px;min-height:34px}
+.warriorPickSlots:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:5px;background:#253c32;border:1px solid #e5bd76;padding:8px;border-radius:7px;margin:6px 0}
+.warriorPickSlots button{min-width:36px;min-height:38px}
+#warriorSkillReset{margin-top:8px;width:100%}
+@media(max-width:390px){.warriorSkillCards{grid-template-columns:1fr}}
+#skillGuidePanel{z-index:150}
+
+.warriorTalentMap{padding:9px;background:#132821;border-radius:9px;border:1px solid #4e6a52;margin:6px 0 12px;display:grid;gap:8px;text-align:center}
+.warriorTreeLine{position:relative;display:flex;justify-content:center;gap:5px;min-width:0}
+.warriorTreeLine.linked:before{content:'';position:absolute;top:-8px;left:50%;height:8px;width:1px;background:#a9976b}
+.warriorTreeLine:nth-child(5):after,.warriorTreeLine:nth-child(6):after{content:'';position:absolute;top:-4px;left:17%;right:17%;height:1px;background:#a9976b;pointer-events:none}
+.warriorTreeNode{width:min(116px,33%);min-width:0;min-height:43px;padding:4px 2px;background:#223a32;border:1px solid #526a5c;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.warriorTreeNode b{font-size:11px;line-height:1.25;word-break:break-all}
+.warriorTreeNode small{font-size:10px;color:#b5d3b4}
+.warriorTreeNode.learned,.warriorTreeNode.learnable{border-color:#80ad87;background:#2a4535}
+.warriorTreeNode.full,.warriorTreeNode.end.full{border-color:#f4ce7e;background:#534830;color:#ffe4a3}
+.warriorTreeNode.end{border-color:#ad9064}
+.warriorTreeNode.unavailable{opacity:.68}
+.warriorTalentMap>small{color:#cad9b8;font-size:10px}
+.talentNode:focus{outline:2px solid #f4ce7e;outline-offset:2px}

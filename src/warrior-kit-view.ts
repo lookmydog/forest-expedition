@@ -1,0 +1,34 @@
+import {skillCatalog} from './engine.mjs';
+import {WARRIOR_DEFAULT,WARRIOR_IDS,slotSwap,validWarriorLoadout,warriorSkillLearned,warriorSkillUnlock} from './warrior-kit.mjs';
+const presets=[
+ {name:'攻擊流',ids:['spin','charge','break','warriorRend']},
+ {name:'守護流',ids:['guard','warriorBash','warriorRiposte','spin']},
+ {name:'戰意流',ids:['warriorRally','charge','spin','break']}
+];
+const details:Record<string,string>={spin:'近身範圍斬擊；消耗裂傷。',charge:'位移與追擊。',break:'施加破甲易傷。',guard:'減傷與精準格擋；提供反擊機會。'};
+export function renderWarriorSlots(root:HTMLElement,profile:any,selected:string[],trial:boolean,editable:boolean,change:(ids:string[])=>void,preview?:(index:number)=>void){
+ root.replaceChildren();
+ const title=document.createElement('h3');title.textContent=trial?'劍士技能試配 · 八選四':'劍士出戰技能 · 八選四';
+ const hint=document.createElement('p');hint.className='muted';hint.textContent=trial?'訓練可試用全部八招，不解鎖、不寫入角色存檔。':'四個戰鬥按鈕不變；技能習得後可在營地任意替換，戰鬥中不可換招。';
+ const grid=document.createElement('div');grid.className='warriorSlotGrid';
+ const cat=skillCatalog('warrior');let picked='';const placements=document.createElement('div');placements.className='warriorPickSlots';placements.hidden=true;
+ for(let i=0;i<4;i++){
+  const label=document.createElement('label');label.textContent=['Q','E','R','F'][i]+'　技能 '+(i+1);
+  const select=document.createElement('select');select.setAttribute('aria-label','劍士技能 '+['Q','E','R','F'][i]);select.disabled=!editable;
+  for(const s of cat){const o=document.createElement('option');o.value=s.kind;o.textContent=s.name+(trial||warriorSkillLearned(profile,s.kind)?'':' 🔒');o.disabled=!trial&&!warriorSkillLearned(profile,s.kind);select.append(o);}
+  select.value=selected[i];select.onchange=()=>{const copy=slotSwap(selected,i,select.value);if(copy)change(copy);};label.append(select);grid.append(label);
+ }
+ const quick=document.createElement('div');quick.className='warriorPresets';
+ for(const p of [...presets,{name:'原始配置',ids:[...WARRIOR_DEFAULT]}]){const b=document.createElement('button');b.type='button';b.textContent=p.name;b.disabled=!editable||!validWarriorLoadout(p.ids,profile,trial);b.onclick=()=>change([...p.ids]);quick.append(b);}
+ const cards=document.createElement('div');cards.className='warriorSkillCards';
+ for(const s of cat){const learned=trial||warriorSkillLearned(profile,s.kind),at=selected.indexOf(s.kind),card=document.createElement('article');card.className='warriorSkillCard'+(at>=0?' selected':'')+(learned?'':' locked');
+  const icon=document.createElement('span');icon.className='warriorSkillBadge';if(WARRIOR_IDS.indexOf(s.kind)>=4){const im=document.createElement('img');im.src='/art/battle/warrior-kit-'+s.kind+'.svg';im.alt='';icon.append(im);}else icon.textContent=s.icon;
+  const content=document.createElement('div'),name=document.createElement('b'),desc=document.createElement('small'),meta=document.createElement('small');
+  name.textContent=s.name+(at>=0?'　'+['Q','E','R','F'][at]:'');desc.textContent=details[s.kind]||s.description;meta.textContent=learned?s.cost+' MP · '+s.cd+' 秒': '🔒 '+warriorSkillUnlock(s.kind);content.append(name,desc,meta);card.append(icon,content);
+  const actions=document.createElement('div');actions.className='warriorCardActions';
+  const choose=document.createElement('button');choose.type='button';choose.textContent=at>=0?'移至其他格':'選擇配置';choose.disabled=!learned||!editable;choose.onclick=()=>{picked=s.kind;placements.hidden=false;placements.replaceChildren();const msg=document.createElement('b');msg.textContent='將 '+s.name+' 放入：';placements.append(msg);for(let i=0;i<4;i++){const b=document.createElement('button');b.textContent=['Q','E','R','F'][i];b.onclick=()=>{const next=slotSwap(selected,i,picked);if(next)change(next);};placements.append(b);}const cancel=document.createElement('button');cancel.textContent='取消';cancel.onclick=()=>{picked='';placements.hidden=true;};placements.append(cancel);placements.scrollIntoView({block:'nearest'});};actions.append(choose);
+  if(preview){const b=document.createElement('button');b.type='button';b.textContent='技能演示';b.onclick=()=>preview(WARRIOR_IDS.indexOf(s.kind));actions.append(b);}
+  content.append(actions);cards.append(card);
+ }
+ root.append(title,hint,grid,quick,placements,cards);
+}

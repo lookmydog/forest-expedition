@@ -1,3 +1,5 @@
+import {renderWarriorSlots} from './warrior-kit-view';
+import {warriorKitEnabled,warriorLoadout,warriorRank,warriorSkillLearned,sanitizeWarriorLoadout,warriorCounterReady,warriorExtraSpent,warriorRallyDefense,WARRIOR_DEFAULT} from './warrior-kit.mjs';
 import {isSuspendedJob,publicJobs} from './roster-availability.mjs';
 import {SETUP_VIEWS,setupView,resultReport} from './ui-flow.mjs';
 import {equipmentComparisonView} from './equipment-compare-view';
@@ -28,7 +30,7 @@ import {enemyTacticsView} from './enemy-tactics-view';
 import {mapModel,graphProgress} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,difficultyTitle,recommendedLevel,hasDifficultyClear,AFFIXES,rosterNormalAccess} from './difficulty.mjs';
 import Phaser from 'phaser';
-import { createGame,addPlayer,setInput,step,autoBasicTarget,actionWait,skillRuntime,equipmentContribution,skills,skillUpgradeStats,foxIsUnlocked,catIsUnlocked,flowerIsUnlocked,summonerIsUnlocked,withRosterUnlocks,changeLoadout,freshProfile,sanitizeProfile,xpNeed,slotNames,stages,stageAvailable,upgradeCost,specialties,allSpecialties,specialtyAllowed,affixLabel,combatBonuses,routeOptions,selectRoute,monsterCards,cardLabel,cardCost,classSets,setCount,dungeonRoutes,retreatExpedition,nextStoryStage,continueStory,runeConsole,applyRuneMechanism } from './engine.mjs';
+import { createGame,addPlayer,setInput,step,autoBasicTarget,actionWait,skillRuntime,equipmentContribution,skillCatalog,skillAtSlot,skills,skillUpgradeStats,foxIsUnlocked,catIsUnlocked,flowerIsUnlocked,summonerIsUnlocked,withRosterUnlocks,changeLoadout,freshProfile,sanitizeProfile,xpNeed,slotNames,stages,stageAvailable,upgradeCost,specialties,allSpecialties,specialtyAllowed,affixLabel,combatBonuses,routeOptions,selectRoute,monsterCards,cardLabel,cardCost,classSets,setCount,dungeonRoutes,retreatExpedition,nextStoryStage,continueStory,runeConsole,applyRuneMechanism } from './engine.mjs';
 import './style.css';
 import {evolutions,evolutionLevel,evolutionFor,cardPowers} from './builds.mjs';
 import {CONTRACTS,RUN_PERKS,ENDGAME_MODES,endgameAvailable,hiddenSpecialtyUnlocked,effectiveSkillCost,ritualZones,RUSH_ROUNDS,BLOOM_RUSH_ROUNDS,endgameRounds,endgameLockHint} from './advanced-expedition.mjs';
@@ -66,9 +68,9 @@ let controlPrefs=readControls({getItem:key=>localStorage.getItem(key)}),movement
 let stick={x:0,y:0},stageId='forest',difficulty='normal',runMode='story';
 const actions=createActionBuffer();
 const trainingBestRecorder=createTrainingBestRecorder({getItem:key=>localStorage.getItem(key),setItem:(key,val)=>localStorage.setItem(key,val)});
-let lastTrainingBest:any=null;
+let lastTrainingBest:any=null;let warriorTrainingSlots:string[]|null=null;
 function bestTrainingLabel(v:any){const b=v?.best,old=v?.legacy;return (b?'新版最高 DPS '+b.dps.toFixed(1)+' · Lv.'+b.level+' / '+b.seconds.toFixed(1)+' 秒'+(v.failed?'（未能保存）':''):'新版最高 DPS：尚無紀錄')+(old?'｜舊版 '+old.dps.toFixed(1):'');}
-function refreshTrainingBestSetup(){const j=$<HTMLSelectElement>('trainingJob').value||job,scenario=$<HTMLSelectElement>('trainingScenario').value;setText('trainingBestSetup',bestTrainingLabel(trainingBestRecorder.view(j,scenario))+'｜至少 '+TRAINING_BEST_MIN_SECONDS+' 秒，移動魔物／首領完整通關亦列入。');}
+function refreshTrainingBestSetup(){const j=$<HTMLSelectElement>('trainingJob').value||job,scenario=$<HTMLSelectElement>('trainingScenario').value;setText('trainingBestSetup',bestTrainingLabel(trainingBestRecorder.view(j,scenario))+'｜至少 '+TRAINING_BEST_MIN_SECONDS+' 秒，移動魔物／首領完整通關亦列入。');show('warriorKitTraining',j==='warrior');if(j==='warrior'){const pr=readProfile('warrior');warriorTrainingSlots??=sanitizeWarriorLoadout(pr.warriorLoadout,pr,true);renderWarriorSlots($('warriorKitTraining'),pr,warriorTrainingSlots,true,true,ids=>{warriorTrainingSlots=ids;refreshTrainingBestSetup();},i=>skillGuide.open('warrior',i));}}
 
 function queueAction(action:Action,point?:Point){
  const p=state?.players.find((p:any)=>p.id===id);
@@ -219,10 +221,10 @@ function renderStageChapters(p:any,foxUnlocked:boolean,catUnlocked:boolean,flowe
 function controls(){
  const p=state?.players.find((q:any)=>q.id===id);
  for(let i=0;i<4;i++){
-  const s=skills[job][i],evo=mode==='solo'&&p?evolutionFor(p,i):null,cost=p?skillRuntime(state,p,i).cost:effectiveSkillCost(state,p,s.cost+(evo?.mods?.cost||0)),name=mode==='multi'&&job==='warrior'&&i===3?'格擋・嘲諷':evo?.name||s.name,b=document.querySelector<HTMLButtonElement>('[data-action='+skillActions[i]+']')!;
+  const runtime=p?skillRuntime(state,p,i):null,s=runtime?.base||skills[job][i],evo=runtime?.evo||null,cost=runtime?.cost??effectiveSkillCost(state,p,s.cost+(evo?.mods?.cost||0)),name=mode==='multi'&&job==='warrior'&&i===3?'格擋・嘲諷':evo?.name||s.name,b=document.querySelector<HTMLButtonElement>('[data-action='+skillActions[i]+']')!;
   const view=skillButtonState({skill:s,player:p,index:i,cost,summonAvailable:summonReady(p,s.kind)});
-  b.classList.add('skillButton');b.dataset.skillName=name;b.dataset.skillKey=['Q','E','R','F'][i];b.dataset.skillState=view.kind;b.dataset.skillJob=job;
-  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(job==='lancer'?'<img class="summonSkillIcon" src="/art/battle/lancer-skill-'+i+'.svg" alt="">':job==='flower'?'<img class="summonSkillIcon" src="/art/battle/flower-skill-'+i+'.webp" alt="">':job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
+  b.classList.add('skillButton');b.classList.remove('warriorCounterReady');b.dataset.skillName=name;b.dataset.skillKey=['Q','E','R','F'][i];b.dataset.skillState=view.kind;b.dataset.skillJob=job;b.dataset.skillKind=s.kind;
+  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(job==='warrior'&&s.kind.startsWith('warrior')?'<img class="summonSkillIcon" src="/art/battle/warrior-kit-'+s.kind+'.svg" alt="">':job==='lancer'?'<img class="summonSkillIcon" src="/art/battle/lancer-skill-'+i+'.svg" alt="">':job==='flower'?'<img class="summonSkillIcon" src="/art/battle/flower-skill-'+i+'.webp" alt="">':job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(i===3?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
   updateSkillButton(b,view);
  }
 }
@@ -247,9 +249,9 @@ function loadoutSection(section:string){resetGearSelection();show('skillsSection
 document.querySelectorAll<HTMLButtonElement>('[data-section]').forEach(b=>b.onclick=()=>loadoutSection(b.dataset.section||'skills'));
 const talentBranchOpen:Record<string,string>={};
 function renderTalents(p:any){
- const pr=p.profile,spent=talentSpent(pr,p.job),isCamp=mode==='camp'&&state.wave===0;
+ const pr=p.profile,spent=talentSpent(pr,p.job),skillSpent=pr.upgrades.reduce((a:number,b:number)=>a+b,0)+warriorExtraSpent(pr),isCamp=mode==='camp'&&state.wave===0;
  $('talentPointBadge').textContent='Lv.'+pr.level+'/'+MAX_LEVEL+' · 剩餘 '+pr.points+' 點';
- $('talentHint').textContent=mode==='multi'?'天賦樹目前適用單人遠征。':!isCamp?'回到主選單「出發前整備」學習或重置天賦。':pr.level<5?'角色 Lv.5 開放天賦樹。每次投入 1 技能點，可與主動技能強化自由搭配。':'已投入 '+spent+'/'+(talentTrees[p.job]||[]).flatMap((b:any)=>b.nodes).reduce((n:number,v:any)=>n+(v.max||v.maxRank||1),0)+' 點 · 每職業 '+(talentTrees[p.job]||[]).flatMap((b:any)=>b.nodes).length+' 項天賦。Lv.5／15／30／45 分階解鎖；與主動技能共用點數，前置需點滿。';
+ $('talentHint').textContent=mode==='multi'?'天賦樹目前適用單人遠征。':!isCamp?'回到主選單「出發前整備」學習或重置天賦。':pr.level<5?'角色 Lv.5 開放天賦樹。每次投入 1 技能點，可與主動技能強化自由搭配。':'技能強化 '+skillSpent+' 點 · 天賦已投入 '+spent+'/'+(talentTrees[p.job]||[]).flatMap((b:any)=>b.nodes).reduce((n:number,v:any)=>n+(v.max||v.maxRank||1),0)+' 點 · 每職業 '+(talentTrees[p.job]||[]).flatMap((b:any)=>b.nodes).length+' 項天賦。Lv.5／15／30／45 分階解鎖；與主動技能共用點數，前置需點滿。';
  const tree=$('talentTree');tree.replaceChildren();
  const branchColors=['#efbd7e','#97d9ce','#c3b1ef'];
  for(const [i,branch] of (talentTrees[p.job]||[]).entries()){
@@ -258,14 +260,24 @@ function renderTalents(p:any){
   const icon=document.createElement('span');icon.className='branchIcon';icon.textContent=branch.icon;icon.setAttribute('aria-hidden','true');
   const headText=document.createElement('div'),name=document.createElement('b'),desc=document.createElement('small');name.textContent=branch.name+' · '+branch.nodes.reduce((a:number,n:any)=>a+(pr.talents?.[n.id]||0),0)+'/'+branch.nodes.reduce((a:number,n:any)=>a+(n.max||n.maxRank||1),0);desc.textContent=branch.description;headText.append(name,desc);const arrow=document.createElement('span');arrow.className='branchArrow';arrow.textContent=opened?'−':'＋';header.append(icon,headText,arrow);box.append(header);
   const list=document.createElement('div');list.className='talentNodes';list.hidden=!opened;list.id='talent-branch-'+branch.id;header.setAttribute('aria-controls',list.id);header.onclick=()=>{talentBranchOpen[p.job]=opened?'':branch.id;renderTalents(p);};
+  if(p.job==='warrior'&&warriorKitEnabled(p)){
+   const map=document.createElement('div');map.className='warriorTalentMap';map.setAttribute('aria-label',branch.name+' 技能樹');
+   const layout=[[0],[1],[2],[3],[4,5,7],[6,8],[9]];
+   for(const [r,indices] of layout.entries()){
+    const line=document.createElement('div');line.className='warriorTreeLine';if(r)line.classList.add('linked');
+    for(const i of indices){const node=branch.nodes[i],t=talentState(pr,p.job,node.id),b=document.createElement('button');b.type='button';b.className='warriorTreeNode'+(t.rank===node.max?' full':t.rank?' learned':t.canBuy?' learnable':' unavailable')+(node.choiceGroup?' end':'');b.setAttribute('aria-label',node.name+' '+t.rank+'/'+t.max+'，查看效果與前置');const name=document.createElement('b');name.textContent=node.name;const rank=document.createElement('small');rank.textContent=t.rank+'/'+t.max+(node.choiceGroup?' ◆':'');b.append(name,rank);b.onclick=()=>{const target=document.getElementById('talent-detail-'+node.id);target?.scrollIntoView({block:'center'});target?.focus({preventScroll:true});};line.append(b);}
+    map.append(line);
+   }
+   const legend=document.createElement('small');legend.textContent='金色：已點滿｜綠色：已習得／可學習｜◆：三系終極擇一。點節點查看效果。';map.append(legend);list.append(map);
+  }
   for(const [step,node] of branch.nodes.entries()){
-   const status=talentState(pr,p.job,node.id),row=document.createElement('div');row.className='talentNode'+(status.rank>0?' active':'')+(!status.canBuy&&status.rank===0?' locked':'');
-   const badge=document.createElement('span');badge.className='nodeIcon';badge.textContent=node.advanced?'Lv.'+node.level:['Ⅰ','Ⅱ','Ⅲ'][step]||String(step+1);if(node.advanced)row.classList.add('advancedTalent');if(node.level===45)row.classList.add('capstoneTalent');badge.setAttribute('aria-hidden','true');
+   const status=talentState(pr,p.job,node.id),row=document.createElement('div');row.id='talent-detail-'+node.id;row.tabIndex=-1;row.className='talentNode'+(status.rank>0?' active':'')+(!status.canBuy&&status.rank===0?' locked':'');
+   const badge=document.createElement('span');badge.className='nodeIcon';badge.textContent=node.advanced?'Lv.'+node.level:['Ⅰ','Ⅱ','Ⅲ'][step]||String(step+1);if(node.advanced)row.classList.add('advancedTalent');if(node.level===45)row.classList.add('capstoneTalent');if(node.choiceGroup)row.classList.add('warriorKeystone');badge.setAttribute('aria-hidden','true');
    const info=document.createElement('div'),title=document.createElement('b'),details=document.createElement('small'),current=document.createElement('small'),next=document.createElement('small');
-   title.textContent=node.name+' · '+status.rank+'/'+status.max;details.textContent=node.description+(node.advanced?'（Lv.'+node.level+' 開放）':'');current.className='talentCurrent';current.textContent='目前：'+status.current;next.className=status.canBuy?'talentNext':'talentLock';
+   title.textContent=node.name+' · '+status.rank+'/'+status.max;details.textContent=node.description+(node.advanced?'（Lv.'+node.level+' 開放）':'')+(node.choiceGroup?'｜終階流派擇一':'')+(node.requires?'｜前置：'+branch.nodes.find((n:any)=>n.id===node.requires)?.name+(node.requiresAlso?'＋'+branch.nodes.find((n:any)=>n.id===node.requiresAlso)?.name:''):'');current.className='talentCurrent';current.textContent='目前：'+status.current;next.className=status.canBuy?'talentNext':'talentLock';
    next.textContent=status.rank===status.max?'已滿級':status.canBuy?'下一級：'+status.next:status.reason||'尚未解鎖';
    info.append(title,details,current,next);
-   const button=document.createElement('button');button.textContent=status.rank===status.max?'已滿':'學習 1 點';button.setAttribute('aria-label',node.name+' '+button.textContent);button.disabled=!isCamp||!status.canBuy||status.rank===status.max;button.onclick=()=>command({type:'talent',id:node.id});row.append(badge,info,button);list.append(row);
+   const button=document.createElement('button');button.textContent=status.rank===status.max?'已滿':'學習 1 點';button.setAttribute('aria-label',node.name+' '+button.textContent);button.disabled=!isCamp||!status.canBuy||status.rank===status.max||node.kit&&!warriorKitEnabled(p);button.onclick=()=>command({type:'talent',id:node.id});row.append(badge,info,button);list.append(row);
   }
   box.append(list);tree.append(box);
  }
@@ -280,9 +292,9 @@ function renderBuildPresets(p:any){
   const line=document.createElement('div');line.className='presetRow';
   const label=document.createElement('span');label.textContent='配置 '+(i+1)+(current[i]?' · 已保存':' · 尚未保存');
   const save=document.createElement('button');save.textContent='儲存';
-  save.onclick=()=>{if(current[i]&&!window.confirm('覆蓋配置 '+(i+1)+'？'))return;const ok=writePreset(localStorage,p.job,i,capturePreset(p.profile));renderBuildPresets(p);status.textContent=ok?'配置 '+(i+1)+' 已儲存':'無法儲存配置'};
+  save.onclick=()=>{if(current[i]&&!window.confirm('覆蓋配置 '+(i+1)+'？'))return;const ok=writePreset(localStorage,p.job,i,capturePreset(p.profile,p.job));renderBuildPresets(p);status.textContent=ok?'配置 '+(i+1)+' 已儲存':'無法儲存配置'};
   const load=document.createElement('button');load.textContent='套用';load.disabled=!current[i];
-  load.onclick=()=>{const result=applyPreset(p.profile,p.job,current[i]);if(!result.ok){status.textContent=result.reason;return;}if(!window.confirm('套用配置 '+(i+1)+'？只切換配裝、卡片、專精、進化和天賦，不改變裝備、技能強化或材料。'))return;
+  load.onclick=()=>{const result=applyPreset(p.profile,p.job,current[i]);if(!result.ok){status.textContent=result.reason;return;}if(!window.confirm('套用配置 '+(i+1)+'？切換配裝、卡片、專精、出戰技能、進化和天賦；劍士配置亦恢復技能強化點數分配。不改變裝備品質或材料。'))return;
    const newCamp=createGame(stageId,false,true);newCamp.camp=true;const actor=addPlayer(newCamp,id,p.job,result.profile);state=newCamp;saveProfile(actor);lastLoadout='';renderLoadout();status.textContent='配置 '+(i+1)+' 已套用';
   };
   line.append(label,save,load);rows.append(line);
@@ -294,15 +306,18 @@ function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.
  show('foxGuide',p.job==='fox');show('catGuide',p.job==='cat');show('flowerGuide',p.job==='flower');const specList=$('specialtyList');specList.replaceChildren();
  for(const s of [{id:'none',name:jobs[p.job].name,icon:'◇',desc:'基礎職業'},...allSpecialties(p.job)]){const b=document.createElement('button');b.className='specialtyChoice';b.setAttribute('aria-pressed',String(pr.specialty===s.id));const title=document.createElement('b');if(p.job==='fox'){const icon=document.createElement('img');icon.className='foxClassMark';icon.src='/art/battle/fox-class-icon.webp';icon.alt='';title.append(icon,document.createTextNode(' '+s.name+(pr.specialty===s.id?' ✓':'')));}else title.textContent=s.icon+' '+s.name+(pr.specialty===s.id?' ✓':'');const desc=document.createElement('small');desc.textContent=(s.hidden&&!hiddenSpecialtyUnlocked(pr)?'🔒 深淵第 8 層或完成十王連戰｜':'')+s.desc;b.append(title,desc);b.disabled=pr.level<4||state.wave!==0||pr.specialty===s.id||!specialtyAllowed(pr,p.job,s.id);b.onclick=()=>command({type:'specialty',specialty:s.id});specList.append(b)}
  const bonuses=combatBonuses(p);$('combatStats').textContent='傷害 +'+Math.round((bonuses.damage-1)*100)+'% · 冷卻 −'+Math.round((1-bonuses.cooldown)*100)+'% · 承傷 −'+Math.round((1-bonuses.defense)*100)+'% · 暴擊 '+Math.round(bonuses.crit*100)+'% · 額外 MP/秒 '+bonuses.regen+' · 移速 +'+Math.round(bonuses.speed*100)+'%';
- $('skillUpgrades').replaceChildren(...skills[p.job].map((s:any,i:number)=>{
-  const rank=pr.upgrades[i],current=skillUpgradeStats(rank,p.balanceVersion??1),next=skillUpgradeStats(rank+1,p.balanceVersion??1);
+ show('warriorKitCamp',warriorKitEnabled(p));if(warriorKitEnabled(p))renderWarriorSlots($('warriorKitCamp'),pr,warriorLoadout(p),false,mode==='camp',ids=>command({type:'warriorLoadout',skills:ids}),i=>skillGuide.open('warrior',i));
+ $('skillUpgrades').replaceChildren(...(warriorKitEnabled(p)?skillCatalog(p.job):skills[p.job]).map((s:any,i:number)=>{
+  const rank=p.job==='warrior'?warriorRank(pr,i):pr.upgrades[i],current=skillUpgradeStats(rank,p.balanceVersion??1),next=skillUpgradeStats(rank+1,p.balanceVersion??1);
   const row=document.createElement('div');row.className='skillUpgradeRow';
   const info=document.createElement('div'),title=document.createElement('b'),bonus=document.createElement('small'),preview=document.createElement('small');
-  const label=(u:ReturnType<typeof skillUpgradeStats>)=>SUMMONS[s.kind]?'新召喚傷害 +'+u.damagePercent+'% · HP +'+Math.round(u.damagePercent/2)+'%':s.kind==='summonResonance'?'共鳴增傷 '+Math.round(35*u.damageMultiplier)+'%':s.kind==='foxRelease'?'解放時間 +'+(u.damagePercent/32).toFixed(2)+' 秒':s.kind==='lanceParry'?'反擊傷害 +'+u.damagePercent+'% · 護盾 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='guard'?'防護時間 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='healBloom'?'治癒效果 +'+u.damagePercent+'%':['bloomField','bloomBurst'].includes(s.kind)?'傷害／治癒效果 +'+u.damagePercent+'%':'技能傷害 +'+u.damagePercent+'%';
+  const label=(u:ReturnType<typeof skillUpgradeStats>)=>SUMMONS[s.kind]?'新召喚傷害 +'+u.damagePercent+'% · HP +'+Math.round(u.damagePercent/2)+'%':s.kind==='summonResonance'?'共鳴增傷 '+Math.round(35*u.damageMultiplier)+'%':s.kind==='foxRelease'?'解放時間 +'+(u.damagePercent/32).toFixed(2)+' 秒':s.kind==='lanceParry'?'反擊傷害 +'+u.damagePercent+'% · 護盾 +'+u.guardBonus.toFixed(2)+' 秒':['guard','warriorRally'].includes(s.kind)?'防護時間 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='healBloom'?'治癒效果 +'+u.damagePercent+'%':['bloomField','bloomBurst'].includes(s.kind)?'傷害／治癒效果 +'+u.damagePercent+'%':'技能傷害 +'+u.damagePercent+'%';
   title.textContent=s.icon+' '+s.name+' · Lv.'+current.level+'/4';bonus.textContent='目前 '+label(current);bonus.className='skillUpgradeBonus';
   preview.textContent=current.max?'已達最高等級':('升級至 Lv.'+next.level+'：'+label(next));info.append(title,bonus,preview);
-  const button=document.createElement('button');button.textContent=current.max?'已滿級':'強化 · 1 點';button.disabled=!pr.points||current.max;button.onclick=()=>command({type:'upgrade',index:i});row.append(info,button);return row;
+  const button=document.createElement('button');button.textContent=current.max?'已滿級':'強化 · 1 點';button.disabled=!pr.points||current.max||i>=4&&(mode!=='camp'||!warriorSkillLearned(pr,s.kind));if(i>=4&&!warriorSkillLearned(pr,s.kind))button.textContent='尚未習得';button.onclick=()=>command({type:i>=4?'warriorUpgrade':'upgrade',index:i});row.append(info,button);return row;
  }));
+ const resetSkill=$<HTMLButtonElement>('warriorSkillReset'),spentSkill=pr.upgrades.reduce((a:number,b:number)=>a+b,0)+warriorExtraSpent(pr);
+ show('warriorSkillReset',warriorKitEnabled(p));resetSkill.disabled=mode!=='camp'||!spentSkill;resetSkill.textContent=spentSkill?'免費重置技能強化 · 退還 '+spentSkill+' 點':'免費重置技能強化';resetSkill.onclick=()=>{if(window.confirm('重置全部八招的強化等級？退還 '+spentSkill+' 點，不影響天賦、進化及已習得技能。'))command({type:'warriorSkillReset'});};
  renderTalents(p);
  const evoList=$('evolutionList');evoList.replaceChildren(...evolutions[p.job].map((options:any[],i:number)=>{const row=document.createElement('div');row.className='evolutionRow';const title=document.createElement('b');title.textContent=skills[p.job][i].name+' · Lv.'+evolutionLevel(i)+(pr.level<evolutionLevel(i)?' 🔒':'');row.append(title);const choices=document.createElement('div');choices.className='evoChoices';for(const o of options){const b=document.createElement('button');b.setAttribute('aria-pressed',String(pr.evolutions[i]===o.id));b.disabled=pr.level<evolutionLevel(i)||state.wave!==0||mode==='multi'||pr.evolutions[i]===o.id;const h=document.createElement('b');h.textContent=o.name;const d=document.createElement('small');d.textContent=o.desc;b.append(h,d);b.onclick=()=>command({type:'evolution',index:i,evolution:o.id});choices.append(b);}row.append(choices);const base=document.createElement('button');base.className='evoBase';base.textContent=pr.evolutions[i]?'恢復原技能':'原技能已啟用';base.disabled=state.wave!==0||!pr.evolutions[i]||mode==='multi';base.onclick=()=>command({type:'evolution',index:i,evolution:''});row.append(base);return row;}));
  const set=classSets[p.job],count=setCount(p),setStatus=$('setStatus');setStatus.replaceChildren();const setTitle=document.createElement('b');setTitle.textContent=set.name+' · '+count+'/3 件';const set2=document.createElement('span');set2.textContent=(count>=2?'✓ ':'○ ')+'2件：'+set.two;const set3=document.createElement('span');set3.textContent=(count>=3?'✓ ':'○ ')+'3件：'+set.three;set2.className=count>=2?'setActive':'';set3.className=count>=3?'setActive':'';setStatus.append(setTitle,set2,set3);renderGearDepth(setStatus,p,state,mode,command);for(const [key,set] of Object.entries(DUNGEON_SETS)){const n=treasureCount(p,key);if(n){const text=document.createElement('span');text.className=n>=2?'setActive':'';text.textContent=set.name+' '+n+'/3 · '+(n===3?set.three:n===2?set.two:'2件啟用');setStatus.append(text);}}
@@ -456,7 +471,7 @@ function openTraining(restart=false){
  const scenario=restart?state?.training?.scenario:$<HTMLSelectElement>('trainingScenario').value;
  if(isSuspendedJob(chosen)||!TRAINING_JOBS.includes(chosen)||!Object.hasOwn(TRAINING_SCENARIOS,scenario))return;
  if(!restart)previousTrainingSelection={job,stage:stageId};
- job=chosen;id='solo';const available=job==='fox'?unlockedFox():job==='cat'?unlockedCat():job==='flower'?unlockedFlower():job==='summoner'?unlockedSummoner():true;state=createTrainingGame(job,scenario,available?readProfile(job):freshProfile());lastTrainingBest=trainingBestRecorder.view(job,scenario);setText('trainingBest',bestTrainingLabel(lastTrainingBest));start('solo',false);
+ job=chosen;id='solo';const available=job==='fox'?unlockedFox():job==='cat'?unlockedCat():job==='flower'?unlockedFlower():job==='summoner'?unlockedSummoner():true;const pr=available?readProfile(job):freshProfile();state=createTrainingGame(job,scenario,pr,job==='warrior'?(restart?state?.players?.[0]?.warriorTrialLoadout||warriorTrainingSlots:warriorTrainingSlots):null);lastTrainingBest=trainingBestRecorder.view(job,scenario);setText('trainingBest',bestTrainingLabel(lastTrainingBest));start('solo',false);
 }
 $('trainingJob').addEventListener('change',refreshTrainingBestSetup);$('trainingScenario').addEventListener('change',refreshTrainingBestSetup);$('trainingStart').onclick=()=>openTraining();$('trainingReset').onclick=()=>{if(state?.training)openTraining(true)};
 function leave(reason=''){
@@ -657,7 +672,7 @@ function feed(t:number,dt:number){
   autoTarget=autoBasicTarget(state,self,directional?movementHeading:null);
   if(autoTarget){q={action:'attack',point:undefined};autoLastSentAt=t;}
  }
- const kind=q?skills[self.job]?.[skillActions.indexOf(q.action)]?.kind:'';
+ const kind=q?skillAtSlot(self,skillActions.indexOf(q.action))?.kind:'';
  target=directional?null:autoTarget||chooseCombatTarget(state.enemies,self,state.walls||[],aim);
  const a=target||aim||{x:self.x+movementHeading.x*100,y:self.y+movementHeading.y*100};
  const direct=combatDirection(self,movementHeading,kind,q?.action,directional,q?.point);
@@ -721,7 +736,8 @@ function feed(t:number,dt:number){
  if(state.training&&ended){const tr=trainingSummary(state);setText('resultText',state.phase==='won'?'訓練完成':'訓練結束');setText('restart','再訓練一次');show('nextStage',false);show('nextStageHint',false);show('resultGear',false);}
  setText('hudTaskFull',$('task').textContent||'');setText('hudWaveFull',$('wave').textContent||'');$('task').title=$('task').textContent||'';$('wave').title=$('wave').textContent||'';show('hudTrainingHelp',!!state.training);
  if(ended){setText('leave','返回');renderResultReport(self,!!next&&!next.reason);}
- actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,cost=i>=0?(self?skillRuntime(state,self,i).cost:skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=skills[activeJob][i];updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)}));}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
+ actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,cost=i>=0?(self?skillRuntime(state,self,i).cost:skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(self?.job==='warrior'&&skill.kind==='warriorRiposte'){const ready=warriorCounterReady(self,state.time);b.dataset.skillName=ready?(talentValue(self,'w_kit_guardian')?'守護反震':'強化反擊斬'):'反擊斬';b.classList.toggle('warriorCounterReady',ready);}if(self?.job==='warrior'&&skill.kind==='spin'){const wound=talentValue(self,'w_kit_blade')&&state.enemies.some((e:any)=>e.hp>0&&e.warriorWoundOwner===self.id&&e.warriorWoundBroken&&e.armor>0&&e.warriorWoundUntil>state.time&&Math.hypot(e.x-self.x,e.y-self.y)<skillRuntime(state,self,i).r);const rally=talentValue(self,'w_kit_vanguard')&&self.warriorRallyComboUntil>state.time&&warriorRallyDefense(self)>0;b.classList.toggle('warriorCounterReady',!!(wound||rally));b.dataset.skillName=wound?'裂風斬':rally?'戰意連攜':skillRuntime(state,self,i).evo?.name||skill.name;}
+    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,cooldown:cd,summonAvailable:summonReady(self,skill.kind),comboLabel:b.classList.contains('warriorCounterReady')?(b.dataset.skillName==='裂風斬'?'裂風':b.dataset.skillName==='戰意連攜'?'戰意':'反擊'):''}));}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let reportSignature='';
 function renderResultReport(p:any,hasNext:boolean){
@@ -841,7 +857,7 @@ class Arena extends Phaser.Scene{
 
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}label(chest.x,chest.y-37,'秘藏','#ffe1a3','15px');}
- const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||(controlPrefs.attackMode==='direction'?rawAim:snapRitualAim(state.enemies,self,state.walls||[],rawAim));if(ap&&self&&aiming){g.lineStyle(3,supportAim?0xbbedb1:0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skills[job][index],mods=mode==='solo'?evolutionFor(self,index)?.mods||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,supportAim?0xbbedb1:0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
+ const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=self?skillAtSlot(self,skillActions.indexOf(aiming?.action||''))?.kind:skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||(controlPrefs.attackMode==='direction'?rawAim:snapRitualAim(state.enemies,self,state.walls||[],rawAim));if(ap&&self&&aiming){g.lineStyle(3,supportAim?0xbbedb1:0xffefad,.85).lineBetween(self.x,self.y,ap.x,ap.y);const index=skillActions.indexOf(aiming.action),base=skillAtSlot(self,index),mods=mode==='solo'?skillRuntime(state,self,index)?.m||{}:{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='warriorRally'?base.r+talentValue(self,'w_kit_rallytime'):kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,supportAim?0xbbedb1:0xffefad,.75).strokeCircle(ap.x,ap.y,radius);}
  const persistent=persistentFx(state.players,state.enemies,battleTime,id);
  const drawPersistent=(layer:string)=>{for(const e of persistent)if(e.layer===layer){
   const painted=this.paint.persistent(e,battleTime);

@@ -7,7 +7,7 @@ import {makeBackup,parseBackup} from './src/save.mjs';
 import {moonMarkCap,talentFlatHit,afterTalentHit,afterTalentDamage,afterTalentDodge,afterTalentCharge,afterTalentCast,afterTalentImpact,afterTalentArea,talentFieldPulse,releaseTalentOrbs,queueTalent} from './src/talent-combat.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
 const doSkill=(g,p,action,x=p.x,y=p.y)=>{setInput(g,p.id,{action,aimX:x,aimY:y});tick(g);setInput(g,p.id,{})};
-const full=job=>({...freshProfile(),level:60,points:2,talents:Object.fromEntries(talentTrees[job].flatMap(b=>b.nodes).map(n=>[n.id,n.max]))});
+const full=job=>({...freshProfile(),level:60,points:2,talents:Object.fromEntries(talentTrees[job].flatMap(b=>b.nodes).filter(n=>!n.kit).map(n=>[n.id,n.max]))});
 function arena(job){
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p',job,full(job));tick(g);g.walls=[];g.terrain=null;p.x=480;p.y=400;
  for(const [i,e] of g.enemies.entries())Object.assign(e,{x:480+i*45,y:330,hp:1000,maxHp:1000,cd:999,frozen:999,slow:0});
@@ -29,10 +29,10 @@ test('Lv.30 continues leveling, Lv.60 is real cap, points and saves are preserve
 });
 test('all 84 advanced nodes gate at 15/30/45, require full parent, preserve all 147 node ranks across backup',()=>{
  for(const [job,branches] of Object.entries(talentTrees)){
-  assert.equal(branches.length,3);assert.equal(branches.flatMap(b=>b.nodes).length,21);assert.equal(talentSpent(full(job),job),57);
+  assert.equal(branches.length,3);assert.equal(branches.flatMap(b=>b.nodes).filter(n=>!n.kit).length,21);assert.equal(talentSpent(full(job),job),57);
   for(const b of branches){
-   assert.deepEqual(b.nodes.slice(3).map(n=>n.level),[15,30,30,45]);
-   for(const n of b.nodes.slice(3)){
+   assert.deepEqual(b.nodes.filter(n=>!n.kit).slice(3).map(n=>n.level),[15,30,30,45]);
+   for(const n of b.nodes.filter(n=>!n.kit).slice(3)){
     const lo={...full(job),level:n.level-1,points:59,talents:{[n.requires]:3}};assert.match(talentState(lo,job,n.id).reason,new RegExp('Lv.'+n.level));assert.equal(talentValue({job,talentsEnabled:true,profile:lo},n.id),0);
     const noParent={...full(job),talents:{},points:59};assert.match(talentState(noParent,job,n.id).reason,/先將/);
     assert.equal(talentValue({job,talentsEnabled:true,profile:full(job)},n.id),n.max*n.perRank);

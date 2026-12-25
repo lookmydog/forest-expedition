@@ -1,5 +1,6 @@
+import {warriorRank,warriorSkillLearned,warriorSkillUnlock,WARRIOR_DEFAULT} from './warrior-kit.mjs';
 // Read-only guide. Values come from the combat definitions, not a second skill table.
-import {skills,skillUpgradeStats,basicAttackInfo,createGame,addPlayer,freshProfile,step,setInput} from './engine.mjs';
+import {skills,skillCatalog,skillUpgradeStats,basicAttackInfo,createGame,addPlayer,freshProfile,step,setInput} from './engine.mjs';
 import {evolutions,evolutionLevel,evolutionFor} from './builds.mjs';
 import {SUMMONS} from './summoner.mjs';
 export const GUIDE_JOBS={warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
@@ -14,11 +15,15 @@ export const JOB_GUIDES={
  summoner:'最多同時兩隻夢靈；重複召同種不扣魔，第三種替換最早的夢靈。無持續耗魔；存活者跨房同行，死亡後可重召。'
 };
 const desc={
+ warriorRend:['前方最多三敵，附加流血及裂傷標記。先裂刃再破甲、旋風斬。','3 秒流血；裂傷基礎維持 4 秒，需實際命中。'],
+ warriorBash:['前方最多三敵；成功中斷普通敵人的攻擊預警可取得反擊機會。首領不會被強行中斷。','反擊窗口基礎 4 秒。'],
+ warriorRiposte:['基礎前方斬擊；精準格擋或盾擊中斷後增加 22 基礎傷害並消耗反擊機會。守護反震天賦改為範圍斬擊。','有條件的強化；不消耗額外 MP。'],
+ warriorRally:['腳下建立戰意領域，站在範圍內承傷降低 10%（受全域減傷上限限制）；離開即不生效。','基礎持續 4 秒，技能強化延長時間。'],
  lanceThrust:['直線穿刺，命中最多四敵，牆壁阻擋。','射程 205。'],
  lanceSweep:['環身橫掃，減速敵人並中斷普通敵人攻擊。','減速 2 秒；普通敵人短暫停滯。'],
  lanceRetreat:['向前刺擊最多三敵，接著向後撤步，可被牆擋住。','後撤 100，免傷 0.33 秒。'],
  lanceParry:['架槍後首個命中可精準格擋並反擊 175 距離內的可視攻擊者。','反擊時間窗 0.32 秒；護盾基礎 1.6 秒。'],
- spin:['自身周圍旋斬，適合清怪。','施放時短暫免傷 0.35 秒。'],
+ spin:['自身周圍旋斬，適合清怪。裂刃標記後再破甲，可觸發裂傷連攜；習得終極天賦裂風斬時衍生強化技能。','施放時短暫免傷 0.35 秒。'],
  charge:['朝目標連續衝鋒，撞牆會停止，落點造成傷害。','移動期間短暫免傷；基礎最大距離 150。'],
  break:['向前方範圍斬擊，使敵人承受傷害增加 15%（與狐魅同類不疊加）。','破甲基礎 5 秒。'],
  guard:['施加減傷護盾；普通敵方攻擊傷害減至 25%。','護盾基礎 2.6 秒，共用 3.5 秒預算（部分地形另計）。'],
@@ -49,10 +54,10 @@ const desc={
 const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。',mage:'遠程魔彈，不消耗 MP。',archer:'遠程射箭，不消耗 MP。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
- if(!skills[job]||!Number.isInteger(index)||index< -1||index>3)return null;
+ if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
  if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
- const s=skills[job][index],rank=skillUpgradeStats(profile.upgrades?.[index]),evo=evolutionFor({job,profile},index),pet=SUMMONS[s.kind];
- let [description,duration]=desc[s.kind];if(job==='warrior'&&s.kind==='guard'){description+=' 區網合作中同時嘲諷 260 距離內可視敵人（含首領）4 秒。';}let damage=s.damage?String(s.damage):'無基礎傷害';
+ const s=skillCatalog(job)[index],rank=skillUpgradeStats(job==='warrior'?warriorRank(profile,index):profile.upgrades?.[index]),evo=index<4?evolutionFor({job,profile},index):null,pet=SUMMONS[s.kind];
+ let [description,duration]=desc[s.kind]||[s.description,'單次命中或有條件的持續效果'];if(job==='warrior'&&index>=4)description+=' 習得條件：'+warriorSkillUnlock(s.kind)+(warriorSkillLearned(profile,s.kind)?'（已習得）':'（未習得，可試看）');if(job==='warrior'&&s.kind==='guard'){description+=' 區網合作中同時嘲諷 260 距離內可視敵人（含首領）4 秒。';}let damage=s.damage?String(s.damage):'無基礎傷害';
  if(s.kind==='triple')damage+='（三箭合計，皆命中時）';
  else if(s.kind==='summonResonance')damage=s.damage+'%（召喚獸傷害增益）';
  else if(pet)damage=pet.damage+'（每次攻擊基礎值）';
@@ -61,28 +66,31 @@ export function guideEntry(job,index,profile=freshProfile()){
  else if(s.kind==='foxCharm')damage+='（魅惑基礎係數；初傷 ×0.6）';
  else if(s.heal)damage=(s.damage?damage+'；':'')+'治癒 '+round(s.heal*100)+'% 最大 HP'+(s.kind==='bloomField'?'／秒':'');
  let upgrade='目前 Lv.'+rank.level+'：傷害 +'+rank.damagePercent+'%';
- if(s.kind==='guard')upgrade='目前 Lv.'+rank.level+'：護盾時間 '+round(2.6+rank.guardBonus)+' 秒（基礎＋強化）';
+ if(s.kind==='warriorRally')upgrade='目前 Lv.'+rank.level+'：戰意領域延長 '+round(rank.guardBonus)+' 秒';else if(s.kind==='guard')upgrade='目前 Lv.'+rank.level+'：護盾時間 '+round(2.6+rank.guardBonus)+' 秒（基礎＋強化）';
  else if(s.kind==='lanceParry')upgrade='目前 Lv.'+rank.level+'：反擊傷害 +'+rank.damagePercent+'%、護盾 '+round(1.6+rank.guardBonus)+' 秒';
  else if(s.kind==='foxRelease')upgrade='目前 Lv.'+rank.level+'：解放時間 '+round(9+rank.damagePercent/32)+' 秒（基礎＋強化）';
  else if(pet)upgrade='目前 Lv.'+rank.level+'：新召喚傷害 +'+rank.damagePercent+'%、HP +'+round(rank.damagePercent/2)+'%';
  else if(s.kind==='summonResonance')upgrade='目前 Lv.'+rank.level+'：增傷 '+round(s.damage*rank.damageMultiplier)+'%（基礎＋強化）';
  else if(s.heal)upgrade='目前 Lv.'+rank.level+'：'+(s.damage?'傷害與':'')+'治癒量 +'+rank.damagePercent+'%';
- return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval}:null,evolutions:evolutions[job][index].map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index)}))};
+ return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval}:null,evolutions:(evolutions[job][index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index)}))};
 }
 // Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
 export function skillPreviewArena(job,index){
  const entry=guideEntry(job,index);if(!entry)return null;
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,freshProfile());step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
  p.x=390;p.y=320;p.facing=0;p.mp=p.maxMp;p.hp=Math.round(p.maxHp*.55);
- const kind=entry.kind,near=['spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat','lancer'].includes(job);
+ const kind=entry.kind,near=['warriorRend','warriorBash','warriorRiposte','warriorRally','spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat','lancer'].includes(job);
  const e=g.enemies[0];Object.assign(e,{x:kind==='trap'?540:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
  if(kind==='foxCharm'){const other={...e,id:'guide-other',x:620,y:370};g.enemies.push(other);}
+ if(kind==='warriorBash'){e.frozen=0;e.telegraph={remaining:1,x:p.x,y:p.y,radius:90,pattern:'突襲'};}
+ if(kind==='warriorRiposte')p.warriorCounterUntil=g.time+4;
+ if(job==='warrior'&&index>=4)p.warriorTrialLoadout=[kind,...WARRIOR_DEFAULT.slice(0,3)];
  if(kind==='lanceParry'){e.frozen=0;e.cd=999;e.telegraph={remaining:.36,x:p.x,y:p.y,radius:90,pattern:'突襲'};}
  if(kind==='moonBurst'){e.moonMarks=3;e.moonOwner=p.id;e.moonMarkTime=9;}
  if(kind==='foxRelease')p.foxPower=100;
  if(kind==='summonResonance'){for(const a of ['skill','skill1']){setInput(g,p.id,{action:a,aimX:e.x,aimY:e.y});step(g,.05);}p.mp=p.maxMp;g.fx=[];}
- const action=index<0?'attack':index===0?'skill':'skill'+index;
- return {g,p,e,action,kind,started:false,elapsed:0,duration:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='trap'?3:2.7};
+ const action=index<0?'attack':index===0||job==='warrior'&&index>=4?'skill':'skill'+index;
+ return {g,p,e,action,kind,started:false,elapsed:0,duration:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='warriorRally'?4.8:kind==='trap'?3:2.7};
 }
 export function tickSkillPreview(d,dt){
  if(!d||d.elapsed>=d.duration)return false;

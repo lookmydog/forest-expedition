@@ -1,6 +1,6 @@
 // Battle buttons keep the resource requirement visible independently of
 // transient cooldown, casting, summon and mana states.
-export function skillButtonState({skill,player,index,cost,cooldown=0,summonAvailable=true}){
+export function skillButtonState({skill,player,index,cost,cooldown=0,summonAvailable=true,comboLabel=''}){
  const fox=skill.kind==='foxRelease';
  const resource=fox?'100 妖力':cost+' MP';
  const make=(kind='',status='',detail=status)=>({resource,kind,status,detail});
@@ -12,9 +12,10 @@ export function skillButtonState({skill,player,index,cost,cooldown=0,summonAvail
   return make('charge',Math.floor(player.foxPower||0)+'/100','目前妖力 '+Math.floor(player.foxPower||0)+'/100');
  }
  if(skill.kind==='lanceParry'&&player.lanceParry?.left>0)return make('active','架槍','精準反擊時間窗 '+player.lanceParry.left.toFixed(2)+' 秒');
- if(index===1&&player.chargeMotion)return make('active','衝刺中');
+ if(['charge','moonStep','fenrirPounce'].includes(skill.kind)&&player.chargeMotion)return make('active','衝刺中');
  if(player.cast&&cooldown>.035)return make('active','施放中');
  if(cooldown>.035)return make('cooldown',cooldown.toFixed(1)+'s','冷卻 '+cooldown.toFixed(1)+' 秒');
  if(player.mp<cost)return make('blocked','缺魔','魔力不足');
+ if(comboLabel)return make('ready',comboLabel,'衍生連攜就緒');
  return make();
 }

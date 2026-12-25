@@ -1,10 +1,11 @@
+import {warriorAction,warriorKitEnabled,warriorRallyDefense} from './warrior-kit.mjs';
 import {refundMp} from './combat-balance.mjs';
 import {talentValue as v} from './talents.mjs';
 import {sight} from './dungeon.mjs';
 // These are runtime-only effects. No timers, targets or queued attacks enter the save.
 // Advanced attacks use a separate pool from relics and cannot trigger another talent proc.
 export const talentProc=(p,key,seconds)=>{if(p.procs[key]>0)return false;p.procs[key]=seconds;return true};
-export const reduceCd=(p,key,amount)=>{if(amount>0)p.cooldowns[key]=Math.max(0,(p.cooldowns[key]||0)-amount)};
+export const reduceCd=(p,key,amount)=>{if(key&&amount>0)p.cooldowns[key]=Math.max(0,(p.cooldowns[key]||0)-amount)};
 const mana=(p,n)=>{refundMp(p,n)};
 const heal=(p,n)=>{p.hp=Math.min(p.maxHp,p.hp+Math.max(0,Math.round(p.maxHp*n/100)))};
 const burn=(e,n)=>{if(n>0){e.dot=Math.max(e.dot||0,n);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=.8;}};
@@ -31,7 +32,7 @@ export function afterTalentHit(g,p,e,kind,crit,hit,flash){
  if(kind==='spin'){
   burn(e,v(p,'w_rend'));const n=v(p,'w_swordstorm');if(n&&talentProc(p,'talentSwordstorm',2))damageNear(g,p,e,n,145,3,hit,flash,'劍氣風暴','slash');
  }
- if(kind==='charge'&&v(p,'w_follow')&&talentProc(p,'talentFollow',1.2))reduceCd(p,'skill',v(p,'w_follow'));
+ if(kind==='charge'&&v(p,'w_follow')&&talentProc(p,'talentFollow',1.2))reduceCd(p,warriorAction(p,'spin'),v(p,'w_follow'));
  if(kind==='fire'){
   burn(e,v(p,'m_ignite'));if(e.hp<=0)mana(p,v(p,'m_flamekill'));if(e.kind!=='boss'&&v(p,'m_flare'))e.frozen=Math.max(e.frozen||0,v(p,'m_flare'));
  }
@@ -59,7 +60,7 @@ export function afterTalentHit(g,p,e,kind,crit,hit,flash){
 export function afterTalentDamage(g,p,e,wasShielded,hit,flash){
  if(!p.talentsEnabled||p.hp<=0)return;
  if(wasShielded){
-  if(v(p,'w_rebound')&&talentProc(p,'talentRebound',2))reduceCd(p,'skill1',v(p,'w_rebound'));
+  if(v(p,'w_rebound')&&talentProc(p,'talentRebound',2))reduceCd(p,warriorAction(p,'charge'),v(p,'w_rebound'));
   const n=v(p,'w_guardnova');if(n&&talentProc(p,'talentGuardnova',4)){
    for(const x of nearby(g,p.x,p.y,138,null).slice(0,4))hit(x,p,n,'talent',0,p);
    flash('guard',p.x,p.y,138,p.id,{ttl:.55,text:'聖盾震波',impact:true});
@@ -81,7 +82,7 @@ export function afterTalentDodge(g,p){
  const moon=v(p,'c_dodgemoon');if(moon)queueTalent(p,{visual:'moonStep',x:p.x,y:p.y,r:72,delay:.35,damage:moon});
 }
 export function afterTalentCharge(p,kind){
- if(kind==='charge'){reduceCd(p,'skill2',v(p,'w_lunge'));if(v(p,'w_windrush'))p.procs.talentRush=3;}
+ if(kind==='charge'){reduceCd(p,warriorAction(p,'break'),v(p,'w_lunge'));if(v(p,'w_windrush'))p.procs.talentRush=3;}
  if(kind==='moonStep'&&v(p,'c_steparmor'))p.shield=Math.max(p.shield,v(p,'c_steparmor'));
 }
 export function afterTalentCast(g,p,kind,damage,flash){

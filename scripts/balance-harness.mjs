@@ -57,7 +57,7 @@ export function fixture(job,level,build='naked',variant=0){
  let changed=true;
  while(p.points>0&&changed){changed=false;
   for(const b of order){
-   const n=b.nodes.find(n=>talentState(p,job,n.id).canBuy);
+   const n=b.nodes.find(n=>!n.kit&&talentState(p,job,n.id).canBuy);
    if(n&&p.points>0){p.talents[n.id]=(p.talents[n.id]||0)+1;p.points--;changed=true;}
   }
  }
