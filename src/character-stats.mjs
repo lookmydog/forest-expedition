@@ -1,3 +1,4 @@
+import {activeVariant,RELIC_VARIANTS,setVariant,SET_VARIANTS} from './gear-variants.mjs';
 import {balanced,LIMITS} from './combat-balance.mjs';
 import {characterEngineStats,skillRuntime,skills,xpNeed,allSpecialties,slots,slotNames,affixLabel,affixAmount,monsterCards,cardLabel,classSets,setCount,DODGE_DISTANCE,DODGE_DURATION} from './engine.mjs';
 import {talentTrees,talentState,talentSpent,MAX_LEVEL} from './talents.mjs';
@@ -37,14 +38,14 @@ export function characterStats(g,p){
  const set=classSets[p.job],count=setCount(p),sets=[];
  if(count)sets.push([set.name,count+'/3',count>=2?[set.two,count>=3?set.three:''].filter(Boolean).join('；'):'尚未啟用']);
  if(count>=2)merge(sources.set,set.effects2);if(count>=3)merge(sources.set,set.effects3);
- for(const [key,v] of Object.entries(MIXED_SETS)){const n=mixedSetCount(p,key);if(n)sets.push([v.name,n+'/3',n>=2?v.two:'尚未啟用']);if(n>=2)merge(sources.set,v.effects2);}
+ for(const [key,v] of Object.entries(MIXED_SETS)){const n=mixedSetCount(p,key);if(n)sets.push([v.name,n+'/3',n>=2?(setVariant(p,key)?SET_VARIANTS[key].description:v.two):'尚未啟用']);if(n>=2&&!setVariant(p,key))merge(sources.set,v.effects2);}
  merge(sources.treasure,treasureStats(p));
  for(const [key,v] of Object.entries(DUNGEON_SETS)){const n=treasureCount(p,key);if(n)sets.push([v.name,n+'/3',n>=2?[v.two,n>=3?v.three:''].filter(Boolean).join('；'):'尚未啟用']);}
- add('裝備・卡片・套裝',[...eq,...sets,['主動專屬傳說',RELICS[activeRelic(p)]?.title||'無']]);
+ add('裝備・卡片・套裝',[...eq,...sets,['主動專屬傳說',RELIC_VARIANTS[activeVariant(p)]?.name||RELICS[activeRelic(p)]?.title||'無']]);
  add('數值來源拆解',Object.entries(cats).map(([k,v])=>[v,f(c.gear[k]||0,2)+(k==='focus'?'':'%'),'詞綴 '+f(sources.affix[k],2)+' · 卡片 '+f(sources.card[k],2)+' · 套裝 '+f(sources.set[k],2)+' · 秘寶 '+f(sources.treasure[k],2)]),'以上是裝備端原始加成，最終能力還會套用職業、天賦、契約、祝福與上限。');
  const boons=p.boons||{};
  add('本次遠征加成',[['契約',CONTRACTS[g.variation?.contract]?.name||'無',CONTRACTS[g.variation?.contract]?.desc||''],['刻印',RUN_PERKS[g.variation?.perk]?.name||'無',RUN_PERKS[g.variation?.perk]?.desc||''],['祝福傷害',pct(boons.damage||0)],['祝福冷卻',pct(boons.cooldown||0)],['祝福承傷降低',pct(boons.defense||0)],['祝福暴擊率',pct(boons.crit||0)],['祝福魔力回復',f(boons.regen||0)+' / 秒'],['技能 MP 消耗倍率',f((rule(g).cost||1)*(perk(g).cost||1)*(pr.specialty==='astral_archmage'?.88:1),2)+'×']]);
  const talents=(talentTrees[p.job]||[]).flatMap(branch=>branch.nodes.map(n=>{const t=talentState(pr,p.job,n.id);return t.rank?[n.name,'Lv. '+t.rank+' / '+n.max,t.current+'｜'+n.description+(!p.talentsEnabled?'（本模式未啟用）':'')]:null;})).filter(Boolean);
  add('已學天賦',talents.length?talents:[['天賦','尚未投入']]);
- return {title:(sp?.name||label[p.job]||'冒險者')+' · Lv.'+pr.level,subtitle:g.camp?'出發前基準值（不含未取得的遠征加成）':g.party?'區網即時狀態 · 遊戲不暫停':'目前遠征即時狀態 · 單人暫停',summary,groups};
+ return {title:(sp?.name||label[p.job]||'冒險者')+' · Lv.'+pr.level+(p.syncCap&&p.syncCap<pr.level?'（同調 '+p.syncCap+'）':''),subtitle:g.camp?'出發前基準值（不含未取得的遠征加成）':g.party?'區網即時狀態 · 遊戲不暫停':'目前遠征即時狀態 · 單人暫停',summary,groups};
 }

@@ -1,3 +1,4 @@
+import {RELIC_VARIANTS,setVariant,SET_VARIANTS} from './gear-variants.mjs';
 // Read-only comparison using the same equip transaction and combat calculations
 // as the game. Never mutate the live profile or persist a simulated loadout.
 import {changeLoadout,characterEngineStats,combatBonuses,skillRuntime,attackMultiplier,skills,classSets,setCount,affixLabel} from './engine.mjs';
@@ -24,7 +25,7 @@ function sets(p){
  const c=classSets[p.job];
  return [
   {key:p.job,label:c.name,count:setCount(p),two:c.two,three:c.three},
-  ...Object.entries(MIXED_SETS).map(([key,s])=>({key,label:s.name,count:mixedSetCount(p,key),two:s.two,three:''})),
+  ...Object.entries(MIXED_SETS).map(([key,s])=>({key,label:s.name,count:mixedSetCount(p,key),two:setVariant(p,key)?SET_VARIANTS[key].description:s.two,three:''})),
   ...Object.entries(DUNGEON_SETS).map(([key,s])=>({key,label:s.name,count:treasureCount(p,key),two:s.two,three:s.three}))
  ];
 }
@@ -32,7 +33,7 @@ const changedSets=(a,b)=>a.map((s,i)=>({...s,before:s.count,after:b[i].count,gai
 function itemEffects(item,p){
  if(!item)return [];
  const t=treasureForItem(item),r=RELICS[itemRelic(item,p.job)];
- return [item.affix?affixLabel(item):'',t?t.effect:'',r?r.title+'：'+r.desc:''].filter(Boolean);
+ return [item.affix?affixLabel(item):'',t?t.effect:'',r?(item.variantUnlocked&&item.variantMode&&RELIC_VARIANTS[item.relic]?RELIC_VARIANTS[item.relic].name+'：'+RELIC_VARIANTS[item.relic].description:r.title+'：'+r.desc):''].filter(Boolean);
 }
 export function compareEquipment(g,p,id){
  if(!p?.profile||!skills[p.job]||!classSets[p.job])return null;

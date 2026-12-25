@@ -51,13 +51,13 @@ export function treasureOnHit(p,e,kind,flash){if(!enabled(p)||p.hp<=0||kind==='a
 }
 export function treasureTick(p,flash){if(enabled(p)&&p.hp>0&&p.hp/p.maxHp<.35&&has(p,'roots')&&!p.procs.treasureRoot){p.shield=Math.max(p.shield,1.2);p.procs.treasureRoot=16;flash('guard',p.x,p.y,30,p.id,{ttl:.7,text:'深根護持'});}}
 export const treasureRates={normal:{marks:1,chance:.15},hard:{marks:2,chance:.25},nightmare:{marks:3,chance:.35},abyss:{marks:4,chance:.5}};
-export function treasureClaimReason(g,p,key){if(!Object.hasOwn(DUNGEON_TREASURES,key)||!g?.expedition||g.party||g.camp!==true||g.wave!==0||!p)return '出發前整備開放';if(treasureOwned(p.profile,key))return '已持有';if(p.profile.inventory.length>=60)return '背包已滿';if(treasureMarks(p.profile,key)<TREASURE_MARK_COST)return '碎片不足';return '';}
+export function treasureClaimReason(g,p,key){if(!Object.hasOwn(DUNGEON_TREASURES,key)||!g?.expedition||g.party&&!g.partyKit||g.camp!==true||g.wave!==0||!p)return '出發前整備開放';if(treasureOwned(p.profile,key))return '已持有';if(p.profile.inventory.length>=60)return '背包已滿';if(treasureMarks(p.profile,key)<TREASURE_MARK_COST)return '碎片不足';return '';}
 function grant(g,p,key){const t=DUNGEON_TREASURES[key],pr=p.profile;if(!t||treasureOwned(pr,key)||pr.inventory.length>=60)return null;const i={id:Date.now().toString(36)+'-'+g.serial+'-'+p.id+'-'+(++g.lootSerial),slot:t.slot,rarity:3,name:t.name,set:t.set,rank:0,affix:'',power:22};pr.inventory.push(i);pr.dungeonBook??={};pr.dungeonBook[key]=true;p.lastLoot='地牢秘寶・'+t.name;g.fx.push({kind:'loot',x:p.x,y:p.y-28,radius:28,ttl:2,owner:p.id,text:p.lastLoot,rarity:3});return i;}
 export function claimDungeonTreasure(g,p,key){if(treasureClaimReason(g,p,key))return false;if(!grant(g,p,key))return false;p.profile.dungeonMarks[key]=0;return true;}
 // Called only from the successful story-victory transition, not boss deaths in rush,
 // hidden encounters, multiplayer, or defeat. A full bag never discards the guaranteed prize.
 export function awardDungeonTreasure(g,p,random=Math.random){
- const key=g.stage,t=DUNGEON_TREASURES[key];if(!g.expedition||g.party||g.endgameMode||g.phase!=='won'||p.hp<=0||!t)return null;
+ const key=g.stage,t=DUNGEON_TREASURES[key];if(!g.expedition||g.party&&!g.partyKit||g.endgameMode||g.phase!=='won'||p.hp<=0||!t)return null;
  const pr=p.profile;pr.dungeonMarks??={};pr.dungeonBook??={};const d=treasureRates[g.difficulty]||treasureRates[g.hard?'hard':'normal'];
  if(treasureOwned(pr,key)){pr.materials+=d.marks*5;return {converted:d.marks*5};}
  pr.dungeonMarks[key]=Math.min(TREASURE_MARK_COST,treasureMarks(pr,key)+d.marks);

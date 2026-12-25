@@ -1,3 +1,4 @@
+import {classHasKit,kitSetTrial} from './class-kits.mjs';
 import {sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {growth} from './combat-balance.mjs';
 import {createGame,addPlayer,freshProfile} from './engine.mjs';
@@ -20,7 +21,7 @@ export function createTrainingGame(job='warrior',scenario='dummy',profile=freshP
  g.training={scenario,metrics:freshTrainingMetrics()};
  g.wave=1;g.totalWaves=1;g.room={type:'normal',name:'訓練場・'+TRAINING_SCENARIOS[scenario].name,variant:0};
  g.rooms=[g.room.name];g.walls=[];g.terrain=null;g.discoveryPlan=null;g.graph=null;
- const p=addPlayer(g,'solo',job,profile);if(job==='warrior'&&trialLoadout)p.warriorTrialLoadout=sanitizeWarriorLoadout(trialLoadout,p.profile,true);p.x=480;p.y=448;p.facing=-Math.PI/2;
+ const p=addPlayer(g,'solo',job,profile);if(classHasKit(job)&&trialLoadout)kitSetTrial(p,trialLoadout);p.x=480;p.y=448;p.facing=-Math.PI/2;
  if(scenario==='dummy'){
   p.hp=Math.max(1,Math.floor(p.maxHp*.5));
   const dummy={frozen:999999,cd:999999,trainingDummy:true};

@@ -5,7 +5,7 @@ export function skillButtonState({skill,player,index,cost,cooldown=0,summonAvail
  const resource=fox?'100 妖力':cost+' MP';
  const make=(kind='',status='',detail=status)=>({resource,kind,status,detail});
  if(!player)return make();
- if(player.job==='summoner'&&!summonAvailable)return index===3?make('blocked','需召喚','需召喚獸'):make('summoned','已召喚');
+ if(player.job==='summoner'&&!summonAvailable)return skill.kind==='summonResonance'||['dreamDeploy','dreamSwap','dreamProtect'].includes(skill.kind)?make('blocked','需召喚','需召喚獸'):make('summoned','已召喚');
  if(fox){
   if(player.foxRelease>0)return make('active',player.foxRelease.toFixed(1)+'s','解放 '+player.foxRelease.toFixed(1)+'s');
   if(player.foxPower>=100)return make('ready','就緒','解放就緒');

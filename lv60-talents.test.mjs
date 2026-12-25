@@ -96,7 +96,7 @@ test('fox clone: lasts longer, fires its own foxfires from the actual clone, mir
  p.cooldowns.dash=0;doSkill(g,p,'dash');assert(p.shield>0);
 });
 test('cat blade: six maximum marks, critical extra marks, split blade and stronger detonation',()=>{
- const {g,p,e,strikes,hit,flash}=hooks('cat');assert.equal(moonMarkCap(p),6);e.moonMarks=1;afterTalentHit(g,p,e,'moonBlade',true,hit,flash);assert.equal(e.moonMarks,4);assert(strikes.some(x=>x[2]===54));
+ const {g,p,e,strikes,hit,flash}=hooks('cat');assert.equal(moonMarkCap(p),6);e.moonOwner=p.id;e.moonMarks=1;afterTalentHit(g,p,e,'moonBlade',true,hit,flash);assert.equal(e.moonMarks,4);assert(strikes.some(x=>x[2]===54));
  const a=arena('cat');a.e.x=a.p.x;a.e.y=a.p.y-45;a.e.moonOwner=a.p.id;a.e.moonMarks=6;a.e.moonMarkTime=9;const before=a.e.hp;doSkill(a.g,a.p,'skill3',a.e.x,a.e.y);assert(before-a.e.hp>180&&before-a.e.hp<350);assert.equal(a.e.moonMarks,0);
 });
 test('cat field branch: duration, healing, MP and field cooldown when breaking marks within field',()=>{

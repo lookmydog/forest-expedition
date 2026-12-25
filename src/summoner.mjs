@@ -1,3 +1,5 @@
+import {variantActive} from './gear-variants.mjs';
+import {interruptWindup} from './combat-depth.mjs';
 import {refundMp,balanced,growth,LIMITS} from './combat-balance.mjs';
 // Summons are live combat actors owned by the player, never saved as inventory.
 import {chase,freePosition,sight,chooseCombatTarget} from './dungeon.mjs';
@@ -10,7 +12,7 @@ export const SUMMONS=Object.freeze({
 export const MAX_SUMMONS=2;
 export const summonActors=p=>(p?.summons||[]).filter(s=>s.hp>0);
 export const liveSummons=g=>g.players.filter(p=>p.hp>0).flatMap(p=>summonActors(p));
-export function summonReady(p,kind){if(p?.job!=='summoner')return true;if(kind==='summonResonance')return summonActors(p).length>0;return !SUMMONS[kind]||!summonActors(p).some(s=>s.summonKind===kind)}
+export function summonReady(p,kind){if(p?.job!=='summoner')return true;if(kind==='summonResonance')return summonActors(p).length>0;return !!p.classKit||!SUMMONS[kind]||!summonActors(p).some(s=>s.summonKind===kind)}
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function position(p,i,walls){return freePosition(clamp(p.x+(i?58:-58),55,905),clamp(p.y+40,55,585),walls||[],20)}
 export function repositionSummons(p,walls){for(const [i,s] of summonActors(p).entries()){Object.assign(s,position(p,i,walls),{walk:0,attackPose:0,cd:Math.max(s.cd,.35)});}}
@@ -18,7 +20,7 @@ export function addSummon(g,p,kind,damage,m={},rank=0,tv=()=>0,relic=''){
  if(!SUMMONS[kind]||!summonReady(p,kind))return null;
  const def=SUMMONS[kind],arr=summonActors(p);if(arr.length>=MAX_SUMMONS)arr.shift();
  const bonusHp=kind==='summonWolf'?tv(p,'s_wolfhp'):kind==='summonGolem'?tv(p,'s_golemhp'):0;
- const hp=Math.round(((balanced(p)?def.hp*growth(p.profile.level):def.hp+p.profile.level*4)+(p.maxHp||0)*.12)*(1+bonusHp/100+rank*(balanced(p)?.03:.08))*(m.hp||1)*(relic==='dream_guard'?1.18:1));
+ const hp=Math.round(((balanced(p)?def.hp*growth(Math.min(p.profile.level,p.syncCap??60)):def.hp+p.profile.level*4)+(p.maxHp||0)*.12)*(1+bonusHp/100+rank*(balanced(p)?.03:.08))*(m.hp||1)*(relic==='dream_guard'?1.18:1));
  const id=p.id+'-spirit-'+(p.summonSerial=(p.summonSerial||0)+1);
  const s={id,owner:p.id,summonKind:kind,...position(p,arr.length,g.walls),hp,maxHp:hp,damage,cd:.30,attackPose:0,walk:0,facing:0,boost:0,boostValue:0,mods:{...m},inv:0};
  arr.push(s);p.summons=arr;return s;
@@ -53,9 +55,14 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   const def=SUMMONS[s.summonKind];if(!def)continue;
   const wolf=s.summonKind==='summonWolf',bird=s.summonKind==='summonBird',golem=s.summonKind==='summonGolem';
   s.attackPose=Math.max(0,s.attackPose-dt);s.inv=Math.max(0,s.inv-dt);s.cd=Math.max(0,s.cd-dt);s.boost=Math.max(0,s.boost-dt);s.tauntRange=170+tv(p,'s_golemtaunt')+(s.mods.taunt||0);s.walk=0;
-  const speed=def.speed*(wolf?1+tv(p,'s_wolfspeed')/100:1),range=def.range+(bird?tv(p,'s_birdreach'):0),marked=g.enemies.find(e=>e.id===p.summonTarget&&e.hp>0&&!e.ritual);
+  const speed=def.speed*(wolf?1+tv(p,'s_wolfspeed')/100:1),range=def.range+(bird?tv(p,'s_birdreach')+(s.classCommand&&variantActive(p,'dream_vigil')?35:0):0),marked=g.enemies.find(e=>e.id===p.summonTarget&&e.hp>0&&!e.ritual);
+  if(s.classDeploy){const z=s.classDeploy;if(z.arriveBy<g.time&&!z.until||distance(p,z)>460||z.until&&z.until<g.time){delete s.classDeploy;}else if(distance(s,z)>35&&!z.until){const ox=s.x,oy=s.y;chase(s,z.x,z.y,speed*dt,g.walls,def.body);s.walk=distance(s,{x:ox,y:oy})>.1?1:0;s.facing=Math.atan2(z.y-s.y,z.x-s.x);continue;}else if(!z.until){z.until=g.time+z.hold;p.kitDeployedUntil=z.until;}}
+  if(s.classCommand&&s.classCommand.until<g.time)delete s.classCommand;
   // Keep the pack near its master; use authoritative navigation, not teleport attacks.
-  let target=combat?(marked&&distance(p,marked)<590?marked:chooseCombatTarget(g.enemies,s,g.walls)):null;
+  const commanded=s.classCommand&&g.enemies.find(e=>e.id===s.classCommand.target&&e.hp>0&&!e.ritual);
+  let target=combat?(commanded|| (marked&&distance(p,marked)<590?marked:chooseCombatTarget(g.enemies,s,g.walls))):null;
+  if(s.classDeploy?.until&&target&&distance(s.classDeploy,target)>s.classDeploy.r+range&&!commanded)target=null;
+  if(!target&&s.classDeploy?.until)continue;
   if(target&&distance(p,target)>590)target=null;
   if(!combat||distance(p,s)>500||!target){
    const x=p.x+(i?65:-65),y=p.y+40;if(Math.hypot(s.x-x,s.y-y)>45){const ox=s.x,oy=s.y;chase(s,x,y,speed*dt,g.walls,def.body);s.walk=Math.hypot(s.x-ox,s.y-oy)>.1?1:0;s.facing=Math.atan2(y-oy,x-ox);}continue;
@@ -64,12 +71,14 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   if(d>range||!sight(s.x,s.y,target.x,target.y,g.walls)){const ox=s.x,oy=s.y;chase(s,target.x,target.y,speed*dt,g.walls,def.body);s.walk=Math.hypot(s.x-ox,s.y-oy)>.1?1:0;continue;}
   if(s.cd>0)continue;
   const bonus=(wolf?tv(p,'s_wolfdamage'):bird?tv(p,'s_birddmg'):0)/100;
-  const value=s.damage*(1+bonus+(s.boost>0?s.boostValue:0)+(wolf&&target===marked?tv(p,'s_wolfmark')/100:0)+(p.profile.specialty==='dreamcaller'?.10:0));
+  const command=commanded&&target===commanded?s.classCommand:null; if(command)delete s.classCommand;
+  const value=(command?command.damage:s.damage)*(1+bonus+(s.boost>0?s.boostValue:0)+(wolf&&target===marked?tv(p,'s_wolfmark')/100:0)+(p.profile.specialty==='dreamcaller'?.10:0));
   s.attackPose=.28;
   s.cd=Math.max(balanced(p)?def.interval/(1+LIMITS.attackSpeed):.30,def.interval*(s.mods.interval||1)*(s.boost>0?.65:1)*(wolf?1-tv(p,'s_wolffury')/100:1));
-  if(bird){shoot(p,s,target,value,Math.min(3,1+(s.mods.pierce||0)+tv(p,'s_birdpierce')),tv(p,'s_birdslow'));flash('summonFeather',s.x,s.y-15,22,p.id,{ttl:.24,facing:s.facing,fromX:s.x,fromY:s.y});}
+  if(bird){shoot(p,s,target,value,command?3:Math.min(3,1+(s.mods.pierce||0)+tv(p,'s_birdpierce')),tv(p,'s_birdslow'),command?'summonCommandBird':undefined);flash('summonFeather',s.x,s.y-15,22,p.id,{ttl:.24,facing:s.facing,fromX:s.x,fromY:s.y});}
   else{
-   hit(target,p,value,wolf?'summonBite':'summonSmash',.40,s);
+   hit(target,p,value+(s.classNextBonus||0),command?(wolf?'summonCommandWolf':'summonCommandGolem'):(wolf?'summonBite':'summonSmash'),.40,s);s.classNextBonus=0;
+   if(command&&golem){if(target.kind!=='boss'&&!target.ritualAnchor)interruptWindup(target,'break');for(const e of g.enemies.filter(e=>e!==target&&e.hp>0&&distance(s,e)<85&&sight(s.x,s.y,e.x,e.y,g.walls)).slice(0,3)){hit(e,p,value*.65,'summonCommandGolem',.30,s);if(e.kind!=='boss'&&!e.ritualAnchor)interruptWindup(e,'break');}}
    if(wolf&&tv(p,'s_wolfbleed')){target.dot=Math.max(target.dot||0,tv(p,'s_wolfbleed'));target.dotUntil=Math.max(target.dotUntil||0,3);target.dotTick=.8;}
    if(wolf&&tv(p,'s_packcleave'))for(const e of g.enemies.filter(e=>e!==target&&e.hp>0&&distance(target,e)<90&&sight(s.x,s.y,e.x,e.y,g.walls)).slice(0,2))hit(e,p,tv(p,'s_packcleave'),'summonBite',.15,s);
    flash(wolf?'summonBite':'summonSmash',target.x,target.y,wolf?52:65,p.id,{ttl:.40,facing:s.facing,fromX:s.x,fromY:s.y});

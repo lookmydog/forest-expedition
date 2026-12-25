@@ -1,6 +1,7 @@
+import {FUNCTION_AFFIXES,affixFits,setVariant} from './gear-variants.mjs';
 import {refundMp} from './combat-balance.mjs';
 // Build-changing gear properties. Identifiers persist in the existing affix/set fields.
-export const SPECIAL_AFFIXES=Object.freeze({
+export const SPECIAL_AFFIXES=Object.freeze({...FUNCTION_AFFIXES,
  execution:{name:'斬決',base:4,unit:'% 對生命 ≤35% 敵人傷害',desc:'敵人生命低於或等於 35% 時提升傷害。'},
  opening:{name:'先鋒',base:3,unit:'% 對生命 ≥80% 敵人傷害',desc:'對接近滿血的敵人提升傷害，適合爆發開場。'},
  control:{name:'獵隙',base:3,unit:'% 對受控敵人傷害',desc:'敵人凍結、減速、破甲或魅惑時提升傷害。'},
@@ -19,8 +20,8 @@ export const REFORGE_COST=55;
 export function isMixedSet(key){return typeof key==='string'&&Object.hasOwn(MIXED_SETS,key)}
 export function isSpecialAffix(key){return typeof key==='string'&&Object.hasOwn(SPECIAL_AFFIXES,key)}
 export function mixedSetCount(p,key){return slots.filter(slot=>p.profile.inventory.some(i=>i.id===p.profile.equipped[slot]&&i.set===key)).length}
-export function mixedSetActive(p,key){return mixedSetCount(p,key)>=2}
-export function specialAffixAmount(p,key){return slots.reduce((n,slot)=>{const i=p.profile.inventory.find(i=>i.id===p.profile.equipped[slot]);return n+(isSpecialAffix(key)&&i?.affix===key&&i.rarity>=2?SPECIAL_AFFIXES[key].base*(i.rarity+1):0)},0)}
+export function mixedSetActive(p,key){return mixedSetCount(p,key)>=2&&!setVariant(p,key)}
+export function specialAffixAmount(p,key){return slots.reduce((n,slot)=>{const i=p.profile.inventory.find(i=>i.id===p.profile.equipped[slot]);return n+(isSpecialAffix(key)&&i?.affix===key&&i.rarity>=2?SPECIAL_AFFIXES[key].base*(SPECIAL_AFFIXES[key].fixed?1:i.rarity+1):0)},0)}
 export function conditionalGearDamage(p,e,kind){if(!p.talentsEnabled)return 1;let bonus=0;if(e.hp/e.maxHp<=.35)bonus+=specialAffixAmount(p,'execution');if(e.hp/e.maxHp>=.80)bonus+=specialAffixAmount(p,'opening');if(e.frozen>0||e.slow>0||e.armor>0||e.foxCharm>0)bonus+=specialAffixAmount(p,'control');if(kind!=='attack'&&mixedSetActive(p,'briar_hunter'))bonus+=12;return 1+bonus/100;}
 export function conditionalDefense(p){return p.talentsEnabled&&p.hp/p.maxHp<=.35?1-Math.min(.40,specialAffixAmount(p,'resolve')/100):1;}
 export function healingGearFactor(p){return p.talentsEnabled&&mixedSetActive(p,'moon_spring')?1.12:1;}
@@ -31,6 +32,6 @@ export function triggerGearHit(p,kind,flash){if(!p.talentsEnabled||kind==='attac
 export function triggerGearWard(p,flash){if(p.talentsEnabled&&p.hp>0&&p.hp/p.maxHp<.35&&mixedSetActive(p,'iron_roots')&&!p.procs.gearWard){p.shield=Math.max(p.shield||0,1.5);p.procs.gearWard=16;flash('guard',p.x,p.y,35,p.id,{ttl:.65,text:'蒼根庇護'});}}
 function campReason(g,p){if(!g?.expedition||g.camp!==true||g.wave!==0)return '僅在出發前工坊使用';if(!p)return '找不到角色';if(!Object.keys(p.profile.clears||{}).some(k=>k==='temple'||k.startsWith('temple:')))return '需完成月蝕神殿';return '';}
 export function mixedSetCraftReason(g,p,key,slot){if(!isMixedSet(key)||!slots.includes(slot))return '無此套裝部位';const reason=campReason(g,p);if(reason)return reason;if(p.profile.inventory.some(i=>i.set===key&&i.slot===slot))return '已持有該部位';if(p.profile.inventory.length>=60)return '背包已滿，請先整理';if(p.profile.materials<SET_CRAFT_COST)return '鍛造石不足';return '';}
-export function reforgeReason(g,p,item,key){if(!isSpecialAffix(key)||!item||item.rarity<2)return '需史詩或傳說裝備';const reason=campReason(g,p);if(reason)return reason;if(item.affix===key)return '已有此詞綴';if(p.profile.materials<REFORGE_COST)return '鍛造石不足';return '';}
-export function chooseDropAffix(ordinary,rarity,random=Math.random,allowSpecial=true){const pool=rarity>=2&&allowSpecial?[...ordinary,...Object.keys(SPECIAL_AFFIXES)]:ordinary;return rarity>0?pool[Math.min(pool.length-1,Math.floor(random()*pool.length))]:'';}
+export function reforgeReason(g,p,item,key){if(!isSpecialAffix(key)||!item||item.rarity<2||!affixFits(key,item.slot)||Object.hasOwn(FUNCTION_AFFIXES,key)&&!p?.gearKit)return '需史詩或傳說裝備';const reason=campReason(g,p);if(reason)return reason;if(item.affix===key)return '已有此詞綴';if(p.profile.materials<REFORGE_COST)return '鍛造石不足';return '';}
+export function chooseDropAffix(ordinary,rarity,random=Math.random,allowSpecial=true,slot,variants=false){const pool=rarity>=2&&allowSpecial?[...ordinary,...Object.keys(SPECIAL_AFFIXES).filter(k=>!Object.hasOwn(FUNCTION_AFFIXES,k)||(variants&&affixFits(k,slot)))]:ordinary;return rarity>0?pool[Math.min(pool.length-1,Math.floor(random()*pool.length))]:'';}
 export function chooseMixedSet(random=Math.random){const keys=Object.keys(MIXED_SETS);return keys[Math.min(keys.length-1,Math.floor(random()*keys.length))];}

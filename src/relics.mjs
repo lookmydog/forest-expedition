@@ -1,3 +1,4 @@
+import {activeVariant} from './gear-variants.mjs';
 import {BAG_LIMIT} from './inventory-management.mjs';
 // Every item has an actual skill-changing effect. Two weapons per role compete for
 // the same slot; no blanket raw-stat increase over existing rarity-3 equipment.
@@ -33,7 +34,7 @@ export function itemRelic(item,job){
  const key=item?.relic;
  return item?.slot==='weapon'&&item?.rarity===3&&Object.hasOwn(RELICS,key)&&(!job||RELICS[key].job===job)?key:'';
 }
-export function activeRelic(p){if(!p?.talentsEnabled)return '';return itemRelic(p.profile.inventory.find(i=>i.id===p.profile.equipped.weapon),p.job)}
+export function activeRelic(p){if(!p?.talentsEnabled||activeVariant(p))return '';return itemRelic(p.profile.inventory.find(i=>i.id===p.profile.equipped.weapon),p.job)}
 export function relicBossEligible(stage,hard){return hard?['ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'].includes(stage):['shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose'].includes(stage)}
 export function chooseRelic(profile,job,random=Math.random){
  const available=relicKeys(job),missing=available.filter(k=>!profile.inventory.some(i=>itemRelic(i,job)===k)&&!profile.pendingRelics?.[k]),pool=missing.length?missing:available;

@@ -1,3 +1,4 @@
+import {CLASS_EXTRA} from './class-kits.mjs';
 // The paint atlases are fixed GPU textures. No procedural emitter or texture
 // upload per frame. Effects don't change combat hit time, position or radius.
 export const FX_ATLASES=[
@@ -17,6 +18,8 @@ export const FX_ATLASES=[
  ['foxAuraA','foxAuraB','foxAuraC','foxAuraD','moonDomainA','moonDomainB','moonDomainC','moonDomainD','moonDashA','moonDashB','moonDashC','moonDashD'],
  ['warriorRendA','warriorRendB','warriorRendC','warriorRendD','warriorBashA','warriorBashB','warriorBashC','warriorBashD','warriorRiposteA','warriorRiposteB','warriorRiposteC','warriorRiposteD','warriorRallyA','warriorRallyB','warriorRallyC','warriorRallyD','warriorCleaveA','warriorCleaveB','warriorCleaveC','warriorCleaveD','warriorCounterA','warriorCounterB','warriorCounterC','warriorCounterD']
 ];
+const classArt=Object.values(CLASS_EXTRA).flat();
+for(const skills of Object.values(CLASS_EXTRA))FX_ATLASES.push(skills.flatMap(s=>['A','B','C','D'].map(c=>s.kind+c)));
 export const atlasCellSize=i=>i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
@@ -60,7 +63,7 @@ export function projectileArt(q,job){
  if(q.type==='arrow')return q.kind==='backshot'?'archerBackA':'arrow';
  return null;
 }
-const types={warriorRend:'warriorRendA',warriorBash:'warriorBashA',warriorRiposte:'warriorRiposteA',warriorRally:'warriorRallyA',warriorCleave:'warriorCleaveA',warriorCounter:'warriorCounterA',lanceThrust:'lanceThrustA',lanceSweep:'lanceSweepA',lanceRetreat:'lanceRetreatA',lanceParry:'lanceParryA',summonWolf:'dreamWolfA',summonBird:'dreamBirdA',summonGolem:'dreamGolemA',summonAppear:'dreamWolfA',summonFade:'dreamResonanceA',summonResonance:'dreamResonanceA',summonBite:'enemyClaw',summonSmash:'dreamGolemA',summonFeather:'enemyWing',vineBolt:'vineA',vineImpact:'bloomBurstA',healBloom:'healBloomA',bloomField:'bloomFieldA',bloomBurst:'bloomBurstA',spin:'spin',charge:'warriorRushA',break:'warriorBreakA',fire:'fireBlast',ice:'ice',lightning:'lightning',rain:'archerRainA',triple:'archerVolleyA',trap:'archerTrapA',backshot:'archerBackA',foxOrbit:'foxFire',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',foxfire:'foxFire',moonBlade:'moonBlade',moonStep:'moonDashA',moonField:'moonDomainA',moonBurst:'moonBurst',heal:'heal',level:'heal',combo:'hit',hitSpark:'hit',playerImpact:'hit'};
+const types={...Object.fromEntries(classArt.map(s=>[s.kind,s.kind+'A'])),warriorRend:'warriorRendA',warriorBash:'warriorBashA',warriorRiposte:'warriorRiposteA',warriorRally:'warriorRallyA',warriorCleave:'warriorCleaveA',warriorCounter:'warriorCounterA',lanceThrust:'lanceThrustA',lanceSweep:'lanceSweepA',lanceRetreat:'lanceRetreatA',lanceParry:'lanceParryA',summonWolf:'dreamWolfA',summonBird:'dreamBirdA',summonGolem:'dreamGolemA',summonAppear:'dreamWolfA',summonFade:'dreamResonanceA',summonResonance:'dreamResonanceA',summonBite:'enemyClaw',summonSmash:'dreamGolemA',summonFeather:'enemyWing',vineBolt:'vineA',vineImpact:'bloomBurstA',healBloom:'healBloomA',bloomField:'bloomFieldA',bloomBurst:'bloomBurstA',spin:'spin',charge:'warriorRushA',break:'warriorBreakA',fire:'fireBlast',ice:'ice',lightning:'lightning',rain:'archerRainA',triple:'archerVolleyA',trap:'archerTrapA',backshot:'archerBackA',foxOrbit:'foxFire',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',foxfire:'foxFire',moonBlade:'moonBlade',moonStep:'moonDashA',moonField:'moonDomainA',moonBurst:'moonBurst',heal:'heal',level:'heal',combo:'hit',hitSpark:'hit',playerImpact:'hit'};
 export function effectArt(f,job){
  if(f.kind==='enemy'&&!f.text)return enemyArt(f.pattern,f.monster,!!f.inner);
  if(f.kind==='guard')return job==='mage'?'mageWardA':'warriorWardA';
@@ -73,7 +76,7 @@ export function effectArt(f,job){
 }
 const newSequences=Object.fromEntries(FX_ATLASES.slice(10).flatMap(row=>row.filter(k=>k.endsWith('A')).map(k=>[k,['A','B','C','D'].map(c=>k.slice(0,-1)+c)])));
 const animated={...newSequences,vineA:['vineA','vineB','vineC','vineD'],healBloomA:['healBloomA','healBloomB','healBloomC','healBloomD'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],bloomBurstA:['bloomBurstA','bloomBurstB','bloomBurstC','bloomBurstD'],lanceThrustA:['lanceThrustA','lanceThrustB','lanceThrustC','lanceThrustD'],lanceSweepA:['lanceSweepA','lanceSweepB','lanceSweepC','lanceSweepD'],lanceRetreatA:['lanceRetreatA','lanceRetreatB','lanceRetreatC','lanceRetreatD'],lanceParryA:['lanceParryA','lanceParryB','lanceParryC','lanceParryD'],slash:['sweepA','sweepB','sweepC','sweepD'],charge:['sweepA','sweepB','sweepC','sweepD'],enemyClaw:['clawA','clawB','clawC','clawD'],ice:['frostA','frostB','frostC','frostD'],enemyIce:['frostA','frostB','frostC','frostD'],moonField:['wardA','wardB','wardC','wardD'],foxFire:['foxFlameA','foxFlameB','foxFlameC','foxFlameD'],foxCharm:['charmA','charmB','charmC','charmD'],foxClone:['cloneA','cloneB','cloneC','cloneD'],moonBlade:['crescentA','crescentB','crescentC','crescentD'],moonStep:['crescentA','crescentB','crescentC','crescentD'],spin:['spin1','spin2','spin3'],fireBlast:['blast1','blast2','blast3'],moonBurst:['moon1','moon2','moon3'],rain:['rain1','rain2','rain3'],foxRelease:['release1','release2','release3'],enemyChain:['chain1','chain2','chain3']};
-const directional=new Set(['warriorRendA','warriorBashA','warriorRiposteA','warriorCleaveA','warriorBreakA','warriorRushA','archerVolleyA','archerBackA','moonDashA','vineA','lanceThrustA','lanceRetreatA','slash','charge','arrow','backshot','fireShot','bolt','foxFire','moonBlade','moonStep','enemyClaw','enemyWing','enemyGhost']);
+const directional=new Set(['snipeA','windPierceA','foxTailA','moonTwinA','moonReturnA','moonReapA','warriorRendA','warriorBashA','warriorRiposteA','warriorCleaveA','warriorBreakA','warriorRushA','archerVolleyA','archerBackA','moonDashA','vineA','lanceThrustA','lanceRetreatA','slash','charge','arrow','backshot','fireShot','bolt','foxFire','moonBlade','moonStep','enemyClaw','enemyWing','enemyGhost']);
 export const directionAware=art=>directional.has(art);
 // Shared placement for the Phaser and skill guide canvas. Directional art
 // extends forward from the caster rather than a misleading centered AoE.
@@ -144,12 +147,15 @@ export function persistentFx(players,enemies,time,preferredId){
  const put=(layer,art,x,y,size,ttl,opacity,angle=0,range=0)=>{if(ttl>0)out.push({layer,art,x,y,size,ttl,opacity,angle,range});};
  for(const p of ordered){
   if(p.hp<=0)continue;
+  for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,z.r*1.95,z.ttl,.75,0,z.r);
+  if(p.gearRally){const f=p.gearRally;put('ground','warriorRallyA',f.x,f.y,f.r*1.95,f.ttl,.52,0,f.r);}
   if(p.warriorRally){const f=p.warriorRally;put('ground','warriorRallyA',f.x,f.y,f.r*2.02,f.ttl,.56,0,f.r);}
   if(p.moonField){const f=p.moonField;put('ground','moonDomainA',f.x,f.y,f.r*2.06,f.ttl,.82,0,f.r);}
   if(p.bloomField){const f=p.bloomField;put('ground','bloomFieldA',f.x,f.y,f.r*2.12,f.ttl,.85,0,f.r);}
   if(p.foxRelease>0)put('ground','foxAuraA',p.x,p.y-30,132,p.foxRelease,.9);
   if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))put('windup',p.job==='mage'?'mageWardA':p.job==='lancer'?'lanceParryA':'warriorWardA',p.x+(p.job==='warrior'?Math.cos(p.facing||0)*22:0),p.y-21+(p.job==='warrior'?Math.sin(p.facing||0)*12:0),99,p.shield,p.job==='mage'?.58:.76);
   for(const tr of p.traps||[])put('ground','archerTrapA',tr.x,tr.y,Math.max(62,tr.r*1.12),tr.ttl,.94,0,tr.r);
+  if(p.foxDouble?.hp>0)put('ground','foxDoubleA',p.foxDouble.x,p.foxDouble.y-12,65,p.foxDouble.ttl,.38);
   if(p.foxClone){const c=p.foxClone;put('ground','foxClone',c.x,c.y-13,86,c.ttl,.70);}
   const o=p.foxOrbs;if(o)for(let j=0;j<o.count;j++){const a=time*.003+j*Math.PI*2/o.initial;put('shot','foxFire',p.x+Math.cos(a)*35,p.y-16+Math.sin(a)*21,38,o.ttl,.97,a-Math.PI/2);}
   for(const s of p.summons||[])if(s.hp>0&&s.boost>0)put('ground','dreamResonanceA',s.x,s.y-5,78,s.boost,.70);
@@ -159,6 +165,8 @@ export function persistentFx(players,enemies,time,preferredId){
 }
 export function playerFxLayout(f,job){
  const r=Math.max(16,safe(f.radius,28)),a=safe(f.facing),forward=(size,offset=.4)=>({x:f.x+Math.cos(a)*r*offset,y:f.y+Math.sin(a)*r*offset-10,size,angle:a,opacity:.93});
+ if(['snipe','windPierce','foxTail','moonTwin','moonReturn','moonReap'].includes(f.kind))return forward(Math.min(300,r*1.65),.48);
+ if(classArt.some(s=>s.kind===f.kind))return {x:f.x,y:f.y-6,size:Math.min(250,Math.max(70,r*1.9)),angle:0,opacity:.86};
  if(['warriorRend','warriorBash','warriorRiposte'].includes(f.kind))return forward(Math.min(270,r*1.7),.55);
  if(['warriorRally','warriorCounter'].includes(f.kind))return {x:f.x,y:f.y,size:r*2.05,angle:0,opacity:.88};
  if(f.kind==='warriorCleave')return {x:f.x,y:f.y-10,size:r*2.4,angle:a,opacity:.95};

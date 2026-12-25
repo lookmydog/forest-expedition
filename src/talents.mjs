@@ -1,3 +1,4 @@
+import {CLASS_TALENTS,kitExtraSpent,kitEnabled} from './class-kits.mjs';
 import {warriorExtraSpent,warriorKitEnabled} from './warrior-kit.mjs';
 import {FENRIR_TALENT_TREES} from './fenrir.mjs';
 // Three linked branches. One point per rank, 57 possible talent ranks per class.
@@ -113,6 +114,7 @@ const kitNodes=[
 ];
 for(const [i,nodes] of kitNodes.entries())talentTrees.warrior[i].nodes.push(...nodes.map(n=>({...n,sign:'+',advanced:true,kit:true})));
 
+for(const [job,rows] of Object.entries(CLASS_TALENTS))for(const [i,nodes] of rows.entries())talentTrees[job][i].nodes.push(...nodes);
 const nodesByJob=Object.fromEntries(Object.entries({...talentTrees,fenrir:FENRIR_TALENT_TREES}).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes).sort((a,b)=>Number(!!a.kit)-Number(!!b.kit))]));
 const lookup=Object.fromEntries(Object.entries(nodesByJob).flatMap(([job,nodes])=>nodes.map(node=>[node.id,{...node,job}])));
 const rank=(profile,id)=>Math.max(0,Math.min(lookup[id]?.max||0,Math.floor(Number.isFinite(profile?.talents?.[id])?profile.talents[id]:0)));
@@ -123,7 +125,7 @@ export const talentSpent=(profile,job)=> (Object.hasOwn(nodesByJob,job)?nodesByJ
 export function talentState(profile,job,id){
  const node=typeof id==='string'&&Object.hasOwn(lookup,id)?lookup[id]:null;if(!node||node.job!==job)return {rank:0,max:0,canBuy:false,reason:'未知天賦',current:'',next:null};
  const r=rank(profile,id),req=[node.requires,node.requiresAlso].filter(Boolean).map(k=>lookup[k]).find(n=>rank(profile,n.id)<n.max);
- const total=(profile?.upgrades||[]).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.max(0,Math.min(3,Math.floor(v))):0),0)+talentSpent(profile,job)+warriorExtraSpent(profile);
+ const total=(profile?.upgrades||[]).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.max(0,Math.min(3,Math.floor(v))):0),0)+talentSpent(profile,job)+kitExtraSpent(profile);
  const reason=r>=node.max?'已滿級':(profile?.level||1)<(node.level||TALENT_UNLOCK)?'角色 Lv.'+(node.level||TALENT_UNLOCK)+' 解鎖':req?'先將 '+req.name+' 升至 Lv.'+req.max:node.choiceGroup&&nodesByJob[job].some(n=>n.id!==id&&n.choiceGroup===node.choiceGroup&&rank(profile,n.id)>0)?'三種終階流派擇一':(profile?.points||0)<1||total>=Math.max(0,(profile?.level||1)-1)?'需要 1 技能點':'';
  return {rank:r,max:node.max,canBuy:!reason,reason,current:effect(node,r),next:r>=node.max?null:effect(node,r+1)};
 }
@@ -142,5 +144,5 @@ export function sanitizeTalents(raw,job,level,points,upgrades,extraRanks=[]){
 // Only a solo expedition participant has talent effects enabled. The LAN
 // mode intentionally remains the existing ruleset, without passive bonuses.
 export function talentValue(p,id){
- const node=lookup[id];if(!p?.talentsEnabled||!node||node.job!==p.job||node.kit&&!warriorKitEnabled(p)||p.profile.level<(node.level||TALENT_UNLOCK))return 0;return rank(p.profile,id)*node.perRank;
+ const node=lookup[id];if(!p?.talentsEnabled||!node||node.job!==p.job||node.kit&&!kitEnabled(p)||p.profile.level<(node.level||TALENT_UNLOCK))return 0;return rank(p.profile,id)*node.perRank;
 }

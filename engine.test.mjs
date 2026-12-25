@@ -175,7 +175,7 @@ test('skill upgrade labels use exact cumulative bonus from actual damage and gua
   step(g,.05);g.walls=[];const e=g.enemies[0];g.enemies=[e];Object.assign(e,{x:p.x,y:p.y-50,hp:500,maxHp:500,frozen:999});
   setInput(g,p.id,{action:'skill',aimX:e.x,aimY:e.y});step(g,.05);
   assert.equal(500-e.hp,Math.round(50*s.damageMultiplier*1.075));
-  const h=createGame('forest',false,true),q=addPlayer(h,'q','mage');q.profile.points=3;
+  const h=createGame('forest',false,true),q=addPlayer(h,'q','mage',{level:4,points:3});
   for(let i=0;i<rank;i++)assert.ok(changeLoadout(h,'q',{type:'upgrade',index:3}));
   step(h,.05);setInput(h,q.id,{action:'skill3'});step(h,.05);assert.ok(Math.abs(q.shield-(2.6+s.guardBonus))<.0001);
  }
