@@ -1,0 +1,26 @@
+// Pure presentation: no state mutation, no changes to battle rules or timing.
+export function combatHudStatus(player,state){
+ if(!player)return [];
+ const result=[],now=state?.time||0;
+ function timed(short,full,seconds){if(Number.isFinite(seconds)&&seconds>0){const t=seconds.toFixed(1)+'s';result.push({short:short+' '+t,full:full+' '+t});}}
+ function value(short,full){result.push({short,full});}
+ timed('中毒','中毒剩餘',player.cleansePoison);timed('緩速','地形緩速剩餘',player.terrainSlow);
+ timed('護盾','魔法護盾剩餘',player.shield);timed('護盾恢復','護盾恢復剩餘',player.shieldRecovery);
+ timed('反擊','強化反擊斬可用',player.warriorCounterUntil-now);
+ timed('戰意','戰意連攜剩餘',player.warriorRallyComboUntil-now);
+ timed('專注','鷹眼專注剩餘',player.procs?.eagleFocus);timed('潛影','月影潛影剩餘',player.procs?.moonVeil);timed('加速','花神加速剩餘',player.procs?.springWard);
+ timed('護主','召喚獸護主窗口',(player.kitProtect?.until||0)-now);
+ if(player.job==='mage')timed('融合冷卻','霜炎裂變冷卻',player.procs?.frostFlame);
+ const enemies=(state?.enemies||[]).filter(e=>e.hp>0),hasMark=key=>enemies.some(e=>(e.kitMarks?.[player.id]?.[key]||0)>now);
+ if(hasMark('magma'))value('熔印','敵人已被本角色熔火印記標記');
+ if(hasMark('iceWall'))value('冰牆印','敵人已被本角色冰晶之牆標記');
+ if(player.job==='mage'&&!player.procs?.frostFlame&&enemies.some(e=>e.kind!=='boss'&&!e.ritualAnchor&&!e.ritual&&e.frozen>0&&(e.kitMarks?.[player.id]?.fusionIce||0)>now&&(e.kitMarks?.[player.id]?.magma||0)<=now))value('霜炎準備','火球可觸發霜炎裂變');
+ if(player.job==='mage'&&enemies.some(e=>e.frozen>0)) value('冰雷準備','可對冰凍目標使用雷擊');
+ const b=player.boons||{};
+ if(b.damage>0)value('攻擊↑','攻擊祝福 +'+Math.round(b.damage*100)+'%');
+ if(b.crit>0)value('暴擊↑','暴擊祝福 +'+Math.round(b.crit*100)+'%');
+ if(b.defense>0)value('減傷↑','減傷祝福 −'+Math.round(b.defense*100)+'%');
+ if(b.cooldown>0)value('冷卻↓','冷卻祝福 −'+Math.round(b.cooldown*100)+'%');
+ if(b.regen>0)value('回魔↑','祝福 MP/秒 +'+b.regen);
+ return result;
+}

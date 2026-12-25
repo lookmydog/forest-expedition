@@ -4,10 +4,11 @@ import {warriorRank,warriorSkillLearned,warriorSkillUnlock,WARRIOR_DEFAULT} from
 import {skills,skillCatalog,skillUpgradeStats,basicAttackInfo,createGame,addPlayer,freshProfile,step,setInput} from './engine.mjs';
 import {evolutions,evolutionLevel,evolutionFor} from './builds.mjs';
 import {SUMMONS} from './summoner.mjs';
+import {talentTrees,talentState} from './talents.mjs';
 export const GUIDE_JOBS={warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
 export const JOB_GUIDES={
  warrior:'近戰破陣：先破甲再輸出，善用突進與格擋。',
- mage:'遠程法術：先冰凍，再雷擊觸發冰雷連攜。',
+ mage:'遠程法術：先熔印再火球、冰凍再雷擊；冰凍後改用火球可觸發霜炎裂變。',
  archer:'遠程走位：用陷阱控場，再以箭雨與三連矢攻擊。',
  fox:'命中與成功閃避累積妖力；滿 100 才能九尾解放。',
  cat:'普攻與前三招命中累積月印，基礎最多 3 層、維持 9 秒；破印消耗月印。',
@@ -28,7 +29,7 @@ const desc={
  charge:['朝目標連續衝鋒，撞牆會停止，落點造成傷害。','移動期間短暫免傷；基礎最大距離 150。'],
  break:['向前方範圍斬擊，使敵人承受傷害增加 15%（與狐魅同類不疊加）。','破甲基礎 5 秒。'],
  guard:['施加減傷護盾；普通敵方攻擊傷害減至 25%。','護盾基礎 2.6 秒，共用 3.5 秒預算（部分地形另計）。'],
- fire:['朝目標發射火球，命中或飛至終點後範圍爆炸。','單次爆炸。'],
+ fire:['朝目標發射火球，命中或飛至終點後範圍爆炸。優先引爆本人熔印；若無熔印，則可引爆本人最近 2.5 秒的冰印觸發霜炎裂變：消耗普通敵人的凍結、蒸氣致盲至多三敵 1.2 秒，獨立冷卻 8 秒；不追加傷害，首領不觸發、不消耗其凍結。不與同一熔印或冰雷連攜疊加。','單次爆炸，可衍生融合技。'],
  ice:['在目標範圍內造成冰霜傷害與凍結。','基礎凍結 2.5 秒。'],
  lightning:['目標範圍落雷；若敵人已凍結，額外增加 24 基礎傷害並解除凍結。','冰雷連攜。'],
  triple:['連續射出三支箭，每支分享總基礎傷害的三分之一。','基礎射程 460。'],
@@ -76,9 +77,9 @@ export function guideEntry(job,index,profile=freshProfile()){
  return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval}:null,evolutions:(evolutions[job][index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index)}))};
 }
 // Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
-export function skillPreviewArena(job,index){
+export function skillPreviewArena(job,index,profile=freshProfile()){
  const entry=guideEntry(job,index);if(!entry)return null;
- const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,freshProfile());step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
+ const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,profile);step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
  p.x=390;p.y=320;p.facing=0;p.mp=p.maxMp;p.hp=Math.round(p.maxHp*.55);
  const kind=entry.kind,near=['warriorRend','warriorBash','warriorRiposte','warriorRally','spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat','lancer'].includes(job);
  const e=g.enemies[0];Object.assign(e,{x:kind==='trap'?540:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
@@ -96,9 +97,31 @@ export function skillPreviewArena(job,index){
  const action=index<0?'attack':index===0||classHasKit(job)&&index>=4?'skill':'skill'+index;
  return {g,p,e,action,kind,started:false,elapsed:0,duration:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
 }
+// Each guide combo executes actual active skills, using a disposable profile.
+// A maxed branch is supplied only for named Lv45 capstones (never player saves).
+export const MAGE_COMBO_PREVIEWS=Object.freeze([
+ {id:'ignition',name:'熔印引爆',steps:['magmaMark','fire'],effect:'mageMagmaIgnition'},
+ {id:'phoenix',name:'鳳凰爆炎',steps:['magmaMark','fire'],effect:'magePhoenixFlare',branch:0},
+ {id:'frostFlame',name:'霜炎裂變',steps:['ice','fire'],effect:'mageFrostFlame'},
+ {id:'iceLightning',name:'冰雷連攜',steps:['ice','lightning'],effect:'mageIceLightning'},
+ {id:'storm',name:'霜雷風暴',steps:['iceWall','ice','lightning'],effect:'mageFrostStorm',branch:1},
+ {id:'starGate',name:'星門',steps:['guard','starShift','fire'],effect:'mageStarGate',branch:2}
+]);
+export function mageComboPreviewArena(id){
+ const combo=MAGE_COMBO_PREVIEWS.find(x=>x.id===id);if(!combo)return null;
+ const profile=freshProfile();
+ if(combo.branch!==undefined){
+  profile.level=60;profile.points=59;
+  for(const node of talentTrees.mage[combo.branch].nodes)while(talentState(profile,'mage',node.id).canBuy){profile.talents[node.id]=(profile.talents[node.id]||0)+1;profile.points--;}
+ }
+ const d=skillPreviewArena('mage',0,profile),loadout=[...new Set([...combo.steps,...defaultKit('mage')])].slice(0,4);
+ kitSetTrial(d.p,loadout);d.e.frozen=0;d.e.trainingDummy=true;d.e.x=565;
+ d.combo=combo;d.duration=4.25;d.sequence=combo.steps.map((kind,i)=>({at:.2+i*.75,kind,action:loadout.indexOf(kind)?'skill'+loadout.indexOf(kind):'skill'}));d.nextCast=0;return d;
+}
 export function tickSkillPreview(d,dt){
  if(!d||d.elapsed>=d.duration)return false;
  const delta=Math.min(.05,Math.max(0,dt));d.elapsed+=delta;
+ if(d.sequence){const action=d.sequence[d.nextCast];if(action&&d.elapsed>=action.at){d.started=true;d.nextCast++;setInput(d.g,d.p.id,{action:action.action,aimX:action.kind==='starShift'?d.p.x+80:d.e.x,aimY:action.kind==='starShift'?d.p.y-55:d.e.y});}step(d.g,delta);setInput(d.g,d.p.id,{});return d.elapsed<d.duration;}
  if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}
  if(d.kind==='trap'&&d.elapsed>=1.2&&d.p.traps.length)d.e.x=d.p.x+52;
  step(d.g,delta);setInput(d.g,d.p.id,{});

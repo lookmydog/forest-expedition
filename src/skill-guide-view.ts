@@ -1,7 +1,7 @@
 import {classHasKit,kitIds,sanitizeKitLoadout,kitStoredLoadout} from './class-kits.mjs';
 import {WARRIOR_IDS,sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {isSuspendedJob} from './roster-availability.mjs';
-import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,tickSkillPreview} from './skill-guide.mjs';
+import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,tickSkillPreview,MAGE_COMBO_PREVIEWS,mageComboPreviewArena} from './skill-guide.mjs';
 import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose,lancerFxLayout,flowerFxLayout,persistentFx,playerFxLayout,rainPose} from './vfx.mjs';
 import {ActorMotionTracker,paintedActorMotion,motionCell} from './actor-motion.mjs';
 const path='/art/battle/';
@@ -16,7 +16,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  const panel=$('skillGuidePanel'),canvas=$('skillGuideCanvas') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
  const tabs=$('skillGuideJobs'),list=$('skillGuideList'),content=$('skillGuideContent'),evoContent=$('skillGuideEvolution'),play=$('skillGuidePlay') as HTMLButtonElement,close=$('skillGuideClose') as HTMLButtonElement;
  let job='warrior',index=0,demo:any=null,frame=0,last=0,returnFocus:HTMLElement|null=null;
- const cloneMotion=new ActorMotionTracker();let previousDemo:any=null,cloneScope=0;
+ let comboId='';const cloneMotion=new ActorMotionTracker();let previousDemo:any=null,cloneScope=0;
  const X=(x:number)=>(x-245)*.9+15,Y=(y:number)=>(y-320)*.72+108;
  function sprite(name:string,x:number,y:number,size:number,flip=false,alpha=1,rot=0){const i=getImage(name);if(!ready(i))return;const h=size,w=size*i.naturalWidth/i.naturalHeight;ctx.save();ctx.translate(X(x),Y(y));ctx.scale(flip?-1:1,1);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.drawImage(i,-w/2,-h+.16*h,w,h);ctx.restore();}
  function fx(pose:any,x:number,y:number,size:number,angle=0,alpha=1){const r=pose?.frame;if(!r)return;const i=getImage('vfx-'+r.atlas);if(!ready(i))return;const n=atlasCellSize(r.atlas),cols=Math.floor(i.naturalWidth/n),s=size*(pose.size||1);ctx.save();ctx.translate(X(x),Y(y));ctx.rotate(angle+(pose.angle||0));ctx.globalAlpha=Math.min(1,alpha*(pose.alpha??1));ctx.drawImage(i,(r.frame%cols)*n,Math.floor(r.frame/cols)*n,n,n,-s/2,-s/2,s,s);ctx.restore();}
@@ -53,13 +53,14 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  onAssetReady=()=>{if(!panel.hidden&&!frame)paint()};
  function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;play.textContent='播放技能演示';}
  function loop(now:number){if(panel.hidden||document.hidden){stop();return;}if(!last||now-last>=48){last=now;const more=tickSkillPreview(demo,.05);paint();if(!more){stop();return;}}frame=requestAnimationFrame(loop);}
- function replay(){stop();demo=skillPreviewArena(job,index);paint();play.textContent='重新播放';frame=requestAnimationFrame(loop);}
+ function replay(){stop();demo=comboId&&job==='mage'?mageComboPreviewArena(comboId):skillPreviewArena(job,index);paint();if(demo?.combo){const c=demo.combo;panel.querySelector('.skillGuideDemoBar small')!.textContent=c.name+' · '+(c.branch===undefined?'Lv.1 基礎融合':'Lv.60 終極天賦演示');}play.textContent='重新播放';frame=requestAnimationFrame(loop);}
  function render(){
-  stop();const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;render();};return b;}));
+  stop();comboId='';const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;render();};return b;}));
   $('skillGuidePortrait').className='jobPortrait '+job;$('skillGuideJobTitle').textContent=GUIDE_JOBS[job]+(getUnlocked(job)?'':'（尚未解鎖・可預覽）');$('skillGuideJobDesc').textContent=JOB_GUIDES[job];
   list.replaceChildren(...(classHasKit(job)?[-1,0,1,2,3,4,5,6,7]:[-1,0,1,2,3]).map(i=>{const s=guideEntry(job,i,profile)!,b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(index===i));b.append(text('b',s.name),text('small',i===-1?'Space':classHasKit(job)?(['Q','E','R','F'][sanitizeKitLoadout(kitStoredLoadout(profile,job),profile,job).indexOf(kitIds(job)[i])]||'未配置'):['Q','E','R','F'][i]));b.onclick=()=>{index=i;render();};return b;}));
   const s=guideEntry(job,index,profile)!;const hint=panel.querySelector('.skillGuideDemoBar small')!;hint.textContent='Lv.1 基礎技能演示 · '+(s.kind==='lightning'?'已冰凍目標':s.kind==='moonBurst'?'預先疊三層月印':s.kind==='summonResonance'?'預先召喚狼與鳥':s.kind==='warriorRiposte'?'預先取得反擊機會':'獨立模擬');const stats=document.createElement('div');stats.className='guideStats';for(const [label,value] of [['消耗',s.cost],['冷卻',s.cd],['基礎效果值',s.damage],['持續／機制',s.duration]]){const n=document.createElement('div');n.append(text('small',label),text('b',value));stats.append(n);}
   content.replaceChildren(text('h3',s.name+'　'+s.level),text('p',s.description),stats,text('p',s.upgrade,'guideUpgrade'));
+  if(job==='mage'){const combos=MAGE_COMBO_PREVIEWS.filter(c=>c.steps.includes(s.kind));if(combos.length){const row=document.createElement('div');row.className='guideStats';for(const c of combos){const b=document.createElement('button');b.type='button';b.textContent='連攜演示 · '+c.name;b.onclick=()=>{comboId=c.id;replay();canvas.scrollIntoView({block:'center'});};row.append(b);}content.append(text('h3','融合與連攜演示'),row);}}
   if(s.pet)content.append(text('p','夢靈原始 HP 係數 '+s.pet.hp+'｜攻擊間隔 '+s.pet.interval+' 秒｜射程 '+s.pet.range+'。實際 HP 隨角色等級、最大 HP 與強化增加。','muted'));
   evoContent.replaceChildren();if(s.evolutions.length){evoContent.append(text('h3','技能進化（Lv.'+s.evolutions[0].unlocks+' 開放）'));for(const e of s.evolutions){const box=document.createElement('div');box.className='guideEvolution';box.append(text('b',e.name+(e.active?' ✓ 已啟用':profile.level<e.unlocks?' · 未解鎖':'')),text('small',e.desc));evoContent.append(box);}}
   demo=skillPreviewArena(job,index);paint();if(!reduced())replay();else setTimeout(()=>{if(!panel.hidden)paint()},180);

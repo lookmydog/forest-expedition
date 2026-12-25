@@ -1,3 +1,4 @@
+import {MAGE_FUSION} from './mage-fusion.mjs';
 import {moonCount,addMoonMarks,consumeMoonMarks} from './moon-marks.mjs';
 import {variantActive,variantZone} from './gear-variants.mjs';
 // Phase 4: bounded skill interactions. All transient state belongs to the run.
@@ -65,7 +66,17 @@ export function kitOldCast(g,p,kind,flash){
 }
 export function kitPreHit(g,p,e,kind,flash){
  if(!kitEnabled(p)||p.job==='warrior'||kind==='talent'||kind==='foxDoubleHit'||e.ritualAnchor)return 0;let n=0;
- if(kind==='fire'&&consume(e,p,'magma',g)){n+=Math.min(28,16+3*per(p,'m_kit_flare')+(per(p,'m_kit_phoenix')?6:0));note(flash,p,e,per(p,'m_kit_phoenix')?'鳳凰爆炎':'熔印引爆');}
+ if(kind==='fire'&&consume(e,p,'magma',g)){
+  const phoenix=!!per(p,'m_kit_phoenix');n+=Math.min(28,16+3*per(p,'m_kit_flare')+(phoenix?6:0));
+  flash(phoenix?'magePhoenixFlare':'mageMagmaIgnition',e.x,e.y,phoenix?83:56,p.id,{ttl:phoenix?.85:.65,target:e.id});note(flash,p,e,phoenix?'鳳凰爆炎':'熔印引爆');
+  // A mark ignition takes precedence. No two additive fire fusions on one hit.
+ }else if(p.job==='mage'&&kind==='fire'&&g.mageFusion!==false&&normal(e)&&e.frozen>0&&!p.procs.frostFlame&&seen(e,p,'fusionIce',g)&&kitAction(p,'ice')&&kitAction(p,'fire')){
+  const f=MAGE_FUSION.frostFlame;consume(e,p,'fusionIce',g);e.frozen=0;p.procs.frostFlame=f.cooldown;n+=f.extra;
+  // Ice is spent, so this target cannot additionally feed its same ice into lightning.
+  // Steam blinds only normal enemies, bounded and sight-checked. Existing telegraphs still resolve.
+  for(const a of g.enemies.filter(a=>a.hp>0&&normal(a)&&!a.ritual&&distance(a,e)<=f.radius&&canSee(g,e,a)).sort((a,b)=>distance(a,e)-distance(b,e)).slice(0,f.maxTargets))a.blindUntil=Math.max(a.blindUntil||0,g.time+f.blind);
+  flash('mageFrostFlame',e.x,e.y,f.radius,p.id,{ttl:.8,target:e.id});note(flash,p,e,f.name);
+ }
  if(kind==='lightning'&&e.frozen>0&&consume(e,p,'iceWall',g)){n+=3*per(p,'m_kit_conduct');if(per(p,'m_kit_storm')&&!p.procs.kitStorm){p.procs.kitStorm=1;stamp(p,'stormDamage',g,.2);}}
  if(kind==='snipe'&&distance(p,e)>=250-10*per(p,'a_kit_eye')&&timed(p,'focus',g)&&per(p,'a_kit_star')){clear(p,'focus');n+=14;note(flash,p,e,'星墜狙擊');}
  if(kind==='triple'&&timed(p,'windCombo',g)&&per(p,'a_kit_chase')){clear(p,'windCombo');n+=10;note(flash,p,e,'追風連矢');}
@@ -73,13 +84,14 @@ export function kitPreHit(g,p,e,kind,flash){
  if(kind==='foxSoul'&&consume(e,p,'foxTail',g)){n+=Math.min(28,12+3*per(p,'f_kit_soul')+(p.foxRelease>0&&per(p,'f_kit_flame')?6:0));note(flash,p,e,p.foxRelease>0&&per(p,'f_kit_flame')?'九曜狐焰':'狐焰引爆');}
  if(['foxTail','foxSoul','attack'].includes(kind)&&p.foxRelease>0&&timed(p,'releaseNew',g)){clear(p,'releaseNew');n+=12;}
  if(kind==='moonReturn'&&timed(p,'moonChase',g)&&per(p,'c_kit_slash')){clear(p,'moonChase');n+=12;note(flash,p,e,'幻月三斬');}
- if(['fire','ice','lightning','magmaMark','iceWall','blindMist'].includes(kind)&&timed(p,'starGate',g)&&per(p,'m_kit_gate')){clear(p,'starGate');refundMp(p,4);note(flash,p,e,'星門');}
+ if(['fire','ice','lightning','magmaMark','iceWall','blindMist'].includes(kind)&&timed(p,'starGate',g)&&per(p,'m_kit_gate')){clear(p,'starGate');refundMp(p,4);flash('mageStarGate',p.x,p.y,48,p.id,{ttl:.68});note(flash,p,e,'星門');}
  return n;
 }
 export function kitAfterHit(g,p,e,kind,flash,hit){
  if(!kitEnabled(p)||p.job==='warrior'||kind==='talent'||kind==='foxDoubleHit'||e.ritualAnchor)return;
- if(kind==='lightning'&&timed(p,'stormDamage',g)){clear(p,'stormDamage');for(const a of g.enemies.filter(a=>a.hp>0&&distance(a,e)<=120&&canSee(g,e,a)).slice(0,3))hit(a,p,8,'talent',0,e);note(flash,p,e,'霜雷風暴');}
+ if(kind==='lightning'&&timed(p,'stormDamage',g)){clear(p,'stormDamage');for(const a of g.enemies.filter(a=>a.hp>0&&distance(a,e)<=120&&canSee(g,e,a)).slice(0,3))hit(a,p,8,'talent',0,e);flash('mageFrostStorm',e.x,e.y,85,p.id,{ttl:.8,target:e.id});note(flash,p,e,'霜雷風暴');}
  if(kind==='magmaMark')mark(e,p,'magma',g,4+.5*per(p,'m_kit_mark'));
+ if(p.job==='mage'&&kind==='ice'&&g.mageFusion!==false&&kitAction(p,'fire'))mark(e,p,'fusionIce',g,MAGE_FUSION.frostFlame.window);
  if(kind==='iceWall')mark(e,p,'iceWall',g,4);
  if(kind==='windPierce'){if(!p.procs.kitWindReduce){p.procs.kitWindReduce=.5;reduce(p,'triple',.2*per(p,'a_kit_flow'));}if(timed(p,'backshot',g))stamp(p,'windCombo',g);}
  if(kind==='trap')mark(e,p,'trap',g);
