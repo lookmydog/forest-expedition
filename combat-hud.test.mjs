@@ -14,9 +14,11 @@ test('arena reservation is independent of Boss and resource rendering',()=>{
  const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
  const css=readFileSync(new URL('./src/style.css',import.meta.url),'utf8');
  const main=readFileSync(new URL('./src/main.ts',import.meta.url),'utf8');
- assert.match(html,/class="hudContext"><span id="bossBar" hidden><\/span><span id="hudStatus"/);
- assert.match(css,/#hud \.hudVitals:has\(\.foxMeter:not\(\[hidden\]\)\)\{grid-template-columns:repeat\(3,minmax\(0,1fr\)\)\}/);
+ assert.match(html,/class="hudContext"><span id="hudQuickStats"[^>]*><\/span><span id="bossBar" hidden><\/span><span id="hudStatus"/);
+ assert.match(css,/#hud \.hudVitals:has\(\.foxMeter:not\(\[hidden\]\)\)\{grid-column:1;grid-row:2;[^}]*grid-template-columns:minmax\(0,1fr\)/);
  assert.match(css,/#stage\.hudActive #hud\{[^}]*height:var\(--hud-space\)/);
+ assert.match(html,/id="hudQuickStats"/);
+ assert.match(main,/setText\('hudQuickStats',self\?/);
  assert.match(main,/arenaResizer\.observe\(\$\('canvas'\)\)/);
  assert.doesNotMatch(main,/hudHeight\.observe|setProperty\('--hud-space'/);
 });

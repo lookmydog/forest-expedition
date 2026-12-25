@@ -11,7 +11,7 @@ const css=readFileSync(new URL('src/style.css',root),'utf8');
 const assertions=`<script>
  const by=id=>document.getElementById(id),stage=by('stage'),hud=by('hud');
  stage.classList.add('hudActive');hud.hidden=false;by('menu').hidden=true;by('touch').hidden=false;
- by('miniMap').hidden=false;by('mapToggle').hidden=false;by('health').textContent='HP 999/1024';by('mana').textContent='MP 123/240';by('wave').textContent='暮色森林 · 首領房';by('task').textContent='找尋前往下一房間的入口';by('autoAttackQuick').hidden=false;
+ by('miniMap').hidden=false;by('mapToggle').hidden=false;by('health').textContent='HP 999/1024';by('mana').textContent='MP 123/240';by('hudQuickStats').textContent='Lv. 60 · 藥水 ×99';by('wave').textContent='暮色森林 · 首領房';by('task').textContent='找尋前往下一房間的入口';by('autoAttackQuick').hidden=false;
  const rect=e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]};
  let errors=[],checked=0;const eq=(a,b,label)=>{if(JSON.stringify(a)!==JSON.stringify(b))errors.push(label+JSON.stringify([a,b]));};
  for(const mode of ['solo','party','training']){
@@ -25,9 +25,11 @@ const assertions=`<script>
    by('saveWarn').hidden=phase!=='enraged';by('saveWarn').textContent='警告：儲存失敗';
    by('foxMeter').hidden=false;by('foxPower').textContent='妖力 100/100';
    eq(rect(by('canvas')),arena,mode+phase+' arena');eq(rect(by('stick')),control,mode+phase+' control');eq(rect(hud)[3],height,mode+phase+' hud');
-   const v=[by('health'),by('mana'),by('foxPower')].map(rect);if(!v.every(r=>r[1]===v[0][1]&&r[2]>0))errors.push('resource row');
+   const stacked=v=>v.every((r,i)=>r[0]===v[0][0]&&r[2]===v[0][2]&&r[2]>0&&(i===0||r[1]>=v[i-1][1]+v[i-1][3]));
+   const v=[by('health'),by('mana'),by('foxPower')].map(rect);if(!stacked(v))errors.push('resource column '+JSON.stringify(v));
+   if(rect(by('hudQuickStats'))[0]<v[0][0]+v[0][2])errors.push('status overlaps resources');
    by('foxMeter').hidden=true;by('summonMeter').hidden=false;by('summonCount').textContent='召喚 2/2';
-   const w=[by('health'),by('mana'),by('summonCount')].map(rect);if(!w.every(r=>r[1]===w[0][1]&&r[2]>0))errors.push('summon row');
+   const w=[by('health'),by('mana'),by('summonCount')].map(rect);if(!stacked(w))errors.push('summon column');
    by('summonMeter').hidden=true;checked++;
   }
  }
