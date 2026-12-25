@@ -33,7 +33,7 @@ for(const s of stages)test('team graph route: '+s.name+' both players move as on
  assert.equal(g.phase,'won',JSON.stringify({s:s.id,room:g.graph.current,phase:g.phase,loops}));assert.equal(p.profile.wins,previousWins+1);assert.equal(q.profile.wins,previousWins+1);step(g,dt);assert.equal(p.profile.wins,previousWins+1);assert.equal(q.profile.wins,previousWins+1);
 });
 test('network visual interpolation does not mutate authoritative actors, reset on room transition',async()=>{
- const {createPartyInterpolation}=await import('./src/party-interpolation.mjs'),a={id:'x',x:100,y:100,hp:100,walk:1},g={runId:'r',wave:1,phase:'playing',players:[a],enemies:[]},v=createPartyInterpolation();v.receive(g,0);a.x=110;v.receive(g,50);assert(v.sample(a,50).x<110);assert.equal(v.sample(a,120).x,110);assert(v.sample(a,75,true).x>110);assert.equal(a.x,110);g.wave=2;a.x=500;v.receive(g,130);assert.equal(v.sample(a,130).x,500);
+ const {createPartyInterpolation}=await import('./src/party-interpolation.mjs'),a={id:'x',x:100,y:100,hp:100,walk:1},g={runId:'r',wave:1,phase:'playing',players:[a],enemies:[]},v=createPartyInterpolation();v.receive(g,0);a.x=110;v.receive(g,50);assert(v.sample(a,50).x<110);assert.equal(v.sample(a,150).x,110);assert(v.sample(a,75,true).x>110);assert.equal(a.x,110);g.wave=2;a.x=500;v.receive(g,160);assert.equal(v.sample(a,160).x,500);
 });
 test('two-player rune lexicon, shared puzzle ownership, solution and gate do not duplicate rewards',async()=>{
  const {runeConsole,applyRuneMechanism}=await import('./src/engine.mjs');const {solveRune}=await import('./test-support/rune-solve.mjs');

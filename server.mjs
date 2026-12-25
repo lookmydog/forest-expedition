@@ -107,9 +107,9 @@ let prev=performance.now(),acc=0;
 setInterval(()=>{const now=performance.now();acc=Math.min(.15,acc+Math.max(0,(now-prev)/1000));prev=now;
  while(acc>=.05-1e-8){acc-=.05;for(const [code,room] of rooms){for(const [id,u] of room.users)if(u.until&&Date.now()>u.until)remove(room,code,id);if(!room.users.size)continue;
   if(room.autoStart&&Date.now()>=room.autoStart){room.game.partyLobby=false;room.autoStart=0;}
-  step(room.game,.05);stampAudio(room.game);if(room.game.phase!==room.lastPhase||room.game.wave!==room.lastWave){for(const id of room.users.keys())cacheProfile(room,id);if(['won','lost','retreated','passage'].includes(room.game.phase))flush();room.lastPhase=room.game.phase;room.lastWave=room.game.wave;}
+  step(room.game,.05);stampAudio(room.game);if(room.game.phase!==room.lastPhase||room.game.wave!==room.lastWave){for(const id of room.users.keys())cacheProfile(room,id);if(['won','lost','retreated','passage'].includes(room.game.phase))flush();room.lastPhase=room.game.phase;room.lastWave=room.game.wave;if(room.version===LAN_PROTOCOL)broadcast(room);}
  }}
- tickIndex++;for(const room of rooms.values()){if(tickIndex%20===0)for(const id of room.users.keys())cacheProfile(room,id);broadcast(room);}
+ tickIndex++;for(const room of rooms.values()){if(tickIndex%20===0)for(const id of room.users.keys())cacheProfile(room,id);if(room.version===1||tickIndex%2===0)broadcast(room);}
 },50).unref();
 setInterval(()=>{for(const s of ws.clients){if(!s.alive){s.terminate();continue;}s.alive=false;s.ping();}},30000).unref();
 const port=Number(process.env.PORT||8787),host=process.env.HOST||'0.0.0.0';
