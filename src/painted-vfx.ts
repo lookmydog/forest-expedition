@@ -34,7 +34,7 @@ export class PaintedVfx {
   const art=effectArt(f,job);if(!art||!showHit||f.kind==='moonField'||f.kind==='lightning'&&Number.isFinite(f.fromX)&&!Number.isFinite(f.toX)||f.kind==='enemy'&&f.inner)return false;
   if((f.kind==='hitSpark'||f.kind==='playerImpact')&&this.counts.impact>=Math.floor(this.limits.impact*.38))return false;
   const progress=effectProgress(f),r=Math.max(13,f.radius||22),direction=directionAware(art),angle=Number.isFinite(f.facing)?f.facing:Number.isFinite(f.fromX)?Math.atan2(f.y-f.fromY,f.x-f.fromX):0;
-  const special=playerFxLayout(f,job);if(special)return this.draw('impact',art,special.x,special.y,special.size,special.opacity,special.angle,progress);
+  const special=playerFxLayout(f,job);if(special)return this.draw(f.kind==='foxDoubleStrike'?'shot':'impact',art,special.x,special.y,special.size,special.opacity,special.angle,progress);
   const flower=flowerFxLayout(f);
   if(flower)return this.draw('impact',art,flower.x,flower.y,flower.size,flower.opacity,flower.angle,progress);
   const lance=lancerFxLayout(f);

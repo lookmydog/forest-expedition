@@ -45,3 +45,37 @@ test('flower bloom has standalone heals without a seed',()=>{
 test('summon button second press orders existing wolf for 8MP and no duplicate',()=>{
  const {g,p,e}=arena('summoner',['summonWolf','dreamBurst','dreamDeploy','dreamProtect']);cast(g,p,'summonWolf',e);assert.equal(summonActors(p).length,1);const pet=summonActors(p)[0];p.cooldowns.skill=0;p.skillFloorUntil.skill=0;p.mp=p.maxMp;assert.equal(skillRuntime(g,p,0).cost,8);cast(g,p,'summonWolf',e);assert.equal(summonActors(p).length,1);assert.equal(p.summons[0].id,pet.id);assert(pet.classCommand||pet.attackPose>0);assert(p.mp<p.maxMp);
 });
+test('shadow copy has independent painted attack poses and directional effects per real hit, not decoy or another damage source',async()=>{
+ const {paintedActorMotion}=await import('./src/actor-motion.mjs');
+ const {effectPose,playerFxLayout,effectProgress}=await import('./src/vfx.mjs');
+ const {cueForFx}=await import('./src/audio-events.mjs');
+ const {g,p,e}=arena('fox',['foxDouble','foxTail','foxSoul','foxOrbit']);
+ cast(g,p,'foxDouble',e);const c=p.foxDouble;
+ assert(c);assert.equal(c.pose,undefined);const ownPower=p.foxPower,seen=new Set();let hits=0;
+ for(let i=0;i<100;i++){
+  const before=e.hp;step(g,dt);
+  if(e.hp<before){
+   hits++;const strike=g.fx.find(f=>f.kind==='foxDoubleStrike'&&!seen.has(f)),impact=g.fx.find(f=>f.kind==='foxDoubleImpact'&&!seen.has(f));
+   assert(strike&&impact);seen.add(strike);seen.add(impact);
+   assert.equal(strike.source,c.id);assert.equal(impact.source,c.id);assert.equal(strike.owner,p.id);
+   assert.equal(strike.fromX,c.x);assert.equal(strike.fromY,c.y);assert.equal(impact.x,e.x);assert.equal(impact.y,e.y);
+   assert.equal(c.pose.kind,'foxDoubleStrike');assert.notEqual(p.pose?.kind,'foxDoubleStrike');
+   const track={moving:false,flip:false,distance:0};
+   assert.equal(paintedActorMotion({...c,decoy:true,shadowDouble:true},g.stage,track).kind,'strike');
+   assert.equal(paintedActorMotion({...c,decoy:true},g.stage,track),null);
+   for(const f of [strike,impact]){
+    const art=effectArt(f,'fox');assert(fxFrame(art));assert.equal(new Set([0,.26,.51,.76].map(x=>effectPose(art,x).key)).size,4);
+    assert(playerFxLayout(f,'fox'));assert.equal(effectProgress(f),0);
+   }
+   const start=playerFxLayout(strike,'fox'),end=playerFxLayout({...strike,ttl:.1},'fox');
+   assert(Math.hypot(end.x-e.x,end.y-(e.y-22))<Math.hypot(start.x-e.x,start.y-(e.y-22)));
+   assert.equal(cueForFx(strike,'fox','forest'),'foxBolt');assert.equal(cueForFx(impact,'fox','forest'),null);
+  }
+ }
+ assert(hits>=5);assert.equal(p.foxPower,ownPower);assert(c.pose===null||c.pose.left<=.38);
+});
+test('shadow copy skill guide runs the same source and target attack sequence',()=>{
+ const d=skillPreviewArena('fox',7);let hits=0,pose=false;
+ for(let i=0;i<120;i++){tickSkillPreview(d,.05);if(d.g.fx.some(f=>f.kind==='foxDoubleStrike'))hits++;if(d.p.foxDouble?.pose?.kind==='foxDoubleStrike')pose=true;}
+ assert(hits>0);assert(pose);assert(d.e.hp<d.e.maxHp);
+});

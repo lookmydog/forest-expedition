@@ -3,6 +3,7 @@ import {WARRIOR_IDS,sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {isSuspendedJob} from './roster-availability.mjs';
 import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,tickSkillPreview} from './skill-guide.mjs';
 import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose,lancerFxLayout,flowerFxLayout,persistentFx,playerFxLayout,rainPose} from './vfx.mjs';
+import {ActorMotionTracker,paintedActorMotion,motionCell} from './actor-motion.mjs';
 const path='/art/battle/';
 const images=new Map<string,HTMLImageElement>();
 let onAssetReady=()=>{};
@@ -15,6 +16,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  const panel=$('skillGuidePanel'),canvas=$('skillGuideCanvas') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
  const tabs=$('skillGuideJobs'),list=$('skillGuideList'),content=$('skillGuideContent'),evoContent=$('skillGuideEvolution'),play=$('skillGuidePlay') as HTMLButtonElement,close=$('skillGuideClose') as HTMLButtonElement;
  let job='warrior',index=0,demo:any=null,frame=0,last=0,returnFocus:HTMLElement|null=null;
+ const cloneMotion=new ActorMotionTracker();let previousDemo:any=null,cloneScope=0;
  const X=(x:number)=>(x-245)*.9+15,Y=(y:number)=>(y-320)*.72+108;
  function sprite(name:string,x:number,y:number,size:number,flip=false,alpha=1,rot=0){const i=getImage(name);if(!ready(i))return;const h=size,w=size*i.naturalWidth/i.naturalHeight;ctx.save();ctx.translate(X(x),Y(y));ctx.scale(flip?-1:1,1);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.drawImage(i,-w/2,-h+.16*h,w,h);ctx.restore();}
  function fx(pose:any,x:number,y:number,size:number,angle=0,alpha=1){const r=pose?.frame;if(!r)return;const i=getImage('vfx-'+r.atlas);if(!ready(i))return;const n=atlasCellSize(r.atlas),cols=Math.floor(i.naturalWidth/n),s=size*(pose.size||1);ctx.save();ctx.translate(X(x),Y(y));ctx.rotate(angle+(pose.angle||0));ctx.globalAlpha=Math.min(1,alpha*(pose.alpha??1));ctx.drawImage(i,(r.frame%cols)*n,Math.floor(r.frame/cols)*n,n,n,-s/2,-s/2,s,s);ctx.restore();}
@@ -24,6 +26,20 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   const persistent=persistentFx([p],g.enemies,t,p.id);
   const paintLayer=(layer:string)=>{for(const e of persistent.filter(e=>e.layer===layer)){if(e.range){ctx.strokeStyle='#c9e1aa60';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(X(e.x),Y(e.y),e.range*.9,e.range*.72,0,0,Math.PI*2);ctx.stroke();}fx(sustainPose(e.art,t,e.ttl,rm),e.x,e.y,Math.min(275,e.size*.88),e.angle,e.opacity);}};
   paintLayer('ground');
+  if(previousDemo!==demo){previousDemo=demo;cloneScope++;}
+  cloneMotion.begin(String(cloneScope),t);
+  if(p.foxDouble?.hp>0){
+   const c={...p.foxDouble,decoy:true,shadowDouble:true},m=paintedActorMotion(c,g.stage,cloneMotion.observe(c),rm);
+   const face=c.pose?.facing??c.facing??0;
+   if(m){
+    const i=getImage(m.key);if(ready(i)){
+     const n=motionCell(2),cols=Math.floor(i.naturalWidth/n);
+     ctx.save();ctx.translate(X(c.x),Y(c.y));ctx.scale(m.flip?-1:1,1);ctx.globalAlpha=.83;
+     ctx.filter='hue-rotate(35deg) saturate(.65)';ctx.drawImage(i,m.frame%cols*n,Math.floor(m.frame/cols)*n,n,n,-45,-80,90,90);ctx.restore();
+    }else sprite('fox',c.x,c.y,76,Math.cos(face)<0,.82);
+   }else sprite('fox',c.x,c.y,76,Math.cos(face)<0,.82);
+   ctx.fillStyle='#bde5ff';ctx.font='11px system-ui';ctx.fillText('影分身',X(c.x)-16,Y(c.y)-65);
+  }
   if(p.foxClone)sprite(job,p.foxClone.x,p.foxClone.y,76,false,.5);
   for(const e of g.enemies){sprite(e.kind,e.x,e.y,57);if(e.moonMarks){ctx.fillStyle='#edceff';ctx.font='bold 12px system-ui';ctx.fillText('月印 ×'+e.moonMarks,X(e.x)-22,Y(e.y)-54)}}
   const pose=playerCastPose(p,rm);const hero=job==='lancer'&&p.pose?(p.pose.kind==='lanceSweep'?'lancer-sweep':'lancer-attack'):job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);

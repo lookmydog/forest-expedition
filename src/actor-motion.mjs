@@ -35,7 +35,7 @@ export function observeActorMotion(previous,o,now=null){
 const frame=(distance,stride)=>Math.floor((Math.max(0,distance||0)%stride)/stride*4)%4;
 const facingFlip=(o,track)=>Number.isFinite(o.pose?.facing)?Math.cos(o.pose.facing)<-.15:Number.isFinite(o.attackFacing)&&o.attackPose>0?Math.cos(o.attackFacing)<-.15:Number.isFinite(o.facing)?Math.cos(o.facing)<-.15:track.flip;
 export function paintedActorMotion(o,stage,track,reduced=false){
- if(reduced||!track||o.decoy||o.ritualAnchor||o.objectiveKind||o.secretGuardian||o.summonKind)return null;
+ if(reduced||!track||(o.decoy&&!o.shadowDouble)||o.ritualAnchor||o.objectiveKind||o.secretGuardian||o.summonKind)return null;
  const def=players[o.job],direction=facingFlip(o,track);
  if(def){
   const action=(offset,kind)=>({key:def.key,frame:def.action+offset,flip:direction,bob:0,angle:0,kind});

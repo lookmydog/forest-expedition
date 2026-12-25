@@ -154,12 +154,12 @@ export function kitTick(g,p,dt,{hit,flash,livingTargets,healTeam}){
   }
  }
  p.kitZones=(p.kitZones||[]).filter(z=>z.ttl>0);
- if(p.foxDouble){const c=p.foxDouble;c.ttl-=dt;c.cd-=dt;c.walk=0;
+ if(p.foxDouble){const c=p.foxDouble;c.ttl-=dt;c.cd-=dt;c.walk=0;if(c.pose){c.pose.left=Math.max(0,c.pose.left-dt);if(!c.pose.left)c.pose=null;}
   if(c.ttl<=0||c.hp<=0){p.foxDouble=null;return;}
   const e=g.enemies.filter(e=>e.hp>0&&!e.ritual&&distance(c,e)<450&&distance(p,e)<c.follow+100&&sight(c.x,c.y,e.x,e.y,g.walls)).sort((a,b)=>Number(b.id===c.target)-Number(a.id===c.target)||distance(c,a)-distance(c,b))[0];
   const goal=distance(c,p)>c.follow||!e?p:e;const d=distance(c,goal);c.facing=Math.atan2(goal.y-c.y,goal.x-c.x);
   if(d>(goal===p?55:230)){const ox=c.x,oy=c.y;chase(c,goal.x,goal.y,155*dt,g.walls,14);c.walk=distance(c,{x:ox,y:oy})>.1?1:0;}
-  else if(goal===e&&c.cd<=0){const n=c.damage*(c.moonEmpower?1.2:1)+(c.bonus||0);c.bonus=0;c.moonEmpower=false;c.cd=.9;hit(e,p,n,'foxDoubleHit',0,c);flash('foxDouble',e.x,e.y,38,p.id,{ttl:.4,fromX:c.x,fromY:c.y,facing:c.facing});}
+  else if(goal===e&&c.cd<=0){const n=c.damage*(c.moonEmpower?1.2:1)+(c.bonus||0);c.bonus=0;c.moonEmpower=false;c.cd=.9;c.pose={kind:'foxDoubleStrike',duration:.38,left:.38,windup:0,facing:c.facing};hit(e,p,n,'foxDoubleHit',0,c);flash('foxDoubleStrike',e.x,e.y,38,p.id,{ttl:.42,fromX:c.x,fromY:c.y,facing:c.facing,source:c.id});flash('foxDoubleImpact',e.x,e.y,26,p.id,{ttl:.38,facing:c.facing,source:c.id});}
  }
 }
 export function kitRedirect(g,p,rawDamage,finalDamage,eligible,flash){

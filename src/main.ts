@@ -52,7 +52,7 @@ import {DiscoveryArt,loadDiscoveryArt} from './discovery-art';
 import {discoveries,canRetreat} from './exploration.mjs';
 import {mechanismReady,mechanismSealCount} from './trap-room.mjs';
 import {PaintedVfx,loadPaintedVfx} from './painted-vfx';
-import {persistentFx} from './vfx.mjs';
+import {persistentFx,playerFxLayout,effectProgress} from './vfx.mjs';
 import {sustainedMotion,castPreparation,rainMotion,animatedImpact,enemyPreparation,projectileTrail} from './combat-motion';
 import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLight} from './visuals';
 import {visualBudget,simulationSlices} from './performance.mjs';
@@ -912,7 +912,7 @@ class Arena extends Phaser.Scene{
   else {g.lineStyle(2,0xc49b67).lineBetween(x-dx*23,y-dy*23,x,y);g.fillStyle(0xf6e0a0).fillTriangle(x+dx*6,y+dy*6,x-dx*4-dy*4,y-dy*4+dx*4,x-dx*4+dy*4,y-dy*4-dx*4);g.lineStyle(2,0xf1d5a5,.45).lineBetween(x-dx*30,y-dy*30,x-dx*8,y-dy*8);}
  }
  drawPersistent('shot');drawPersistent('windup');
- for(const p of state.players){if(p.foxClone){const c=p.foxClone;this.visuals.actor(g,{...c,job:'fox',hp:1,decoy:true},t,state.stage);label(c.x,c.y-54,'幻影 '+c.ttl.toFixed(1)+'s','#debfff','14px');}if(p.foxDouble?.hp>0){const c=p.foxDouble;this.visuals.actor(g,{...c,job:'fox',decoy:true},t,state.stage);label(c.x,c.y-54,'影分身 '+Math.ceil(c.hp/c.maxHp*100)+'% · '+c.ttl.toFixed(1)+'s','#bde5ff','13px');}}
+ for(const p of state.players){if(p.foxClone){const c=p.foxClone;this.visuals.actor(g,{...c,job:'fox',hp:1,decoy:true},t,state.stage);label(c.x,c.y-54,'幻影 '+c.ttl.toFixed(1)+'s','#debfff','14px');}if(p.foxDouble?.hp>0){const c=p.foxDouble;this.visuals.actor(g,{...c,job:'fox',decoy:true,shadowDouble:true},t,state.stage);label(c.x,c.y-54,'影分身 '+Math.ceil(c.hp/c.maxHp*100)+'% · '+c.ttl.toFixed(1)+'s','#bde5ff','13px');}}
  const rescue=state.rescue;if(rescue){const flower=rescue.job==='flower',c=rescue.freed?0xd7edca:flower?0x91bf86:0xb9abff;
   g.fillStyle(c,.12).fillEllipse(rescue.x,rescue.y+6,82,34);g.lineStyle(2,c,.8).strokeEllipse(rescue.x,rescue.y+6,78,30);
   this.visuals.actor(g,{job:flower?'flower':'cat',x:rescue.x,y:rescue.y,hp:1,facing:0},t,state.stage);
@@ -952,6 +952,12 @@ class Arena extends Phaser.Scene{
  if(f.kind==='slash'&&f.chain){const a=f.facing||0,phase=Math.max(0,Math.min(1,1-f.ttl/(f.visualDuration||.42))),r=f.radius*(.67+.13*phase),alpha=(1-phase)*.85,side=f.chain===2?-1:1,start=a-side*1.1,end=start+side*(.6+1.6*phase);g.lineStyle(f.chain===3?5:2.4,f.job==='cat'?0xe8d3ff:0xffe1a0,alpha).beginPath().arc(f.x,f.y,r,Math.min(start,end),Math.max(start,end)).strokePath();if(f.chain===3)g.lineStyle(2,0xfff4d5,alpha).beginPath().arc(f.x,f.y,r+8,a-1.16,a+1.16).strokePath();}
  const caster=state.players.find((p:any)=>p.id===f.owner),painted=this.paint.cast(f,caster?.job||f.job);
  if(painted){if(f.kind==='enemy'&&f.radius){g.lineStyle(1.6,0xf4dbbb,.30).strokeCircle(f.x,f.y,f.radius);if(f.inner)g.strokeCircle(f.x,f.y,f.inner);}if(f.text)label(f.x,f.y-25,f.text,f.kind==='heal'?'#ccf2c0':'#ffe6ba','18px');if(f.kind==='hitSpark'&&f.heavy&&!this.impactSeen.has(f)){this.impactSeen.add(f);if(mode==='solo'&&quality.shake&&Math.hypot((self?.x||0)-f.x,(self?.y||0)-f.y)<320)this.cameras.main.shake(65,.0015);}continue;}
+  if(f.kind==='foxDoubleStrike'||f.kind==='foxDoubleImpact'){
+   const l=playerFxLayout(f,'fox'),a=Math.max(0,1-effectProgress(f));if(l){
+    if(f.kind==='foxDoubleStrike'){const dx=Math.cos(l.angle),dy=Math.sin(l.angle);g.fillStyle(0x9bbdff,a*.82).fillTriangle(l.x+dx*13,l.y+dy*13,l.x-dx*26+dy*9,l.y-dy*26-dx*9,l.x-dx*26-dy*9,l.y-dy*26+dx*9);g.lineStyle(3,0xe7fbff,a).lineBetween(l.x-dx*19,l.y-dy*19,l.x+dx*12,l.y+dy*12);}
+    else for(let j=0;j<5;j++){const q=j*Math.PI*2/5+f.facing,x=l.x+Math.cos(q)*(7+18*(1-a)),y=l.y+Math.sin(q)*(7+18*(1-a));g.lineStyle(3,0xb9dbff,a).lineBetween(x,y,x+Math.cos(q)*13,y+Math.sin(q)*13);}
+   }continue;
+  }
   if(animatedImpact(g,f,quality.cheap)){if(f.text)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
   if(f.kind.startsWith('lance')){const a=Math.min(1,f.ttl/.28),r=f.radius||35,ang=f.facing||0,c=0x9ef0cd;if(f.kind==='lanceSweep'){g.fillStyle(c,.10*a).fillCircle(f.x,f.y,r);for(let i=0;i<3;i++)g.lineStyle(5-i,c,a*.8).beginPath().arc(f.x,f.y,r*(.76+i*.1),ang+i*2.1,ang+i*2.1+2).strokePath();}else if(f.kind==='lanceParry'){g.lineStyle(4,c,a).strokeCircle(f.x,f.y,r);g.lineStyle(2,0xffe8ad,a).beginPath().arc(f.x,f.y,r+7,ang-1.4,ang+1.4).strokePath();}else{const dx=Math.cos(ang),dy=Math.sin(ang);g.fillStyle(c,.18*a).fillTriangle(f.x-dy*20,f.y+dx*20,f.x+dy*20,f.y-dx*20,f.x+dx*r,f.y+dy*r);g.lineStyle(5,c,a*.9).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);g.lineStyle(2,0xfff3c1,a).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);}if(f.text)label(f.x,f.y-25,f.text,'#e0ffdc','18px');continue;}
  if(f.kind==='blessing')blessingLight(g,f,t,particleBudget);else skillParticles(g,f,t,particleBudget);
