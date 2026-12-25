@@ -3,6 +3,7 @@
 這是獨立試作品；九尾狐與《瓶中微森》進行角色美術聯動，兩遊戲存檔與原始碼仍各自獨立。
 
 ## 目前進度
+戰鬥 2.0 第二階段： [數值底座與版本相容](docs/combat-balance-v2.md)，保留原存檔、等級及既有技能配置。
 戰鬥 2.0 第一階段：[數值基準報告](docs/balance-baseline.md)；開發測試使用 `npm run balance -- --out balance-results.json --seeds 123,456`，僅執行引擎模擬，不修改遊戲數值或玩家存檔。
 15 座地牢專屬秘寶、五組跨關套裝、首領碎片與四片保底。詳見 [地牢專屬戰利品](docs/dungeon-treasures.md)。
 新增 [裝備流派、混搭套裝與傳說武器](docs/gear-depth.md)（6 種特殊詞綴、3 種通用套裝、21 件專屬傳說），以及 [區網坦補打合作](docs/party-coop.md)（七職業、集結、仇恨、嘲諷與救援）。

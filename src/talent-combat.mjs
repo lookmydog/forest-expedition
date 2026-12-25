@@ -1,10 +1,11 @@
+import {refundMp} from './combat-balance.mjs';
 import {talentValue as v} from './talents.mjs';
 import {sight} from './dungeon.mjs';
 // These are runtime-only effects. No timers, targets or queued attacks enter the save.
 // Advanced attacks use a separate pool from relics and cannot trigger another talent proc.
 export const talentProc=(p,key,seconds)=>{if(p.procs[key]>0)return false;p.procs[key]=seconds;return true};
 export const reduceCd=(p,key,amount)=>{if(amount>0)p.cooldowns[key]=Math.max(0,(p.cooldowns[key]||0)-amount)};
-const mana=(p,n)=>{p.mp=Math.min(p.maxMp,p.mp+n)};
+const mana=(p,n)=>{refundMp(p,n)};
 const heal=(p,n)=>{p.hp=Math.min(p.maxHp,p.hp+Math.max(0,Math.round(p.maxHp*n/100)))};
 const burn=(e,n)=>{if(n>0){e.dot=Math.max(e.dot||0,n);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=.8;}};
 export const moonMarkCap=p=>3+v(p,'c_markcap');

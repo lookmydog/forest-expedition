@@ -1,3 +1,4 @@
+import {balanced} from './combat-balance.mjs';
 // Encounter rhythm and defensive timing are authoritative, independent of FPS.
 // All timers belong to the current battle (never to the saved profile).
 import {rangedMonster,armoredMonster} from './late-dungeons.mjs';
@@ -12,7 +13,7 @@ export function rewardTimedDodge(p,zones){
 }
 export function beginTimedGuard(p){p.timedGuard=.32;}
 export function rewardTimedGuard(p){
- if(p.job!=='warrior'||!(p.timedGuard>0)||p.shield<=0)return false;
+ if(p.job!=='warrior'||!(p.timedGuard>0)||(!balanced(p)&&p.shield<=0))return false;
  p.timedGuard=0;return true;
 }
 export function tickDefense(p,dt){

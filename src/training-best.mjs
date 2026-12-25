@@ -4,7 +4,8 @@
 import {TRAINING_JOBS,TRAINING_SCENARIOS} from './training-room.mjs';
 import {trainingSummary} from './training-telemetry.mjs';
 export const TRAINING_BEST_MIN_SECONDS=10;
-export const trainingBestKey=(job,scenario)=>'forest-training-best-v1-'+job+'-'+scenario;
+export const trainingBestKey=(job,scenario)=>'forest-training-best-v2-'+job+'-'+scenario;
+const legacyKey=(job,scenario)=>'forest-training-best-v1-'+job+'-'+scenario;
 const validCategory=(job,scenario)=>TRAINING_JOBS.includes(job)&&Object.hasOwn(TRAINING_SCENARIOS,scenario);
 const finite=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 function validRecord(v,scenario){
@@ -13,6 +14,10 @@ function validRecord(v,scenario){
 export function readTrainingBest(storage,job,scenario){
  if(!validCategory(job,scenario))return null;
  try{const value=JSON.parse(storage.getItem(trainingBestKey(job,scenario))||'null');return validRecord(value,scenario)?value:null;}catch{return null;}
+}
+export function readLegacyTrainingBest(storage,job,scenario){
+ if(!validCategory(job,scenario))return null;
+ try{const value=JSON.parse(storage.getItem(legacyKey(job,scenario))||'null');return validRecord(value,scenario)?value:null;}catch{return null;}
 }
 export function trainingBestCandidate(g,at=Date.now()){
  const p=g?.players?.[0],scenario=g?.training?.scenario;
@@ -34,7 +39,7 @@ export function createTrainingBestRecorder(storage,clock=Date.now){
   if(!validCategory(job,scenario))return {best:null,failed:false};
   const e=entry(job,scenario),disk=readTrainingBest(storage,job,scenario);
   if(disk&&(!e.record||disk.dps>=e.record.dps)){e.record=disk;e.pending=false;e.failed=false;}
-  return {best:e.record,failed:e.failed};
+  return {best:e.record,failed:e.failed,legacy:readLegacyTrainingBest(storage,job,scenario)};
  }
  function sample(g,force=false){
   const job=g?.players?.[0]?.job,scenario=g?.training?.scenario;
@@ -50,7 +55,7 @@ export function createTrainingBestRecorder(storage,clock=Date.now){
    if(disk&&disk.dps>=e.record.dps){e.record=disk;e.pending=false;e.failed=false;}
    else try{storage.setItem(trainingBestKey(job,scenario),JSON.stringify(e.record));e.pending=false;e.failed=false;}catch{e.failed=true;}
   }
-  return {best:e.record,failed:e.failed,eligible:!!c};
+  return {best:e.record,failed:e.failed,eligible:!!c,legacy:readLegacyTrainingBest(storage,job,scenario)};
  }
  return {view,sample};
 }

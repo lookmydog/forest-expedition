@@ -1,3 +1,4 @@
+import {refundMp,balanced,growth,LIMITS} from './combat-balance.mjs';
 // Summons are live combat actors owned by the player, never saved as inventory.
 import {chase,freePosition,sight,chooseCombatTarget} from './dungeon.mjs';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -17,7 +18,7 @@ export function addSummon(g,p,kind,damage,m={},rank=0,tv=()=>0,relic=''){
  if(!SUMMONS[kind]||!summonReady(p,kind))return null;
  const def=SUMMONS[kind],arr=summonActors(p);if(arr.length>=MAX_SUMMONS)arr.shift();
  const bonusHp=kind==='summonWolf'?tv(p,'s_wolfhp'):kind==='summonGolem'?tv(p,'s_golemhp'):0;
- const hp=Math.round((def.hp+p.profile.level*4+(p.maxHp||0)*.12)*(1+bonusHp/100+rank*.08)*(m.hp||1)*(relic==='dream_guard'?1.18:1));
+ const hp=Math.round(((balanced(p)?def.hp*growth(p.profile.level):def.hp+p.profile.level*4)+(p.maxHp||0)*.12)*(1+bonusHp/100+rank*(balanced(p)?.03:.08))*(m.hp||1)*(relic==='dream_guard'?1.18:1));
  const id=p.id+'-spirit-'+(p.summonSerial=(p.summonSerial||0)+1);
  const s={id,owner:p.id,summonKind:kind,...position(p,arr.length,g.walls),hp,maxHp:hp,damage,cd:.30,attackPose:0,walk:0,facing:0,boost:0,boostValue:0,mods:{...m},inv:0};
  arr.push(s);p.summons=arr;return s;
@@ -26,7 +27,7 @@ export function resonance(p,duration,power,m,tv,relic){
  const alive=summonActors(p);if(!alive.length)return false;
  for(const s of alive){
   s.boost=Math.max(s.boost,duration+tv(p,'s_resonance')+(m.duration||0));
-  s.boostValue=power+(p.profile.specialty==='dreamcaller'?.12:0)+(p.profile.specialty==='dream_sovereign'?.15:0)+(relic==='dream_command'?.12:0);
+  s.boostValue=power+(p.profile.specialty==='dreamcaller'?.12:0)+(p.profile.specialty==='dream_sovereign'?.15:0)+(relic==='dream_command'?.12:0);if(balanced(p))s.boostValue=Math.min(.50,s.boostValue);
   s.cd=0;const heal=(m.heal||0)+tv(p,'s_resheal')/100;if(heal>0)s.hp=Math.min(s.maxHp,s.hp+Math.round(s.maxHp*heal));
  }
  p.shield=Math.max(p.shield,tv(p,'s_resguard'));
@@ -38,9 +39,9 @@ export function hurtSummon(g,s,amount,tv,flash){
  if(s.hp<=0||s.inv>0)return 0;
  const owner=g.players.find(p=>p.id===s.owner);if(!owner)return 0;
  const reduction=s.summonKind==='summonGolem'?Math.max(.40,1-tv(owner,'s_golemguard')/100)*(s.mods.defense||1)*(owner.profile.specialty==='dreamwarden'?.82:1):1;
- const value=Math.max(1,Math.round(amount*reduction));s.hp=Math.max(0,s.hp-value);s.inv=.28;
+ const value=Math.max(1,Math.round(amount*(balanced(owner)?Math.max(.5,reduction):reduction)));s.hp=Math.max(0,s.hp-value);s.inv=.28;
  flash('hurt',s.x,s.y-20,0,s.id,{ttl:.55,text:'−'+value});
- if(s.hp<=0){owner.mp=Math.min(owner.maxMp,owner.mp+tv(owner,'s_manaReturn'));flash('summonFade',s.x,s.y,32,owner.id,{ttl:.65,text:SUMMONS[s.summonKind].name+'退場'});}
+ if(s.hp<=0){refundMp(owner,tv(owner,'s_manaReturn'));flash('summonFade',s.x,s.y,32,owner.id,{ttl:.65,text:SUMMONS[s.summonKind].name+'退場'});}
  return value;
 }
 export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
@@ -65,7 +66,7 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   const bonus=(wolf?tv(p,'s_wolfdamage'):bird?tv(p,'s_birddmg'):0)/100;
   const value=s.damage*(1+bonus+(s.boost>0?s.boostValue:0)+(wolf&&target===marked?tv(p,'s_wolfmark')/100:0)+(p.profile.specialty==='dreamcaller'?.10:0));
   s.attackPose=.28;
-  s.cd=Math.max(.30,def.interval*(s.mods.interval||1)*(s.boost>0?.65:1)*(wolf?1-tv(p,'s_wolffury')/100:1));
+  s.cd=Math.max(balanced(p)?def.interval/(1+LIMITS.attackSpeed):.30,def.interval*(s.mods.interval||1)*(s.boost>0?.65:1)*(wolf?1-tv(p,'s_wolffury')/100:1));
   if(bird){shoot(p,s,target,value,Math.min(3,1+(s.mods.pierce||0)+tv(p,'s_birdpierce')),tv(p,'s_birdslow'));flash('summonFeather',s.x,s.y-15,22,p.id,{ttl:.24,facing:s.facing,fromX:s.x,fromY:s.y});}
   else{
    hit(target,p,value,wolf?'summonBite':'summonSmash',.40,s);

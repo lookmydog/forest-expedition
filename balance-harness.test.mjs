@@ -32,12 +32,12 @@ test('single-target rotation is repeatable, real telemetry, and does not mutate 
 });
 test('boss-room benchmark uses actual difficulty/scaling; snapshots stop at win/loss',()=>{
  const stage=stages[0],a=bossRoom('warrior',stage,'normal',1,'naked'),b=bossRoom('warrior',stage,'abyss',1,'naked');
- assert.equal(a.initialBossHp,927);assert(b.initialBossHp>a.initialBossHp);
+ assert.equal(a.initialBossHp,788);assert(b.initialBossHp>a.initialBossHp);
  for(const r of [a,b]){assert(r.profileUnchanged);assert(r.windows[1].elapsed<=60);assert(r.windows[1].damage>=r.windows[0].damage);}
 });
 test('LAN isolated boss uses actual party HP scaling and does not enable solo talents',()=>{
  const a=partyTrial(['warrior'],123,1),b=partyTrial(['warrior','flower','mage','archer'],123,1);
- assert.equal(a.initialBossHp,515);assert.equal(b.initialBossHp,1195);
+ assert.equal(a.initialBossHp,515);assert.equal(b.initialBossHp,1596);
  assert(!a.talentsEnabled&&!b.talentsEnabled);assert(a.profileUnchanged&&b.profileUnchanged);
  assert.equal(b.windows[1].hp.length,4);
 });

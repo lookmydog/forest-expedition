@@ -1,3 +1,4 @@
+import {refundMp} from './combat-balance.mjs';
 // Fixed, per-dungeon boss spoils. All classes can use the fifteen pieces.
 // Use existing set + slot fields; a separate stage marker is not required.
 const piece=(stage,set,slot,name,shard,effect,stats={})=>({stage,set,slot,name,shard,effect,stats});
@@ -46,7 +47,7 @@ export const treasureHazard=p=>enabled(p)&&has(p,'marsh')?.75:1;
 export const treasureHealing=p=>enabled(p)?(has(p,'bloom')?1.15:1)*(active(p,'starbloom')?1.15:1):1;
 export function treasureOnHit(p,e,kind,flash){if(!enabled(p)||p.hp<=0||kind==='attack'||kind==='talent')return;
  if(has(p,'toxin')&&!p.procs.treasureToxin&&!e.ritualAnchor&&e.hp>0){e.dot=Math.max(e.dot||0,8);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=Math.min(e.dotTick||.8,.8);p.procs.treasureToxin=4;flash('combo',e.x,e.y,20,p.id,{ttl:.6,text:'紫毒花牙'});}
- if(has(p,'pollen')&&!p.procs.treasurePollen&&p.mp<p.maxMp){const before=p.mp;p.mp=Math.min(p.maxMp,p.mp+4);p.procs.treasurePollen=3;flash('combo',p.x,p.y,20,p.id,{ttl:.6,text:'琥珀 +'+Math.round(p.mp-before)+' MP'});}
+ if(has(p,'pollen')&&!p.procs.treasurePollen&&p.mp<p.maxMp){const before=p.mp;refundMp(p,4);p.procs.treasurePollen=3;flash('combo',p.x,p.y,20,p.id,{ttl:.6,text:'琥珀 +'+Math.round(p.mp-before)+' MP'});}
 }
 export function treasureTick(p,flash){if(enabled(p)&&p.hp>0&&p.hp/p.maxHp<.35&&has(p,'roots')&&!p.procs.treasureRoot){p.shield=Math.max(p.shield,1.2);p.procs.treasureRoot=16;flash('guard',p.x,p.y,30,p.id,{ttl:.7,text:'深根護持'});}}
 export const treasureRates={normal:{marks:1,chance:.15},hard:{marks:2,chance:.25},nightmare:{marks:3,chance:.35},abyss:{marks:4,chance:.5}};

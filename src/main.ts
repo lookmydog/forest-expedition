@@ -28,7 +28,7 @@ import {enemyTacticsView} from './enemy-tactics-view';
 import {mapModel,graphProgress} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,difficultyTitle,recommendedLevel,hasDifficultyClear,AFFIXES,rosterNormalAccess} from './difficulty.mjs';
 import Phaser from 'phaser';
-import { createGame,addPlayer,setInput,step,autoBasicTarget,actionWait,skillRuntime,skills,skillUpgradeStats,foxIsUnlocked,catIsUnlocked,flowerIsUnlocked,summonerIsUnlocked,withRosterUnlocks,changeLoadout,freshProfile,sanitizeProfile,xpNeed,slotNames,stages,stageAvailable,upgradeCost,specialties,allSpecialties,specialtyAllowed,affixLabel,combatBonuses,routeOptions,selectRoute,monsterCards,cardLabel,cardCost,classSets,setCount,dungeonRoutes,retreatExpedition,nextStoryStage,continueStory,runeConsole,applyRuneMechanism } from './engine.mjs';
+import { createGame,addPlayer,setInput,step,autoBasicTarget,actionWait,skillRuntime,equipmentContribution,skills,skillUpgradeStats,foxIsUnlocked,catIsUnlocked,flowerIsUnlocked,summonerIsUnlocked,withRosterUnlocks,changeLoadout,freshProfile,sanitizeProfile,xpNeed,slotNames,stages,stageAvailable,upgradeCost,specialties,allSpecialties,specialtyAllowed,affixLabel,combatBonuses,routeOptions,selectRoute,monsterCards,cardLabel,cardCost,classSets,setCount,dungeonRoutes,retreatExpedition,nextStoryStage,continueStory,runeConsole,applyRuneMechanism } from './engine.mjs';
 import './style.css';
 import {evolutions,evolutionLevel,evolutionFor,cardPowers} from './builds.mjs';
 import {CONTRACTS,RUN_PERKS,ENDGAME_MODES,endgameAvailable,hiddenSpecialtyUnlocked,effectiveSkillCost,ritualZones,RUSH_ROUNDS,BLOOM_RUSH_ROUNDS,endgameRounds,endgameLockHint} from './advanced-expedition.mjs';
@@ -67,7 +67,7 @@ let stick={x:0,y:0},stageId='forest',difficulty='normal',runMode='story';
 const actions=createActionBuffer();
 const trainingBestRecorder=createTrainingBestRecorder({getItem:key=>localStorage.getItem(key),setItem:(key,val)=>localStorage.setItem(key,val)});
 let lastTrainingBest:any=null;
-function bestTrainingLabel(v:any){const b=v?.best;return b?'歷史最高 DPS '+b.dps.toFixed(1)+' · Lv.'+b.level+' / '+b.seconds.toFixed(1)+' 秒'+(v.failed?'（未能保存）':''):'歷史最高 DPS：尚無紀錄';}
+function bestTrainingLabel(v:any){const b=v?.best,old=v?.legacy;return (b?'新版最高 DPS '+b.dps.toFixed(1)+' · Lv.'+b.level+' / '+b.seconds.toFixed(1)+' 秒'+(v.failed?'（未能保存）':''):'新版最高 DPS：尚無紀錄')+(old?'｜舊版 '+old.dps.toFixed(1):'');}
 function refreshTrainingBestSetup(){const j=$<HTMLSelectElement>('trainingJob').value||job,scenario=$<HTMLSelectElement>('trainingScenario').value;setText('trainingBestSetup',bestTrainingLabel(trainingBestRecorder.view(j,scenario))+'｜至少 '+TRAINING_BEST_MIN_SECONDS+' 秒，移動魔物／首領完整通關亦列入。');}
 
 function queueAction(action:Action,point?:Point){
@@ -90,7 +90,7 @@ function refreshResume(){
  const info=currentCheckpoint(),record=info.record,ready=info.status==='ready';
  show('resumeTitle',ready);show('resumePanel',!['empty','unavailable'].includes(info.status));show('resumeSetup',ready);
  const g=record?.state,p=g?.players?.[0],label=ready&&p?(jobs[p.job]?.name||p.job)+' · '+(g.endgameMode?ENDGAME_MODES[g.endgameMode]:(stages.find(s=>s.id===g.stage)?.name||g.stage))+' · '+(g.room?.name||'出發準備')+'｜HP '+Math.ceil(p.hp)+'/'+p.maxHp+' · MP '+Math.floor(p.mp)+'/'+p.maxMp:info.status==='stale'?'角色存檔較新，為避免回溯進度，不能恢復此暫存。':'暫存無法讀取，角色存檔不受影響。';
- const resumeLabel=ready&&isSuspendedJob(p?.job)?label+' · 暫停開放，仍可完成本次遠征':label;setText('resumeTitleHint',resumeLabel);setText('resumeHint',resumeLabel);
+ const resumeLabel=(ready&&isSuspendedJob(p?.job)?label+' · 暫停開放，仍可完成本次遠征':label)+(ready&&record?.state?.balanceVersion!==2?' · 舊版戰鬥規則':'');setText('resumeTitleHint',resumeLabel);setText('resumeHint',resumeLabel);
  if(!discardArmed)setText('discardResume','放棄暫存');
 }
 function checkpointBeforeProfile(p:any,force=false){
@@ -295,7 +295,7 @@ function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.
  for(const s of [{id:'none',name:jobs[p.job].name,icon:'◇',desc:'基礎職業'},...allSpecialties(p.job)]){const b=document.createElement('button');b.className='specialtyChoice';b.setAttribute('aria-pressed',String(pr.specialty===s.id));const title=document.createElement('b');if(p.job==='fox'){const icon=document.createElement('img');icon.className='foxClassMark';icon.src='/art/battle/fox-class-icon.webp';icon.alt='';title.append(icon,document.createTextNode(' '+s.name+(pr.specialty===s.id?' ✓':'')));}else title.textContent=s.icon+' '+s.name+(pr.specialty===s.id?' ✓':'');const desc=document.createElement('small');desc.textContent=(s.hidden&&!hiddenSpecialtyUnlocked(pr)?'🔒 深淵第 8 層或完成十王連戰｜':'')+s.desc;b.append(title,desc);b.disabled=pr.level<4||state.wave!==0||pr.specialty===s.id||!specialtyAllowed(pr,p.job,s.id);b.onclick=()=>command({type:'specialty',specialty:s.id});specList.append(b)}
  const bonuses=combatBonuses(p);$('combatStats').textContent='傷害 +'+Math.round((bonuses.damage-1)*100)+'% · 冷卻 −'+Math.round((1-bonuses.cooldown)*100)+'% · 承傷 −'+Math.round((1-bonuses.defense)*100)+'% · 暴擊 '+Math.round(bonuses.crit*100)+'% · 額外 MP/秒 '+bonuses.regen+' · 移速 +'+Math.round(bonuses.speed*100)+'%';
  $('skillUpgrades').replaceChildren(...skills[p.job].map((s:any,i:number)=>{
-  const rank=pr.upgrades[i],current=skillUpgradeStats(rank),next=skillUpgradeStats(rank+1);
+  const rank=pr.upgrades[i],current=skillUpgradeStats(rank,p.balanceVersion??1),next=skillUpgradeStats(rank+1,p.balanceVersion??1);
   const row=document.createElement('div');row.className='skillUpgradeRow';
   const info=document.createElement('div'),title=document.createElement('b'),bonus=document.createElement('small'),preview=document.createElement('small');
   const label=(u:ReturnType<typeof skillUpgradeStats>)=>SUMMONS[s.kind]?'新召喚傷害 +'+u.damagePercent+'% · HP +'+Math.round(u.damagePercent/2)+'%':s.kind==='summonResonance'?'共鳴增傷 '+Math.round(35*u.damageMultiplier)+'%':s.kind==='foxRelease'?'解放時間 +'+(u.damagePercent/32).toFixed(2)+' 秒':s.kind==='lanceParry'?'反擊傷害 +'+u.damagePercent+'% · 護盾 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='guard'?'防護時間 +'+u.guardBonus.toFixed(2)+' 秒':s.kind==='healBloom'?'治癒效果 +'+u.damagePercent+'%':['bloomField','bloomBurst'].includes(s.kind)?'傷害／治癒效果 +'+u.damagePercent+'%':'技能傷害 +'+u.damagePercent+'%';
@@ -352,8 +352,8 @@ function renderInventory(p:any){
   const row=document.createElement('article');row.className='inventoryCard'+(equipped?' equipped':'')+(selectedGear.has(i.id)?' selected':'');
   const b=btn('',()=>{compareGear=compareGear===i.id?'':i.id;singleConfirm='';rerenderGear();if(compareGear)$('inventory').querySelector('.gearCompare')?.scrollIntoView({block:'start',behavior:'instant'});});b.className='inventoryItem rarity'+i.rarity;
   const title=document.createElement('b');title.textContent=(treasure?'地牢秘寶':relic?'專屬傳說':['普通','稀有','史詩','傳說'][i.rarity])+' · '+i.name+' +'+i.rank;
-  const desc=document.createElement('small');const scale=slot==='weapon'?1:slot==='armor'?3:2,delta=(i.power-(current?.power||0))*scale;
-  desc.textContent=slotNames[slot]+' · '+(slot==='weapon'?'攻擊 ':slot==='armor'?'HP ':'MP ')+'+'+i.power*scale+(!equipped?'（差 '+(delta>0?'+':'')+delta+'）':'')+' · '+affixLabel(i)+(i.set?' · '+classSets[i.set].name:'');b.append(title,desc);
+  const desc=document.createElement('small');const itemStat=equipmentContribution(p,i),delta=itemStat-equipmentContribution(p,current);
+  desc.textContent=slotNames[slot]+' · '+(slot==='weapon'?'攻擊 ':slot==='armor'?'HP ':'MP ')+'+'+itemStat+(!equipped?'（差 '+(delta>0?'+':'')+delta+'）':'')+' · '+affixLabel(i)+(i.set?' · '+classSets[i.set].name:'');b.append(title,desc);
   if(treasure||relic){const t=document.createElement('small');t.className='relicPower';t.textContent=treasure?treasure.effect+'｜'+(stages.find(s=>s.id===treasure.stage)?.name||''):relic.title+'｜'+relic.desc;b.append(t);}
   const equipLocked=((slot==='weapon'&&(relic||itemRelic(current,p.job)))||treasure||treasureForItem(current))&&!safeRelicEquip(state);
   b.disabled=batchMode;b.setAttribute('aria-expanded',String(!batchMode&&compareGear===i.id));

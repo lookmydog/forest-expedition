@@ -41,7 +41,7 @@ test('golem taunts real monsters, takes damage and can die; no equipment or XP a
  assert(e.telegraph);assert(Math.abs(e.telegraph.x-pet.x)<3);assert(Math.abs(e.telegraph.y-pet.y)<3);
  pet.hp=1;p.x=280;p.y=450;const kills=p.profile.kills;const count=p.profile.inventory.length;e.telegraph.remaining=.01;tick(g);
  assert.equal(p.summons.length,0);assert.equal(p.profile.kills,kills);assert.equal(p.profile.inventory.length,count);
- p.cooldowns.skill2=0;p.mp=100;cast(g,p,'skill2');assert.equal(p.summons.length,1);assert.notEqual(p.summons[0].id,pet.id);
+ p.skillFloorUntil={};p.cooldowns.skill2=0;p.mp=100;cast(g,p,'skill2');assert.equal(p.summons.length,1);assert.notEqual(p.summons[0].id,pet.id);
 });
 test('resonance consumes 30 MP only with live creatures, increases real strike power and resets their cooldown',()=>{
  const {g,p,e}=arena();p.mp=90;cast(g,p,'skill3');assert(p.mp>=90);assert.equal(p.cooldowns.skill3,0);

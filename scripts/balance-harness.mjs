@@ -85,11 +85,23 @@ const priorities={
 function drive(g,p,policy,counts){
  if(p.hp<=0)return;
  const e=closest(g,p);if(!e){setInput(g,p.id,{dx:0,dy:0});return;}
+ if(policy==='evade'){
+  // A separate playability probe, not comparable to the fixed no-dodge baseline.
+  // React only to real authored telegraphs and the actual available dash/potion.
+  if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});counts.requests.potion=(counts.requests.potion||0)+1;return;}
+  const threats=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=.27?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27)];
+  const danger=threats.find(z=>{const d=dist(z,p);return d<z.radius+5&&d>=(z.inner||0);});
+  if(danger){
+   let dx=p.x-danger.x,dy=p.y-danger.y;if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
+   const l=Math.hypot(dx,dy),wantDash=actionWait(g,p,'dash')<=DT+1e-8;
+   setInput(g,p.id,{dx:dx/l,dy:dy/l,...(wantDash?{action:'dash'}:{})});if(wantDash)counts.requests.dash=(counts.requests.dash||0)+1;return;
+  }
+ }
  const d=dist(e,p),melee=['warrior','cat'].includes(p.job);
  const wanted=melee?65:Math.min(220,characterEngineStats(g,p).reach*.60);
  let dx=0,dy=0;if(d>wanted+12){dx=(e.x-p.x)/d;dy=(e.y-p.y)/d;}
  const aim={dx,dy,aimX:e.x,aimY:e.y};let action='';
- if(policy==='rotation'){
+ if(policy==='rotation'||policy==='evade'){
   for(const n of priorities[p.job]){
    const a=actions[n],rt=skillRuntime(g,p,n);
    if(p.job==='flower'&&n===1&&g.players.every(q=>q.hp/q.maxHp>.78))continue;
@@ -121,7 +133,7 @@ export function trainingTrial(job,level,build,scenario,policy,seed=123,variant=0
 }
 // Isolated stock spawn in one-room test. totalWaves=1 exercises the actual
 // boss-spawn calculation without pretending a dungeon was cleared.
-export function bossRoom(job,stage,difficulty,level,build,seed=123){
+export function bossRoom(job,stage,difficulty,level,build,seed=123,policy='rotation'){
  return seeded(seed,()=>{
   const p=fixture(job,level,build);
   for(const s of stages)for(const d of DIFFICULTY_IDS)p.clears[difficultyKey(s.id,d)]=1;
@@ -129,7 +141,7 @@ export function bossRoom(job,stage,difficulty,level,build,seed=123){
   g.totalWaves=1;g.training={scenario:'stageBoss',metrics:freshTrainingMetrics()};
   addPlayer(g,'solo',job,p);step(g,DT);
   const initialBossHp=g.enemies.find(e=>e.kind==='boss')?.maxHp??0,initialRoomHp=g.enemies.reduce((n,e)=>n+e.maxHp,0);
-  return {job,stage:stage.id,difficulty,level,build,seed,initialBossHp,initialRoomHp,...simulate(g,'rotation')};
+  return {job,stage:stage.id,difficulty,level,build,seed,policy,initialBossHp,initialRoomHp,...simulate(g,policy)};
  });
 }
 // Use actual LAN combat engine and roster; no network or user profile access.

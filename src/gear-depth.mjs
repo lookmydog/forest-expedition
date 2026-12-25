@@ -1,3 +1,4 @@
+import {refundMp} from './combat-balance.mjs';
 // Build-changing gear properties. Identifiers persist in the existing affix/set fields.
 export const SPECIAL_AFFIXES=Object.freeze({
  execution:{name:'斬決',base:4,unit:'% 對生命 ≤35% 敵人傷害',desc:'敵人生命低於或等於 35% 時提升傷害。'},
@@ -24,7 +25,7 @@ export function conditionalGearDamage(p,e,kind){if(!p.talentsEnabled)return 1;le
 export function conditionalDefense(p){return p.talentsEnabled&&p.hp/p.maxHp<=.35?1-Math.min(.40,specialAffixAmount(p,'resolve')/100):1;}
 export function healingGearFactor(p){return p.talentsEnabled&&mixedSetActive(p,'moon_spring')?1.12:1;}
 export function triggerGearHit(p,kind,flash){if(!p.talentsEnabled||kind==='attack'||kind==='talent')return;const mp=specialAffixAmount(p,'soulwell'),hp=specialAffixAmount(p,'bloodroot');
- if(mp&&p.mp<p.maxMp&&!p.procs.gearSoul){const before=p.mp;p.mp=Math.min(p.maxMp,p.mp+mp);p.procs.gearSoul=3;flash('combo',p.x,p.y,24,p.id,{ttl:.55,text:'回靈 +'+Math.round(p.mp-before)+' MP'});}
+ if(mp&&p.mp<p.maxMp&&!p.procs.gearSoul){const before=p.mp;refundMp(p,mp);p.procs.gearSoul=3;flash('combo',p.x,p.y,24,p.id,{ttl:.55,text:'回靈 +'+Math.round(p.mp-before)+' MP'});}
  if(hp&&p.hp>0&&p.hp<p.maxHp&&!p.procs.gearLife){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*hp/100)));p.procs.gearLife=4;flash('heal',p.x,p.y,24,p.id,{ttl:.55,text:'生息 +'+Math.round(p.hp-before)});}
 }
 export function triggerGearWard(p,flash){if(p.talentsEnabled&&p.hp>0&&p.hp/p.maxHp<.35&&mixedSetActive(p,'iron_roots')&&!p.procs.gearWard){p.shield=Math.max(p.shield||0,1.5);p.procs.gearWard=16;flash('guard',p.x,p.y,35,p.id,{ttl:.65,text:'蒼根庇護'});}}

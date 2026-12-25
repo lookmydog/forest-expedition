@@ -1,6 +1,6 @@
 // Read-only comparison using the same equip transaction and combat calculations
 // as the game. Never mutate the live profile or persist a simulated loadout.
-import {changeLoadout,characterEngineStats,combatBonuses,skillRuntime,skills,classSets,setCount,affixLabel} from './engine.mjs';
+import {changeLoadout,characterEngineStats,combatBonuses,skillRuntime,attackMultiplier,skills,classSets,setCount,affixLabel} from './engine.mjs';
 import {MIXED_SETS,mixedSetCount,conditionalGearDamage} from './gear-depth.mjs';
 import {DUNGEON_SETS,treasureCount,treasureDamage,treasureForItem} from './dungeon-treasure.mjs';
 import {RELICS,activeRelic,itemRelic,safeRelicEquip} from './relics.mjs';
@@ -9,7 +9,7 @@ const pct=n=>100*n;
 function metrics(g,p){
  const c=characterEngineStats(g,p),full=() => combatBonuses({...p,hp:p.maxHp}),low=()=>combatBonuses({...p,hp:p.maxHp*.3});
  const neutral={kind:'slime',hp:50,maxHp:100};
- const multiplier=(target,kind)=>c.b.damage*conditionalGearDamage(p,target,kind)*treasureDamage(p,target,kind)*(rule(g).damage||1);
+ const multiplier=(target,kind)=>attackMultiplier(g,p,target,kind);
  return {
   hp:p.maxHp,mp:p.maxMp,attack:c.attack,critical:c.critical,dps:c.dps,crit:pct(c.b.crit),attackCd:c.cd,
   defense:pct(1-full().defense),lowDefense:pct(1-low().defense),effectiveHp:p.maxHp/full().defense,

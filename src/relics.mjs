@@ -20,7 +20,7 @@ export const RELICS={
  thunder_relay:{job:'mage',name:'雷鳴連星杖',title:'霆光連鎖',desc:'雷擊額外連鎖最多 2 名附近敵人；每段連鎖為 65% 技能傷害，與天賦及進化疊加，上限 5 名。',frame:2},
  rain_bind:{job:'archer',name:'織雨星弓',title:'雨縛狩界',desc:'箭雨半徑 +35，命中一般敵人停滯 1.2 秒；可與進化疊加。',frame:4},
  fox_siren:{job:'fox',name:'夢惑月狐珠',title:'幻惑領域',desc:'魅惑持續時間 +1.6 秒，額外魅惑一隻普通敵人（仍至少保留一個敵對目標）。',frame:7},
- cat_eclipse:{job:'cat',name:'銀蝕雙月刃',title:'月印回流',desc:'月蝕破印每消耗一層月印，額外基礎傷害 +14、回復 MP +2（回魔總上限增加 12）。',frame:8},
+ cat_eclipse:{job:'cat',name:'銀蝕雙月刃',title:'月印回流',desc:'月蝕破印每消耗一層月印追加傷害（新版每層 +4，額外最多 18），並額外回復 2 MP／層，受共同回魔預算限制。',frame:8},
  flower_haven:{job:'flower',name:'春庭守心杖',title:'甦醒護佑',desc:'森之甦醒治癒比例提高 30%，並替範圍內存活盟友施加 1.0 秒護盾。',frame:3},
  dream_vigil:{job:'summoner',name:'星羽巡夢燈',title:'疾羽穿星',desc:'新召喚的星羽靈鳥攻擊間隔縮短 20%，額外貫穿一名敵人（最多三名）。',frame:3,art:'dream_command'},
  jade_point:{job:'lancer',name:'碧風裂空槍',title:'貫風槍勢',desc:'疾風穿刺距離 +35。',frame:1},
