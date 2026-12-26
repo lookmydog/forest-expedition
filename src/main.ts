@@ -1,4 +1,4 @@
-import {InkFloats} from './ink-floats';
+import {InkFloats,loadInkFloats} from './ink-floats';
 import {combatFloat} from './ink-feedback.mjs';
 import {inkCircleWarning} from './ink-warning';
 import {moonPattern,moonHazard,moonKnightScale} from './moon-knight.mjs';
@@ -859,11 +859,11 @@ function creature(g:Phaser.GameObjects.Graphics,o:any,me:boolean,t:number,painte
 class Arena extends Phaser.Scene{
  treantVines!:TreantVineArt;inkFloats!:InkFloats;
  labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;roomArt!:RoomArt;mechanisms!:MechanismArt;discoveryArt!:DiscoveryArt;
- preload(){loadTreantVineArt(this);loadVisuals(this);loadPaintedVfx(this);loadRoomArt(this);loadDiscoveryArt(this);}
+ preload(){loadInkFloats(this);loadTreantVineArt(this);loadVisuals(this);loadPaintedVfx(this);loadRoomArt(this);loadDiscoveryArt(this);}
  bakeRoom(){const next='room-static-'+(this.bgCounter++%2),old=this.bgImage?.texture.key;if(this.textures.exists(next))this.textures.remove(next);this.bg.generateTexture(next,960,640);if(!this.bgImage)this.bgImage=this.add.image(0,0,next).setOrigin(0).setDepth(-1);else this.bgImage.setTexture(next);if(old&&old!==next&&this.textures.exists(old))this.textures.remove(old);this.bg.clear();}
  create(){this.treantVines=new TreantVineArt(this);this.roomArt=new RoomArt(this);this.mechanisms=new MechanismArt(this);this.discoveryArt=new DiscoveryArt(this);this.visuals=new BattleVisuals(this,quality);this.paint=new PaintedVfx(this,quality);this.inkFloats=new InkFloats(this,quality);this.bg=this.add.graphics().setVisible(false);forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.g=this.add.graphics().setDepth(1);this.over=this.add.graphics().setDepth(4);const resize=()=>{const compact=portrait();if(this.small!==compact){this.small=compact;this.scale.setGameSize(compact?480:960,640);this.cameras.main.setBounds(0,0,960,640);}};resize();window.addEventListener('resize',resize);this.cameras.main.setBounds(0,0,960,640);this.input.on('pointerdown',(p:Phaser.Input.Pointer)=>{if(controlPrefs.attackMode==='direction'||p.wasTouch&&controlPrefs.joystick==='floating')return;aim=this.cameras.main.getWorldPoint(p.x,p.y);});}
  update(t:number,dt:number){
- feed(t,dt);this.treantVines.begin();if(!state&&this.theme==='forest')return;this.g.clear();this.over.clear();this.visuals.begin(visualMotionScope(state),t);this.paint.begin();this.mechanisms.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
+ feed(t,dt);this.treantVines.begin();if(!state&&this.theme==='forest'){this.inkFloats.draw([]);return;}this.g.clear();this.over.clear();this.visuals.begin(visualMotionScope(state),t);this.paint.begin();this.mechanisms.begin();this.discoveryArt.begin();let labelIndex=0;let g=this.g;const particleBudget={left:quality.particles,burst:quality.burst,trail:quality.trail,cheap:quality.cheap};
  if(!state){this.inkFloats.draw([]);show('runeInteract',false);if(this.theme!=='forest'){this.roomArt.clear();forest(this.bg,'forest',this.visuals.stage('forest'));this.bakeRoom();this.theme='forest'}this.visuals.end();this.paint.end();this.mechanisms.end();this.discoveryArt.end();for(const l of this.labels)l.setVisible(false);this.cameras.main.centerOn(480,320);return;}
  const roomKey=roomVisualKey(state);if(this.theme!==roomKey){forest(this.bg,state.stage,this.visuals.stage(state.training?'training':state.stage));if(state.room)drawDungeonRoom(this.bg,state.room);this.roomArt.render(this.bg,state.stage,state.room,state.walls||[]);this.bakeRoom();this.theme=roomKey;}const self=state.players.find((p:any)=>p.id===id);if(this.small&&self)this.cameras.main.centerOn(self.x,320);else this.cameras.main.centerOn(480,320);
  this.visuals.ambient(g,t,state.stage);
@@ -982,7 +982,7 @@ class Arena extends Phaser.Scene{
 
  enemyTacticsView(g,state,label);
  if(target?.hp>0&&!mushroomAirborne(target)){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.ritualAnchor?70:isRoseDragon(state.stage,target)?146:target.kind==='boss'?76*moonKnightScale(state.stage,target):39,target.ritualAnchor?25:isRoseDragon(state.stage,target)?36:16);}
- this.inkFloats.draw(state.fx||[]);
+ this.inkFloats.draw(state.fx||[],state.enemies.filter((e:any)=>e.kind==='boss'&&e.telegraph));
  const effectPriority=(f:any)=>(isMageComboArt(f.kind)||isClassComboArt(f.kind)||f.kind==='enemy'&&(moonPattern(f.pattern)||frostBearPattern(f.pattern)||crystalPattern(f.pattern)||treantPattern(f.pattern)||mushroomAttack(f.pattern)||f.pattern===MUSHROOM_SPLIT))?-1:['hitSpark','playerImpact'].includes(f.kind)?3:f.kind==='enemy'?2:f.owner&&state.players.some((p:any)=>p.id===f.owner)?0:1;
  for(const f of [...(state.fx||[])].sort((a,b)=>effectPriority(a)-effectPriority(b))){
  if(f.kind==='dodgeStart')this.paint.dodgeBrush(f);

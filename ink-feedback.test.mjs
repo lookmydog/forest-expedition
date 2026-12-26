@@ -38,3 +38,10 @@ test('all 16 floors and approved atlas assets are offline-compatible and maintai
  for(let i=0;i<PATROL_ATLASES.length;i++)assert.deepEqual(webp('patrol-'+i),[4*PATROL_CELL,PATROL_ATLASES[i].length*PATROL_CELL]);
  assert(existsSync('public/fonts/ink-damage.ttf'));assert(existsSync('public/fonts/ink-damage-LICENSE.txt'));
 });
+test('V2 brush numbers have a quick launch, overshoot, settle, late fade, and stable base size',()=>{
+ const f={...base,kind:'damage',text:'爆擊 248',visualDuration:.7};
+ const at=p=>combatFloat({...f,ttl:.7*(1-p)});
+ const start=at(0),pop=at(.15),apex=at(.46),late=at(.9);
+ assert(pop.scale>start.scale);assert(pop.scale>apex.scale);assert(apex.rise>pop.rise);assert(late.rise<apex.rise);assert.equal(pop.alpha,1);assert(late.alpha<1);assert.equal(pop.size,start.size);assert.equal(combatFloat({...f,ttl:.4},true).scale,1);
+ assert(existsSync('public/art/battle/ink-digits.png'));assert(existsSync('public/art/battle/ink-digits.xml'));
+});

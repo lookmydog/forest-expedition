@@ -1,23 +1,37 @@
 import type Phaser from 'phaser';
 import {numberLayout} from './ink-feedback.mjs';
+const FONT='ink-brush-digits';
+export function loadInkFloats(scene:Phaser.Scene){
+ scene.load.bitmapFont(FONT,'/art/battle/ink-digits.png','/art/battle/ink-digits.xml');
+}
 export class InkFloats {
- private pool:Phaser.GameObjects.Text[]=[];
+ private pool:Phaser.GameObjects.BitmapText[]=[];
+ private accents!:Phaser.GameObjects.Graphics;
  private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- private fontReady=false;private fontLoaded=false;
  constructor(private scene:Phaser.Scene,private quality:any){
-  document.fonts?.load('italic 700 24px InkDamage').then(()=>{this.fontReady=true;}).catch(()=>{});
+  this.accents=scene.add.graphics().setDepth(10.4);
  }
- draw(events:any[]){
+ draw(events:any[],bosses:any[]=[]){
+  this.accents.clear();
   const entries=numberLayout(events,{cheap:this.quality.cheap,reduced:this.reduced.matches});
-  const changeFont=this.fontReady&&!this.fontLoaded;
-  if(changeFont)this.fontLoaded=true;
-  const family=this.fontLoaded?'InkDamage, system-ui':'system-ui';
   for(let i=0;i<entries.length;i++){
-   const e=entries[i];let t=this.pool[i];if(!t){t=this.scene.add.text(0,0,'',{fontFamily:family,fontStyle:'bold italic',fontSize:e.size,color:e.color,stroke:'#211c1c',strokeThickness:4}).setOrigin(.5).setDepth(10.5);this.pool.push(t);}
-   if(changeFont)t.setFontFamily(family);
-   if(t.text!==e.text)t.setText(e.text);if(t.style.color!==e.color)t.setColor(e.color);
-   if(t.style.fontSize!==e.size+'px')t.setFontSize(e.size);
-   t.setPosition(e.x,e.y).setAlpha(e.alpha).setVisible(true);
+   const e=entries[i];let t=this.pool[i];
+   const boss=bosses.find(b=>b.telegraph&&Math.abs(e.x-b.x)<77&&Math.abs(e.y-(b.y-100))<33);
+   if(boss)e.x=boss.x+(boss.x>820?-1:1)*(e.style==='critical'?88:69);
+   if(!t){t=this.scene.add.bitmapText(0,0,FONT,'',e.size).setOrigin(.5).setDepth(10.5);this.pool.push(t);}
+   if(t.text!==e.text)t.setText(e.text);
+   if(t.fontSize!==e.size)t.setFontSize(e.size);
+   t.setTint(parseInt(e.color.slice(1),16)).setScale(e.scale).setRotation(e.rotation)
+    .setPosition(e.x,e.y).setAlpha(e.alpha).setVisible(true);
+   // Short dry-brush flicks at the point of launch, especially for critical hits.
+   if(e.burst>0&&(e.style==='critical'||e.style==='normal')&&(!this.quality.cheap||e.style==='critical')){
+    const g=this.accents,c=e.style==='critical'?0xffbf4d:0xffdfae,a=e.burst*e.alpha,x=e.x-e.size*.37,y=e.y+e.size*.22;
+    for(let j=0;j<(e.style==='critical'?3:2);j++){
+     const dx=7+j*6,dy=11+j*5;
+     g.fillStyle(0x261e18,a*.85).fillTriangle(x-dx-7,y+dy+3,x-dx+2,y+dy-2,x+dx,y-dy);
+     g.fillStyle(c,a*.9).fillTriangle(x-dx-5,y+dy,x-dx+1,y+dy-2,x+dx,y-dy);
+    }
+   }
   }
   for(let i=entries.length;i<this.pool.length;i++)this.pool[i].setVisible(false);
  }

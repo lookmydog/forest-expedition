@@ -10,6 +10,21 @@ const images=new Map<string,HTMLImageElement>();
 let onAssetReady=()=>{};
 function getImage(name:string){let i=images.get(name);if(!i){i=new Image();i.onload=()=>onAssetReady();i.src=path+name+'.webp';images.set(name,i);}return i;}
 function ready(i:HTMLImageElement){return i.complete&&i.naturalWidth>0}
+const digitSheet=new Image(),tintedDigits=new Map<string,HTMLCanvasElement>();
+digitSheet.onload=()=>onAssetReady();
+digitSheet.src=path+'ink-digits.png';
+function drawBrushNumber(ctx:CanvasRenderingContext2D,num:any,x:number,y:number){
+ if(!ready(digitSheet))return false;
+ let atlas=tintedDigits.get(num.color);
+ if(!atlas){atlas=document.createElement('canvas');atlas.width=digitSheet.naturalWidth;atlas.height=digitSheet.naturalHeight;
+  const g=atlas.getContext('2d')!;g.drawImage(digitSheet,0,0);g.globalCompositeOperation='multiply';g.fillStyle=num.color;g.fillRect(0,0,atlas.width,atlas.height);g.globalCompositeOperation='destination-in';g.drawImage(digitSheet,0,0);tintedDigits.set(num.color,atlas);
+ }
+ const chars='0123456789+−MIS★ ',advance=(c:string)=>c===' '?24:c==='1'?46:c==='★'?49:61,scale=num.size*.76/104*num.scale;
+ const width=[...num.text].reduce((n:number,c:string)=>n+advance(c),0);
+ ctx.save();ctx.translate(x+num.drift*.76,y);ctx.rotate(num.rotation);ctx.scale(scale,scale);ctx.globalAlpha=num.alpha;
+ let pos=-width/2;for(const c of num.text){const i=chars.indexOf(c);if(i>=0&&c!==' ')ctx.drawImage(atlas,i%8*72,Math.floor(i/8)*104,72,104,pos,-52,72,104);pos+=advance(c);}
+ ctx.restore();return true;
+}
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const text=(tag:string,value:string,cls='')=>{const n=document.createElement(tag);n.textContent=value;if(cls)n.className=cls;return n};
 export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:string)=>boolean){
@@ -48,7 +63,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   paintLayer('windup');paintLayer('shot');
   for(const q of g.projectiles){if(q.delay>0)continue;if(q.type==='rain'){fx(rainPose(q,rm),q.x,q.y-q.radius*.23,q.radius*1.8,0,.9);continue;}const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,a==='vineA'?(q.type==='vineBolt'?70:45):q.kind==='backshot'?68:q.type==='summonFeather'?55:40,Math.atan2(q.dy||0,q.dx||0),1,a);}
   for(const f of g.fx){const art=effectArt(f,job);if(art&&f.kind!=='damage'){const layout=playerFxLayout(f,job)||lancerFxLayout(f)||flowerFxLayout(f);const size=layout?Math.min(job==='flower'?260:205,layout.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),layout?.x??f.x,layout?.y??f.y-14,size,layout?.angle??f.facing??0,layout?.opacity??1,art,f);}
-   if(f.text&&['damage','heal','combo','summonAppear','lanceThrust'].includes(f.kind)){const num=combatFloat(f,rm);ctx.font=num?'italic bold '+Math.round(num.size*.75)+'px InkDamage, system-ui':'bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#211c1c';ctx.lineWidth=3;const y=Y(f.y)-35-(num?.rise??(1-f.ttl)*14)*.5;const txt=num?.text??String(f.text);ctx.strokeText(txt,X(f.x),y);ctx.fillStyle=num?.color??(f.kind==='heal'?'#b5edaf':'#ffe0a2');ctx.fillText(txt,X(f.x),y);ctx.textAlign='left';}}
+   if(f.text&&['damage','heal','combo','summonAppear','lanceThrust'].includes(f.kind)){const num=combatFloat(f,rm);if(num&&drawBrushNumber(ctx,num,X(f.x),Y(f.y)-17-num.rise*.56))continue;ctx.font=num?'italic bold '+Math.round(num.size*.75)+'px InkDamage, system-ui':'bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#211c1c';ctx.lineWidth=3;const y=Y(f.y)-35-(num?.rise??(1-f.ttl)*14)*.5;const txt=num?.text??String(f.text);ctx.strokeText(txt,X(f.x),y);ctx.fillStyle=num?.color??(f.kind==='heal'?'#b5edaf':'#ffe0a2');ctx.fillText(txt,X(f.x),y);ctx.textAlign='left';}}
   ctx.fillStyle='#111c19d9';ctx.fillRect(0,180,480,30);ctx.font='12px system-ui';ctx.fillStyle='#e9e2c9';ctx.fillText('HP '+Math.ceil(p.hp)+'/'+p.maxHp+'   MP '+Math.ceil(p.mp)+'/'+p.maxMp,12,198);ctx.fillStyle='#f0d1a4';ctx.textAlign='right';ctx.fillText('累積傷害 '+Math.round(g.enemies.reduce((n:number,e:any)=>n+e.maxHp-e.hp,0)),468,198);ctx.textAlign='left';
  }
  onAssetReady=()=>{if(!panel.hidden&&!frame)paint()};

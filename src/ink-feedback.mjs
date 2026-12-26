@@ -32,20 +32,27 @@ export function combatFloat(f,reduced=false){
   const m=f.text.match(/\+(\d+)$/);if(!m)return null;value='+'+m[1];style='heal';
  }else if(f.text==='MISS'){value='MISS';style='miss';}
  else return null;
- const presets={normal:[22,'#fff0d3'],critical:[30,'#ffd36b'],hurt:[25,'#ff7865'],dot:[18,'#d4b1ff'],dotHurt:[19,'#ff9cdb'],heal:[23,'#a6f2af'],miss:[18,'#d8e3e7']};
+ const presets={normal:[48,'#ffe8bc'],critical:[66,'#ffc34d'],hurt:[51,'#ef644b'],dot:[38,'#d4b1ff'],dotHurt:[39,'#ff9cdb'],heal:[50,'#a8ed9b'],miss:[38,'#d8e3e7']};
  const [size,color]=presets[style],ttl=Math.max(0,Number(f.ttl)||0),duration=Math.max(.01,Number(f.visualDuration)||.7),progress=clamp(1-ttl/duration);
- return {text:value+(style==='critical'?' ★':''),style,color,size:Math.round(size*(reduced?1:1+.13*Math.max(0,1-progress*5))),alpha:reduced?1:clamp((1-progress)/.32),rise:reduced?0:8+progress*37,priority:style==='critical'||style==='hurt'?0:style==='heal'||style==='dotHurt'?1:2};
+ // Fast upward impulse, slight rebound, then hang/fade. The brush glyph itself
+ // stays crisp: scale the bitmap rather than rerasterizing a system font.
+ const launch=1-Math.pow(1-clamp(progress/.46),3);
+ const settle=clamp((progress-.46)/.54);
+ const pop=progress<.15?(.78+.52*Math.sin(progress/.15*Math.PI/2)):1+.30*Math.exp(-(progress-.15)*9)*Math.cos((progress-.15)*Math.PI*7);
+ const rise=style==='critical'?22+64*launch-9*settle:17+47*launch-6*settle;
+ const alpha=progress<.66?1:1-Math.pow(clamp((progress-.66)/.34),1.3);
+ return {text:value+(style==='critical'?' ★':''),style,color,size,scale:reduced?1:pop,alpha:reduced?1:alpha,rise:reduced?0:rise,drift:reduced?0:launch*(style==='critical'?20:12),rotation:reduced?0:(style==='critical'?-.13:-.09)+.035*settle,burst:reduced?0:Math.max(0,1-progress/.34),priority:style==='critical'||style==='hurt'?0:style==='heal'||style==='dotHurt'?1:2};
 }
 // Per-target lanes are deterministic, bounded, and never consume extra combat events.
 export function numberLayout(events,{cheap=false,reduced=false}={}){
  const limit=cheap?18:32,positions=new Map(),out=[];
- const items=events.map(f=>({f,p:combatFloat(f,reduced)})).filter(x=>x.p).sort((a,b)=>a.p.priority-b.p.priority||b.f.ttl-a.f.ttl);
+ const items=events.map(f=>({f,p:combatFloat(f,reduced)})).filter(x=>x.p).sort((a,b)=>a.p.priority-b.p.priority||a.f.ttl-b.f.ttl);
  for(const {f,p} of items){
   if(out.length>=limit)break;
   const key=Math.round(f.x/36)+':'+Math.round(f.y/36),n=positions.get(key)||0;
   if(n>=4)continue;
   positions.set(key,n+1);
-  out.push({...p,x:f.x+(n===0?0:(n%2?1:-1)*Math.ceil(n/2)*17),y:Math.max(20,f.y-p.rise-9-n*13)});
+  out.push({...p,x:f.x+(n===0?p.drift:(n%2?1:-1)*(Math.ceil(n/2)*29+p.drift)),y:Math.max(32,f.y-p.rise-17-n*19)});
  }
  return out;
 }
