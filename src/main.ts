@@ -22,6 +22,8 @@ import {renderRuneJournal} from './rune-journal';
 import {cleanLetters} from './rune-quest.mjs';
 import {skillButtonState} from './skill-button.mjs';
 import {mageComboHints} from './mage-combo-buttons.mjs';
+import {classComboHints} from './class-combo-buttons.mjs';
+import {isClassComboArt} from './class-combo-art.mjs';
 import {warriorComboHints} from './warrior-combo-buttons.mjs';
 import {readControls,saveControls,headingVector,dragAim,movementStartAllowed,combatDirection} from './control-preferences.mjs';
 import {characterStats} from './character-stats.mjs';
@@ -55,7 +57,7 @@ import {DiscoveryArt,loadDiscoveryArt} from './discovery-art';
 import {discoveries,canRetreat} from './exploration.mjs';
 import {mechanismReady,mechanismSealCount} from './trap-room.mjs';
 import {PaintedVfx,loadPaintedVfx} from './painted-vfx';
-import {persistentFx,playerFxLayout,effectProgress} from './vfx.mjs';
+import {persistentFx,playerFxLayout,effectProgress,fxFrame,FX_ATLASES} from './vfx.mjs';
 import {isMageComboArt} from './mage-fusion.mjs';
 import {sustainedMotion,castPreparation,rainMotion,animatedImpact,enemyPreparation,projectileTrail} from './combat-motion';
 import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLight} from './visuals';
@@ -240,7 +242,7 @@ function controls(){
   updateSkillButton(b,view);
  }
 }
-function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButtonState>,combo?:ReturnType<typeof mageComboHints>[string]|ReturnType<typeof warriorComboHints>[string]){
+function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButtonState>,combo?:ReturnType<typeof mageComboHints>[string]|ReturnType<typeof warriorComboHints>[string]|ReturnType<typeof classComboHints>[string]){
  const resource=b.querySelector<HTMLElement>('.skillResource')!,status=b.querySelector<HTMLElement>('.skillStatus')!;
  if(resource.textContent!==view.resource)resource.textContent=view.resource;
  if(status.textContent!==view.status)status.textContent=view.status;
@@ -248,12 +250,14 @@ function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButto
  if(b.dataset.skillState!==view.kind)b.dataset.skillState=view.kind;
  const comboIcon=b.querySelector<HTMLElement>('.comboSkillIcon'),comboTime=b.querySelector<HTMLElement>('.comboTime');
  if(combo&&comboIcon&&comboTime){
-  if(b.dataset.combo!==combo.key)b.dataset.combo=combo.key;if(b.dataset.comboColor!==combo.color)b.dataset.comboColor=combo.color;
+  const changed=b.dataset.combo!==combo.key;if(changed)b.dataset.combo=combo.key;if(b.dataset.comboColor!==combo.color)b.dataset.comboColor=combo.color;
+  const art=changed&&isClassComboArt(combo.key)?fxFrame(combo.key+'B'):null;
+  if(art){const rows=FX_ATLASES[art.atlas].length/4,position=(art.frame%4)/3*100+'% '+(Math.floor(art.frame/4)/Math.max(1,rows-1)*100)+'%';comboIcon.style.backgroundImage='url(/art/battle/vfx-'+art.atlas+'.webp)';comboIcon.style.backgroundSize='400% '+(rows*100)+'%';comboIcon.style.backgroundPosition=position;}else if(changed&&comboIcon.style.backgroundImage){comboIcon.style.removeProperty('background-image');comboIcon.style.removeProperty('background-size');comboIcon.style.removeProperty('background-position');}
   const progress=(Math.max(0,Math.min(1,combo.fraction))*100).toFixed(1)+'%';if(b.style.getPropertyValue('--combo-progress')!==progress)b.style.setProperty('--combo-progress',progress);
   const remaining=(Math.ceil(combo.seconds*10)/10).toFixed(1)+'s';if(comboTime.textContent!==remaining)comboTime.textContent=remaining;
   comboIcon.hidden=false;comboTime.hidden=false;
  }else{if(b.dataset.combo){delete b.dataset.combo;delete b.dataset.comboColor;b.style.removeProperty('--combo-progress');}if(comboIcon)comboIcon.hidden=true;if(comboTime)comboTime.hidden=true;}
- const hint=combo?' · '+combo.name+' '+(Math.ceil(combo.seconds*10)/10).toFixed(1)+'秒 · '+(({shift:'成功星移可啟動',break:'破甲須命中裂傷目標',counter:'施放即消耗機會，命中才造成傷害',charge:'領域內突進落點命中才觸發',rally:'領域內施放旋風斬才觸發'} as Record<string,string>)[combo.stage]||'命中符合條件的目標才觸發')+(combo.also.length?'（另有 '+combo.also.join('、')+' 條件）':''):'';
+ const hint=combo?' · '+combo.name+' '+(Math.ceil(combo.seconds*10)/10).toFixed(1)+'秒 · '+(({shift:'成功星移可啟動',break:'破甲須命中裂傷目標',counter:'施放即消耗機會，命中才造成傷害',charge:'領域內突進落點命中才觸發',rally:'領域內施放旋風斬才觸發',ground:'指定符合條件的位置或目標才觸發',heal:'實際回復生命才觸發',cast:'依有效狀態施放',decoy:'幻影爆炸實際命中後接狐尾',command:'活體召喚獸的指令實際命中才觸發',protect:'召喚獸實際承受符合條件的攻擊才觸發'} as Record<string,string>)[combo.stage]||'命中符合條件的目標才觸發')+(combo.also.length?'（另有 '+combo.also.join('、')+' 條件）':''):'';
  const title=b.dataset.skillName+' · '+b.dataset.skillKey+' · '+view.resource;
  if(b.title!==title+hint)b.title=title+hint;
  const label=title+(view.detail?' · '+view.detail:'')+hint;
@@ -771,7 +775,7 @@ function feed(t:number,dt:number){
  setText('hudTaskFull',$('task').textContent||'');setText('hudWaveFull',$('wave').textContent||'');$('task').title=$('task').textContent||'';$('wave').title=$('wave').textContent||'';show('hudTrainingHelp',!!state.training);
  if(ended){setText('leave','返回');renderResultReport(self,!!next&&!next.reason);}
  const preferredComboTarget=controlPrefs.attackMode==='direction'?null:target?.id;
- const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):mageComboHints(self,state,preferredComboTarget);
+ const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):self?.job==='mage'?mageComboHints(self,state,preferredComboTarget):classComboHints(self,state,preferredComboTarget);
  actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,cost=i>=0?(self?skillRuntime(state,self,i).cost:skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:skill.name;
     updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
@@ -958,7 +962,7 @@ class Arena extends Phaser.Scene{
 
  enemyTacticsView(g,state,label);
  if(target?.hp>0){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.ritualAnchor?70:isRoseDragon(state.stage,target)?146:target.kind==='boss'?76:39,target.ritualAnchor?25:isRoseDragon(state.stage,target)?36:16);}
- const effectPriority=(f:any)=>isMageComboArt(f.kind)?-1:['hitSpark','playerImpact'].includes(f.kind)?3:f.kind==='enemy'?2:f.owner&&state.players.some((p:any)=>p.id===f.owner)?0:1;
+ const effectPriority=(f:any)=>(isMageComboArt(f.kind)||isClassComboArt(f.kind))?-1:['hitSpark','playerImpact'].includes(f.kind)?3:f.kind==='enemy'?2:f.owner&&state.players.some((p:any)=>p.id===f.owner)?0:1;
  for(const f of [...(state.fx||[])].sort((a,b)=>effectPriority(a)-effectPriority(b))){
  // Give profession-specific paintings first refusal, with the existing graphics as pool fallback.
  if(['vineBolt','vineImpact','healBloom','bloomField','bloomBurst'].includes(f.kind)&&this.paint.cast(f,'flower')){
@@ -970,6 +974,7 @@ class Arena extends Phaser.Scene{
  if(f.kind==='slash'&&f.chain){const a=f.facing||0,phase=Math.max(0,Math.min(1,1-f.ttl/(f.visualDuration||.42))),r=f.radius*(.67+.13*phase),alpha=(1-phase)*.85,side=f.chain===2?-1:1,start=a-side*1.1,end=start+side*(.6+1.6*phase);g.lineStyle(f.chain===3?5:2.4,f.job==='cat'?0xe8d3ff:0xffe1a0,alpha).beginPath().arc(f.x,f.y,r,Math.min(start,end),Math.max(start,end)).strokePath();if(f.chain===3)g.lineStyle(2,0xfff4d5,alpha).beginPath().arc(f.x,f.y,r+8,a-1.16,a+1.16).strokePath();}
  const caster=state.players.find((p:any)=>p.id===f.owner),painted=this.paint.cast(f,caster?.job||f.job);
  if(painted){if(f.kind==='enemy'&&f.radius){g.lineStyle(1.6,0xf4dbbb,.30).strokeCircle(f.x,f.y,f.radius);if(f.inner)g.strokeCircle(f.x,f.y,f.inner);}if(f.text)label(f.x,f.y-25,f.text,f.kind==='heal'?'#ccf2c0':'#ffe6ba','18px');if(f.kind==='hitSpark'&&f.heavy&&!this.impactSeen.has(f)){this.impactSeen.add(f);if(mode==='solo'&&quality.shake&&Math.hypot((self?.x||0)-f.x,(self?.y||0)-f.y)<320)this.cameras.main.shake(65,.0015);}continue;}
+  if(isClassComboArt(f.kind)){const l=playerFxLayout(f,caster?.job),a=Math.max(0,1-effectProgress(f));if(l){for(let j=0;j<5;j++){const q=j*Math.PI*2/5,x=l.x+Math.cos(q)*l.size*.29*(1-a*.5),y=l.y+Math.sin(q)*l.size*.23*(1-a*.5);g.lineStyle(2,0xffefc9,a).lineBetween(x-5,y,x+5,y).lineBetween(x,y-5,x,y+5);}}if(f.text)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
   if(isMageComboArt(f.kind)){
    const l=playerFxLayout(f,'mage'),a=Math.max(0,1-effectProgress(f));if(l){
     const fire=f.kind==='mageMagmaIgnition'||f.kind==='magePhoenixFlare',col=fire?0xffa04a:f.kind==='mageFrostFlame'?0xb9dce5:0xb6c8ff,r=l.size*.34*(1-.35*a);

@@ -77,7 +77,7 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   s.cd=Math.max(balanced(p)?def.interval/(1+LIMITS.attackSpeed):.30,def.interval*(s.mods.interval||1)*(s.boost>0?.65:1)*(wolf?1-tv(p,'s_wolffury')/100:1));
   if(bird){shoot(p,s,target,value,command?3:Math.min(3,1+(s.mods.pierce||0)+tv(p,'s_birdpierce')),tv(p,'s_birdslow'),command?'summonCommandBird':undefined);flash('summonFeather',s.x,s.y-15,22,p.id,{ttl:.24,facing:s.facing,fromX:s.x,fromY:s.y});}
   else{
-   hit(target,p,value+(s.classNextBonus||0),command?(wolf?'summonCommandWolf':'summonCommandGolem'):(wolf?'summonBite':'summonSmash'),.40,s);s.classNextBonus=0;
+   const hpBefore=target.hp,bonusHit=s.classNextBonus||0;hit(target,p,value+bonusHit,command?(wolf?'summonCommandWolf':'summonCommandGolem'):(wolf?'summonBite':'summonSmash'),.40,s);if(bonusHit&&target.hp<hpBefore)flash('dreamPack',target.x,target.y,53,p.id,{ttl:.72,text:'雙影圍獵'});s.classNextBonus=0;
    if(command&&golem){if(target.kind!=='boss'&&!target.ritualAnchor)interruptWindup(target,'break');for(const e of g.enemies.filter(e=>e!==target&&e.hp>0&&distance(s,e)<85&&sight(s.x,s.y,e.x,e.y,g.walls)).slice(0,3)){hit(e,p,value*.65,'summonCommandGolem',.30,s);if(e.kind!=='boss'&&!e.ritualAnchor)interruptWindup(e,'break');}}
    if(wolf&&tv(p,'s_wolfbleed')){target.dot=Math.max(target.dot||0,tv(p,'s_wolfbleed'));target.dotUntil=Math.max(target.dotUntil||0,3);target.dotTick=.8;}
    if(wolf&&tv(p,'s_packcleave'))for(const e of g.enemies.filter(e=>e!==target&&e.hp>0&&distance(target,e)<90&&sight(s.x,s.y,e.x,e.y,g.walls)).slice(0,2))hit(e,p,tv(p,'s_packcleave'),'summonBite',.15,s);
