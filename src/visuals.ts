@@ -1,3 +1,4 @@
+import {propWidth,gateHeight} from './world-prop-layout.mjs';
 import {WORLD_STAGES,WORLD_HEROES,WORLD_MOBS,WORLD_HERO_CELL,WORLD_BOSS_CELL,WORLD_MOB_CELL,worldInkStage,inkFloorKey,inkFloorFile,worldActorArt,worldPatrolArt,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
 import {FOREST_BOSS_CELL,FOREST_HERO_CELL,FOREST_MOB_CELL,FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestShowcase,forestActorScale,isPaintedTreant,forestBossFrame,forestHeroFrame,forestMobFrame} from './forest-showcase.mjs';
 import {moonKnightScale} from './moon-knight.mjs';
@@ -61,7 +62,7 @@ export class BattleVisuals {
   if(!this.scene.textures.exists(key))return false;
   const i=this.gateUsed++;let s=this.gates[i];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.91).setDepth(1.5);this.gates.push(s)}
   if(s.texture.key!==key)s.setTexture(key);
-  const r=o.radius,pulse=this.quality.cheap?.65:.5+.5*Math.sin(t/350),h=sealed?Math.min(115,2.7*r):Math.min(113,2.35*r),w=h*s.width/s.height;
+  const r=o.radius,pulse=this.quality.cheap?.65:.5+.5*Math.sin(t/350),h=gateHeight(r,o.y,sealed),w=h*s.width/s.height;
   g.fillStyle(0x10232c,.48).fillEllipse(o.x,o.y+12,r*2,23);g.fillStyle(c,.12).fillEllipse(o.x,o.y+9,r*1.8,24);g.lineStyle(3,c,.82).strokeEllipse(o.x,o.y+9,r*1.8,24);
   s.setVisible(true).setPosition(o.x,o.y+12).setDisplaySize(w,h);
   if(sealed){s.clearTint();return true;}
@@ -75,7 +76,7 @@ export class BattleVisuals {
   const key=royal?'royal-chest':'painted-chest';if(!this.scene.textures.exists(key))return false;
   const i=this.chestUsed++;let s=this.chests[i];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.83).setDepth(1.5);this.chests.push(s)}
   if(s.texture.key!==key)s.setTexture(key);
-  const width=royal?61:46,height=width*s.height/s.width,radius=royal?38:32,c=royal?0xe5b4ff:0xffd18a;
+  const width=propWidth(royal?'royalChest':'chest'),height=width*s.height/s.width,radius=royal?38:32,c=royal?0xe5b4ff:0xffd18a;
   g.fillStyle(0x112024,.45).fillEllipse(o.x,o.y+10,width,16);
   if(!claimed){g.fillStyle(c,.10).fillEllipse(o.x,o.y+8,radius*1.9,24);g.lineStyle(2,c,.72).strokeEllipse(o.x,o.y+8,radius*1.9,24);}
   s.setVisible(true).setPosition(o.x,o.y+9).setDisplaySize(width,height).setAlpha(claimed?.68:1);
@@ -87,7 +88,7 @@ export class BattleVisuals {
   const key='blessing-'+route,style=BLESSINGS[route];if(!style||!this.scene.textures.exists(key))return false;
   const i=this.shrineUsed++;let s=this.shrines[i];if(!s){s=this.scene.add.image(0,0,key).setOrigin(.5,.88).setDepth(1.5);this.shrines.push(s)}
   if(s.texture.key!==key)s.setTexture(key);
-  const c=style.color,w=96,h=w*s.height/s.width,pulse=reduced()?.5:.5+.5*Math.sin(t*.0025);
+  const c=style.color,w=propWidth(route),h=w*s.height/s.width,pulse=reduced()?.5:.5+.5*Math.sin(t*.0025);
   g.fillStyle(0x102521,.55).fillEllipse(o.x,o.y+14,89,29);
   if(!claimed){g.fillStyle(c,.12+pulse*.06).fillEllipse(o.x,o.y+10,104,36);g.lineStyle(2,c,.85).strokeEllipse(o.x,o.y+10,92,28);g.lineStyle(1,0xffe9bc,.65).strokeEllipse(o.x,o.y+10,102,34);
    // Engraved four cardinal runes; no new emitters or full-screen filters.

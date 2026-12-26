@@ -62,6 +62,7 @@ export class RoomArt{
 export class MechanismArt{
  private pool:Phaser.GameObjects.Image[]=[];private used=0;
  constructor(private scene:Phaser.Scene){}
+ props(){return this.pool.slice(0,this.used).filter(s=>s.texture.key==='trap-props'&&[9,11].includes(Number(s.frame.name)));}
  begin(){this.used=0}
  end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);}
  private draw(parts:any[]){

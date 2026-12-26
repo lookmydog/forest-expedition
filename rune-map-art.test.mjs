@@ -8,8 +8,9 @@ import {PATROL_MOTION,PATROL_ATLASES,patrolPose} from './src/patrol-motion.mjs';
 import {travelerFrame,recordTravelerTravel} from './src/traveler-motion.mjs';
 import {worldPatrolArt,worldActorArt,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './src/world-ink.mjs';
 import {stages} from './src/engine.mjs';
+import {PROP_DISPLAY} from './src/world-prop-layout.mjs';
 const source=fs.readFileSync(new URL('./src/discovery-art.ts',import.meta.url),'utf8');
-const js=ts.transpileModule(source.replace("from './exploration.mjs'",'from '+JSON.stringify(new URL('./src/exploration.mjs',import.meta.url).href)).replace("from './patrol-motion.mjs'",'from '+JSON.stringify(new URL('./src/patrol-motion.mjs',import.meta.url).href)).replace("from './traveler-motion.mjs'",'from '+JSON.stringify(new URL('./src/traveler-motion.mjs',import.meta.url).href)).replace("from './world-ink.mjs'",'from '+JSON.stringify(new URL('./src/world-ink.mjs',import.meta.url).href)),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+const js=ts.transpileModule(source.replace("from './world-prop-layout.mjs'",'from '+JSON.stringify(new URL('./src/world-prop-layout.mjs',import.meta.url).href)).replace("from './exploration.mjs'",'from '+JSON.stringify(new URL('./src/exploration.mjs',import.meta.url).href)).replace("from './patrol-motion.mjs'",'from '+JSON.stringify(new URL('./src/patrol-motion.mjs',import.meta.url).href)).replace("from './traveler-motion.mjs'",'from '+JSON.stringify(new URL('./src/traveler-motion.mjs',import.meta.url).href)).replace("from './world-ink.mjs'",'from '+JSON.stringify(new URL('./src/world-ink.mjs',import.meta.url).href)),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
 const {DiscoveryArt,loadDiscoveryArt}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
 function sceneMock(){
  const loaded=[],sprites=[];
@@ -43,7 +44,7 @@ test('merchant NPC uses new painted texture in legacy and connected shops, remai
  const art=new DiscoveryArt(scene);
  for(const room of [discoveryRoom('merchant'),graphEventRoom('shop')]){
   for(const claimed of [false,true]){room.claimed=claimed;art.begin();art.render(g,{room},p,0,label);art.end();
-   const npc=sprites.find(s=>s.visible&&s.key==='merchant-npc');assert(npc);assert.equal(npc.alpha,1);assert.equal(npc.w,94);assert.equal(npc.x,room.npc.x);assert.equal(npc.y,room.npc.y+7);
+   const npc=sprites.find(s=>s.visible&&s.key==='merchant-npc');assert(npc);assert.equal(npc.alpha,1);assert.equal(npc.w,PROP_DISPLAY.merchant);assert.equal(npc.x,room.npc.x);assert.equal(npc.y,room.npc.y+7);
    assert.equal(sprites.filter(s=>s.visible&&s.key==='discovery-props').length,room.options.length);
   }
  }
