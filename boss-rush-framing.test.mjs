@@ -9,7 +9,7 @@ import {bossEntryTop,bossCameraCenter,BOSS_ATLAS_TOP} from './src/boss-framing.m
 import {worldBossSize,worldActorArt,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './src/world-ink.mjs';
 import {entryDistance,spaceEntryEnemies} from './src/entry-spawn.mjs';
 const clears=Object.fromEntries(stages.flatMap(s=>[[s.id,1],...DIFFICULTY_IDS.map(d=>[difficultyKey(s.id,d),1])]));
-function end(mode,wave){const g=createGame('forest',false,true,()=>.15,{advanced:true,mode}),p=addPlayer(g,'solo','warrior',{level:60,clears});step(g,.05);for(let i=1;i<wave;i++){for(const e of g.enemies)e.hp=0;step(g,.05);assert.equal(g.phase,'passage');const gate=g.portal;Object.assign(p,{x:gate.x,y:gate.y});setInput(g,p.id,{});step(g,.05);assert.equal(g.wave,i+1);}return {g,p,boss:g.enemies.find(e=>e.kind==='boss')};}
+function end(mode,wave){const g=createGame('forest',false,true,()=>.15,{advanced:true,mode}),p=addPlayer(g,'solo','warrior',{level:60,clears});step(g,.05);for(let i=1;i<wave;i++){for(const e of g.enemies)e.hp=0;step(g,.05);if(g.enemies.some(e=>e.mushroomChild)){for(const e of g.enemies)e.hp=0;step(g,.05);}assert.equal(g.phase,'passage');const gate=g.portal;Object.assign(p,{x:gate.x,y:gate.y});setInput(g,p.id,{});step(g,.05);assert.equal(g.wave,i+1);}return {g,p,boss:g.enemies.find(e=>e.kind==='boss')};}
 test('actual ten-king fourth round and abyss floor 24 use the latest Moon Knight without doubling challenge HP',()=>{
  for(const [mode,wave] of [['rush',4],['abyss',24]]){
   const {g,p,boss}=end(mode,wave);assert.equal(g.stage,'temple');assert.equal(g.room.type,'endgameBoss');assert(boss?.moonKnightEnhanced);assert.equal(moonKnightScale(g.stage,boss),2);assert.equal(moonKnightHpScale(boss),1);

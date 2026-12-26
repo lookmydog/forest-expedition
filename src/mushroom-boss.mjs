@@ -17,22 +17,31 @@ export function mushroomTelegraph(e,target,free){
 }
 // Split total normal-spawn HP is the original budget (rounded to nearest HP).
 export const mushroomParentHp=hp=>Math.max(1,Math.round(hp*.72));
-// Existing in-progress saves can contain the pre-split boss. Preserve its HP
-// percentage and allocate the same encounter budget exactly once.
-export function allocateMushroomBudget(e){
+// Existing story saves preserve their HP percentage. Legacy challenge saves
+// preserve their absolute remaining encounter HP; allocate once in both.
+export function allocateMushroomBudget(e,{preserveRemaining=false}={}){
  if(e.mushroomChild||e.mushroomHpBudget||!(e.maxHp>0))return;
- const ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));e.mushroomHpBudget=e.maxHp;e.maxHp=mushroomParentHp(e.maxHp);
+ const oldHp=e.hp,ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));e.mushroomHpBudget=e.maxHp;e.maxHp=mushroomParentHp(e.maxHp);
  e.hp=ratio>0?Math.max(1,Math.round(e.maxHp*ratio)):0;
+ // Challenge checkpoints previously had one uninterrupted HP bar. Preserve
+ // damage already dealt: reserve the future split HP from remaining health,
+ // rather than giving a partly defeated legacy boss new full-health children.
+ if(preserveRemaining&&oldHp>0&&oldHp<e.mushroomHpBudget){
+  const remaining=Math.round(oldHp),reserve=Math.max(0,e.mushroomHpBudget-e.maxHp);
+  e.hp=Math.max(1,remaining-reserve);e.mushroomChildRemaining=Math.max(0,remaining-e.hp);
+ }
+ if(preserveRemaining&&e.telegraph&&!mushroomAttack(e.telegraph.pattern)){delete e.telegraph;e.cd=Math.max(.85,e.cd||0);}
 }
 export function mushroomChildren(e,free){
  if(e.mushroomChild)return [];
  const budget=e.mushroomHpBudget||Math.round(e.maxHp/.72);
- const each=Math.max(1,Math.round(Math.max(2,budget-e.maxHp)/2));
+ const reserve=Math.max(2,budget-e.maxHp),total=Math.max(0,Math.min(reserve,e.mushroomChildRemaining??reserve));
+ const split=n=>[Math.ceil(n/2),Math.floor(n/2)],max=split(reserve),remaining=split(total);
  const facing=Number.isFinite(e.facing)?e.facing:Math.PI/2;
  const sx=-Math.sin(facing),sy=Math.cos(facing);
  const cx=clamp(e.x,120,840),cy=clamp(e.y,120,520);
  return [-1,1].map((side,i)=>({id:e.id+'-mushroom-'+i,kind:'boss',mushroomChild:true,summoned:true,
-  ...free(cx+sx*side*85,cy+sy*side*85,20),hp:each,maxHp:each,cd:i?2.35:1.1,slow:0,armor:0,frozen:0,pattern:i,walk:0,hit:0,phase2:false,phase3:false}));
+  ...free(cx+sx*side*85,cy+sy*side*85,20),hp:remaining[i],maxHp:max[i],cd:i?2.35:1.1,slow:0,armor:0,frozen:0,pattern:i,walk:0,hit:0,phase2:false,phase3:false}));
 }
 // One poison status regardless of the number of clouds or bosses. Re-exposure
 // refreshes duration, not tick cadence. The existing cleanse clears it.

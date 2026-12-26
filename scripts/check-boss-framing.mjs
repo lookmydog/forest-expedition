@@ -17,7 +17,7 @@ function fixture(stage,mode){
  const g=createGame(mode==='rush'?'forest':stage,false,true,()=>.15,mode==='rush'?{advanced:true,mode}:{advanced:true,difficulty:'normal'});
  if(mode!=='rush')g.totalWaves=1;
  const p=addPlayer(g,'solo','warrior',profile);step(g,.05);
- if(mode==='rush')for(let i=1;i<4;i++){for(const e of g.enemies)e.hp=0;step(g,.05);assert(g.portal);Object.assign(p,{x:g.portal.x,y:g.portal.y});setInput(g,p.id,{});step(g,.05);}
+ if(mode==='rush')for(let i=1;i<4;i++){for(const e of g.enemies)e.hp=0;step(g,.05);if(g.enemies.some(e=>e.mushroomChild)){for(const e of g.enemies)e.hp=0;step(g,.05);}assert(g.portal);Object.assign(p,{x:g.portal.x,y:g.portal.y});setInput(g,p.id,{});step(g,.05);}
  assert.equal(g.stage,stage);const boss=g.enemies.find(e=>e.kind==='boss');assert(boss);assert(boss.y>=bossEntryTop(stage,boss)-4);
  // Only protect the disposable test player from damage while observing attacks.
  // No transform or position edits to the boss, player, or camera.
