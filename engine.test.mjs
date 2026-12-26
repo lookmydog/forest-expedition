@@ -68,11 +68,11 @@ test('treasure, finite potion count, salvage and forge persist safely',()=>{
  assert.ok(changeLoadout(g,'p',{type:'salvage',item:'salvage-test'}));const item=p.profile.inventory.find(i=>i.id==='forge-test'),cost=upgradeCost(item),before=p.profile.materials;assert.ok(changeLoadout(g,'p',{type:'forge',item:'forge-test'}));assert.equal(p.profile.materials,before-cost);assert.equal(item.power,13);assert.equal(item.rank,1);
  assert.equal(sanitizeProfile(p.profile).inventory.find(i=>i.id==='forge-test').power,13);
 });
-test('distinct boss hazard patterns: poisonous lingering fog and triple frost warning',()=>{
+test('distinct boss hazard patterns: poisonous lingering fog and locked crystal beam',()=>{
  for(const stage of ['marsh','ruins']){const g=createGame(stage),p=addPlayer(g,'p');step(g,.05);for(let wave=0;wave<2;wave++){for(const e of g.enemies)e.hp=0;step(g,.05);}
  const e=g.enemies.find(e=>e.kind==='boss');g.enemies=[e];p.x=e.x;p.y=e.y+100;e.pattern=stage==='marsh'?0:1;e.cd=0;step(g,.05);
  if(stage==='marsh'){assert.equal(e.telegraph.pattern,'腐蕈毒霧');e.telegraph.remaining=.01;step(g,.05);assert.equal(g.hazards.length,1)}
- else{assert.equal(e.telegraph.pattern,'連環冰爆');assert.equal(e.telegraph.extra.length,2)}
+ else{assert.equal(e.telegraph.pattern,'星晶光束');assert.equal(e.telegraph.shape,'strip');assert(!e.telegraph.extra?.length)}
  }
 });
 import {specialties,routeOptions,selectRoute,combatBonuses,affixLabel} from './src/engine.mjs';

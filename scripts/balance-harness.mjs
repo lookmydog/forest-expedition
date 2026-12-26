@@ -90,7 +90,7 @@ function drive(g,p,policy,counts){
   // A separate playability probe, not comparable to the fixed no-dodge baseline.
   // React only to real authored telegraphs and the actual available dash/potion.
   if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});counts.requests.potion=(counts.requests.potion||0)+1;return;}
-  const threats=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=.27?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27)];
+  const threats=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=.27?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27),...(g.hazards||[]).filter(z=>z.kind==='crystalMine'&&z.remaining<=.27||z.kind==='crystalShard')];
   const danger=threats.find(z=>attackContains(p,z,5));
   if(danger){
    let {x:dx,y:dy}=attackExit(p,danger);if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
