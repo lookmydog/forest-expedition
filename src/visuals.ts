@@ -105,7 +105,7 @@ export class BattleVisuals {
   const art=this.inkWorld?(patrol||worldActorArt(o,stage,travelled,reduced())):null;
   if(o.hp>0&&art&&this.scene.textures.exists(art.key)){
    const {key,frame,size,type}=art,customBoss=type==='boss',customHero=type==='hero',customMob=type==='mob',summon=type==='summon';
-   const face=o.pose?.facing??(o.telegraph?Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x):o.attackFacing)??o.facing??0;
+   const face=o.pose?.facing??(o.telegraph?(stage==='frost'&&Number.isFinite(o.telegraph.angle)?o.telegraph.angle:Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x)):o.attackFacing)??o.facing??0;
    const flip=patrol?.flip??(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15));
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
    if(s.texture.key!==key||String(s.frame.name)!==String(frame))s.setTexture(key,frame);

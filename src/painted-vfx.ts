@@ -6,10 +6,13 @@ import {MUSHROOM_JUMP,MUSHROOM_POISON} from './mushroom-boss.mjs';
 import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD} from './crystal-boss.mjs';
 import {MOON_PATTERNS,MOON_COLLAPSE_RETURN} from './moon-knight.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
+import {FROST_INK_ATLAS,FROST_INK_CELL,FROST_INK_FRAMES,frostMouth,frostIciclePose,frostMistPose,frostPillarPoses,frostShatterPose,frostBreathPose} from './frost-ink-motion.mjs';
+import {forestBossFrame} from './forest-showcase.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
+ scene.load.spritesheet(FROST_INK_ATLAS,'/art/battle/frost-ink-effects.webp',{frameWidth:FROST_INK_CELL,frameHeight:FROST_INK_CELL});
  scene.load.spritesheet(INK_FX_ATLAS,'/art/battle/ink-vfx.webp',{frameWidth:INK_FX_CELL,frameHeight:INK_FX_CELL});
  for(let i=0;i<FX_ATLASES.length;i++)scene.load.spritesheet('vfx-'+i,'/art/battle/vfx-'+i+'.webp',{frameWidth:atlasCellSize(i),frameHeight:atlasCellSize(i)});
 }
@@ -67,15 +70,39 @@ export class PaintedVfx {
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
  }
- frostBear(f:any){
-  const progress=effectProgress(f),a=f.angle||0,r=f.radius;
-  if(f.shape==='sector')return this.draw('impact','frostBearMistA',f.x+Math.cos(a)*r*.5,f.y+Math.sin(a)*r*.5,r,.98,a,progress,undefined,undefined,{width:r,height:2*r*Math.sin(f.halfAngle)});
-  if(f.shape==='strip'){
-   let painted=0;const n=Math.min(6,Math.max(3,Math.ceil(r/75))),size=Math.min(118,f.halfWidth*2.35);
-   for(let i=0;i<n;i++){const d=(i+.5)*r/n;if(this.draw('impact','frostBearPillarA',f.x+Math.cos(a)*d,f.y+Math.sin(a)*d-size*.30,size,.96,0,Math.max(0,progress-i*.025)))painted++;}
-   return painted===n;
+ private frostSprite(frame:number,pose:any,layer:Layer='impact'){
+  if(pose.alpha<=.015)return true;
+  if(!this.scene.textures.exists(FROST_INK_ATLAS)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];
+  if(!obj){obj=this.scene.add.image(0,0,FROST_INK_ATLAS,frame).setDepth(layer==='ground'?1.12:layer==='windup'?2.8:3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==FROST_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(FROST_INK_ATLAS,frame);
+  obj.setPosition(pose.x,pose.y).setDisplaySize(pose.width,pose.height).setRotation(pose.angle||0).setAlpha(pose.alpha).setVisible(true).clearTint();return true;
+ }
+ frostBearFall(z:any,p:number){
+  return this.frostSprite(FROST_INK_FRAMES.icicle,frostIciclePose(z,p,this.reduced.matches));
+ }
+ frostBearWindup(e:any,z:any,p:number){
+  if(z.shape==='sector'&&p>.24){
+   const face=z.angle||0,mouth=frostMouth(e,forestBossFrame(e),Math.cos(face)<-.15),len=32+36*p;
+   const a=Math.atan2(Math.sin(face)*.65+.36,Math.cos(face));
+   this.frostSprite(FROST_INK_FRAMES.breath,{x:mouth.x+Math.cos(a)*len*.48,y:mouth.y+Math.sin(a)*len*.48,width:len,height:20+11*p,angle:a,alpha:.38+.38*p},'windup');
   }
-  return this.draw('impact','frostBearIcicleA',f.x,f.y-36,Math.max(96,r*2.4),.98,0,.50+.49*progress);
+ }
+ frostBear(f:any,enemy?:any){
+  const p=effectProgress(f),a=f.angle||0,r=f.radius,reduced=this.reduced.matches;
+  if(f.shape==='sector'){
+   const drawn=this.frostSprite(FROST_INK_FRAMES.mist,frostMistPose(f,p,reduced));
+   if(drawn&&p<.60){const from=enemy||{x:f.fromX??f.x,y:f.fromY??f.y};const mouth=frostMouth(from,enemy?forestBossFrame(enemy):2,Math.cos(a)<-.15);
+    this.frostSprite(FROST_INK_FRAMES.breath,frostBreathPose(f,p,mouth,reduced));}
+   return drawn;
+  }
+  if(f.shape==='strip'){
+   this.frostSprite(FROST_INK_FRAMES.crack,{x:f.x+Math.cos(a)*r*.5,y:f.y+Math.sin(a)*r*.5,width:r,height:f.halfWidth*2,angle:a,alpha:.68*(1-p)},'ground');
+   const poses=frostPillarPoses(f,p,reduced);let drawn=0;
+   for(const pose of poses)if(this.frostSprite(FROST_INK_FRAMES.pillar,pose))drawn++;
+   return drawn===poses.length;
+  }
+  return this.frostSprite(FROST_INK_FRAMES.shatter,frostShatterPose(f,p,reduced));
  }
  dodgeBrush(f:any){return this.draw('impact','',f.x,f.y-7,61,.68,0,effectProgress(f),undefined,undefined,undefined,11);}
  bossBrush(f:any,forest=false){
