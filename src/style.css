@@ -934,3 +934,11 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 
 /* Ink combat numbers use a local, licensed font and survive offline PWA mode. */
 @font-face{font-family:InkDamage;src:url('/fonts/ink-damage.ttf') format('truetype');font-style:italic;font-weight:700;font-display:swap;}
+/* All-class guide: text remains readable on narrow portrait phones. */
+.comboGuideButtons button{display:grid;gap:3px;place-content:center;min-width:0;min-height:48px;padding:7px 5px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.comboGuideButtons button b{font-size:13px}
+.comboGuideButtons button small{font-size:11px}
+.comboGuideButtons button[aria-pressed=true]{border-color:#e4bd75;background:#395344;box-shadow:inset 0 0 0 1px #e4bd75}
+.comboGuideDetail:not([hidden]){display:grid;gap:7px;padding:10px;border:1px solid #829d75;border-radius:10px;background:#263b30;margin:8px 0;color:#e7e3cd;line-height:1.55;font-size:13px;overflow-wrap:anywhere}
+.comboGuideDetail p{margin:0}.comboGuideDetail>b{color:#f3d59f}.comboGuideDetail>small{color:#c0c9b3}
+.comboGuideSequence{font-weight:700;color:#ebd49e}.comboGuideStatus{color:#c8ecb2;font-size:12px}

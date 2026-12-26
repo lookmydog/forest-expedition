@@ -1,3 +1,4 @@
+import {OTHER_COMBO_PREVIEWS,otherComboPreviewArena,tickOtherCombo,matchesComboEffect} from './combo-guide.mjs';
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 import {classHasKit,kitRank,kitLearned,kitUnlock,defaultKit,kitSetTrial,kitUpgradeLabel} from './class-kits.mjs';
 import {warriorRank,warriorSkillLearned,warriorSkillUnlock,WARRIOR_DEFAULT} from './warrior-kit.mjs';
@@ -102,12 +103,12 @@ export function skillPreviewArena(job,index,profile=freshProfile()){
 // Each guide combo executes actual active skills, using a disposable profile.
 // A maxed branch is supplied only for named Lv45 capstones (never player saves).
 export const MAGE_COMBO_PREVIEWS=Object.freeze([
- {id:'ignition',name:'熔印引爆',steps:['magmaMark','fire'],effect:'mageMagmaIgnition'},
- {id:'phoenix',name:'鳳凰爆炎',steps:['magmaMark','fire'],effect:'magePhoenixFlare',branch:0},
- {id:'frostFlame',name:'霜炎裂變',steps:['ice','fire'],effect:'mageFrostFlame'},
- {id:'iceLightning',name:'冰雷連攜',steps:['ice','lightning'],effect:'mageIceLightning'},
- {id:'storm',name:'霜雷風暴',steps:['iceWall','ice','lightning'],effect:'mageFrostStorm',branch:1},
- {id:'starGate',name:'星門',steps:['guard','starShift','fire'],effect:'mageStarGate',branch:2}
+ {id:'ignition',name:'熔印引爆',steps:['magmaMark','fire'],effect:'mageMagmaIgnition',condition:'熔火印記實際命中，印記有效期間火球命中同一敵人。',result:'消耗印記，追加 16 基礎傷害。'},
+ {id:'phoenix',name:'鳳凰爆炎',steps:['magmaMark','fire'],effect:'magePhoenixFlare',branch:0,talent:'m_kit_phoenix',condition:'熔火印記命中後火球命中同一敵人。',result:'鳳凰爆炎額外附傷，熔印總附傷至多 28。'},
+ {id:'frostFlame',name:'霜炎裂變',steps:['ice','fire'],effect:'mageFrostFlame',fusion:true,condition:'冰凍命中普通敵人後 2.5 秒內火球命中，無熔印。',result:'消耗凍結；最多三敵致盲 1.2 秒，獨立冷卻 8 秒，不追加傷害、不對首領生效。'},
+ {id:'iceLightning',name:'冰雷連攜',steps:['ice','lightning'],effect:'mageIceLightning',condition:'雷擊命中仍處於冰凍狀態的敵人。',result:'消耗冰凍，追加 24 基礎傷害（天賦可改變）。'},
+ {id:'storm',name:'霜雷風暴',steps:['iceWall','ice','lightning'],effect:'mageFrostStorm',branch:1,talent:'m_kit_storm',condition:'冰牆命中後冰凍、雷擊命中同一敵人。',result:'額外冰爆最多三敵，每敵 8 基礎傷害，一次。'},
+ {id:'starGate',name:'星門',steps:['guard','starShift','fire'],effect:'mageStarGate',branch:2,talent:'m_kit_gate',condition:'護盾後星移成功，4 秒內主動法術實際命中。',result:'返還 4 MP 一次，受共同回魔預算限制。'}
 ]);
 export function mageComboPreviewArena(id){
  const combo=MAGE_COMBO_PREVIEWS.find(x=>x.id===id);if(!combo)return null;
@@ -120,10 +121,13 @@ export function mageComboPreviewArena(id){
  kitSetTrial(d.p,loadout);d.e.frozen=0;d.e.trainingDummy=true;d.e.x=565;
  d.combo=combo;d.duration=4.25;d.sequence=combo.steps.map((kind,i)=>({at:.2+i*.75,kind,action:loadout.indexOf(kind)?'skill'+loadout.indexOf(kind):'skill'}));d.nextCast=0;return d;
 }
+export function comboPreviews(job){return job==='mage'?MAGE_COMBO_PREVIEWS:OTHER_COMBO_PREVIEWS[job]||[];}
+export function comboPreviewArena(job,id){return job==='mage'?mageComboPreviewArena(id):otherComboPreviewArena(job,id);}
 export function tickSkillPreview(d,dt){
  if(!d||d.elapsed>=d.duration)return false;
  const delta=Math.min(.05,Math.max(0,dt));d.elapsed+=delta;
- if(d.sequence){const action=d.sequence[d.nextCast];if(action&&d.elapsed>=action.at){d.started=true;d.nextCast++;setInput(d.g,d.p.id,{action:action.action,aimX:action.kind==='starShift'?d.p.x+80:d.e.x,aimY:action.kind==='starShift'?d.p.y-55:d.e.y});}step(d.g,delta);setInput(d.g,d.p.id,{});return d.elapsed<d.duration;}
+ if(d.sequence&&d.p.job!=='mage'){tickOtherCombo(d,delta);return d.elapsed<d.duration;}
+ if(d.sequence){const action=d.sequence[d.nextCast];if(action&&d.elapsed>=action.at){d.started=true;d.nextCast++;setInput(d.g,d.p.id,{action:action.action,aimX:action.kind==='starShift'?d.p.x+80:d.e.x,aimY:action.kind==='starShift'?d.p.y-55:d.e.y});}step(d.g,delta);setInput(d.g,d.p.id,{});if(d.combo&&d.g.fx.some(f=>matchesComboEffect(d.combo,f)))d.triggered=true;return d.elapsed<d.duration;}
  if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}
  if(d.kind==='trap'&&d.elapsed>=1.2&&d.p.traps.length)d.e.x=d.p.x+52;
  step(d.g,delta);setInput(d.g,d.p.id,{});

@@ -1,10 +1,12 @@
+import {talentNode} from './talents.mjs';
+import {skillCatalog} from './engine.mjs';
 import {worldActorArt,WORLD_HERO_CELL,WORLD_MOB_CELL,WORLD_BOSS_CELL} from './world-ink.mjs';
 import {FOREST_BOSS_CELL,FOREST_HERO_CELL,FOREST_MOB_CELL} from './forest-showcase.mjs';
 import {INK_FX_ATLAS,INK_FX_CELL,inkFrame,combatFloat} from './ink-feedback.mjs';
 import {classHasKit,kitIds,sanitizeKitLoadout,kitStoredLoadout} from './class-kits.mjs';
 import {WARRIOR_IDS,sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {isSuspendedJob} from './roster-availability.mjs';
-import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,tickSkillPreview,MAGE_COMBO_PREVIEWS,mageComboPreviewArena} from './skill-guide.mjs';
+import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,tickSkillPreview,comboPreviews,comboPreviewArena} from './skill-guide.mjs';
 import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose,lancerFxLayout,flowerFxLayout,persistentFx,playerFxLayout,rainPose} from './vfx.mjs';
 import {ActorMotionTracker,paintedActorMotion,motionCell} from './actor-motion.mjs';
 const path='/art/battle/';
@@ -34,7 +36,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  const panel=$('skillGuidePanel'),canvas=$('skillGuideCanvas') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
  const tabs=$('skillGuideJobs'),list=$('skillGuideList'),content=$('skillGuideContent'),evoContent=$('skillGuideEvolution'),play=$('skillGuidePlay') as HTMLButtonElement,close=$('skillGuideClose') as HTMLButtonElement;
  let job='warrior',index=0,demo:any=null,frame=0,last=0,returnFocus:HTMLElement|null=null;
- let comboId='';const cloneMotion=new ActorMotionTracker();let previousDemo:any=null,cloneScope=0;
+ let comboId='';let comboDetail:HTMLElement|null=null,comboStatus:HTMLElement|null=null;const cloneMotion=new ActorMotionTracker();let previousDemo:any=null,cloneScope=0;
  const X=(x:number)=>(x-245)*.9+15,Y=(y:number)=>(y-320)*.72+108;
  function sprite(name:string,x:number,y:number,size:number,flip=false,alpha=1,rot=0){const i=getImage(name);if(!ready(i))return;const h=size,w=size*i.naturalWidth/i.naturalHeight;ctx.save();ctx.translate(X(x),Y(y));ctx.scale(flip?-1:1,1);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.drawImage(i,-w/2,-h+.16*h,w,h);ctx.restore();}
  function painted(o:any,scale:number,rm:boolean,opacity=1,stage='forest'){
@@ -52,6 +54,9 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   const persistent=persistentFx([p],g.enemies,t,p.id);
   const paintLayer=(layer:string)=>{for(const e of persistent.filter(e=>e.layer===layer)){if(e.range){ctx.strokeStyle='#c9e1aa60';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(X(e.x),Y(e.y),e.range*.9,e.range*.72,0,0,Math.PI*2);ctx.stroke();}fx(sustainPose(e.art,t,e.ttl,rm),e.x,e.y,Math.min(275,e.size*.88),e.angle,e.opacity,e.art);}};
   paintLayer('ground');
+  // The actual sandbox telegraph for interrupted / guarded hits.
+  if(demo.combo)for(const e of g.enemies){const w=e.telegraph;if(!w)continue;ctx.save();ctx.strokeStyle='#b6514c';ctx.fillStyle='#9d413c44';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(X(w.x),Y(w.y),w.radius*.9,w.radius*.72,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
+
   if(previousDemo!==demo){previousDemo=demo;cloneScope++;}
   cloneMotion.begin(String(cloneScope),t);
   if(p.foxDouble?.hp>0){const c={...p.foxDouble,job:'fox',decoy:true,shadowDouble:true};if(!painted(c,.67,rm,.83))sprite('fox',c.x,c.y,76,Math.cos(c.facing)<0,.82);
@@ -64,19 +69,48 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   for(const q of g.projectiles){if(q.delay>0)continue;if(q.type==='rain'){fx(rainPose(q,rm),q.x,q.y-q.radius*.23,q.radius*1.8,0,.9);continue;}const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,a==='vineA'?(q.type==='vineBolt'?70:45):q.kind==='backshot'?68:q.type==='summonFeather'?55:40,Math.atan2(q.dy||0,q.dx||0),1,a);}
   for(const f of g.fx){const art=effectArt(f,job);if(art&&f.kind!=='damage'){const layout=playerFxLayout(f,job)||lancerFxLayout(f)||flowerFxLayout(f);const size=layout?Math.min(job==='flower'?260:205,layout.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),layout?.x??f.x,layout?.y??f.y-14,size,layout?.angle??f.facing??0,layout?.opacity??1,art,f);}
    if(f.text&&['damage','heal','combo','summonAppear','lanceThrust'].includes(f.kind)){const num=combatFloat(f,rm);if(num&&drawBrushNumber(ctx,num,X(f.x),Y(f.y)-17-num.rise*.56))continue;ctx.font=num?'italic bold '+Math.round(num.size*.75)+'px InkDamage, system-ui':'bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#211c1c';ctx.lineWidth=3;const y=Y(f.y)-35-(num?.rise??(1-f.ttl)*14)*.5;const txt=num?.text??String(f.text);ctx.strokeText(txt,X(f.x),y);ctx.fillStyle=num?.color??(f.kind==='heal'?'#b5edaf':'#ffe0a2');ctx.fillText(txt,X(f.x),y);ctx.textAlign='left';}}
-  ctx.fillStyle='#111c19d9';ctx.fillRect(0,180,480,30);ctx.font='12px system-ui';ctx.fillStyle='#e9e2c9';ctx.fillText('HP '+Math.ceil(p.hp)+'/'+p.maxHp+'   MP '+Math.ceil(p.mp)+'/'+p.maxMp,12,198);ctx.fillStyle='#f0d1a4';ctx.textAlign='right';ctx.fillText('累積傷害 '+Math.round(g.enemies.reduce((n:number,e:any)=>n+e.maxHp-e.hp,0)),468,198);ctx.textAlign='left';
+  ctx.fillStyle='#111c19d9';ctx.fillRect(0,180,480,30);ctx.font='12px system-ui';ctx.fillStyle='#e9e2c9';ctx.fillText('HP '+Math.ceil(p.hp)+'/'+p.maxHp+'   MP '+Math.ceil(p.mp)+'/'+p.maxMp+(job==='fox'?'   妖力 '+Math.floor(p.foxPower||0):''),12,198);ctx.fillStyle='#f0d1a4';ctx.textAlign='right';ctx.fillText('累積傷害 '+Math.round(g.enemies.reduce((n:number,e:any)=>n+e.maxHp-e.hp,0)),468,198);ctx.textAlign='left';
  }
  onAssetReady=()=>{if(!panel.hidden&&!frame)paint()};
- function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;play.textContent='播放技能演示';}
- function loop(now:number){if(panel.hidden||document.hidden){stop();return;}if(!last||now-last>=48){last=now;const more=tickSkillPreview(demo,.05);paint();if(!more){stop();return;}}frame=requestAnimationFrame(loop);}
- function replay(){stop();demo=comboId&&job==='mage'?mageComboPreviewArena(comboId):skillPreviewArena(job,index);paint();if(demo?.combo){const c=demo.combo;panel.querySelector('.skillGuideDemoBar small')!.textContent=c.name+' · '+(c.branch===undefined?'Lv.1 基礎融合':'Lv.60 終極天賦演示');}play.textContent='重新播放';frame=requestAnimationFrame(loop);}
+ function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;play.textContent=comboId?'重新播放連攜':'播放技能演示';}
+ function loop(now:number){if(panel.hidden||document.hidden){stop();return;}if(!last||now-last>=48){last=now;const more=tickSkillPreview(demo,.05);paint();if(comboStatus&&demo.combo){const action=demo.activeStep||demo.combo.steps[Math.max(0,demo.nextCast-1)];comboStatus.textContent=demo.triggered?'✓ 實際觸發 '+demo.combo.name:demo.started?'演示中：'+(skillCatalog(job).find((x:any)=>x.kind===action)?.name||action||'準備'):'準備演示';if(!more&&!demo.triggered)comboStatus.textContent='本次未觸發，請重新播放';}if(!more){stop();return;}}frame=requestAnimationFrame(loop);}
+ function replay(){
+  stop();demo=comboId?comboPreviewArena(job,comboId):skillPreviewArena(job,index);paint();
+  if(demo?.combo){const c=demo.combo;panel.querySelector('.skillGuideDemoBar small')!.textContent=c.name+' · '+(c.talent?'Lv.60 天賦演示':'基礎連攜演示')+'・獨立模擬';if(comboStatus)comboStatus.textContent='準備演示';}
+  play.textContent=comboId?'重新播放連攜':'重新播放';frame=requestAnimationFrame(loop);
+ }
+ function showCombo(c:any){
+  comboId=c.id;
+  const catalog=skillCatalog(job),name=(k:string)=>k==='attack'?'普攻':catalog.find((x:any)=>x.kind===k)?.name||k;
+  const steps=c.sequence?c.sequence.filter((x:any)=>x.kind).map((x:any)=>name(x.kind)):c.steps.map(name);
+  const compact:string[]=[];for(let i=0;i<steps.length;i++){let n=1;while(steps[i+n]===steps[i])n++;compact.push(steps[i]+(n>1?' ×'+n:''));i+=n-1;}
+  const talent=c.talent?talentNode(c.talent):null,profile=readProfile(job);
+  const required=talent?talent.name+'（Lv.'+(talent.level||5)+'；'+((profile.talents?.[talent.id]||0)>0?'已習得':'尚未習得，可試看')+'）':'無指定天賦；須已習得並配置技能';
+  comboStatus=text('p','準備演示','comboGuideStatus');
+  comboDetail!.replaceChildren(text('b',c.name+(c.fusion?' · 融合技':talent?' · 天賦衍生':' · 基礎連攜')),text('p',compact.join(' → '),'comboGuideSequence'),text('small','天賦條件：'+required),text('p','觸發：'+c.condition),text('p','效果：'+c.result),comboStatus);
+  comboDetail!.hidden=false;
+  content.querySelectorAll<HTMLButtonElement>('[data-guide-combo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.guideCombo===c.id)));
+  replay();canvas.scrollIntoView({block:'end'});
+ }
  function render(){
-  stop();comboId='';const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;render();};return b;}));
+  stop();comboId='';comboDetail=null;comboStatus=null;play.textContent='播放技能演示';const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;render();};return b;}));
   $('skillGuidePortrait').className='jobPortrait '+job;$('skillGuideJobTitle').textContent=GUIDE_JOBS[job]+(getUnlocked(job)?'':'（尚未解鎖・可預覽）');$('skillGuideJobDesc').textContent=JOB_GUIDES[job];
   list.replaceChildren(...(classHasKit(job)?[-1,0,1,2,3,4,5,6,7]:[-1,0,1,2,3]).map(i=>{const s=guideEntry(job,i,profile)!,b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(index===i));b.append(text('b',s.name),text('small',i===-1?'Space':classHasKit(job)?(['Q','E','R','F'][sanitizeKitLoadout(kitStoredLoadout(profile,job),profile,job).indexOf(kitIds(job)[i])]||'未配置'):['Q','E','R','F'][i]));b.onclick=()=>{index=i;render();};return b;}));
   const s=guideEntry(job,index,profile)!;const hint=panel.querySelector('.skillGuideDemoBar small')!;hint.textContent='Lv.1 基礎技能演示 · '+(s.kind==='lightning'?'已冰凍目標':s.kind==='moonBurst'?'預先疊三層月印':s.kind==='summonResonance'?'預先召喚狼與鳥':s.kind==='warriorRiposte'?'預先取得反擊機會':'獨立模擬');const stats=document.createElement('div');stats.className='guideStats';for(const [label,value] of [['消耗',s.cost],['冷卻',s.cd],['基礎效果值',s.damage],['持續／機制',s.duration]]){const n=document.createElement('div');n.append(text('small',label),text('b',value));stats.append(n);}
   content.replaceChildren(text('h3',s.name+'　'+s.level),text('p',s.description),stats,text('p',s.upgrade,'guideUpgrade'));
-  if(job==='mage'){const combos=MAGE_COMBO_PREVIEWS.filter(c=>c.steps.includes(s.kind));if(combos.length){const row=document.createElement('div');row.className='guideStats';for(const c of combos){const b=document.createElement('button');b.type='button';b.textContent='連攜演示 · '+c.name;b.onclick=()=>{comboId=c.id;replay();canvas.scrollIntoView({block:'center'});};row.append(b);}content.append(text('h3','融合與連攜演示'),row);}}
+  const combos=comboPreviews(job);
+  if(combos.length){
+   const row=document.createElement('div');row.className='guideStats comboGuideButtons';
+   const related=(c:any)=>c.steps.includes(s.kind)||c.related?.includes(s.kind);
+   for(const c of [...combos].sort((a,b)=>Number(!!related(b))-Number(!!related(a)))){
+    const b=document.createElement('button');b.type='button';b.dataset.guideCombo=c.id;b.setAttribute('aria-pressed','false');
+    b.append(text('b',c.name),text('small',c.fusion?'融合技':c.talent?'天賦衍生':'基礎連攜'));
+    b.onclick=()=>showCombo(c);row.append(b);
+   }
+   comboDetail=document.createElement('div');comboDetail.className='comboGuideDetail';comboDetail.hidden=true;
+   content.append(text('h3','融合與連攜演示'),text('p','本職業全部連攜（即使尚未習得，也可觀看獨立實戰演示）。','muted'),row,comboDetail);
+  }
+
   if(s.pet)content.append(text('p','夢靈原始 HP 係數 '+s.pet.hp+'｜攻擊間隔 '+s.pet.interval+' 秒｜射程 '+s.pet.range+'。實際 HP 隨角色等級、最大 HP 與強化增加。','muted'));
   evoContent.replaceChildren();if(s.evolutions.length){evoContent.append(text('h3','技能進化（Lv.'+s.evolutions[0].unlocks+' 開放）'));for(const e of s.evolutions){const box=document.createElement('div');box.className='guideEvolution';box.append(text('b',e.name+(e.active?' ✓ 已啟用':!e.available?' · 未解鎖':'')),text('small',e.desc));evoContent.append(box);}}
   demo=skillPreviewArena(job,index);paint();if(!reduced())replay();else setTimeout(()=>{if(!panel.hidden)paint()},180);
