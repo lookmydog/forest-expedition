@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,addPlayer,step,stages} from './src/engine.mjs';
 import {attackContains,attackZones,attackOutline} from './src/attack-geometry.mjs';
-import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,CRYSTAL_MINE_DELAY,CRYSTAL_MINE_SPACING,CRYSTAL_SHARD_LIFE,CRYSTAL_SHARD_RADIUS,crystalTelegraph,crystalShardPosition,crystalShards} from './src/crystal-boss.mjs';
+import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,CRYSTAL_MINE_DELAY,CRYSTAL_MINE_SPACING,CRYSTAL_SHARD_LIFE,CRYSTAL_SHARD_RADIUS,CRYSTAL_BEAM_CONVERGE,CRYSTAL_BEAM_HOLD,CRYSTAL_SHARD_ANGULAR_SPEED,crystalBeamProgress,crystalTelegraph,crystalShardPosition,crystalShards} from './src/crystal-boss.mjs';
 const clears=Object.fromEntries(stages.map(s=>[s.id,1]));
 const close=(a,b,tol=.001)=>assert(Math.abs(a-b)<tol,a+' != '+b);
 function arena(index,party=false){
@@ -19,7 +19,7 @@ test('telegraphs cycle, exact strip geometry and wall/arena bound charge and bea
  const a=crystalTelegraph(e,t,g),b=crystalTelegraph({...e,pattern:2},t,g),c=crystalTelegraph({...e,pattern:3},t,g);
  assert.deepEqual([a.pattern,b.pattern,c.pattern],CRYSTAL_PATTERNS);
  assert(a.shape==='strip'&&b.shape==='strip');assert(a.radius>=180);assert(b.radius>a.radius);
- assert(attackContains({x:480,y:280},a));assert(!attackContains({x:480,y:330},a));assert.equal(attackOutline(a).length,4);
+ assert(attackContains({x:480,y:280},a));assert.equal(a.halfWidth,60);assert(attackContains({x:480,y:330},a));assert(!attackContains({x:480,y:345},a));assert.equal(b.radius,622);assert.equal(attackOutline(a).length,4);
  const wall={walls:[{x:500,y:190,w:30,h:200}]};const clipped=crystalTelegraph(e,t,wall);assert(clipped.radius<174);
  const edge=crystalTelegraph({...e,x:890}, {x:920,y:280},g);assert(edge.radius<=32);
 });
@@ -48,12 +48,15 @@ test('actual charge does not hit perpendicular side and respects warning directi
  while(boss.crystalCharge)step(g,.05);
  assert.equal(p.hp,hp);close(boss.x,ox+q.radius);close(boss.y,280);
 });
-test('actual beam locks lane, no damage before overlap; center hit, side outside safe',()=>{
+test('beam tracks moving target during half-duration convergence, locks at overlap for one second, then hits once',()=>{
  for(const hit of [true,false]){
   const {g,p,boss}=arena(1),q=boss.telegraph,hp=p.hp;
-  Object.assign(p,{x:480,y:hit?280:280+q.halfWidth+4,inv:0});
-  q.remaining=.3;step(g,.05);assert.equal(p.hp,hp);q.remaining=.01;step(g,.05);
-  assert.equal(p.hp<hp,hit);
+  close(q.remaining,CRYSTAL_BEAM_CONVERGE+CRYSTAL_BEAM_HOLD);
+  p.y=360;step(g,.05);assert(q.angle>0);assert(crystalBeamProgress(q)>0);
+  p.y=280;while(!q.beamLocked)step(g,.05);
+  close(q.angle,0);close(q.radius,622);close(q.remaining,1);assert.equal(crystalBeamProgress(q),1);
+  Object.assign(p,{x:850,y:hit?280:280+q.halfWidth+4,inv:0});for(let i=0;i<19;i++){step(g,.05);assert.equal(p.hp,hp);close(q.angle,0);}
+  step(g,.05);assert.equal(p.hp<hp,hit);
   const fx=g.fx.find(f=>f.pattern===CRYSTAL_PATTERNS[1]);assert(fx);assert.equal(fx.shape,'strip');close(fx.halfWidth,q.halfWidth);close(fx.angle,q.angle);
  }
 });
@@ -70,9 +73,18 @@ test('five outward rotating crystals use actual individual positions, bounded li
  for(let i=0;i<5;i++){const next=crystalShardPosition(first,first.age+.05);Object.assign(p,{x:next.x,y:next.y,inv:0});step(g,.05);}
  assert.equal(p.hp,after);assert.equal(first.hitIds.filter(id=>id===p.id).length,1);
  Object.assign(p,{x:850,y:520,inv:0});
- for(let i=0;i<50;i++)step(g,.05);
+ for(let i=0;i<Math.ceil(CRYSTAL_SHARD_LIFE/.05)+2;i++)step(g,.05);
  assert.equal(g.hazards.filter(h=>h.kind==='crystalShard').length,0);
 });
 test('owner death cancels crystal hazards and no phantom post-clear damage',()=>{
  const {g,p,boss}=arena(2);boss.telegraph.remaining=.01;step(g,.05);assert.equal(g.hazards.filter(h=>h.kind==='crystalShard').length,5);boss.hp=0;const hp=p.hp;step(g,.05);assert.equal(g.hazards.filter(h=>h.kind==='crystalShard').length,0);assert(p.hp>=hp);
+});
+
+test('map-wide shards reach all quadrants and remain on the map after wall reflection at +30% angular speed',()=>{
+ close(CRYSTAL_SHARD_ANGULAR_SPEED,1.755);
+ for(const e of [{x:480,y:320,id:'c'},{x:100,y:100,id:'c'}]){
+  const s=crystalShards(e,0),all=[];for(let age=0;age<=CRYSTAL_SHARD_LIFE;age+=.025)for(const h of s)all.push(crystalShardPosition(h,age));
+  assert(all.every(p=>p.x>=54&&p.x<=906&&p.y>=54&&p.y<=586));
+  for(const [x,y] of [[90,90],[870,90],[90,550],[870,550]])assert(all.some(p=>Math.hypot(p.x-x,p.y-y)<160));
+ }
 });

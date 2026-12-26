@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,crystalShardPosition} from './crystal-boss.mjs';
+import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,crystalShardPosition,crystalBeamProgress} from './crystal-boss.mjs';
 import {attackOutline} from './attack-geometry.mjs';
 type G=Phaser.GameObjects.Graphics;
 const clamp=(x:number,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -51,8 +51,14 @@ export function crystalWarning(ground:G,over:G,e:any,q:any,p:number,cheap:boolea
  // The fixed faint footprint is the actual hit width; two high-contrast
  // red parallel countdown lines converge to its center and meet on fire.
  polygon(ground,pts,0x8f8fff,.13+.08*p);over.lineStyle(1.4,0xf4b2a7,.55);path(over,pts);over.strokePath();
+ p=crystalBeamProgress(q);
  const side=q.halfWidth*(1-p);
  for(const sign of [-1,1])line(over,beamPoint(q,0,side*sign),beamPoint(q,q.radius,side*sign),3.4,0xff6d64,.98);
+ if(q.beamLocked){
+  // Hold the merged red line and pulse the footprint for one second.
+  polygon(ground,pts,0xff7555,.16+.16*(1-q.remaining));
+  line(over,beamPoint(q,0,0),beamPoint(q,q.radius,0),4.5,0xff504a,1);
+ }
  for(let i=0;i<(cheap?4:8);i++){const u=q.radius*(i+.5)/(cheap?4:8);prism(ground,beamPoint(q,u,0).x,beamPoint(q,u,0).y,2.5+2*p,q.angle+Math.PI/2,.24+.48*p);}
  prism(over,q.x,q.y-22,10+5*p,q.angle+Math.PI/2,.8);
 }

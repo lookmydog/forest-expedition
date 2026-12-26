@@ -3,7 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {createGame,addPlayer,step,stages} from './src/engine.mjs';
 import {difficultyKey,DIFFICULTY_IDS} from './src/difficulty.mjs';
 import {attackZones,attackContains} from './src/attack-geometry.mjs';
-import {TREANT_PATTERNS,TREANT_BITE,treantTelegraph,plantingPositions} from './src/treant-boss.mjs';
+import {TREANT_PATTERNS,TREANT_BITE,treantTelegraph,plantingPositions,treantVineSweep} from './src/treant-boss.mjs';
 function arena(pattern=0,{difficulty='normal',party=false}={}){
  const g=createGame('forest',false,true,()=>.1,{advanced:true,difficulty,party,partyKit:party});g.totalWaves=1;
  const p=addPlayer(g,'solo','warrior',{level:28,clears:Object.fromEntries(stages.flatMap(s=>DIFFICULTY_IDS.map(d=>[difficultyKey(s.id,d),1])))});g.partyLobby=false;step(g,.05);
@@ -52,3 +52,17 @@ test('phase transition keeps established reinforcement rules and increases plant
 });
 
 test('painted vine bundle is a compact alpha WebP suitable for both rotated lanes',()=>{const b=readFileSync('public/art/battle/treant-vine-bundle.webp');assert.equal(b.toString('ascii',8,12),'WEBP');assert.equal(b.toString('ascii',12,16),'VP8X');assert(b[20]&0x10);const w=1+b.readUIntLE(24,3),h=1+b.readUIntLE(27,3);assert(h>w*3&&h<=1100&&b.length<160000);});
+
+test('umbrella bundles close in half the time and end on the exact safe-gap strips',()=>{
+ const {e,p,g}=arena(2),q=e.telegraph;assert.equal(q.remaining,.86);
+ for(const [i,z] of attackZones(q).entries()){
+  const side=i===0?-1:1;assert.equal(treantVineSweep(z,side,0).angle,z.angle+side*Math.PI/3);assert.deepEqual(treantVineSweep(z,side,1),z);
+ }
+});
+test('summoned flowers persist until killed, remain bounded, and expose independently damageable HP',()=>{
+ const {g,e}=arena(0);e.telegraph.remaining=.01;step(g,.05);const flowers=g.enemies.filter(a=>a.kind==='treantFlower');
+ assert.equal(flowers.length,2);assert(flowers.every(f=>f.summoned&&f.hp===f.maxHp&&f.hp>0));
+ e.cd=100;e.recovery=100;for(let i=0;i<170;i++)step(g,.05);
+ assert(flowers.every(f=>g.enemies.includes(f)));assert.equal(plantingPositions(e,g.players[0],g).length,0);
+ flowers[0].hp=0;step(g,.05);assert.equal(plantingPositions(e,g.players[0],g).length,1);
+});

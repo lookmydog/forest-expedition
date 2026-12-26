@@ -19,3 +19,9 @@
 - 星晶光束：兩條紅色線從固定攻擊寬度外側往中央收合，交疊便立刻射出光束，超出紅線原始預警範圍不受傷。
 - 五晶旋散：同步產生 5 顆小水晶，邊旋轉邊向外擴散；各自具移動碰撞判定，每顆對同一對象只判定一次，不使用隱形整圈攻擊。
 - 保留原始 HP、覺醒與封印儀式，新增效果不掉落戰利品；首領死亡後剩餘晶雷與碎晶清除。
+
+## Second pass (player feedback)
+- Tree: two thorn bundles open outward by 60° and close inward in 0.86s (was 1.72s), with the 120-unit center escape lane still safe on impact. Preview shows final collision strips as well as animated bundles. Stationary summoned flowers have independent visible red HP bars and live until defeated or their owner dies. Replant only vacant slots (normal 2, awakening/hard 3); no additional loot or XP.
+- Mushroom: parent jump radius 101/110 → 202/220; warn 1.65 → 1.20s. Child radius 78 unchanged, warn 1.50 → 1.05s. Poison and split health budget unchanged.
+- Crystal: charge half-width 40 → 60 (full width 80 → 120); mines remain 1s. Beam tracks the original live target for .725s (half former convergence), locks at overlap, holds for 1.0s, then fires once to arena boundary. Five shards cover the arena with reflecting edges; angular speed 1.35 → 1.755 rad/s, total life 5.4s, swept substeps and per-shard target deduplication. No added damage or HP. Multiplayer charge actor and trail share the same snap pose.
+- Validation: 585 automated tests passed; built offline cache forest-rpg-c5c595b7c31a. 168 matched before/after isolated boss room pairs (7 professions × 4 difficulties × 2 seeds × 3 stages), fixed reaction/dodge controller, all 168 updated rooms cleared within 60s with no deaths. Initial boss HP unchanged; isolated test profiles untouched. Minimum remaining HP ratio by lowest sample: Tree .515, Mushroom .286, Crystal .373. This is a seeded engine probe, not full manual dungeon/device verification.

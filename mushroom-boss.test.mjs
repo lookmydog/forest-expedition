@@ -15,7 +15,7 @@ function arena(next=0,party=false){
 test('alternating mushroom poison and fixed jump warnings; child range is smaller',()=>{
  const e={x:480,y:300,hp:300,maxHp:300,pattern:1},t={x:640,y:300};
  const q=mushroomTelegraph(e,t,free),j=mushroomTelegraph({...e,pattern:2},t,free),c=mushroomTelegraph({...e,pattern:2,mushroomChild:true},t,free);
- assert.equal(q.pattern,MUSHROOM_POISON);assert.equal(q.radius,77);assert.equal(j.pattern,MUSHROOM_JUMP);assert.equal(j.radius,101);assert(c.radius<j.radius);
+ assert.equal(q.pattern,MUSHROOM_POISON);assert.equal(q.radius,77);assert.equal(j.pattern,MUSHROOM_JUMP);assert.equal(j.radius,202);assert.equal(j.remaining,1.2);assert.equal(c.remaining,1.05);assert.equal(c.radius,78);assert(c.radius<j.radius);assert.equal(mushroomTelegraph({...e,pattern:2,hp:100},t,free).radius,220);
  assert.equal(mushroomProgress({...j,total:j.remaining}),0);assert.equal(mushroomProgress({...j,total:j.remaining,remaining:0}),1);
  assert.equal(mushroomAirborne({telegraph:j}),true);
 });
