@@ -1,3 +1,5 @@
+import {EXTRA_EVOLUTIONS} from './extra-evolutions.mjs';
+import {kitLearned,kitIds} from './class-kits.mjs';
 import {FENRIR_EVOLUTIONS} from './fenrir.mjs';
 import {CHAPTER_THREE_POWERS} from './chapter-three.mjs';
 // Two freely swappable evolutions for each active skill.
@@ -52,7 +54,12 @@ export const evolutions={
  [option('lance_watch','守勢架槍','精準反擊時間窗 +0.16 秒。',{window:.16}),option('lance_riposte','碎星反擊','精準反擊傷害 +35%。',{damage:1.35})]
  ]
 };
-export const evolutionLevel=i=>[5,7,9,11][i];
+for(const [job,rows] of Object.entries(EXTRA_EVOLUTIONS))evolutions[job].push(...rows);
+export const evolutionLevel=i=>[5,7,9,11,14,18,22,26][i];
+export const evolutionOptions=job=>job==='fenrir'?FENRIR_EVOLUTIONS:evolutions[job]||[];
+export const evolutionUnlocked=(profile,job,i)=>Number.isInteger(i)&&!!evolutionOptions(job)[i]&&profile.level>=evolutionLevel(i)&&(i<4||kitLearned(profile,job,kitIds(job)[i]));
+// Resolve by stable identity; unlearned, out-of-class or locked options never apply.
+export function extraEvolutionMods(p,kind){const i=kitIds(p.job).indexOf(kind);return i>=4&&evolutionUnlocked(p.profile,p.job,i)?evolutionFor(p,i)?.mods||{}:{};}
 export function evolutionFor(p,i){return (p.job==='fenrir'?FENRIR_EVOLUTIONS:evolutions[p.job])?.[i]?.find(o=>o.id===p.profile?.evolutions?.[i])||null;}
 export const cardPowers={
  slime:'滿星：受重傷時自動獲得短暫護盾，每 16 秒一次。',

@@ -1,8 +1,9 @@
+import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 import {classHasKit,kitRank,kitLearned,kitUnlock,defaultKit,kitSetTrial,kitUpgradeLabel} from './class-kits.mjs';
 import {warriorRank,warriorSkillLearned,warriorSkillUnlock,WARRIOR_DEFAULT} from './warrior-kit.mjs';
 // Read-only guide. Values come from the combat definitions, not a second skill table.
 import {skills,skillCatalog,skillUpgradeStats,basicAttackInfo,createGame,addPlayer,freshProfile,step,setInput} from './engine.mjs';
-import {evolutions,evolutionLevel,evolutionFor} from './builds.mjs';
+import {evolutions,evolutionLevel,evolutionFor,evolutionUnlocked} from './builds.mjs';
 import {SUMMONS} from './summoner.mjs';
 import {talentTrees,talentState} from './talents.mjs';
 export const GUIDE_JOBS={warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
@@ -58,7 +59,7 @@ const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
  if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
- const s=skillCatalog(job)[index],rank=skillUpgradeStats(kitRank(profile,job,index)),evo=index<4?evolutionFor({job,profile},index):null,pet=SUMMONS[s.kind];
+ const s=skillCatalog(job)[index],rank=skillUpgradeStats(kitRank(profile,job,index)),evo=evolutionUnlocked(profile,job,index)?evolutionFor({job,profile},index):null,pet=SUMMONS[s.kind];
  let [description,duration]=desc[s.kind]||[s.description,'單次命中或有條件的持續效果'];if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.kind)+(kitLearned(profile,job,s.kind)?'（已習得）':'（未習得，可試看）');if(job==='warrior'&&s.kind==='guard'){description+=' 區網合作中同時嘲諷 260 距離內可視敵人（含首領）4 秒。';}let damage=s.damage?String(s.damage):'無基礎傷害';
  if(s.kind==='triple')damage+='（三箭合計，皆命中時）';
  else if(s.kind==='summonResonance')damage=s.damage+'%（召喚獸傷害增益）';
@@ -67,6 +68,7 @@ export function guideEntry(job,index,profile=freshProfile()){
  else if(s.kind==='foxOrbit')damage+='（每團狐火）';
  else if(s.kind==='foxCharm')damage+='（魅惑基礎係數；初傷 ×0.6）';
  else if(s.heal)damage=(s.damage?damage+'；':'')+'治癒 '+round(s.heal*100)+'% 最大 HP'+(s.kind==='bloomField'?'／秒':'');
+ if(index>=4&&evo)description+=' 目前進化：'+evo.name+'（'+evo.desc+'）'+(s.kind==='foxDouble'?'；實際消耗 '+(FOX_DOUBLE_POWER_COST+(evo.mods.powerCost||0))+' 妖力。':'');
  let upgrade='目前 Lv.'+rank.level+'：'+(kitUpgradeLabel(s.kind,rank.level-1)||'傷害 +'+rank.damagePercent+'%');
  if(s.kind==='warriorRally')upgrade='目前 Lv.'+rank.level+'：戰意領域延長 '+round(rank.guardBonus)+' 秒';else if(s.kind==='guard')upgrade='目前 Lv.'+rank.level+'：護盾時間 '+round(2.6+rank.guardBonus)+' 秒（基礎＋強化）';
  else if(s.kind==='lanceParry')upgrade='目前 Lv.'+rank.level+'：反擊傷害 +'+rank.damagePercent+'%、護盾 '+round(1.6+rank.guardBonus)+' 秒';
@@ -74,7 +76,7 @@ export function guideEntry(job,index,profile=freshProfile()){
  else if(pet)upgrade='目前 Lv.'+rank.level+'：新召喚傷害 +'+rank.damagePercent+'%、HP +'+round(rank.damagePercent/2)+'%';
  else if(s.kind==='summonResonance')upgrade='目前 Lv.'+rank.level+'：增傷 '+round(s.damage*rank.damageMultiplier)+'%（基礎＋強化）';
  else if(s.heal)upgrade='目前 Lv.'+rank.level+'：'+(s.damage?'傷害與':'')+'治癒量 +'+rank.damagePercent+'%';
- return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval}:null,evolutions:(evolutions[job][index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index)}))};
+ return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+' 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval}:null,evolutions:(evolutions[job][index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index),available:evolutionUnlocked(profile,job,index)}))};
 }
 // Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
 export function skillPreviewArena(job,index,profile=freshProfile()){
@@ -89,7 +91,7 @@ export function skillPreviewArena(job,index,profile=freshProfile()){
  if(classHasKit(job)&&index>=4)kitSetTrial(p,[kind,...defaultKit(job).slice(0,3)]);
  if(kind==='lanceParry'){e.frozen=0;e.cd=999;e.telegraph={remaining:.36,x:p.x,y:p.y,radius:90,pattern:'突襲'};}
  if(kind==='moonBurst'){e.moonMarks=3;e.moonOwner=p.id;e.moonMarkTime=9;}
- if(kind==='foxRelease')p.foxPower=100;
+ if(kind==='foxRelease'||kind==='foxDouble')p.foxPower=100;
  if(['moonTwin','moonReturn','moonReap','foxTail','snipe'].includes(kind)){e.x=kind==='snipe'?680:455;if(kind==='moonReap'){e.moonOwner=p.id;e.moonMarks=3;e.moonMarkTime=9;}}
  if(['dreamDeploy','dreamSwap','dreamProtect'].includes(kind)){kitSetTrial(p,[kind,'summonWolf','summonBird','summonGolem']);setInput(g,p.id,{action:'skill1',aimX:e.x,aimY:e.y});step(g,.05);p.mp=p.maxMp;g.fx=[];}
  if(kind==='pureDew')p.terrainSlow=3;

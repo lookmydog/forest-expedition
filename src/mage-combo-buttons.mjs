@@ -1,3 +1,4 @@
+import {extraEvolutionMods} from './builds.mjs';
 // Read-only view of authoritative combat state. Never cast, reserve a target,
 // change a cooldown, consume a mark or alter the simulation from HUD code.
 import {kitEnabled,kitLoadout} from './class-kits.mjs';
@@ -28,7 +29,7 @@ export function mageComboHints(player,state,preferredId=null){
    frozen=e.trainingDummy&&e.frozen>30?0:Math.max(0,e.frozen||0),freezeWindow=(player.profile?.specialty==='storm'?3.5:2.5)+talent('m_ice')+talent('m_chill');
   // Exactly match ignition's precedence on each target. A different monster's
   // mark does not suppress a valid frost/flame opportunity on this monster.
-  if(mag>0)add('fire',talent('m_kit_phoenix')?'phoenix':'ignition',mag,4+.5*talent('m_kit_mark'),e.id);
+  if(mag>0)add('fire',talent('m_kit_phoenix')?'phoenix':'ignition',mag,4+.5*talent('m_kit_mark')+(extraEvolutionMods(player,'magmaMark').markTime||0),e.id);
   else if(state.mageFusion!==false&&e.kind!=='boss'&&!player.procs?.frostFlame&&has('ice')&&frozen>0&&ice>0)
    add('fire','frostFlame',Math.min(ice,frozen),MAGE_FUSION.frostFlame.window,e.id);
   if(frozen>0){

@@ -37,7 +37,7 @@ test('fox release follows actual equipped identities, not slot indexes, spending
  const {g,p,e}=arena('fox',['foxRelease','foxTail','foxSoul','foxOrbit']);p.foxPower=99;p.cooldowns.skill1=8;p.cooldowns.skill2=8;p.cooldowns.skill3=8;assert.equal(actionWait(g,p,'skill'),Infinity);p.foxPower=100;const mp=p.mp;cast(g,p,'foxRelease',e);assert.equal(p.foxPower,0);assert(p.cooldowns.skill1>7);assert(p.cooldowns.skill2>7);assert(p.cooldowns.skill3<1);assert(p.mp>=mp);
 });
 test('shadow copy snapshots 50% hp and fixed lifetime, no resource gain from its attacks',()=>{
- const {g,p,e}=arena('fox',['foxDouble','foxTail','foxSoul','foxOrbit']);cast(g,p,'foxDouble',e);assert.equal(p.foxDouble.maxHp,Math.ceil(p.maxHp*.5));assert(p.skillFloorUntil.skill-g.time>=14.99);const power=p.foxPower;for(let i=0;i<100;i++)step(g,dt);assert.equal(p.foxPower,power);assert(e.hp<e.maxHp);for(let i=0;i<30;i++)step(g,dt);assert.equal(p.foxDouble,null);
+ const {g,p,e}=arena('fox',['foxDouble','foxTail','foxSoul','foxOrbit']);p.foxPower=100;cast(g,p,'foxDouble',e);assert.equal(p.foxDouble.maxHp,Math.ceil(p.maxHp*.5));assert(p.skillFloorUntil.skill-g.time>=14.99);const power=p.foxPower;for(let i=0;i<100;i++)step(g,dt);assert.equal(p.foxPower,power);assert(e.hp<e.maxHp);for(let i=0;i<30;i++)step(g,dt);assert.equal(p.foxDouble,null);
 });
 test('flower bloom has standalone heals without a seed',()=>{
  const {g,p}=arena('flower',['spiritBloom','springWard','pureDew','healBloom']);p.hp=Math.floor(p.maxHp*.5);const before=p.hp;cast(g,p,'spiritBloom',p);for(let i=0;i<35;i++)step(g,dt);assert(p.hp>before);
@@ -50,7 +50,7 @@ test('shadow copy has independent painted attack poses and directional effects p
  const {effectPose,playerFxLayout,effectProgress}=await import('./src/vfx.mjs');
  const {cueForFx}=await import('./src/audio-events.mjs');
  const {g,p,e}=arena('fox',['foxDouble','foxTail','foxSoul','foxOrbit']);
- cast(g,p,'foxDouble',e);const c=p.foxDouble;
+ p.foxPower=100;cast(g,p,'foxDouble',e);const c=p.foxDouble;
  assert(c);assert.equal(c.pose,undefined);const ownPower=p.foxPower,seen=new Set();let hits=0;
  for(let i=0;i<100;i++){
   const before=e.hp;step(g,dt);
