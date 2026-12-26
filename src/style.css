@@ -867,3 +867,31 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
  #hud .runeTaskRow button{height:23px;min-height:23px!important}
  #hud .trainingStats{height:43px}#hud .trainingStats div{line-height:12px}
 }
+
+/* Combo-ready art is the existing game VFX atlas, not a new cast or action.
+   The numbered time badge and ring are separate from cooldown and MP. */
+#touch .actions .skillButton[data-combo]{--combo-color:#ffce7b;border-color:var(--combo-color);box-shadow:0 0 7px color-mix(in srgb,var(--combo-color) 68%,transparent)}
+#touch .actions .skillButton[data-combo-color=ice]{--combo-color:#a0e7ff}
+#touch .actions .skillButton[data-combo-color=steam]{--combo-color:#bbf5de}
+#touch .actions .skillButton[data-combo-color=star]{--combo-color:#e4c4ff}
+#touch .actions .skillButton[data-combo]::before{content:"";position:absolute;inset:-2px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--combo-color) var(--combo-progress,0%),#182a284d 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));z-index:1}
+#touch .actions .skillButton[data-combo] .skillIcon{visibility:hidden}
+#touch .actions .skillButton .comboSkillIcon{position:absolute;left:50%;top:2px;transform:translateX(-50%);width:calc(var(--arc-s)*.73);height:calc(var(--arc-s)*.73);background-image:url(/art/battle/vfx-22.webp);background-size:400% 400%;background-position:100% 33.3333%;background-repeat:no-repeat;pointer-events:none}
+#touch .actions .skillButton[data-combo=phoenix] .comboSkillIcon{background-position:100% 66.6667%}
+#touch .actions .skillButton[data-combo=iceLightning] .comboSkillIcon{background-position:100% 100%}
+#touch .actions .skillButton[data-combo=storm] .comboSkillIcon,#touch .actions .skillButton[data-combo=frostFlame] .comboSkillIcon,#touch .actions .skillButton[data-combo=starGate] .comboSkillIcon{background-image:url(/art/battle/vfx-23.webp);background-size:400% 300%;background-position:100% 0%}
+#touch .actions .skillButton[data-combo=frostFlame] .comboSkillIcon{background-position:100% 50%}
+#touch .actions .skillButton[data-combo=starGate] .comboSkillIcon{background-position:100% 100%}
+#touch .actions .skillButton .comboTime{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:10px;line-height:12px;color:var(--combo-color,#fff);background:#142529;border:1px solid var(--combo-color,#fff);border-radius:8px;padding:0 3px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:3;font-variant-numeric:tabular-nums}
+#touch .actions .skillButton[aria-disabled=true][data-combo] .comboSkillIcon{opacity:.46}
+#touch .actions .skillButton[aria-disabled=true][data-combo]{border-color:#778f81;box-shadow:none}
+#touch .actions .skillButton .comboSkillIcon[hidden],#touch .actions .skillButton .comboTime[hidden]{display:none}
+#touch .actions .skillButton.inputBuffered .comboTime{visibility:hidden}
+#touch .actions .skillButton[data-combo-color=steel]{--combo-color:#ffbd82}
+#touch .actions .skillButton[data-combo-color=guard]{--combo-color:#a8ddf1}
+#touch .actions .skillButton[data-combo-color=gold]{--combo-color:#f6e193}
+#touch .actions .skillButton[data-combo-color=steel] .comboSkillIcon,#touch .actions .skillButton[data-combo-color=guard] .comboSkillIcon,#touch .actions .skillButton[data-combo-color=gold] .comboSkillIcon{background-image:url(/art/battle/vfx-14.webp);background-size:400% 600%;background-position:100% 0%}
+#touch .actions .skillButton[data-combo=woundSpin] .comboSkillIcon,#touch .actions .skillButton[data-combo=cleave] .comboSkillIcon{background-position:100% 80%}
+#touch .actions .skillButton[data-combo=riposte] .comboSkillIcon{background-position:100% 40%}
+#touch .actions .skillButton[data-combo=counter] .comboSkillIcon{background-position:100% 100%}
+#touch .actions .skillButton[data-combo=rallyCharge] .comboSkillIcon,#touch .actions .skillButton[data-combo=rallySpin] .comboSkillIcon{background-position:100% 60%}

@@ -15,7 +15,7 @@ export function combatHudStatus(player,state){
  if(hasMark('magma'))value('熔印','敵人已被本角色熔火印記標記');
  if(hasMark('iceWall'))value('冰牆印','敵人已被本角色冰晶之牆標記');
  if(player.job==='mage'&&!player.procs?.frostFlame&&enemies.some(e=>e.kind!=='boss'&&!e.ritualAnchor&&!e.ritual&&e.frozen>0&&(e.kitMarks?.[player.id]?.fusionIce||0)>now&&(e.kitMarks?.[player.id]?.magma||0)<=now))value('霜炎準備','火球可觸發霜炎裂變');
- if(player.job==='mage'&&enemies.some(e=>e.frozen>0)) value('冰雷準備','可對冰凍目標使用雷擊');
+ if(player.job==='mage'&&enemies.some(e=>e.frozen>0&&!(e.trainingDummy&&e.frozen>30))) value('冰雷準備','可對冰凍目標使用雷擊');
  const b=player.boons||{};
  if(b.damage>0)value('攻擊↑','攻擊祝福 +'+Math.round(b.damage*100)+'%');
  if(b.crit>0)value('暴擊↑','暴擊祝福 +'+Math.round(b.crit*100)+'%');

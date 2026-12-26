@@ -5,7 +5,7 @@ import {RELIC_VARIANTS,activeVariant,variantReason,VARIANT_COST,SET_VARIANTS,set
 import {classHasKit,kitEnabled,kitLoadout,kitRank,kitLearned,kitExtraSpent,kitStoredLoadout,sanitizeKitLoadout,kitTrial,kitUpgradeLabel,kitIds} from './class-kits.mjs';
 import {kitActionReady,kitAim} from './class-kit-combat.mjs';
 import {renderWarriorSlots} from './warrior-kit-view';
-import {warriorKitEnabled,warriorLoadout,warriorRank,warriorSkillLearned,sanitizeWarriorLoadout,warriorCounterReady,warriorExtraSpent,warriorRallyDefense,WARRIOR_DEFAULT} from './warrior-kit.mjs';
+import {warriorKitEnabled,warriorLoadout,warriorRank,warriorSkillLearned,sanitizeWarriorLoadout,warriorExtraSpent,WARRIOR_DEFAULT} from './warrior-kit.mjs';
 import {isSuspendedJob,publicJobs} from './roster-availability.mjs';
 import {SETUP_VIEWS,setupView,resultReport} from './ui-flow.mjs';
 import {equipmentComparisonView} from './equipment-compare-view';
@@ -21,6 +21,8 @@ import {createRuneMechanismView} from './rune-mechanism-view';
 import {renderRuneJournal} from './rune-journal';
 import {cleanLetters} from './rune-quest.mjs';
 import {skillButtonState} from './skill-button.mjs';
+import {mageComboHints} from './mage-combo-buttons.mjs';
+import {warriorComboHints} from './warrior-combo-buttons.mjs';
 import {readControls,saveControls,headingVector,dragAim,movementStartAllowed,combatDirection} from './control-preferences.mjs';
 import {characterStats} from './character-stats.mjs';
 import {CORRIDOR_HOLD} from './corridor-rest.mjs';
@@ -233,19 +235,28 @@ function controls(){
   const runtime=p?skillRuntime(state,p,i):null,s=runtime?.base||skills[job][i],evo=runtime?.evo||null,cost=runtime?.cost??effectiveSkillCost(state,p,s.cost+(evo?.mods?.cost||0)),name=mode==='multi'&&job==='warrior'&&s.kind==='guard'?'格擋・嘲諷':evo?.name||s.name,b=document.querySelector<HTMLButtonElement>('[data-action='+skillActions[i]+']')!;
   const view=skillButtonState({skill:s,player:p,index:i,cost,summonAvailable:summonReady(p,s.kind)&&kitActionReady(p,s.kind)});
   b.classList.add('skillButton');b.classList.remove('warriorCounterReady');b.dataset.skillName=name;b.dataset.skillKey=['Q','E','R','F'][i];b.dataset.skillState=view.kind;b.dataset.skillJob=job;b.dataset.skillKind=s.kind;
-  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(kitIds(job).indexOf(s.kind)>=4?'<img class="summonSkillIcon" src="/art/battle/'+(job==='warrior'?'warrior-kit-':'class-kit-')+s.kind+'.svg" alt="">':job==='lancer'?'<img class="summonSkillIcon" src="/art/battle/lancer-skill-'+i+'.svg" alt="">':job==='flower'?'<img class="summonSkillIcon" src="/art/battle/flower-skill-'+(runtime?.skillIndex??i)+'.webp" alt="">':job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(s.kind==='summonResonance'?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span>';
+  delete b.dataset.combo;delete b.dataset.comboColor;b.style.removeProperty('--combo-progress');
+  b.innerHTML='<span class="skillIcon" aria-hidden="true">'+(kitIds(job).indexOf(s.kind)>=4?'<img class="summonSkillIcon" src="/art/battle/'+(job==='warrior'?'warrior-kit-':'class-kit-')+s.kind+'.svg" alt="">':job==='lancer'?'<img class="summonSkillIcon" src="/art/battle/lancer-skill-'+i+'.svg" alt="">':job==='flower'?'<img class="summonSkillIcon" src="/art/battle/flower-skill-'+(runtime?.skillIndex??i)+'.webp" alt="">':job==='summoner'?'<img class="summonSkillIcon" src="/art/battle/'+(s.kind==='summonResonance'?'summoner-attack':s.kind)+'.webp" alt="">':s.icon)+'</span><small class="skillResource"></small><span class="skillStatus" hidden aria-hidden="true"></span><span class="comboSkillIcon" hidden aria-hidden="true"></span><small class="comboTime" hidden aria-hidden="true"></small>';
   updateSkillButton(b,view);
  }
 }
-function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButtonState>){
+function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButtonState>,combo?:ReturnType<typeof mageComboHints>[string]|ReturnType<typeof warriorComboHints>[string]){
  const resource=b.querySelector<HTMLElement>('.skillResource')!,status=b.querySelector<HTMLElement>('.skillStatus')!;
  if(resource.textContent!==view.resource)resource.textContent=view.resource;
  if(status.textContent!==view.status)status.textContent=view.status;
  if(status.hidden===!!view.status)status.hidden=!view.status;
  if(b.dataset.skillState!==view.kind)b.dataset.skillState=view.kind;
+ const comboIcon=b.querySelector<HTMLElement>('.comboSkillIcon'),comboTime=b.querySelector<HTMLElement>('.comboTime');
+ if(combo&&comboIcon&&comboTime){
+  if(b.dataset.combo!==combo.key)b.dataset.combo=combo.key;if(b.dataset.comboColor!==combo.color)b.dataset.comboColor=combo.color;
+  const progress=(Math.max(0,Math.min(1,combo.fraction))*100).toFixed(1)+'%';if(b.style.getPropertyValue('--combo-progress')!==progress)b.style.setProperty('--combo-progress',progress);
+  const remaining=(Math.ceil(combo.seconds*10)/10).toFixed(1)+'s';if(comboTime.textContent!==remaining)comboTime.textContent=remaining;
+  comboIcon.hidden=false;comboTime.hidden=false;
+ }else{if(b.dataset.combo){delete b.dataset.combo;delete b.dataset.comboColor;b.style.removeProperty('--combo-progress');}if(comboIcon)comboIcon.hidden=true;if(comboTime)comboTime.hidden=true;}
+ const hint=combo?' · '+combo.name+' '+(Math.ceil(combo.seconds*10)/10).toFixed(1)+'秒 · '+(({shift:'成功星移可啟動',break:'破甲須命中裂傷目標',counter:'施放即消耗機會，命中才造成傷害',charge:'領域內突進落點命中才觸發',rally:'領域內施放旋風斬才觸發'} as Record<string,string>)[combo.stage]||'命中符合條件的目標才觸發')+(combo.also.length?'（另有 '+combo.also.join('、')+' 條件）':''):'';
  const title=b.dataset.skillName+' · '+b.dataset.skillKey+' · '+view.resource;
- if(b.title!==title)b.title=title;
- const label=title+(view.detail?' · '+view.detail:'');
+ if(b.title!==title+hint)b.title=title+hint;
+ const label=title+(view.detail?' · '+view.detail:'')+hint;
  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
 }
 const partyCamp=()=>mode==='multi'&&state?.partyKit&&state?.partyLobby&&state?.camp;
@@ -759,8 +770,10 @@ function feed(t:number,dt:number){
  const status=combatHudStatus(self,state);setText('hudStatus',status.map(v=>v.short).join(' · ')||'無特殊狀態');setText('hudStatusFull',status.map(v=>v.full).join(' · ')||'無特殊狀態');$('hudStatus').title=$('hudStatusFull').textContent||'';const bossText=boss?$('bossBar').textContent||'':'';setText('hudBossFull',bossText);show('hudBossFull',!!boss);$('bossBar').title=bossText;$('bossBar').style.setProperty('--boss-hp',(boss?Math.max(0,Math.min(100,boss.hp/Math.max(1,boss.maxHp)*100)):0)+'%');
  setText('hudTaskFull',$('task').textContent||'');setText('hudWaveFull',$('wave').textContent||'');$('task').title=$('task').textContent||'';$('wave').title=$('wave').textContent||'';show('hudTrainingHelp',!!state.training);
  if(ended){setText('leave','返回');renderResultReport(self,!!next&&!next.reason);}
- actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,cost=i>=0?(self?skillRuntime(state,self,i).cost:skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:skill.name;if(self?.job==='warrior'&&skill.kind==='warriorRiposte'){const ready=warriorCounterReady(self,state.time);b.dataset.skillName=ready?(talentValue(self,'w_kit_guardian')?'守護反震':'強化反擊斬'):'反擊斬';b.classList.toggle('warriorCounterReady',ready);}if(self?.job==='warrior'&&skill.kind==='spin'){const wound=talentValue(self,'w_kit_blade')&&state.enemies.some((e:any)=>e.hp>0&&e.warriorWoundOwner===self.id&&e.warriorWoundBroken&&e.armor>0&&e.warriorWoundUntil>state.time&&Math.hypot(e.x-self.x,e.y-self.y)<skillRuntime(state,self,i).r);const rally=talentValue(self,'w_kit_vanguard')&&self.warriorRallyComboUntil>state.time&&warriorRallyDefense(self)>0;b.classList.toggle('warriorCounterReady',!!(wound||rally));b.dataset.skillName=wound?'裂風斬':rally?'戰意連攜':skillRuntime(state,self,i).evo?.name||skill.name;}
-    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind),comboLabel:b.classList.contains('warriorCounterReady')?(b.dataset.skillName==='裂風斬'?'裂風':b.dataset.skillName==='戰意連攜'?'戰意':'反擊'):''}));}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
+ const preferredComboTarget=controlPrefs.attackMode==='direction'?null:target?.id;
+ const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):mageComboHints(self,state,preferredComboTarget);
+ actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,cost=i>=0?(self?skillRuntime(state,self,i).cost:skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:skill.name;
+    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let reportSignature='';
 function renderResultReport(p:any,hasNext:boolean){
