@@ -895,3 +895,11 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #touch .actions .skillButton[data-combo=riposte] .comboSkillIcon{background-position:100% 40%}
 #touch .actions .skillButton[data-combo=counter] .comboSkillIcon{background-position:100% 100%}
 #touch .actions .skillButton[data-combo=rallyCharge] .comboSkillIcon,#touch .actions .skillButton[data-combo=rallySpin] .comboSkillIcon{background-position:100% 60%}
+
+#touch .actions .skillButton[data-combo-color=wind]{--combo-color:#9ce8dc}
+#touch .actions .skillButton[data-combo-color=leaf]{--combo-color:#a6e4a0}
+#touch .actions .skillButton[data-combo-color=fox]{--combo-color:#ffb688}
+#touch .actions .skillButton[data-combo-color=spirit]{--combo-color:#e5b7f8}
+#touch .actions .skillButton[data-combo-color=moon]{--combo-color:#cdd5ff}
+#touch .actions .skillButton[data-combo-color=petal]{--combo-color:#f9bfdb}
+#touch .actions .skillButton[data-combo-color=dream]{--combo-color:#d7b7ff}

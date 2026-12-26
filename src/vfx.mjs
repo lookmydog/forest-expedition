@@ -1,3 +1,4 @@
+import {CLASS_COMBO_ART,isClassComboArt} from './class-combo-art.mjs';
 import {MAGE_COMBO_ART} from './mage-fusion.mjs';
 import {CLASS_EXTRA} from './class-kits.mjs';
 // The paint atlases are fixed GPU textures. No procedural emitter or texture
@@ -24,6 +25,7 @@ for(const skills of Object.values(CLASS_EXTRA))FX_ATLASES.push(skills.flatMap(s=
 FX_ATLASES.push(['foxDoubleStrikeA','foxDoubleStrikeB','foxDoubleStrikeC','foxDoubleStrikeD','foxDoubleImpactA','foxDoubleImpactB','foxDoubleImpactC','foxDoubleImpactD']);
 FX_ATLASES.push(['mageMagmaSigil',...MAGE_COMBO_ART.slice(0,3)].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(MAGE_COMBO_ART.slice(3).flatMap(k=>['A','B','C','D'].map(c=>k+c)));
+for(const group of CLASS_COMBO_ART)FX_ATLASES.push(group.flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 export const atlasCellSize=i=>i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
@@ -67,7 +69,7 @@ export function projectileArt(q,job){
  if(q.type==='arrow')return q.kind==='backshot'?'archerBackA':'arrow';
  return null;
 }
-const types={...Object.fromEntries(MAGE_COMBO_ART.map(k=>[k,k+'A'])),...Object.fromEntries(classArt.map(s=>[s.kind,s.kind+'A'])),warriorRend:'warriorRendA',warriorBash:'warriorBashA',warriorRiposte:'warriorRiposteA',warriorRally:'warriorRallyA',warriorCleave:'warriorCleaveA',warriorCounter:'warriorCounterA',lanceThrust:'lanceThrustA',lanceSweep:'lanceSweepA',lanceRetreat:'lanceRetreatA',lanceParry:'lanceParryA',summonWolf:'dreamWolfA',summonBird:'dreamBirdA',summonGolem:'dreamGolemA',summonAppear:'dreamWolfA',summonFade:'dreamResonanceA',summonResonance:'dreamResonanceA',summonBite:'enemyClaw',summonSmash:'dreamGolemA',summonFeather:'enemyWing',vineBolt:'vineA',vineImpact:'bloomBurstA',healBloom:'healBloomA',bloomField:'bloomFieldA',bloomBurst:'bloomBurstA',spin:'spin',charge:'warriorRushA',break:'warriorBreakA',fire:'fireBlast',ice:'ice',lightning:'lightning',rain:'archerRainA',triple:'archerVolleyA',trap:'archerTrapA',backshot:'archerBackA',foxDoubleStrike:'foxDoubleStrikeA',foxDoubleImpact:'foxDoubleImpactA',foxOrbit:'foxFire',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',foxfire:'foxFire',moonBlade:'moonBlade',moonStep:'moonDashA',moonField:'moonDomainA',moonBurst:'moonBurst',heal:'heal',level:'heal',combo:'hit',hitSpark:'hit',playerImpact:'hit'};
+const types={...Object.fromEntries(CLASS_COMBO_ART.flat().map(k=>[k,k+'A'])),...Object.fromEntries(MAGE_COMBO_ART.map(k=>[k,k+'A'])),...Object.fromEntries(classArt.map(s=>[s.kind,s.kind+'A'])),warriorRend:'warriorRendA',warriorBash:'warriorBashA',warriorRiposte:'warriorRiposteA',warriorRally:'warriorRallyA',warriorCleave:'warriorCleaveA',warriorCounter:'warriorCounterA',lanceThrust:'lanceThrustA',lanceSweep:'lanceSweepA',lanceRetreat:'lanceRetreatA',lanceParry:'lanceParryA',summonWolf:'dreamWolfA',summonBird:'dreamBirdA',summonGolem:'dreamGolemA',summonAppear:'dreamWolfA',summonFade:'dreamResonanceA',summonResonance:'dreamResonanceA',summonBite:'enemyClaw',summonSmash:'dreamGolemA',summonFeather:'enemyWing',vineBolt:'vineA',vineImpact:'bloomBurstA',healBloom:'healBloomA',bloomField:'bloomFieldA',bloomBurst:'bloomBurstA',spin:'spin',charge:'warriorRushA',break:'warriorBreakA',fire:'fireBlast',ice:'ice',lightning:'lightning',rain:'archerRainA',triple:'archerVolleyA',trap:'archerTrapA',backshot:'archerBackA',foxDoubleStrike:'foxDoubleStrikeA',foxDoubleImpact:'foxDoubleImpactA',foxOrbit:'foxFire',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',foxfire:'foxFire',moonBlade:'moonBlade',moonStep:'moonDashA',moonField:'moonDomainA',moonBurst:'moonBurst',heal:'heal',level:'heal',combo:'hit',hitSpark:'hit',playerImpact:'hit'};
 export function effectArt(f,job){
  if(f.kind==='enemy'&&!f.text)return enemyArt(f.pattern,f.monster,!!f.inner);
  if(f.kind==='guard')return job==='mage'?'mageWardA':'warriorWardA';
@@ -178,6 +180,7 @@ export function playerFxLayout(f,job){
   const travel=Math.min(1,.18+effectProgress(f)*1.65);
   return {x:f.fromX+(f.x-f.fromX)*travel,y:f.fromY+(f.y-f.fromY)*travel-22,size:76,angle:a,opacity:.97};
  }
+ if(isClassComboArt(f.kind))return {x:f.x,y:f.y-18,size:Math.min(180,Math.max(94,r*1.95)),angle:0,opacity:.95};
  if(MAGE_COMBO_ART.includes(f.kind))return {x:f.x,y:f.y-(f.kind==='mageStarGate'?14:20),size:f.kind==='magePhoenixFlare'?166:f.kind==='mageFrostFlame'?168:f.kind==='mageFrostStorm'?155:f.kind==='mageMagmaIgnition'?115:f.kind==='mageIceLightning'?104:88,angle:0,opacity:.94};
  if(f.kind==='foxDoubleImpact')return {x:f.x,y:f.y-19,size:64,angle:a,opacity:.94};
  if(['snipe','windPierce','foxTail','moonTwin','moonReturn','moonReap'].includes(f.kind))return forward(Math.min(300,r*1.65),.48);
