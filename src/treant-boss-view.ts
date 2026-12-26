@@ -58,13 +58,34 @@ function vine(g:G,z:any,progress:number,alpha:number,cheap:boolean){
  const tip=to(length,0),base=to(Math.max(0,length-Math.min(24,length*.4)),0),r=w*.15;
  poly(g,[{x:base.x+sx*r,y:base.y+sy*r},tip,{x:base.x-sx*r,y:base.y-sy*r}],0xc6d786,alpha);
 }
-export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boolean){
+const VINE_TEXTURE='painted-treant-vine';
+export function loadTreantVineArt(scene:Phaser.Scene){
+ scene.load.image(VINE_TEXTURE,'/art/battle/treant-vine-bundle.webp');
+}
+// Reuse the same hand-painted transparent sprite for the two lanes. Only visual
+// width/length change with growth; the authoritative warning and hit are untouched.
+export class TreantVineArt {
+ private sprites:Phaser.GameObjects.Image[]=[];private used=0;
+ constructor(private scene:Phaser.Scene){}
+ begin(){this.used=0;for(const sprite of this.sprites)sprite.setVisible(false);}
+ draw(z:any,progress:number,alpha:number){
+  if(!this.scene.textures.exists(VINE_TEXTURE)||this.used>=8||!Number.isFinite(z.angle))return false;
+  const w=z.halfWidth*2*.98,h=z.radius*cap(progress);
+  if(h<2)return true;
+  const i=this.used++;let sprite=this.sprites[i];
+  if(!sprite){sprite=this.scene.add.image(0,0,VINE_TEXTURE).setOrigin(.5,0).setDepth(1.55);this.sprites.push(sprite);}
+  sprite.setVisible(true).setPosition(z.x,z.y).setDisplaySize(w*(.72+.28*Math.min(1,progress*2)),h)
+   .setRotation(z.angle-Math.PI/2).setFlipX(!!z.mirror).setAlpha(cap(alpha));
+  return true;
+ }
+}
+export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boolean,art?:TreantVineArt){
  const p=cap(progress),zones=attackZones(q);
- for(const z of zones){
+ for(const [i,z] of zones.entries()){
   const planting=q.pattern===TREANT_PATTERNS[0];
   if(z.shape==='strip'){
    const outline=attackOutline(z);poly(g,outline,0x9c542c,.20+.12*p);poly(over,outline,0xff9d69,.94,3);
-   vine(g,z,Math.max(.10,p*.83),.63,cheap);continue;
+   const grow=Math.max(.10,p*.83);if(!art?.draw({...z,mirror:i===0},grow,.70))vine(g,z,grow,.63,cheap);continue;
   }
   g.fillStyle(planting?0xa2c85b:0xc75b36,.13+.18*p).fillCircle(z.x,z.y,z.radius);
   over.lineStyle(3,planting?0xe3d887:0xff9a6e,.96).strokeCircle(z.x,z.y,z.radius);
@@ -78,9 +99,9 @@ export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boole
   seed(over,x,y,13,Math.atan2(dy,dx),1);
  }
 }
-export function treantImpact(g:G,f:any,cheap:boolean){
+export function treantImpact(g:G,f:any,cheap:boolean,art?:TreantVineArt){
  const p=effectProgress(f),a=cap(1-p);
- if(f.shape==='strip'){poly(g,attackOutline(f),0x88ad51,.12*a);vine(g,f,cap(.93+p*1.1),Math.min(1,a*2.5),cheap);return;}
+ if(f.shape==='strip'){poly(g,attackOutline(f),0x88ad51,.12*a);const grow=cap(.93+p*1.1),alpha=Math.min(1,a*2.5),mirror=((f.x-f.fromX)*(-Math.sin(f.angle))+(f.y-f.fromY)*Math.cos(f.angle))<0;if(!art?.draw({...f,mirror},grow,alpha))vine(g,f,grow,alpha,cheap);return;}
  if(f.pattern===TREANT_PATTERNS[0]){for(let i=0;i<6;i++){const angle=i*Math.PI/3;leaf(g,f.x+Math.cos(angle)*10,f.y+Math.sin(angle)*10,angle,18+16*p,5,a);}return;}
  const r=f.radius,pulse=Math.sin(Math.PI*Math.min(1,p+.12));
  g.fillStyle(0xf7c773,.24*a).fillCircle(f.x,f.y,r*Math.min(1,.25+p*2));

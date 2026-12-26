@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createGame,addPlayer,step,stages} from './src/engine.mjs';
 import {difficultyKey,DIFFICULTY_IDS} from './src/difficulty.mjs';
@@ -49,3 +50,5 @@ test('phase transition keeps established reinforcement rules and increases plant
  assert(e.phase2);assert.equal(g.enemies.filter(a=>a.kind==='wolf').length,1);
  const q=treantTelegraph({...e,pattern:1},g.players[0],g);assert.equal(q.plantCount,3);
 });
+
+test('painted vine bundle is a compact alpha WebP suitable for both rotated lanes',()=>{const b=readFileSync('public/art/battle/treant-vine-bundle.webp');assert.equal(b.toString('ascii',8,12),'WEBP');assert.equal(b.toString('ascii',12,16),'VP8X');assert(b[20]&0x10);const w=1+b.readUIntLE(24,3),h=1+b.readUIntLE(27,3);assert(h>w*3&&h<=1100&&b.length<160000);});
