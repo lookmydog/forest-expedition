@@ -4,6 +4,8 @@ export const MOON_COLLAPSE_RETURN='崩月・弦月追斬';
 export const MOON_HP_MULTIPLIER=2;
 export const MOON_SIZE_MULTIPLIER=2;
 export const MOON_GROUND_TIME=1;
+export const MOON_FAN_WAVE_SPEED_MULTIPLIER=1.5;
+export const MOON_FAN_WAVE_LIFE=1.42/MOON_FAN_WAVE_SPEED_MULTIPLIER;
 export const MOON_COLLAPSE_RADIUS=270;
 export const moonKnight=(stage,e)=>stage==='temple'&&e?.kind==='boss'&&!e.secretGuardian;
 export const isMoonKnight=(g,e)=>!g.endgameMode&&moonKnight(g.stage,e);
@@ -64,7 +66,7 @@ export function moonTelegraph(e,target){
 export function moonWaves(e,q){
  const spin=q.pattern===MOON_PATTERNS[1],n=spin?2:3;
  return Array.from({length:n},(_,i)=>{
-  const h={kind:'moonWave',owner:e.id,pattern:q.pattern,originX:e.x,originY:e.y,baseAngle:q.angle,index:i,delay:spin?0:i*.19,age:0,life:spin?2.25:1.42,radius:spin?49:55,hitIds:[]};
+  const h={kind:'moonWave',owner:e.id,pattern:q.pattern,originX:e.x,originY:e.y,baseAngle:q.angle,index:i,delay:spin?0:i*.19,age:0,life:spin?2.25:MOON_FAN_WAVE_LIFE,radius:spin?49:55,hitIds:[]};
   return {...h,...moonWaveZone(h,0),ttl:h.life+h.delay};
  });
 }

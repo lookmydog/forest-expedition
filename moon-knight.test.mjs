@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,addPlayer,step,setInput,stages} from './src/engine.mjs';
 import {difficultyKey,DIFFICULTY_IDS} from './src/difficulty.mjs';
 import {attackContains,attackZones,attackOutline,attackExit} from './src/attack-geometry.mjs';
-import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,MOON_GROUND_TIME,MOON_COLLAPSE_RADIUS,allocateMoonKnight,moonKnightScale,moonTelegraph,moonWaves,moonWaveZone,collapseMoon,collapseReturn,moonOutline} from './src/moon-knight.mjs';
+import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,MOON_GROUND_TIME,MOON_COLLAPSE_RADIUS,MOON_FAN_WAVE_LIFE,MOON_FAN_WAVE_SPEED_MULTIPLIER,allocateMoonKnight,moonKnightScale,moonTelegraph,moonWaves,moonWaveZone,collapseMoon,collapseReturn,moonOutline} from './src/moon-knight.mjs';
 const clears=Object.fromEntries(stages.flatMap(s=>DIFFICULTY_IDS.map(d=>[difficultyKey(s.id,d),1])));
 function arena(pattern=0,difficulty='normal',party=false,job='warrior'){
  const g=createGame('temple',false,true,()=>.15,{advanced:true,difficulty,party,partyKit:party});g.totalWaves=1;
@@ -88,4 +88,19 @@ test('expanded collapse has a 540-unit diameter and ordinary movement escapes bo
   }
   assert.equal(p.hp,hp,job+' stage 2 '+JSON.stringify(pos));assert(!boss.telegraph);
  }
+});
+
+test('three half-moon projectiles move along the identical trajectory 50% faster without affecting the return pair',()=>{
+ const {boss}=arena(0),q=boss.telegraph,waves=moonWaves(boss,q);
+ assert.equal(MOON_FAN_WAVE_SPEED_MULTIPLIER,1.5);
+ assert(Math.abs(MOON_FAN_WAVE_LIFE*1.5-1.42)<1e-9);
+ for(const h of waves){
+  assert.equal(h.life,MOON_FAN_WAVE_LIFE);assert.equal(h.delay,h.index*.19);assert.equal(h.radius,55);
+  for(let i=0;i<=20;i++){
+   const t=h.life*i/20,a=moonWaveZone(h,t),b=moonWaveZone({...h,life:1.42},t*1.5);
+   assert(Math.hypot(a.x-b.x,a.y-b.y)<1e-7);assert(Math.abs(a.angle-b.angle)<1e-7);
+  }
+ }
+ const pair=moonWaves(boss,{...q,pattern:MOON_PATTERNS[1]});
+ assert(pair.every(h=>h.life===2.25&&h.delay===0));
 });
