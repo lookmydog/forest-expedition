@@ -5,7 +5,7 @@ import {graphProgress,linksFor, mapModel} from './src/dungeon-graph.mjs';
 import {OBJECTIVE_HOLD,OBJECTIVES,objectiveTarget,objectiveText,BOSS_WEAKEN_FACTOR} from './src/dungeon-objectives.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
 const at=(g,p,o,n=1)=>{Object.assign(p,{x:o.x,y:o.y});setInput(g,p.id,{});tick(g,n)};
-const clear=g=>{g.enemies.forEach(e=>e.hp=0);tick(g);};
+const clear=g=>{g.enemies.forEach(e=>e.hp=0);tick(g);if(g.enemies.some(e=>e.mushroomChild)){g.enemies.forEach(e=>e.hp=0);tick(g);}};
 const enter=(g,p,to)=>{const q=g.graph.gates.find(a=>a.to===to);assert(q,'missing gate '+to);at(g,p,q);assert.equal(g.graph.current,to);};
 const hold=(g,p,o)=>at(g,p,o,Math.ceil(OBJECTIVE_HOLD/.05)+2);
 function make(kind){

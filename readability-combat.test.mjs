@@ -104,7 +104,7 @@ test('actual graph combat rooms including boss and corridor have no physical obs
  for(const stage of all){
   const g=createGame(stage,false,true,()=>.01,{difficulty:'normal',graph:true,advanced:true}),p=addPlayer(g,'p','warrior',{level:30,clears:Object.fromEntries(all.map(s=>[s,1]))});g.discoveryPlan=null;
   step(g,.05);assert(g.room.openArena);assert.equal(g.walls.length,0);
-  const clear=()=>{g.enemies.forEach(e=>e.hp=0);step(g,.05);};
+  const clear=()=>{g.enemies.forEach(e=>e.hp=0);step(g,.05);if(g.enemies.some(e=>e.mushroomChild)){g.enemies.forEach(e=>e.hp=0);step(g,.05);}};
   const enter=to=>{const gate=g.graph.gates.find(q=>q.to===to);assert(gate,stage+': '+to);p.x=gate.x;p.y=gate.y;setInput(g,p.id,{});step(g,.05);assert.equal(g.graph.current,to);};
   clear();enter('hall');assert.equal(g.walls.length,0);
   const [a,b]=g.graph.gates;assert(routeAround(a.x,a.y,b.x,b.y,g.walls,14));enter('battle2');
