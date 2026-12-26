@@ -1,3 +1,4 @@
+import {FOREST_BOSS_CELL,FOREST_HERO_CELL,FOREST_MOB_CELL,FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestShowcase,forestActorScale,isPaintedTreant,forestBossFrame,forestHeroFrame,forestMobFrame} from './forest-showcase.mjs';
 import {moonKnightScale} from './moon-knight.mjs';
 import {mushroomAirborne,mushroomScale,mushroomFlight} from './mushroom-boss.mjs';
 import {MOTION_SHEETS,motionCell,ActorMotionTracker,paintedActorMotion,nonBossFacingFlip} from './actor-motion.mjs';
@@ -16,6 +17,11 @@ type G=Phaser.GameObjects.Graphics;
 const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
+ scene.load.image('forest-showcase-floor','/art/battle/forest-showcase-floor.webp');
+ scene.load.image('forest-showcase-front','/art/battle/forest-showcase-front.webp');
+ scene.load.spritesheet('forest-showcase-boss','/art/battle/forest-showcase-boss.webp',{frameWidth:FOREST_BOSS_CELL,frameHeight:FOREST_BOSS_CELL});
+ scene.load.spritesheet('forest-showcase-hero','/art/battle/forest-showcase-hero.webp',{frameWidth:FOREST_HERO_CELL,frameHeight:FOREST_HERO_CELL});
+ scene.load.spritesheet('forest-showcase-mobs','/art/battle/forest-showcase-mobs.webp',{frameWidth:FOREST_MOB_CELL,frameHeight:FOREST_MOB_CELL});
  scene.load.spritesheet('treant-flower-motion','/art/battle/treant-flower-motion.webp',{frameWidth:144,frameHeight:144});
  for(let i=0;i<MOTION_SHEETS.length;i++)scene.load.spritesheet('actor-motion-'+i,'/art/battle/actor-motion-'+i+'.webp',{frameWidth:motionCell(i),frameHeight:motionCell(i)});
  for(const key of ACTORS)scene.load.image('actor-'+key,'/art/battle/'+key+'.webp');
@@ -28,9 +34,9 @@ export function loadVisuals(scene:Phaser.Scene){
 }
 const col=(k:string)=>({vineBolt:0xa8dd91,healBloom:0xf7e6ad,bloomField:0xb7dca4,bloomBurst:0xf2adc5,moonBlade:0xe5caff,moonStep:0xc4affb,moonField:0xc4affb,moonBurst:0xe6d5ff,foxfire:0xffb56d,foxOrbit:0xffc27d,foxClone:0xd6afff,foxCharm:0xf6a7e2,foxRelease:0xffdea0,fire:0xff9d49,ice:0x8fdfff,lightning:0xc3abff,bolt:0xb9c6ff,guard:0x8ee9db,break:0xff9b83,rain:0xd8ef9d,arrow:0xe7efb1,trap:0xe7c27b,spin:0xffd58b,slash:0xffe4ae,charge:0xffcd80,heal:0x99f4bf,combo:0xd5bbff,level:0xffe9a0} as Record<string,number>)[k]||0xffe8b7;
 export class BattleVisuals {
- sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;motion=new ActorMotionTracker();
+ sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;foreground?:Phaser.GameObjects.Image;forestShowcase=false;motion=new ActorMotionTracker();
  constructor(private scene:Phaser.Scene,private quality:any){this.floor=scene.add.image(480,320,'floor-forest').setDisplaySize(960,640).setDepth(-2);if(!reduced()){for(const key of ['actor-fox','actor-shrine_boss']){try{const atlas=bakeFoxAtlas(scene,key,key==='actor-shrine_boss');if(atlas)this.foxMotion[key]=atlas;}catch{ /* static sprite fallback */ }}}}
- stage(key:string){const k='floor-'+key;if(!this.scene.textures.exists(k)){this.floor.setVisible(false);return false}this.floor.setVisible(true).setTexture(k).setDisplaySize(960,640);return true}
+ stage(key:string){this.forestShowcase=forestShowcase(key)&&this.scene.textures.exists('forest-showcase-floor');if(this.forestShowcase&&this.scene.textures.exists('forest-showcase-front')){if(!this.foreground)this.foreground=this.scene.add.image(480,320,'forest-showcase-front').setDisplaySize(960,640).setDepth(3.05);this.foreground.setVisible(true);}else this.foreground?.setVisible(false);const k=this.forestShowcase?'forest-showcase-floor':'floor-'+key;if(!this.scene.textures.exists(k)){this.floor.setVisible(false);return false}this.floor.setVisible(true).setTexture(k).setDisplaySize(960,640);return true}
  begin(scope='',t=0){this.motion.begin(scope,t);this.used=0;this.gateUsed=0;this.chestUsed=0;this.shrineUsed=0}
  end(){for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);for(let i=this.gateUsed;i<this.gates.length;i++)this.gates[i].setVisible(false);for(let i=this.chestUsed;i<this.chests.length;i++)this.chests[i].setVisible(false);for(let i=this.shrineUsed;i<this.shrines.length;i++)this.shrines[i].setVisible(false)}
  hasSealedGateArt(o:any){const texture=sealGateTexture(o);return !!texture&&this.scene.textures.exists(texture);}
@@ -76,11 +82,28 @@ export class BattleVisuals {
   if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
  }
  actor(g:G,o:any,t:number,stage:string){
-  const travelled=this.motion.observe(o);
+  const travelled=this.motion.observe(o),forestScale=forestActorScale(o,this.forestShowcase&&stage==='forest');
+  const customBoss=this.forestShowcase&&stage==='forest'&&isPaintedTreant(o),customHero=this.forestShowcase&&stage==='forest'&&o.job==='warrior',customMob=this.forestShowcase&&stage==='forest'&&['slime','wolf'].includes(o.kind)&&!o.patrolGuard&&!o.objectiveKind;
+  if(o.hp>0&&(customBoss||customHero||customMob)){
+   const key=customBoss?'forest-showcase-boss':customHero?'forest-showcase-hero':'forest-showcase-mobs';
+   if(this.scene.textures.exists(key)){
+    const frame=customBoss?forestBossFrame(o):customHero?forestHeroFrame(o,travelled,reduced()):forestMobFrame(o,travelled,reduced());
+    const size=customBoss?FOREST_BOSS_SIZE:customHero?FOREST_HERO_SIZE:FOREST_MOB_SIZE,face=o.pose?.facing??(o.telegraph?Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x):o.attackFacing)??o.facing??0,flip=!customBoss&&(travelled?.moving?travelled.flip:Math.cos(face)<-.15);
+    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
+    s.setTexture(key,frame).setOrigin(.5,.94).setPosition(o.x,o.y+8-(customMob?(o.hopHeight||0):0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(o.inv>0&&!customBoss ? .86 : 1).setVisible(true);
+    if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
+    // A wide, soft ink shadow gives the painted body weight. The small ground
+    // ellipse still marks the true authoritative foot position and range.
+    g.fillStyle(0x27352b,.25).fillEllipse(o.x+6,o.y+7,customBoss?138:customHero?70:52,customBoss?35:18);
+    g.fillStyle(0x202a22,.31).fillEllipse(o.x,o.y+4,customBoss?85:customHero?43:32,customBoss?21:12);
+    if(o.phase2)g.lineStyle(2,0xd46f58,.85).strokeEllipse(o.x,o.y+7,72,18);
+    return true;
+   }
+  }
   if(o.kind==='treantFlower'&&o.hp>0&&this.scene.textures.exists('treant-flower-motion')){
    const frame=o.hit>0?3:o.attackPose>0?2:o.telegraph?1:0,key='treant-flower-motion',age=Math.min(1,(o.plantAge??1)/.42);
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
-   s.setTexture(key,frame).setOrigin(.5,.96).setPosition(o.x,o.y+8).setDisplaySize(74*(.55+.45*age),74*(.55+.45*age)).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
+   s.setTexture(key,frame).setOrigin(.5,.96).setPosition(o.x,o.y+8).setDisplaySize(74*(.55+.45*age)*forestScale,74*(.55+.45*age)*forestScale).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
    if(o.hit>0)s.setTint(0xffc4ae);else s.clearTint();
    g.fillStyle(0x0a171b,.45).fillEllipse(o.x,o.y+7,43,13);return true;
   }
@@ -92,7 +115,7 @@ export class BattleVisuals {
    if(pose.animated&&this.scene.textures.exists(pose.key)){
     let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,pose.key,pose.frame).setDepth(2+this.used*.001);this.sprites.push(s);}
     if(s.texture.key!==pose.key)s.setTexture(pose.key,pose.frame);else s.setFrame(pose.frame);
-    s.setVisible(true).setOrigin(.5,.90).setPosition(o.x,o.y+10+pose.bob).setDisplaySize(70,70).setFlipX(pose.flip).setAngle(pose.angle).setAlpha(1);
+    s.setVisible(true).setOrigin(.5,.90).setPosition(o.x,o.y+10+pose.bob).setDisplaySize(70*forestScale,70*forestScale).setFlipX(pose.flip).setAngle(pose.angle).setAlpha(1);
     if(o.hit>0)s.setTint(0xffc4ae);else if(o.objectiveKind)s.setTint(o.objectiveKind==='summoningNest'?0xffb18e:0xdac6ff);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
     g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,38*pose.shadow,12);
     if(o.elite)g.lineStyle(3,0xffcb7a,.85).strokeEllipse(o.x,o.y+8,45,18);
@@ -118,7 +141,7 @@ export class BattleVisuals {
   const lean=motion||move||runningWarrior?0:attack.lean,idle=motion?{width:1,height:1,tilt:0}:idlePose(o,t,reduced()),squash=motion||runningWarrior?0:attack.squash;
   const mb=motion?(MOTION_BOUNDS[motion.key]?.[motion.frame]||[.86,.86]):null,maxW=o.objectiveKind?100:player?(o.job==='fox'?83:o.job==='lancer'?105:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54;
   const motionSize=mb?Math.min(maxW/mb[0],h/mb[1]):0;
-  const scale=mushroomScale(o)*moonKnightScale(stage,o);const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
+  const scale=mushroomScale(o)*moonKnightScale(stage,o)*forestScale;const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
   if(!flight)g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,(dragon?145:boss?68:38)*(1-hop/150)*scale,(dragon?38:boss?20:12)*scale);
   if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23,91,94);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64,24);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74,29);}
   s.setVisible(true).setPosition((flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12?o.telegraph.x:o.x)+Math.cos(face)*lean,(flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12?o.telegraph.y:o.y)+10+(motion?motion.bob:bob)-hop-(flight?.height||0)+Math.sin(face)*lean).setDisplaySize((motion?motionSize:visH*fw*(1+.08*crouch+squash*.65)*(m?m.fw/m.width:1)*idle.width)*scale,(motion?motionSize:visH*(1-.18*crouch-squash)*(m?m.fh/m.height:1)*idle.height)*scale).setFlipX(motion?motion.flip:flip).setAngle(reduced()?0:motion?motion.angle:tilt+idle.tilt*(flip?-1:1)).setAlpha(flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.hp<=0?.8:o.inv>0&&player?.85:1);
@@ -134,11 +157,11 @@ export class BattleVisuals {
  defeated(g:G,stage:string){
   const deaths=this.motion.departures();if(reduced())return;
   for(const o of deaths){
-   const dragon=isRoseDragon(stage,o),boss=o.kind==='boss',key=o.secretGuardian?'discovery-props':'actor-'+(boss?stage+'_boss':o.kind);
+   const dragon=isRoseDragon(stage,o),boss=o.kind==='boss',forestBoss=this.forestShowcase&&stage==='forest'&&isPaintedTreant(o),forestMob=this.forestShowcase&&stage==='forest'&&['wolf','slime'].includes(o.kind),key=forestBoss?'forest-showcase-boss':forestMob?'forest-showcase-mobs':o.secretGuardian?'discovery-props':'actor-'+(boss?stage+'_boss':o.kind);
    if(!this.scene.textures.exists(key))continue;
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(s);}
-   if(s.texture.key!==key)s.setTexture(key,o.secretGuardian?6:undefined);else if(o.secretGuardian)s.setFrame(6);
-   const scale=moonKnightScale(stage,o),h=dragon?ROSE_DRAGON.height:boss?91*scale:50,w=Math.min(dragon?ROSE_DRAGON.width:boss?91*scale:54,h*s.width/s.height),height=w*s.height/s.width,a=1-o.progress;
+   if(s.texture.key!==key)s.setTexture(key,forestBoss?3:forestMob?(o.kind==='wolf'?4:0):o.secretGuardian?6:undefined);else if(forestBoss||forestMob||o.secretGuardian)s.setFrame(forestBoss?3:forestMob?(o.kind==='wolf'?4:0):6);
+   const scale=moonKnightScale(stage,o)*forestActorScale(o,this.forestShowcase&&stage==='forest'),h=forestBoss?FOREST_BOSS_SIZE:forestMob?FOREST_MOB_SIZE:dragon?ROSE_DRAGON.height:boss?91*scale:50,w=Math.min(forestBoss?FOREST_BOSS_SIZE:forestMob?FOREST_MOB_SIZE:dragon?ROSE_DRAGON.width:boss?91*scale:54*scale,h*s.width/s.height),height=w*s.height/s.width,a=1-o.progress;
    s.setVisible(true).setOrigin(.5,.90).setPosition(o.x,o.y+10).setDisplaySize(w*(1+.08*o.progress),height*(1-.38*o.progress)).setFlipX(o.flip).setAngle((o.flip?-1:1)*34*o.progress).setAlpha(a*.72).clearTint();
   }
  }

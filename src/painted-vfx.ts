@@ -1,3 +1,4 @@
+import {FOREST_EFFECT_CELL} from './forest-showcase.mjs';
 import Phaser from 'phaser';
 import {INK_FX_ATLAS,INK_FX_CELL,inkFrame} from './ink-feedback.mjs';
 import {TREANT_PATTERNS} from './treant-boss.mjs';
@@ -8,6 +9,7 @@ import {frostBearPattern} from './frost-bear.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
+ scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
  scene.load.spritesheet(INK_FX_ATLAS,'/art/battle/ink-vfx.webp',{frameWidth:INK_FX_CELL,frameHeight:INK_FX_CELL});
  for(let i=0;i<FX_ATLASES.length;i++)scene.load.spritesheet('vfx-'+i,'/art/battle/vfx-'+i+'.webp',{frameWidth:atlasCellSize(i),frameHeight:atlasCellSize(i)});
 }
@@ -30,6 +32,26 @@ export class PaintedVfx {
   const animationSize=(a?.size||1)*brushSize;
   obj.setPosition(x,y).setDisplaySize((aspect?.width??size)*animationSize,(aspect?.height??size)*animationSize).setRotation(angle+(a?.angle||0)).setAlpha(alpha*(a?.alpha??1)).setVisible(true);
   if(tint!==undefined)obj.setTint(tint);else obj.clearTint();return true;
+ }
+ private forestEffect(frame:number,x:number,y:number,size:number,alpha:number,rotation=0){
+  const layer='impact',key='forest-showcase-effects';
+  if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];
+  if(!obj){obj=this.scene.add.image(0,0,key,frame).setDepth(3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==key||String(obj.frame.name)!==String(frame))obj.setTexture(key,frame);
+  obj.setPosition(x,y).setDisplaySize(size,size).setRotation(rotation).setAlpha(alpha).clearTint().setVisible(true);return true;
+ }
+ forestCast(f:any,job:string,target?:any){
+  const p=effectProgress(f),a=Math.min(1,(1-p)*2.8),r=Math.max(13,f.radius||20);
+  if((f.kind==='slash'||f.kind==='attack')&&job==='warrior'){
+   const ang=f.facing||0,dx=Math.cos(ang),dy=Math.sin(ang);
+   return this.forestEffect(0,f.x+dx*r*.53,f.y-40+dy*r*.53,Math.max(115,r*2.15)*(.84+.16*Math.sin(p*Math.PI)),a,ang+(this.reduced.matches?0:(p-.4)*.30));
+  }
+  if(f.kind==='hitSpark'&&job==='warrior'){
+   const offset=target?.kind==='boss'?22:target?.kind==='treantFlower'?25:25;
+   return this.forestEffect(1,f.x,f.y-offset,(f.crit?91:65)*(.72+.27*Math.sin(Math.PI*Math.min(1,p+.15))),a,Math.atan2(f.dirY||0,f.dirX||1)*.15);
+  }
+  return false;
  }
  shot(q:any,job:string,t:number){
   if(q.delay>0)return false;const art=projectileArt(q,job);if(!art)return false;
@@ -54,9 +76,10 @@ export class PaintedVfx {
   return this.draw('impact','frostBearIcicleA',f.x,f.y-36,Math.max(96,r*2.4),.98,0,.50+.49*progress);
  }
  dodgeBrush(f:any){return this.draw('impact','',f.x,f.y-7,61,.68,0,effectProgress(f),undefined,undefined,undefined,11);}
- bossBrush(f:any){
+ bossBrush(f:any,forest=false){
   if(f.kind!=='enemy'||f.text||!f.radius)return false;
   const p=effectProgress(f),a=Math.min(1,(1-p)*2),r=f.radius;
+  if(f.pattern===TREANT_PATTERNS[1]&&forest&&this.forestEffect(3,f.x,f.y-7,r*1.9,.93*a))return true;
   if(f.pattern===TREANT_PATTERNS[1])return this.draw('impact','',f.x,f.y-8,r*1.45,.88*a,0,p,undefined,undefined,undefined,27);
   if(f.pattern===MUSHROOM_JUMP)return this.draw('impact','',f.x,f.y-10,r*1.45,.81*a,0,p,undefined,undefined,undefined,27);
   if(f.pattern===MUSHROOM_POISON)return this.draw('impact','',f.x,f.y-5,r*1.65,.74*a,0,p,undefined,undefined,undefined,26);

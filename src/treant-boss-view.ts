@@ -1,3 +1,4 @@
+import {forestHand,forestBossFrame} from './forest-showcase.mjs';
 import type Phaser from 'phaser';
 import {attackOutline,attackZones} from './attack-geometry.mjs';
 import {TREANT_PATTERNS,TREANT_BITE,treantVineSweep} from './treant-boss.mjs';
@@ -27,29 +28,33 @@ function seed(g:G,x:number,y:number,r:number,angle=0,a=1){
 const VINE_TEXTURE='painted-treant-vine';
 export function loadTreantVineArt(scene:Phaser.Scene){
  scene.load.image(VINE_TEXTURE,'/art/battle/treant-vine-bundle.webp');
+ scene.load.image('forest-showcase-vine','/art/battle/forest-showcase-vine.webp');
 }
 // The painted braid is a deformable, root-to-tip ribbon. It grows from the
 // hands rather than appearing as a stretched, detached log. The warning
 // remains the authoritative lane, including during the outward sweep.
 export class TreantVineArt {
- private ropes:Phaser.GameObjects.Rope[]=[];private used=0;
+ private ropes:Phaser.GameObjects.Rope[]=[];private used=0;private seeds:Phaser.GameObjects.Image[]=[];private seedUsed=0;showcase=false;
  constructor(private scene:Phaser.Scene){}
- begin(){this.used=0;for(const rope of this.ropes)rope.setVisible(false);}
- draw(z:any,origin:P,side:number,baseAngle:number,progress:number,alpha:number,phase:number){
-  if(!this.scene.textures.exists(VINE_TEXTURE)||this.used>=8||!Number.isFinite(z.angle)||this.scene.game.renderer.type!==2)return false;
+ begin(){this.used=0;this.seedUsed=0;for(const rope of this.ropes)rope.setVisible(false);for(const seed of this.seeds)seed.setVisible(false);}
+ seed(x:number,y:number,size:number,angle:number){if(!this.showcase||!this.scene.textures.exists('forest-showcase-effects')||this.seedUsed>=8)return false;let s=this.seeds[this.seedUsed++];if(!s){s=this.scene.add.image(0,0,'forest-showcase-effects',2).setDepth(4.2);this.seeds.push(s);}s.setPosition(x,y).setDisplaySize(size,size).setRotation(angle).setAlpha(1).setVisible(true);return true;}
+ draw(z:any,origin:P,side:number,baseAngle:number,progress:number,alpha:number,phase:number,hand?:P){
+  const key=this.showcase&&this.scene.textures.exists('forest-showcase-vine')?'forest-showcase-vine':VINE_TEXTURE;
+  if(!this.scene.textures.exists(key)||this.used>=8||!Number.isFinite(z.angle)||this.scene.game.renderer.type!==2)return false;
   if(progress<.016)return true;
-  const width=z.halfWidth*.94,scale=width/220;
-  const points=treantVinePath(z,origin,side,baseAngle,progress,phase);
+  const width=z.halfWidth*(this.showcase?1.08:.94),scale=width/(key==='forest-showcase-vine'?200:220);
+  const points=treantVinePath(z,origin,side,baseAngle,progress,phase,20,hand);
   const i=this.used++;let rope=this.ropes[i];
-  if(!rope){rope=this.scene.add.rope(0,0,VINE_TEXTURE,undefined,points,false).setDepth(1.55);this.ropes.push(rope);}
+  if(!rope){rope=this.scene.add.rope(0,0,key,undefined,points,false).setDepth(1.55);this.ropes.push(rope);}
+  if(rope.texture.key!==key)rope.setTexture(key);
   rope.setPosition(origin.x,origin.y).setScale(scale).setPoints(points.map(p=>({x:(p.x-origin.x)/scale,y:(p.y-origin.y)/scale})))
    .setFlipY(true).setFlipX(side<0).setAlpha(cap(alpha)).setVisible(true);
   return true;
  }
 }
-function connectedVine(g:G,z:any,origin:P,side:number,baseAngle:number,progress:number,alpha:number,phase:number,cheap:boolean,art?:TreantVineArt){
- if(art?.draw(z,origin,side,baseAngle,progress,alpha,phase))return;
- const points=treantVinePath(z,origin,side,baseAngle,progress,phase,cheap?12:20),w=z.halfWidth;
+function connectedVine(g:G,z:any,origin:P,side:number,baseAngle:number,progress:number,alpha:number,phase:number,cheap:boolean,art?:TreantVineArt,hand?:P){
+ if(art?.draw(z,origin,side,baseAngle,progress,alpha,phase,hand))return;
+ const points=treantVinePath(z,origin,side,baseAngle,progress,phase,cheap?12:20,hand),w=z.halfWidth;
  if(progress<.016)return;
  const stem=(shift:number,color:number,size:number)=>line(g,points.map((p,i)=>({x:p.x+Math.sin(i*.55)*shift,y:p.y+Math.cos(i*.55)*shift})),color,size,alpha);
  stem(0,0x29271c,w*.31);stem(w*.11,0x665234,w*.13);stem(-w*.11,0x87784c,w*.13);
@@ -61,32 +66,35 @@ export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boole
  for(const [i,z] of zones.entries()){
   const planting=q.pattern===TREANT_PATTERNS[0];
   if(z.shape==='strip'){
-   const outline=attackOutline(z);poly(g,outline,0xc43231,.16+.21*p);poly(over,outline,0xe75443,.89,2);
+   const outline=attackOutline(z);poly(g,outline,0xa52825,.12+.20*p);poly(over,outline,0x9f2020,.95,2);
    const side=i===0?-1:1,moving=treantVineSweep(z,side,p),growth=treantVineGrowth(p);
+   if(art?.showcase&&p<.96){const hint=attackOutline(moving);poly(g,hint,0xb64332,.13*(1-p));poly(over,hint,0xb13f32,.60*(1-p),1.5);}
    // The outer animated braid is a visual cue, not an extra damage region.
    // Only the true final lane receives the persistent red fill and edge.
-   connectedVine(g,moving,e,side,z.angle,growth,.96,side*1.1+p*3,cheap,art);
+   const hand=art?.showcase?forestHand(e,side,z.angle,forestBossFrame(e)):undefined;
+   connectedVine(g,moving,e,side,z.angle,growth,.96,side*1.1+p*3,cheap,art,hand);
    continue;
   }
   g.fillStyle(planting?0xa2c85b:0xc75b36,.13+.18*p).fillCircle(z.x,z.y,z.radius);
   over.lineStyle(3,planting?0xe3d887:0xff7560,.97).strokeCircle(z.x,z.y,z.radius);
-  if(planting){seed(g,z.x,z.y,11,0,.96);continue;}
+  if(planting){if(!art?.seed(z.x,z.y,32,0))seed(g,z.x,z.y,11,0,.96);continue;}
   over.fillStyle(0xff785a,.20).fillCircle(z.x,z.y,z.radius*p);
  }
  if(q.pattern===TREANT_PATTERNS[1]){
   const dx=q.x-e.x,dy=q.y-e.y,flight=cap(p*1.1),x=e.x+dx*flight,y=e.y+dy*flight-65*Math.sin(flight*Math.PI)-28*(1-flight);
   const trail=(u:number)=>({x:e.x+dx*u,y:e.y+dy*u-65*Math.sin(u*Math.PI)-28*(1-u)});
   line(over,[trail(Math.max(0,flight-.22)),trail(Math.max(0,flight-.12)),{x,y}],0xffd48e,3,.55);
-  seed(over,x,y,13,Math.atan2(dy,dx),1);
+  if(!art?.seed(x,y,45,Math.atan2(dy,dx)*.18))seed(over,x,y,13,Math.atan2(dy,dx),1);
  }
 }
-export function treantImpact(g:G,f:any,cheap:boolean,art?:TreantVineArt){
+export function treantImpact(g:G,f:any,cheap:boolean,art?:TreantVineArt,boss?:any){
  const p=effectProgress(f),a=cap(1-p);
  if(f.shape==='strip'){
   const origin={x:f.fromX,y:f.fromY},side=((f.x-f.fromX)*(-Math.sin(f.angle))+(f.y-f.fromY)*Math.cos(f.angle))<0?-1:1;
   const retract=1-.82*Math.pow(cap((p-.13)/.87),1.4);
   poly(g,attackOutline(f),0xcf4b36,.23*Math.max(0,1-p*4));
-  connectedVine(g,f,origin,side,f.angle,retract,Math.min(1,a*1.8),side*1.1+3+p*6,cheap,art);
+  const hand=art?.showcase?forestHand(boss||origin,side,f.angle,boss?forestBossFrame(boss):2):undefined;
+  connectedVine(g,f,origin,side,f.angle,retract,Math.min(1,a*1.8),side*1.1+3+p*6,cheap,art,hand);
   if(p<.38)for(let j=0;j<(cheap?4:8);j++){
    const dist=f.radius*(.14+j*.10),theta=f.angle,offset=Math.sin(j*2.2)*f.halfWidth*.27;
    const x=f.x+Math.cos(theta)*dist-Math.sin(theta)*offset,y=f.y+Math.sin(theta)*dist+Math.cos(theta)*offset;

@@ -3,10 +3,10 @@
 // braided body undulates mildly inside the lane's center.
 const clamp=x=>Math.max(0,Math.min(1,x));
 export function treantVineGrowth(p){return 1-Math.pow(1-clamp(p/.76),2.3);}
-export function treantVinePath(z,origin,side,baseAngle,progress=1,phase=0,count=20){
+export function treantVinePath(z,origin,side,baseAngle,progress=1,phase=0,count=20,hand=null){
  const dx=Math.cos(z.angle),dy=Math.sin(z.angle),sx=-dy,sy=dx;
  const bx=Math.cos(baseAngle),by=Math.sin(baseAngle);
- const root={x:origin.x-by*side*39+bx*8,y:origin.y+bx*side*39+by*8-25};
+ const root=hand||{x:origin.x-by*side*39+bx*8,y:origin.y+bx*side*39+by*8-25};
  const connector=Math.max(1,Math.hypot(root.x-z.x,root.y-z.y)),reach=Math.max(1,z.radius),length=(connector+reach)*clamp(progress);
  const control={x:z.x-dx*connector*.31,y:z.y-dy*connector*.31};
  return Array.from({length:count},(_,i)=>{
