@@ -1,3 +1,4 @@
+import {moonKnightScale} from './moon-knight.mjs';
 import {mushroomAirborne,mushroomScale,mushroomFlight} from './mushroom-boss.mjs';
 import {MOTION_SHEETS,motionCell,ActorMotionTracker,paintedActorMotion,nonBossFacingFlip} from './actor-motion.mjs';
 import {MOTION_BOUNDS} from './motion-bounds.mjs';
@@ -108,7 +109,7 @@ export class BattleVisuals {
   const lean=motion||move||runningWarrior?0:attack.lean,idle=motion?{width:1,height:1,tilt:0}:idlePose(o,t,reduced()),squash=motion||runningWarrior?0:attack.squash;
   const mb=motion?(MOTION_BOUNDS[motion.key]?.[motion.frame]||[.86,.86]):null,maxW=o.objectiveKind?100:player?(o.job==='fox'?83:o.job==='lancer'?105:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54;
   const motionSize=mb?Math.min(maxW/mb[0],h/mb[1]):0;
-  const scale=mushroomScale(o);const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
+  const scale=mushroomScale(o)*moonKnightScale(stage,o);const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
   if(!flight)g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,(dragon?145:boss?68:38)*(1-hop/150)*scale,(dragon?38:boss?20:12)*scale);
   if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23,91,94);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64,24);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74,29);}
   s.setVisible(true).setPosition((flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12?o.telegraph.x:o.x)+Math.cos(face)*lean,(flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12?o.telegraph.y:o.y)+10+(motion?motion.bob:bob)-hop-(flight?.height||0)+Math.sin(face)*lean).setDisplaySize((motion?motionSize:visH*fw*(1+.08*crouch+squash*.65)*(m?m.fw/m.width:1)*idle.width)*scale,(motion?motionSize:visH*(1-.18*crouch-squash)*(m?m.fh/m.height:1)*idle.height)*scale).setFlipX(motion?motion.flip:flip).setAngle(reduced()?0:motion?motion.angle:tilt+idle.tilt*(flip?-1:1)).setAlpha(flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.hp<=0?.8:o.inv>0&&player?.85:1);
@@ -118,7 +119,7 @@ export class BattleVisuals {
    if(rarity>=1){const c=rarity===3?0xffc67c:rarity===2?0xd6b1ff:0x97e5b1;g.lineStyle(2,c,.65).strokeEllipse(o.x,o.y+8,39,14)}
    const specColor=({guardian:0x8bd3ea,vanguard:0xffa16e,pyromancer:0xff8c4d,storm:0xbbbbff,marksman:0xe5d79a,ranger:0x97db91,foxfire:0xffa66c,moonveil:0xffd8c4} as Record<string,number>)[o.profile.specialty];if(specColor){g.fillStyle(specColor,.13).fillEllipse(o.x,o.y+7,42,16);for(let i=0;i<(this.quality.cheap?1:3);i++){const a=(this.quality.cheap?0:t*.002)+i*Math.PI*2/3;g.fillStyle(specColor,.85).fillCircle(o.x+Math.cos(a)*21,o.y+8+Math.sin(a)*7,2)}}
   }
-  if(!flight&&(o.elite||o.phase2)){g.lineStyle(3,o.phase2?0xff7367:0xffcb7a,.85).strokeEllipse(o.x,o.y+8,dragon?146:boss?72:45,dragon?36:18)}
+  if(!flight&&(o.elite||o.phase2)){g.lineStyle(3,o.phase2?0xff7367:0xffcb7a,.85).strokeEllipse(o.x,o.y+8,dragon?146:boss?72*moonKnightScale(stage,o):45,dragon?36:18*moonKnightScale(stage,o))}
   return true
  }
  defeated(g:G,stage:string){
@@ -128,7 +129,7 @@ export class BattleVisuals {
    if(!this.scene.textures.exists(key))continue;
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(s);}
    if(s.texture.key!==key)s.setTexture(key,o.secretGuardian?6:undefined);else if(o.secretGuardian)s.setFrame(6);
-   const h=dragon?ROSE_DRAGON.height:boss?91:50,w=Math.min(dragon?ROSE_DRAGON.width:boss?91:54,h*s.width/s.height),height=w*s.height/s.width,a=1-o.progress;
+   const scale=moonKnightScale(stage,o),h=dragon?ROSE_DRAGON.height:boss?91*scale:50,w=Math.min(dragon?ROSE_DRAGON.width:boss?91*scale:54,h*s.width/s.height),height=w*s.height/s.width,a=1-o.progress;
    s.setVisible(true).setOrigin(.5,.90).setPosition(o.x,o.y+10).setDisplaySize(w*(1+.08*o.progress),height*(1-.38*o.progress)).setFlipX(o.flip).setAngle((o.flip?-1:1)*34*o.progress).setAlpha(a*.72).clearTint();
   }
  }
