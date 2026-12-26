@@ -3,7 +3,7 @@ The chapter-I major boss now has twice the body presentation (width, height, sha
 
 | Attack | Behavior |
 |---|---|
-| 半月斬 | Fan warning 120°, 1.05s. Three real crescent projectiles, left/right/center Z formation with alternating weave; 0.19s stagger; each travels 1.42s. |
+| 半月斬 | Fan warning 120°, 1.05s. Three real crescent projectiles, left/right/center Z formation with alternating weave; 0.19s stagger; each travels 1.42/1.5 ≈ 0.947s (+50% speed, same path and damage). |
 | 迴旋月牙 | Simultaneous paired rotating crescent blades travel outward up to ~315 units before returning to their launch point; 2.25s round trip. |
 | 弦月地伏斬 | Three successive crescents under the current target, each with independent randomly chosen direction, fixed after warning, 1.0s fill, then sweeping slash. No gap before next warning. |
 | 崩月 | 270-unit-radius disk (about 46% of the 884×564 playable arena before edge clipping; +65.3% area versus the original 210-unit radius). Full red circle first; randomly oriented reachable crescent refuge appears; 1.45s first stage. The exact same disk persists, former refuge becomes second-stage red crescent and the former danger becomes safe; 0.95s before second attack. The two regions partition the disk exactly. |
