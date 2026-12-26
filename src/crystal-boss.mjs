@@ -6,7 +6,7 @@ export const CRYSTAL_PATTERNS=Object.freeze(['晶甲衝鋒','星晶光束','五�
 export const CRYSTAL_MINE='晶雷爆裂';
 export const CRYSTAL_SHARD='旋晶命中';
 export const crystalPattern=p=>CRYSTAL_PATTERNS.includes(p)||p===CRYSTAL_MINE||p===CRYSTAL_SHARD;
-export const isCrystalBoss=(g,e)=>g.stage==='ruins'&&!g.endgameMode&&e?.kind==='boss'&&!e.secretGuardian;
+export const isCrystalBoss=(g,e)=>g.stage==='ruins'&&e?.kind==='boss'&&!e.secretGuardian;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const length=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const inside=(x,y,pad=0)=>x>=38+pad&&x<=922-pad&&y>=38+pad&&y<=602-pad;

@@ -204,3 +204,24 @@ export function runBaseline(seeds=[123]){
  }
  return {schema:1,seeds,training,bossRooms,parties};
 }
+
+// Actual selected ten-king room, with all escort mobs and challenge scaling.
+// Earlier rounds are cleared only to enter the target room: this does NOT
+// claim a full ten-round human playthrough. Profiles are disposable fixtures.
+export function rushBossTrial(job,level,seed=123,wave=4){
+ return seeded(seed,()=>{
+  const profile=fixture(job,level,'regular');profile.clears=Object.fromEntries(stages.map(s=>[s.id,1]));
+  const g=createGame('forest',false,true,Math.random,{advanced:true,mode:'rush'}),p=addPlayer(g,'solo',job,profile);step(g,DT);
+  for(let i=1;i<wave;i++){
+   for(const e of g.enemies)e.hp=0;step(g,DT);if(g.enemies.some(e=>e.mushroomChild)){for(const e of g.enemies)e.hp=0;step(g,DT);}
+   const gate=g.portal;if(!gate)throw Error('rush room transition missing');Object.assign(p,{x:gate.x,y:gate.y});setInput(g,p.id,{});step(g,DT);
+  }
+  if(g.stage!==stages[wave-1].id||g.wave!==wave)throw Error('wrong rush room');
+  const boss=g.enemies.find(e=>e.kind==='boss');
+  const bossHp=boss.maxHp,bossBudget=boss.mushroomHpBudget||boss.maxHp,fullKit=!!boss.moonKnightEnhanced,start=g.time,c={requests:{},manaLimitedTicks:0};let minHpRatio=1;
+  for(let i=0;i<90/DT&&g.phase==='playing';i++){drive(g,p,'evade',c);step(g,DT);minHpRatio=Math.min(minHpRatio,p.hp/p.maxHp);}
+  return {job,level,seed,wave,bossHp,bossBudget,fullKit,outcome:g.phase,elapsed:round(g.time-start),minHpRatio:round(minHpRatio)};
+ });
+}
+
+export const rushMoonTrial=(job,level,seed=123)=>rushBossTrial(job,level,seed,4);

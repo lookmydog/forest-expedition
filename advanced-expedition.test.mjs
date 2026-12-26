@@ -4,7 +4,7 @@ import {createGame,addPlayer,step,setInput,freshProfile,retreatExpedition,change
 import {runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,dodgeCooldownFactor,enemyDamageFactor,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones} from './src/advanced-expedition.mjs';
 import {makeBackup,parseBackup,jobs} from './src/save.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
-const clear=g=>{g.enemies.forEach(e=>e.hp=0);tick(g)};
+const clear=g=>{g.enemies.forEach(e=>e.hp=0);tick(g);if(g.enemies.some(e=>e.mushroomChild)){g.enemies.forEach(e=>e.hp=0);tick(g)}};
 const at=(g,p,point)=>{Object.assign(p,{x:point.x,y:point.y});setInput(g,p.id,{});tick(g)};
 function playerProfile(level=30){return {...freshProfile(),level,clears:{forest:1,marsh:1,ruins:1,temple:1,shrine:1,volcano:1,castle:1,moonprison:1,frost:1,astral:1}}}
 function storyBoss(stage){const g=createGame(stage,false,true,()=>.99,{advanced:true}),p=addPlayer(g,'p','mage',playerProfile());tick(g);g.walls=[];g.terrain=null;g.enemies=[{...g.enemies[0],id:'boss',kind:'boss',x:480,y:260,hp:390,maxHp:1000,phase2:false,cd:999,frozen:0}];p.x=480;p.y=350;tick(g);return {g,p,b:g.enemies[0]};}

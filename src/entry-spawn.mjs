@@ -1,5 +1,6 @@
 import {blocked} from './dungeon.mjs';
 import {isRoseDragon,ROSE_DRAGON} from './rose-dragon.mjs';
+import {bossEntryBounds} from './boss-framing.mjs';
 export const ENTRY_DISTANCE=Object.freeze({normal:190,boss:215,dragon:230});
 const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -13,7 +14,7 @@ export function spaceEntryEnemies(g){
  if(!players.length)return;
  const order=[...g.enemies].sort((a,b)=>Number(b.kind==='boss')-Number(a.kind==='boss'));
  for(const enemy of order){
-  const r=spawnRadius(g.stage,enemy),goal=entryDistance(g.stage,enemy),dragon=isRoseDragon(g.stage,enemy),minX=dragon?ROSE_DRAGON.minX:38,maxX=dragon?ROSE_DRAGON.maxX:922,minY=dragon?ROSE_DRAGON.minY:38,maxY=dragon?ROSE_DRAGON.maxY:602;
+  const r=spawnRadius(g.stage,enemy),goal=entryDistance(g.stage,enemy),bounds=bossEntryBounds(g.stage,enemy),{minX,maxX,maxY}=bounds;let minY=bounds.minY;
   const origin={x:clamp(enemy.x,minX,maxX),y:clamp(enemy.y,minY,maxY)};
   const gap=pos=>Math.min(...players.map(p=>d(p,pos)));
   const separate=pos=>placed.every(o=>d(o,pos)>=r+spawnRadius(g.stage,o)+8);
@@ -28,6 +29,7 @@ export function spaceEntryEnemies(g){
    const score=distance+(separated?32:0)-cost*.008;
    if(score>fallbackScore){fallback=pos;fallbackScore=score;}
   }
+  function search(){
   consider(origin);
   if(!best){
    // Nearby concentric candidates preserve boss/monster formations whenever possible.
@@ -39,6 +41,15 @@ export function spaceEntryEnemies(g){
   }
   if(!best){
    for(let y=minY;y<=maxY;y+=24)for(let x=minX;x<=maxX;x+=24)consider({x,y});
+  }
+  }
+  search();
+  // Extreme scattered players / legacy obstacle layouts may leave no full-gap
+  // candidate in the presentation-safe band. Preserve player safety first;
+  // a new ordinary boss room (open arena) keeps the measured head clearance.
+  if(!best&&enemy.kind==='boss'){
+   const originalMin=isRoseDragon(g.stage,enemy)?ROSE_DRAGON.minY:38;
+   if(minY>originalMin){minY=originalMin;search();}
   }
   const pos=best||fallback;
   if(pos){enemy.x=pos.x;enemy.y=pos.y;}

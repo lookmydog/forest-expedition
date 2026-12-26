@@ -8,15 +8,23 @@ export const MOON_FAN_WAVE_SPEED_MULTIPLIER=1.5;
 export const MOON_FAN_WAVE_LIFE=1.42/MOON_FAN_WAVE_SPEED_MULTIPLIER;
 export const MOON_COLLAPSE_RADIUS=270;
 export const moonKnight=(stage,e)=>stage==='temple'&&e?.kind==='boss'&&!e.secretGuardian;
-export const isMoonKnight=(g,e)=>!g.endgameMode&&moonKnight(g.stage,e);
+// The storyline, ten-king rush, and abyss use the same actual boss kit.
+export const isMoonKnight=(g,e)=>moonKnight(g.stage,e);
 export const moonKnightScale=(stage,e)=>moonKnight(stage,e)&&e.moonKnightEnhanced?MOON_SIZE_MULTIPLIER:1;
 export const moonPattern=p=>MOON_PATTERNS.includes(p)||p===MOON_COLLAPSE_RETURN;
 export const moonShape=z=>z?.shape==='moonCrescent'||z?.shape==='moonLens';
 export const moonHazard=h=>h?.kind==='moonWave';
-export function allocateMoonKnight(e){
+// Endgame has its own tuned HP curve. Upgrade the body/kit without applying
+// the story HP multiplier a second time to that independent budget.
+export const moonKnightHpScale=e=>e.moonKnightEnhanced?(e.moonKnightHpMultiplier??MOON_HP_MULTIPLIER):1;
+export function allocateMoonKnight(e,{preserveHp=false}={}){
  if(e.moonKnightEnhanced||!(e.maxHp>0))return;
  const ratio=Math.max(0,Math.min(1,e.hp/e.maxHp));e.moonKnightEnhanced=true;
- e.maxHp*=MOON_HP_MULTIPLIER;e.hp=ratio>0?Math.max(1,Math.round(e.maxHp*ratio)):0;
+ e.moonKnightHpMultiplier=preserveHp?1:MOON_HP_MULTIPLIER;
+ if(!preserveHp){e.maxHp*=MOON_HP_MULTIPLIER;e.hp=ratio>0?Math.max(1,Math.round(e.maxHp*ratio)):0;}
+ // Legacy challenge checkpoints may have an obsolete generic ring windup.
+ // Start the new kit cleanly, leave all rewards and HP exactly as saved.
+ if(preserveHp&&e.telegraph&&!moonPattern(e.telegraph.pattern)){delete e.telegraph;e.cd=Math.max(.85,e.cd||0);}
 }
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const TAU=2*Math.PI;
