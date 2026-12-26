@@ -13,7 +13,7 @@ export function mushroomTelegraph(e,target,free){
  const small=!!e.mushroomChild,angry=e.hp<e.maxHp*.48,n=Math.max(1,e.pattern||1);
  if(n%2===1)return {x:clamp(target.x,40,920),y:clamp(target.y,40,600),radius:small?65:77,remaining:small?1.22:1.18,pattern:MUSHROOM_POISON,inner:0};
  const pos=free(clamp(target.x,40,920),clamp(target.y,40,600),small?20:28);
- return {...pos,radius:small?78:angry?110:101,remaining:small?1.5:1.65,pattern:MUSHROOM_JUMP,inner:0};
+ return {...pos,radius:small?78:angry?220:202,remaining:small?1.05:1.20,pattern:MUSHROOM_JUMP,inner:0};
 }
 // Split total normal-spawn HP is the original budget (rounded to nearest HP).
 export const mushroomParentHp=hp=>Math.max(1,Math.round(hp*.72));

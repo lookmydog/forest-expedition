@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {attackOutline,attackZones} from './attack-geometry.mjs';
-import {TREANT_PATTERNS,TREANT_BITE} from './treant-boss.mjs';
+import {TREANT_PATTERNS,TREANT_BITE,treantVineSweep} from './treant-boss.mjs';
 import {effectProgress} from './vfx.mjs';
 type G=Phaser.GameObjects.Graphics;
 type P={x:number,y:number};
@@ -85,7 +85,10 @@ export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boole
   const planting=q.pattern===TREANT_PATTERNS[0];
   if(z.shape==='strip'){
    const outline=attackOutline(z);poly(g,outline,0x9c542c,.20+.12*p);poly(over,outline,0xff9d69,.94,3);
-   const grow=Math.max(.10,p*.83);if(!art?.draw({...z,mirror:i===0},grow,.70))vine(g,z,grow,.63,cheap);continue;
+   const moving=treantVineSweep(z,i===0?-1:1,p);
+   // Final hit zones stay visible; the animated thorn bundles close like an umbrella.
+   const sweep=attackOutline(moving);poly(g,sweep,0x937452,.10);poly(over,sweep,0xe8c883,.72,2);
+   if(!art?.draw({...moving,mirror:i===0},1,.88))vine(g,moving,1,.80,cheap);continue;
   }
   g.fillStyle(planting?0xa2c85b:0xc75b36,.13+.18*p).fillCircle(z.x,z.y,z.radius);
   over.lineStyle(3,planting?0xe3d887:0xff9a6e,.96).strokeCircle(z.x,z.y,z.radius);

@@ -1,4 +1,4 @@
-import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,CRYSTAL_CHARGE_SPEED,CRYSTAL_MINE_SPACING,CRYSTAL_SHARD_LIFE,crystalPattern,isCrystalBoss,crystalTelegraph,beginCrystalCharge,crystalTravelZones,crystalMine,crystalShards,crystalShardPosition,crystalHazard,crystalInside,crystalDamageScale} from './crystal-boss.mjs';
+import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,CRYSTAL_CHARGE_SPEED,CRYSTAL_MINE_SPACING,CRYSTAL_SHARD_LIFE,crystalPattern,isCrystalBoss,crystalTelegraph,beginCrystalCharge,crystalTravelZones,crystalMine,crystalShards,crystalShardPosition,crystalHazard,crystalInside,crystalDamageScale,updateCrystalBeam} from './crystal-boss.mjs';
 import {TREANT_PATTERNS,TREANT_BITE,treantPattern,isTreant,treantTelegraph,treantSeed,treantFlowerActors,treantDamageScale} from './treant-boss.mjs';
 import {mushroomBoss,mushroomAirborne,mushroomAttack,mushroomTelegraph,allocateMushroomBudget,mushroomChildren,mushroomDamageScale,applyMushroomPoison,tickMushroomPoison,MUSHROOM_JUMP,MUSHROOM_POISON,MUSHROOM_SPLIT} from './mushroom-boss.mjs';
 import {attackContains,attackZones} from './attack-geometry.mjs';
@@ -1190,7 +1190,7 @@ if(kind==='warriorRend'){
  }
  for(const e of g.enemies){
   if(e.hp<=0)continue;
-  if(e.kind==='treantFlower'){e.plantAge=(e.plantAge||0)+dt;e.plantLife-=dt;if(e.plantLife<=0||!g.enemies.some(a=>a.id===e.plantOwner&&a.hp>0)){e.hp=0;continue;}e.walk=0;delete e.recoil;}
+  if(e.kind==='treantFlower'){e.plantAge=(e.plantAge||0)+dt;if(!g.enemies.some(a=>a.id===e.plantOwner&&a.hp>0)){e.hp=0;continue;}e.walk=0;delete e.recoil;}
   const wolfBleed=fenrirBleedTicks(e,dt);if(wolfBleed>0&&!e.awakenTime&&!e.ritual&&!mushroomAirborne(e)){const before=e.hp;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-wolfBleed));if(e.hp<before)flash('damage',e.x,e.y-20,0,e.id,{ttl:.58,text:'流血 '+(before-e.hp)});if(!e.hp)continue;}tickEnemyDepth(e,dt);e.attackPose=Math.max(0,(e.attackPose||0)-dt);e.awakenTime=Math.max(0,(e.awakenTime||0)-dt);if(e.dotUntil>0){e.dotUntil-=dt;e.dotTick-=dt;if(e.dotTick<=0){e.dotTick=.8;if(!e.awakenTime&&!e.ritual&&!mushroomAirborne(e)){const before=e.hp;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-(e.dot||0)));recordTrainingDamage(g,'dot',before-e.hp);flash('damage',e.x,e.y-20,0,e.id,{ttl:.6,text:String(e.dot||0)});}if(!e.hp)continue;}}
   if(g.expedition&&e.kind==='boss'&&!e.mushroomChild&&!e.phase2&&e.hp<e.maxHp*.48){e.phase2=true;e.recovery=0;e.awakenTime=1.0;e.cd=.9;delete e.telegraph;delete e.crystalCharge;flash('enemy',e.x,e.y,90,e.id,{ttl:1,text:'第二階段・覺醒'});if(chapterRitualRequired(g,e)||g.advanced&&(!g.tiered||e.secretGuardian||['nightmare','abyss'].includes(g.difficulty)))beginRitual(e);else {const kind=g.stage==='forest'?'wolf':g.stage==='marsh'?'spore':g.stage==='ruins'?'wisp':g.stage==='volcano'?'ember':g.stage==='castle'?'mirror':g.stage==='moonprison'?'locksentinel':g.stage==='frost'?'ice_sprite':g.stage==='astral'?'star_knight':g.stage==='bloom'?'thornling':CHAPTER_THREE_REINFORCE[g.stage]||'phantom';for(let j=0;j<(g.hard?2:1);j++){const pos=freePosition(e.x+(j?100:-100),e.y+70,g.walls);g.enemies.push({id:e.id+'-reinforce-'+j,kind,...pos,hp:Math.round(e.maxHp*.14),maxHp:Math.round(e.maxHp*.14),cd:1.5,slow:0,armor:0,frozen:0,pattern:0});}}}
   if((chapterThirdPhase(g,e)||g.tiered&&g.difficulty==='abyss')&&e.kind==='boss'&&!e.mushroomChild&&e.phase2&&!e.phase3&&!e.ritual&&!(e.awakenTime>0)&&e.hp<e.maxHp*.22){e.phase3=true;e.recovery=0;e.awakenTime=1;e.cd=.65;delete e.telegraph;delete e.crystalCharge;flash('enemy',e.x,e.y,90,e.id,{ttl:1.1,text:g.stage==='rose'?'第三階段・黑薔薇終焉':'第三階段・深淵解放'});beginRitual(e,3);}
@@ -1231,11 +1231,18 @@ if(kind==='warriorRend'){
   if(e.leap){const l=e.leap;const old=l.elapsed;l.elapsed=Math.min(l.duration,l.elapsed+dt);const fraction=(l.elapsed-old)/l.duration;move(e,(l.tx-l.ox)*fraction,(l.ty-l.oy)*fraction);e.walk=1;e.hopHeight=Math.sin(Math.PI*l.elapsed/l.duration)*(e.kind==='wolf'?13:28);
    if(l.elapsed>=l.duration-1e-8){enemyStrike(e,[{x:e.x,y:e.y,radius:l.radius}],l.pattern);e.leap=null;e.hopHeight=0;}continue;
   }
-  if(e.telegraph){e.walk=0;e.telegraph.remaining-=dt;if(e.telegraph.remaining<=0){const {x,y,radius,pattern,shot,plantCount}=e.telegraph,zones=attackZones(e.telegraph);delete e.telegraph;
+  if(e.telegraph){e.walk=0;
+   const beam=e.telegraph;
+   if(beam.pattern===CRYSTAL_PATTERNS[1]&&beam.beamHold!=null&&!beam.beamLocked){
+    const tracked=living.find(p=>p.id===beam.targetId&&p.hp>0)||(!beam.targetId?target:null);
+    updateCrystalBeam(beam,e,tracked);
+    beam.remaining-=dt;
+    if(beam.remaining<=beam.beamHold+1e-8){beam.remaining=beam.beamHold;beam.beamLocked=true;}
+   }else beam.remaining-=dt;
+   if(e.telegraph.remaining<=1e-8){const {x,y,radius,pattern,shot,plantCount}=e.telegraph,zones=attackZones(e.telegraph);delete e.telegraph;
    if(isCrystalBoss(g,e)&&pattern===CRYSTAL_PATTERNS[0]){e.crystalCharge=beginCrystalCharge(e,zones[0]);e.facing=zones[0].angle;e.attackPose=.26;continue;}
-   if(isCrystalBoss(g,e)&&pattern===CRYSTAL_PATTERNS[2]){g.hazards.push(...crystalShards(e,e.facing||0));e.attackPose=.26;e.cd=1.7;e.recovery=1.12;continue;}
+   if(isCrystalBoss(g,e)&&pattern===CRYSTAL_PATTERNS[2]){g.hazards=g.hazards.filter(h=>h.kind!=='crystalShard'||h.owner!==e.id);g.hazards.push(...crystalShards(e,e.facing||0));e.attackPose=.26;e.cd=1.7;e.recovery=1.12;continue;}
    if(isTreant(g,e)&&pattern===TREANT_PATTERNS[0]){
-    for(const f of g.enemies)if(f.plantOwner===e.id)f.hp=0;
     const planted=treantFlowerActors(e,zones.slice(0,plantCount),g);g.enemies.push(...planted);
     e.attackPose=.3;e.recovery=.8;e.cd=1.35;for(const p of planted)flash('enemy',p.x,p.y,28,e.id,{pattern,monster:'boss',ttl:1});continue;
    }
@@ -1271,9 +1278,11 @@ if(kind==='warriorRend'){
   if(crystalHazard(h)){
    const owner=g.enemies.find(a=>a.id===h.owner&&a.hp>0);if(!owner){h.ttl=0;continue;}
    if(h.kind==='crystalMine'){h.remaining=Math.max(0,h.detonateAt-g.time);h.ttl=h.remaining;if(h.remaining<=1e-8){h.ttl=0;enemyStrike(owner,[{x:h.x,y:h.y,radius:h.radius}],CRYSTAL_MINE,{secondary:true});}continue;}
-   const previous={x:h.x,y:h.y},age=Math.min(h.age+dt,CRYSTAL_SHARD_LIFE),pos=crystalShardPosition(h,age);h.age=age;h.ttl=Math.max(0,CRYSTAL_SHARD_LIFE-age);
-   if(!crystalInside(pos.x,pos.y,g.walls,h.radius)){h.ttl=0;continue;}
-   Object.assign(h,pos);const zones=[...crystalTravelZones(previous,h,h.radius),{x:h.x,y:h.y,radius:h.radius}];
+   const startAge=h.age,age=Math.min(h.age+dt,CRYSTAL_SHARD_LIFE),pos=crystalShardPosition(h,age);const zones=[];let previous={x:h.x,y:h.y};
+   const pieces=Math.max(1,Math.ceil((age-startAge)/.01));for(let j=1;j<=pieces;j++){const next=crystalShardPosition(h,startAge+(age-startAge)*j/pieces);zones.push(...crystalTravelZones(previous,next,h.radius),{...next,radius:h.radius});previous=next;}
+   h.age=age;h.ttl=Math.max(0,CRYSTAL_SHARD_LIFE-age);
+   if(!crystalInside(pos.x,pos.y,[],h.radius)){h.ttl=0;continue;}
+   Object.assign(h,pos);
    enemyStrike(owner,zones,CRYSTAL_SHARD,{secondary:true,noFx:true,hitIds:h.hitIds});
    continue;
   }
