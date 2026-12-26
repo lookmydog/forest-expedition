@@ -8,7 +8,7 @@ import {makeBackup,parseBackup,restoreBackup,profileKey,jobs} from './src/save.m
 import {readFileSync} from 'node:fs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
 function arena(profile={},expedition=true){
- const g=createGame('forest',false,expedition,()=>.1),p=addPlayer(g,'p','summoner',{...freshProfile(),level:15,...profile});tick(g);g.walls=[];p.x=240;p.y=320;g.terrain=null;
+ const g=createGame('forest',false,expedition,()=>.1,{classKit:false}),p=addPlayer(g,'p','summoner',{...freshProfile(),level:15,...profile});tick(g);g.walls=[];p.x=240;p.y=320;g.terrain=null;
  const e=g.enemies[0];Object.assign(e,{x:580,y:320,hp:2000,maxHp:2000,cd:999,frozen:999});g.enemies=[e];return {g,p,e};
 }
 function cast(g,p,action,aimX=p.x,aimY=p.y){setInput(g,p.id,{action,aimX,aimY});tick(g);setInput(g,p.id,{});}
@@ -41,7 +41,7 @@ test('golem taunts real monsters, takes damage and can die; no equipment or XP a
  assert(e.telegraph);assert(Math.abs(e.telegraph.x-pet.x)<3);assert(Math.abs(e.telegraph.y-pet.y)<3);
  pet.hp=1;p.x=280;p.y=450;const kills=p.profile.kills;const count=p.profile.inventory.length;e.telegraph.remaining=.01;tick(g);
  assert.equal(p.summons.length,0);assert.equal(p.profile.kills,kills);assert.equal(p.profile.inventory.length,count);
- p.cooldowns.skill2=0;p.mp=100;cast(g,p,'skill2');assert.equal(p.summons.length,1);assert.notEqual(p.summons[0].id,pet.id);
+ p.skillFloorUntil={};p.cooldowns.skill2=0;p.mp=100;cast(g,p,'skill2');assert.equal(p.summons.length,1);assert.notEqual(p.summons[0].id,pet.id);
 });
 test('resonance consumes 30 MP only with live creatures, increases real strike power and resets their cooldown',()=>{
  const {g,p,e}=arena();p.mp=90;cast(g,p,'skill3');assert(p.mp>=90);assert.equal(p.cooldowns.skill3,0);
@@ -66,7 +66,7 @@ test('stage 15 victory unlocks summoner globally only once, supports old rose cl
  const payload={version:4,date:123,profiles:Object.fromEntries(jobs.slice(0,6).map(j=>[j,{level:5,clears:j==='mage'?{rose:1}:{}}]))};let h=2166136261;for(const c of JSON.stringify(payload)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}const raw=JSON.stringify({app:'forest-expedition',checksum:(h>>>0).toString(16).padStart(8,'0'),payload});
  restoreBackup(store,raw);assert.equal(JSON.parse(map.get(profileKey('summoner'))).level,12);assert.equal(JSON.parse(map.get(profileKey('mage'))).summonerUnlocked,true);
 });
-test('artwork poses, 21 talents and 8 evolutions are bundled',()=>{
- assert.equal(talentTrees.summoner.flatMap(b=>b.nodes).length,21);assert.equal(evolutions.summoner.flat().length,8);
+test('artwork poses, 30 talents and 8 evolutions are bundled',()=>{
+ assert.equal(talentTrees.summoner.flatMap(b=>b.nodes).length,30);assert.equal(evolutions.summoner.flat().length,8);
  for(const k of ['summoner',...Object.keys(SUMMONS)])for(const postfix of ['','-move','-attack']){const f=readFileSync(new URL('./public/art/battle/'+k+postfix+'.webp',import.meta.url));assert.equal(f.toString('ascii',8,12),'WEBP');assert(f.length>1000);}
 });

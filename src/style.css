@@ -767,3 +767,131 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 /* Temporary roster gate: three public base jobs, while archived portraits remain in assets. */
 #setupRole #baseJobGroup .jobs{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:335px) and (orientation:portrait){#setupRole #baseJobGroup .jobs{gap:4px}#setupRole #baseJobGroup .jobs button{padding:5px 2px}#setupRole #baseJobGroup .jobs button small{font-size:10px}}
+
+/* Sword-school loadout: two-column slots, readable cards, no new battle buttons. */
+#warriorKitCamp,#warriorKitTraining{border:1px solid #9d8b5e;background:linear-gradient(135deg,#20372e,#152a25);border-radius:10px;padding:10px;margin:8px 0;color:#eee3c9}
+#warriorKitCamp[hidden],#warriorKitTraining[hidden]{display:none}
+.warriorSlotGrid,.warriorSkillCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.warriorSlotGrid label{font-size:11px;color:#e7d2a0;display:flex;flex-direction:column;gap:3px}
+.warriorSlotGrid select{width:100%;min-width:0;padding:8px 4px;font-size:13px;background:#263c32;color:#f2e2ba;border:1px solid #997b49;border-radius:6px}
+.warriorPresets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
+.warriorPresets button{font-size:12px;padding:6px 2px}
+.warriorSkillCard{padding:6px;display:flex;gap:6px;align-items:flex-start;border:1px solid #4d6551;border-radius:8px;min-width:0;background:#1b3028}
+.warriorSkillCard.selected{border-color:#e8bd72;background:#314536}
+.warriorSkillCard.locked{opacity:.68}
+.warriorSkillBadge{width:28px;height:28px;flex:0 0 28px;font-size:24px;display:grid;place-items:center}
+.warriorSkillBadge img{width:100%;height:100%}
+.warriorSkillCard b,.warriorSkillCard small{display:block;overflow-wrap:anywhere;line-height:1.35}
+.warriorSkillCard b{font-size:12px;color:#f2d99e}.warriorSkillCard small{font-size:10px;color:#d1ddbc}
+.warriorKeystone{border-color:#d3a65a!important;background:#3e4834!important}
+#touch .actions button.warriorCounterReady{border-color:#ffd487;box-shadow:0 0 12px #e6b748}
+
+.warriorCardActions{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.warriorCardActions button{font-size:11px;padding:4px 5px;min-height:34px}
+.warriorPickSlots:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:5px;background:#253c32;border:1px solid #e5bd76;padding:8px;border-radius:7px;margin:6px 0}
+.warriorPickSlots button{min-width:36px;min-height:38px}
+#warriorSkillReset{margin-top:8px;width:100%}
+@media(max-width:390px){.warriorSkillCards{grid-template-columns:1fr}}
+#skillGuidePanel{z-index:150}
+
+.warriorTalentMap{padding:9px;background:#132821;border-radius:9px;border:1px solid #4e6a52;margin:6px 0 12px;display:grid;gap:8px;text-align:center}
+.warriorTreeLine{position:relative;display:flex;justify-content:center;gap:5px;min-width:0}
+.warriorTreeLine.linked:before{content:'';position:absolute;top:-8px;left:50%;height:8px;width:1px;background:#a9976b}
+.warriorTreeLine:nth-child(5):after,.warriorTreeLine:nth-child(6):after{content:'';position:absolute;top:-4px;left:17%;right:17%;height:1px;background:#a9976b;pointer-events:none}
+.warriorTreeNode{width:min(116px,33%);min-width:0;min-height:43px;padding:4px 2px;background:#223a32;border:1px solid #526a5c;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.warriorTreeNode b{font-size:11px;line-height:1.25;word-break:break-all}
+.warriorTreeNode small{font-size:10px;color:#b5d3b4}
+.warriorTreeNode.learned,.warriorTreeNode.learnable{border-color:#80ad87;background:#2a4535}
+.warriorTreeNode.full,.warriorTreeNode.end.full{border-color:#f4ce7e;background:#534830;color:#ffe4a3}
+.warriorTreeNode.end{border-color:#ad9064}
+.warriorTreeNode.unavailable{opacity:.68}
+.warriorTalentMap>small{color:#cad9b8;font-size:10px}
+.talentNode:focus{outline:2px solid #f4ce7e;outline-offset:2px}
+
+/* Stable arena geometry. This height changes only by mode/viewport, never by
+   Boss presence, phase, resource type, task text or status effects. */
+#stage.hudActive{--hud-space:128px}
+#stage.hudActive[data-hud-mode="training"]{--hud-space:182px}
+#stage.hudActive[data-hud-mode="party"]{--hud-space:147px}
+#stage.hudActive #hud{box-sizing:border-box;height:var(--hud-space);max-height:var(--hud-space);padding:4px 6px;gap:5px;align-items:center}
+#hud .hudCore{height:100%;align-content:start;grid-template-columns:minmax(84px,40%) minmax(0,1fr);grid-template-rows:28px 58px 30px;gap:1px 6px;min-width:0}
+#stage[data-hud-mode="training"] .hudCore{grid-template-rows:28px 58px 53px 30px}
+#stage[data-hud-mode="party"] .hudCore{grid-template-rows:28px 58px 30px 18px}
+#hud .hudTop{grid-column:1/-1;grid-row:1;min-height:0;height:28px;flex-wrap:nowrap;align-items:center}
+#hud #wave{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hud #hudMore{min-height:28px;flex-shrink:0;padding:2px 5px}
+#hud .hudVitals,#hud .hudVitals:has(.foxMeter:not([hidden])){grid-column:1;grid-row:2;height:58px;grid-template-columns:minmax(0,1fr);grid-auto-rows:18px;align-content:start;gap:2px}
+#hud .hudVitals .hudMeter{grid-column:1;height:18px;min-width:0}
+#hud .hudVitals .hudMeter span{line-height:16px;font-size:clamp(10px,2.7vw,12px);font-variant-numeric:tabular-nums}
+#hud .hudContext{grid-column:2;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:18px 18px 18px;align-content:start;align-items:center;gap:2px;min-width:0;height:58px;overflow:hidden}
+#hudQuickStats{grid-row:1;font-size:11px;line-height:18px;color:#d2e8ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#hud #bossBar{grid-row:2;order:0;max-width:100%;line-height:16px;height:18px;padding:0 4px;font-size:11px;background:linear-gradient(90deg,#793a39 var(--boss-hp,0%),#342827 var(--boss-hp,0%));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hudStatus{grid-row:3;min-width:0;height:18px;line-height:18px;color:#e7dfb4;font-size:11px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none}
+#hud .hudContext:has(#bossBar[hidden]) #hudStatus{grid-row:2/4;align-self:start;height:38px;white-space:normal;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere}
+#hudStatus::-webkit-scrollbar{display:none}
+#hud .trainingStats,#hud .runeTaskRow,#hud #partyStrip{grid-column:1/-1}
+#hud .runeTaskRow{grid-row:3}
+#stage[data-hud-mode="training"] #hud .trainingStats{grid-row:3}
+#stage[data-hud-mode="training"] #hud .runeTaskRow{grid-row:4}
+#stage[data-hud-mode="party"] #hud #partyStrip{grid-row:4}
+#hud .runeTaskRow{height:30px;display:flex;align-items:center;flex-wrap:nowrap;min-width:0;gap:3px;overflow:hidden}
+#hud .runeTaskRow #task{flex:1 1 0;min-width:0;max-height:30px;line-height:14px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:11px;overflow-wrap:anywhere}
+#hud .runeTaskRow button{min-width:0;max-width:35%;flex:0 0 auto;height:30px;min-height:30px!important;padding:2px 4px!important;white-space:nowrap!important;font-size:10px!important}
+#hud .trainingStats{height:53px;padding:2px 4px;overflow:hidden;min-height:0}
+#hud .trainingStats div{gap:0;line-height:15px;min-width:0}
+#hud .trainingStats div>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hud .trainingStats div>small:last-child{display:none}
+#hud #partyStrip{height:18px;line-height:16px;white-space:nowrap;overflow:auto;scrollbar-width:none;padding:0;font-size:10px}
+#hud #saveWarn:not([hidden]){position:absolute;left:6px;bottom:0;z-index:3;background:#5b372a;padding:2px 5px;max-width:100%}
+#hud #miniMap{max-height:100%;flex:none}
+#hudBossFull,#hudStatusFull{display:block;overflow-wrap:anywhere}
+@media(max-width:650px) and (orientation:portrait){
+ #hud .hudVitals .hudMeter span{font-size:clamp(9px,2.7vw,11px)}
+ #hud #miniMap{max-width:60px;padding:2px}#hud #miniMap canvas{width:54px;height:36px}#hud #miniMap #mapToggle{min-width:45px}
+}
+@media(max-height:465px) and (orientation:landscape){
+ #stage.hudActive{--hud-space:108px}
+ #stage.hudActive[data-hud-mode="training"]{--hud-space:152px}
+ #stage.hudActive[data-hud-mode="party"]{--hud-space:127px}
+ #hud .hudCore{grid-template-rows:24px 48px 24px}
+ #stage[data-hud-mode="training"] .hudCore{grid-template-rows:24px 48px 43px 24px}
+ #stage[data-hud-mode="party"] .hudCore{grid-template-rows:24px 48px 24px 18px}
+ #hud .hudTop,#hud #hudMore{height:24px;min-height:24px}
+ #hud .hudVitals,#hud .hudVitals:has(.foxMeter:not([hidden])){height:48px;grid-auto-rows:15px;gap:1px}
+ #hud .hudVitals .hudMeter{height:15px}
+ #hud .hudContext{height:48px;grid-template-rows:15px 15px 15px;gap:1px}
+ #hudQuickStats{line-height:15px}
+ #hud .hudContext:has(#bossBar[hidden]) #hudStatus{height:31px}
+ #hud .hudVitals .hudMeter span,#hud #bossBar,#hudStatus{line-height:13px;height:15px}
+ #hud .runeTaskRow{height:24px}#hud .runeTaskRow #task{line-height:12px;max-height:24px}
+ #hud .runeTaskRow button{height:23px;min-height:23px!important}
+ #hud .trainingStats{height:43px}#hud .trainingStats div{line-height:12px}
+}
+
+/* Combo-ready art is the existing game VFX atlas, not a new cast or action.
+   The numbered time badge and ring are separate from cooldown and MP. */
+#touch .actions .skillButton[data-combo]{--combo-color:#ffce7b;border-color:var(--combo-color);box-shadow:0 0 7px color-mix(in srgb,var(--combo-color) 68%,transparent)}
+#touch .actions .skillButton[data-combo-color=ice]{--combo-color:#a0e7ff}
+#touch .actions .skillButton[data-combo-color=steam]{--combo-color:#bbf5de}
+#touch .actions .skillButton[data-combo-color=star]{--combo-color:#e4c4ff}
+#touch .actions .skillButton[data-combo]::before{content:"";position:absolute;inset:-2px;border-radius:50%;pointer-events:none;background:conic-gradient(var(--combo-color) var(--combo-progress,0%),#182a284d 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));z-index:1}
+#touch .actions .skillButton[data-combo] .skillIcon{visibility:hidden}
+#touch .actions .skillButton .comboSkillIcon{position:absolute;left:50%;top:2px;transform:translateX(-50%);width:calc(var(--arc-s)*.73);height:calc(var(--arc-s)*.73);background-image:url(/art/battle/vfx-22.webp);background-size:400% 400%;background-position:100% 33.3333%;background-repeat:no-repeat;pointer-events:none}
+#touch .actions .skillButton[data-combo=phoenix] .comboSkillIcon{background-position:100% 66.6667%}
+#touch .actions .skillButton[data-combo=iceLightning] .comboSkillIcon{background-position:100% 100%}
+#touch .actions .skillButton[data-combo=storm] .comboSkillIcon,#touch .actions .skillButton[data-combo=frostFlame] .comboSkillIcon,#touch .actions .skillButton[data-combo=starGate] .comboSkillIcon{background-image:url(/art/battle/vfx-23.webp);background-size:400% 300%;background-position:100% 0%}
+#touch .actions .skillButton[data-combo=frostFlame] .comboSkillIcon{background-position:100% 50%}
+#touch .actions .skillButton[data-combo=starGate] .comboSkillIcon{background-position:100% 100%}
+#touch .actions .skillButton .comboTime{position:absolute;left:50%;top:-8px;transform:translateX(-50%);font-size:10px;line-height:12px;color:var(--combo-color,#fff);background:#142529;border:1px solid var(--combo-color,#fff);border-radius:8px;padding:0 3px;font-weight:800;white-space:nowrap;pointer-events:none;z-index:3;font-variant-numeric:tabular-nums}
+#touch .actions .skillButton[aria-disabled=true][data-combo] .comboSkillIcon{opacity:.46}
+#touch .actions .skillButton[aria-disabled=true][data-combo]{border-color:#778f81;box-shadow:none}
+#touch .actions .skillButton .comboSkillIcon[hidden],#touch .actions .skillButton .comboTime[hidden]{display:none}
+#touch .actions .skillButton.inputBuffered .comboTime{visibility:hidden}
+#touch .actions .skillButton[data-combo-color=steel]{--combo-color:#ffbd82}
+#touch .actions .skillButton[data-combo-color=guard]{--combo-color:#a8ddf1}
+#touch .actions .skillButton[data-combo-color=gold]{--combo-color:#f6e193}
+#touch .actions .skillButton[data-combo-color=steel] .comboSkillIcon,#touch .actions .skillButton[data-combo-color=guard] .comboSkillIcon,#touch .actions .skillButton[data-combo-color=gold] .comboSkillIcon{background-image:url(/art/battle/vfx-14.webp);background-size:400% 600%;background-position:100% 0%}
+#touch .actions .skillButton[data-combo=woundSpin] .comboSkillIcon,#touch .actions .skillButton[data-combo=cleave] .comboSkillIcon{background-position:100% 80%}
+#touch .actions .skillButton[data-combo=riposte] .comboSkillIcon{background-position:100% 40%}
+#touch .actions .skillButton[data-combo=counter] .comboSkillIcon{background-position:100% 100%}
+#touch .actions .skillButton[data-combo=rallyCharge] .comboSkillIcon,#touch .actions .skillButton[data-combo=rallySpin] .comboSkillIcon{background-position:100% 60%}

@@ -1,3 +1,5 @@
+import {CLASS_TALENTS,kitExtraSpent,kitEnabled} from './class-kits.mjs';
+import {warriorExtraSpent,warriorKitEnabled} from './warrior-kit.mjs';
 import {FENRIR_TALENT_TREES} from './fenrir.mjs';
 // Three linked branches. One point per rank, 57 possible talent ranks per class.
 import {extendTalentTrees} from "./advanced-talents.mjs";
@@ -97,27 +99,44 @@ export const talentTrees={
  branch('lancefoot','步法之道','↶','閃避、橫掃與後撤。',[n('l_dodge','輕步','閃避冷卻縮短',3,6,'%',null,'−'),n('l_speed','疾風步','移速提高',2,4,'%','l_dodge'),n('l_back','退槍','回馬槍後撤距離延長',2,16,' 距離','l_speed')])]
 };
 extendTalentTrees(talentTrees);
-const nodesByJob=Object.fromEntries(Object.entries({...talentTrees,fenrir:FENRIR_TALENT_TREES}).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes)]));
+// Three additional nodes per path; a player may select only ONE keystone.
+// 30 nodes, 72 possible ranks, but 59 total shared points at level cap.
+const kitNodes=[
+ [{id:'w_kit_bleed',name:'裂刃精通',description:'裂刃標記有效時間延長',max:2,perRank:.5,unit:' 秒',requires:'w_rend',level:15},
+  {id:'w_kit_wound',name:'乘隙追擊',description:'旋風斬消耗已破甲裂傷標記時增加附傷（一次）',max:2,perRank:3,unit:' 傷害',requires:'w_kit_bleed',level:30},
+  {id:'w_kit_blade',name:'裂風斬',description:'裂刃 → 破甲 → 旋風斬，衍生裂風斬額外附傷 +6（總附傷至多 18）',max:1,perRank:1,unit:' 次',requires:'w_kit_wound',requiresAlso:'w_swordstorm',level:45,choiceGroup:'warrior-keystone'}],
+ [{id:'w_kit_bash',name:'盾擊精通',description:'精準格擋／盾擊中斷提供的反擊機會延長',max:2,perRank:.25,unit:' 秒',requires:'w_bulwark',level:15},
+  {id:'w_kit_riposte',name:'反擊準備',description:'成功強化反擊命中後縮短盾擊冷卻',max:2,perRank:.3,unit:' 秒',requires:'w_kit_bash',level:30},
+  {id:'w_kit_guardian',name:'守護反震',description:'強化反擊斬變為周圍反震，半徑增加 22，最多四名敵人',max:1,perRank:1,unit:' 次',requires:'w_kit_riposte',requiresAlso:'w_guardnova',level:45,choiceGroup:'warrior-keystone'}],
+ [{id:'w_kit_rallytime',name:'戰地掌控',description:'戰意領域半徑增加',max:2,perRank:12,unit:' 距離',requires:'w_dodgecut',level:15},
+  {id:'w_kit_rallyward',name:'戰意迴流',description:'領域內突進命中縮短旋風斬冷卻',max:2,perRank:.3,unit:' 秒',requires:'w_kit_rallytime',level:30},
+  {id:'w_kit_vanguard',name:'戰意連攜',description:'領域內突進命中後 3 秒內施放旋風斬，額外縮短其冷卻 0.6 秒（一次）',max:1,perRank:.6,unit:' 秒',requires:'w_kit_rallyward',requiresAlso:'w_windrush',level:45,choiceGroup:'warrior-keystone'}]
+];
+for(const [i,nodes] of kitNodes.entries())talentTrees.warrior[i].nodes.push(...nodes.map(n=>({...n,sign:'+',advanced:true,kit:true})));
+
+for(const [job,rows] of Object.entries(CLASS_TALENTS))for(const [i,nodes] of rows.entries())talentTrees[job][i].nodes.push(...nodes);
+const nodesByJob=Object.fromEntries(Object.entries({...talentTrees,fenrir:FENRIR_TALENT_TREES}).map(([job,branches])=>[job,branches.flatMap(b=>b.nodes).sort((a,b)=>Number(!!a.kit)-Number(!!b.kit))]));
 const lookup=Object.fromEntries(Object.entries(nodesByJob).flatMap(([job,nodes])=>nodes.map(node=>[node.id,{...node,job}])));
 const rank=(profile,id)=>Math.max(0,Math.min(lookup[id]?.max||0,Math.floor(Number.isFinite(profile?.talents?.[id])?profile.talents[id]:0)));
 const fmt=v=>String(Math.round(v*100)/100);
 const effect=(node,r)=>node.sign+fmt(node.perRank*r)+node.unit;
+export const talentNode=id=>lookup[id]||null;
 export const talentSpent=(profile,job)=> (Object.hasOwn(nodesByJob,job)?nodesByJob[job]:[]).reduce((sum,node)=>sum+rank(profile,node.id),0);
 export function talentState(profile,job,id){
  const node=typeof id==='string'&&Object.hasOwn(lookup,id)?lookup[id]:null;if(!node||node.job!==job)return {rank:0,max:0,canBuy:false,reason:'未知天賦',current:'',next:null};
- const r=rank(profile,id),req=node.requires&&lookup[node.requires];
- const total=(profile?.upgrades||[]).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.max(0,Math.min(3,Math.floor(v))):0),0)+talentSpent(profile,job);
- const reason=r>=node.max?'已滿級':(profile?.level||1)<(node.level||TALENT_UNLOCK)?'角色 Lv.'+(node.level||TALENT_UNLOCK)+' 解鎖':req&&rank(profile,req.id)<req.max?'先將 '+req.name+' 升至 Lv.'+req.max:(profile?.points||0)<1||total>=Math.max(0,(profile?.level||1)-1)?'需要 1 技能點':'';
+ const r=rank(profile,id),req=[node.requires,node.requiresAlso].filter(Boolean).map(k=>lookup[k]).find(n=>rank(profile,n.id)<n.max);
+ const total=(profile?.upgrades||[]).reduce((sum,v)=>sum+(Number.isFinite(v)?Math.max(0,Math.min(3,Math.floor(v))):0),0)+talentSpent(profile,job)+kitExtraSpent(profile);
+ const reason=r>=node.max?'已滿級':(profile?.level||1)<(node.level||TALENT_UNLOCK)?'角色 Lv.'+(node.level||TALENT_UNLOCK)+' 解鎖':req?'先將 '+req.name+' 升至 Lv.'+req.max:node.choiceGroup&&nodesByJob[job].some(n=>n.id!==id&&n.choiceGroup===node.choiceGroup&&rank(profile,n.id)>0)?'三種終階流派擇一':(profile?.points||0)<1||total>=Math.max(0,(profile?.level||1)-1)?'需要 1 技能點':'';
  return {rank:r,max:node.max,canBuy:!reason,reason,current:effect(node,r),next:r>=node.max?null:effect(node,r+1)};
 }
 // Preserve valid saves without reallocating previously spent points. Reject unknown,
 // cross-job and orphan ranks, and cap valid allocations to earned unspent budget.
-export function sanitizeTalents(raw,job,level,points,upgrades){
+export function sanitizeTalents(raw,job,level,points,upgrades,extraRanks=[]){
  const out={};if(level<TALENT_UNLOCK||!raw||typeof raw!=='object')return out;
  if(!Object.hasOwn(nodesByJob,job)){const owners=new Set(Object.keys(raw).filter(id=>Object.hasOwn(lookup,id)).map(id=>lookup[id].job));if(owners.size!==1)return out;job=[...owners][0];}
- let budget=Math.max(0,level-1-points-upgrades.reduce((a,b)=>a+b,0));
+ let budget=Math.max(0,level-1-points-upgrades.reduce((a,b)=>a+b,0)-warriorExtraSpent({warriorExtraRanks:extraRanks}));
  for(const node of nodesByJob[job]){
-  if(level<(node.level||TALENT_UNLOCK)||node.requires&&out[node.requires]!==lookup[node.requires].max)continue;
+  if(level<(node.level||TALENT_UNLOCK)||[node.requires,node.requiresAlso].filter(Boolean).some(k=>out[k]!==lookup[k].max)||node.choiceGroup&&nodesByJob[job].some(n=>n.id!==node.id&&n.choiceGroup===node.choiceGroup&&out[n.id]>0))continue;
   const value=Math.min(budget,rank({talents:raw},node.id));if(value>0){out[node.id]=value;budget-=value;}
  }
  return out;
@@ -125,5 +144,5 @@ export function sanitizeTalents(raw,job,level,points,upgrades){
 // Only a solo expedition participant has talent effects enabled. The LAN
 // mode intentionally remains the existing ruleset, without passive bonuses.
 export function talentValue(p,id){
- const node=lookup[id];if(!p?.talentsEnabled||!node||node.job!==p.job||p.profile.level<(node.level||TALENT_UNLOCK))return 0;return rank(p.profile,id)*node.perRank;
+ const node=lookup[id];if(!p?.talentsEnabled||!node||node.job!==p.job||node.kit&&!kitEnabled(p)||p.profile.level<(node.level||TALENT_UNLOCK))return 0;return rank(p.profile,id)*node.perRank;
 }

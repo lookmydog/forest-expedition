@@ -1,3 +1,4 @@
+import {refillRefund} from './src/combat-balance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,addPlayer,step,setInput,changeLoadout,sanitizeProfile,freshProfile,xpNeed,combatBonuses} from './src/engine.mjs';
@@ -6,7 +7,7 @@ import {makeBackup,parseBackup} from './src/save.mjs';
 import {moonMarkCap,talentFlatHit,afterTalentHit,afterTalentDamage,afterTalentDodge,afterTalentCharge,afterTalentCast,afterTalentImpact,afterTalentArea,talentFieldPulse,releaseTalentOrbs,queueTalent} from './src/talent-combat.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05)};
 const doSkill=(g,p,action,x=p.x,y=p.y)=>{setInput(g,p.id,{action,aimX:x,aimY:y});tick(g);setInput(g,p.id,{})};
-const full=job=>({...freshProfile(),level:60,points:2,talents:Object.fromEntries(talentTrees[job].flatMap(b=>b.nodes).map(n=>[n.id,n.max]))});
+const full=job=>({...freshProfile(),level:60,points:2,talents:Object.fromEntries(talentTrees[job].flatMap(b=>b.nodes).filter(n=>!n.kit).map(n=>[n.id,n.max]))});
 function arena(job){
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p',job,full(job));tick(g);g.walls=[];g.terrain=null;p.x=480;p.y=400;
  for(const [i,e] of g.enemies.entries())Object.assign(e,{x:480+i*45,y:330,hp:1000,maxHp:1000,cd:999,frozen:999,slow:0});
@@ -28,10 +29,10 @@ test('Lv.30 continues leveling, Lv.60 is real cap, points and saves are preserve
 });
 test('all 84 advanced nodes gate at 15/30/45, require full parent, preserve all 147 node ranks across backup',()=>{
  for(const [job,branches] of Object.entries(talentTrees)){
-  assert.equal(branches.length,3);assert.equal(branches.flatMap(b=>b.nodes).length,21);assert.equal(talentSpent(full(job),job),57);
+  assert.equal(branches.length,3);assert.equal(branches.flatMap(b=>b.nodes).filter(n=>!n.kit).length,21);assert.equal(talentSpent(full(job),job),57);
   for(const b of branches){
-   assert.deepEqual(b.nodes.slice(3).map(n=>n.level),[15,30,30,45]);
-   for(const n of b.nodes.slice(3)){
+   assert.deepEqual(b.nodes.filter(n=>!n.kit).slice(3).map(n=>n.level),[15,30,30,45]);
+   for(const n of b.nodes.filter(n=>!n.kit).slice(3)){
     const lo={...full(job),level:n.level-1,points:59,talents:{[n.requires]:3}};assert.match(talentState(lo,job,n.id).reason,new RegExp('Lv.'+n.level));assert.equal(talentValue({job,talentsEnabled:true,profile:lo},n.id),0);
     const noParent={...full(job),talents:{},points:59};assert.match(talentState(noParent,job,n.id).reason,/先將/);
     assert.equal(talentValue({job,talentsEnabled:true,profile:full(job)},n.id),n.max*n.perRank);
@@ -53,11 +54,11 @@ test('warrior advanced shield branch: heals, counters, desperate guard and real 
  const n=strikes.length;afterTalentDamage(g,p,e,true,hit,flash);assert.equal(strikes.length,n);
 });
 test('warrior advanced movement branch: dodge strike, MP, charge landing CD and speed',()=>{
- const {g,p,e}=hooks('warrior');afterTalentDodge(g,p);assert.equal(p.mp,12);assert.equal(talentFlatHit(p,e,'attack',false,0),42);assert.equal(talentFlatHit(p,e,'attack',false,0),0);
+ const {g,p,e}=hooks('warrior');afterTalentDodge(g,p);assert.equal(p.mp,8);assert.equal(talentFlatHit(p,e,'attack',false,0),42);assert.equal(talentFlatHit(p,e,'attack',false,0),0);
  afterTalentCharge(p,'charge');assert.equal(p.cooldowns.skill2,3.2);assert(p.procs.talentRush>0);assert(combatBonuses(p).speed>=.18);
 });
 test('mage advanced fire branch: burn, kill return, freeze, phoenix queued explosion',()=>{
- const {g,p,e,hit,flash}=hooks('mage');e.hp=0;e.frozen=0;afterTalentHit(g,p,e,'fire',false,hit,flash);assert.equal(e.dot,18);assert(e.frozen>.5);assert(p.mp>=12);
+ const {g,p,e,hit,flash}=hooks('mage');e.hp=0;e.frozen=0;afterTalentHit(g,p,e,'fire',false,hit,flash);assert.equal(e.dot,18);assert(e.frozen>.5);assert.equal(p.mp,8);
  afterTalentImpact(p,'fire',e.x,e.y,60,1);assert.equal(p.talentEffects[0].damage,54);assert.equal(p.talentEffects[0].delay,.4);
 });
 test('mage advanced frost branch: actual frozen target chain damage, MP and ice field',()=>{
@@ -65,9 +66,9 @@ test('mage advanced frost branch: actual frozen target chain damage, MP and ice 
  p.cooldowns.skill1=0;e.frozen=0;doSkill(g,p,'skill1',e.x,e.y);assert(e.frozen>3.9);assert(p.talentEffects.some(a=>a.visual==='ice'&&a.ticks===3&&a.damage===36));
 });
 test('mage advanced mana branch: guard mana and one-shot magic, real cast count and hit refund',()=>{
- const {g,p,e,hit,flash}=hooks('mage');afterTalentCast(g,p,'guard',0,flash);assert.equal(p.mp,18);assert.equal(talentFlatHit(p,e,'attack',false,g.time),48);assert.equal(talentFlatHit(p,e,'attack',false,g.time),0);
+ const {g,p,e,hit,flash}=hooks('mage');afterTalentCast(g,p,'guard',0,flash);assert.equal(p.mp,8);assert.equal(talentFlatHit(p,e,'attack',false,g.time),48);assert.equal(talentFlatHit(p,e,'attack',false,g.time),0);
  afterTalentCast(g,p,'fire',10,flash);afterTalentCast(g,p,'ice',10,flash);assert.equal(p.cooldowns.skill3,5);
- afterTalentHit(g,p,e,'ice',false,hit,flash);assert.equal(p.mp,27);
+ refillRefund(p,3);afterTalentHit(g,p,e,'ice',false,hit,flash);assert.equal(p.mp,16);
 });
 test('archer advanced precision branch: crit, slow, six real arrows and ricochet',()=>{
  const {g,p,e,other,strikes,hit,flash}=hooks('archer');assert.equal(talentFlatHit(p,e,'triple',true,0),36);afterTalentHit(g,p,e,'triple',true,hit,flash);assert(e.slow>=1.8-1e-8);assert(strikes.some(x=>x[0]===other&&x[2]===54));
@@ -75,7 +76,7 @@ test('archer advanced precision branch: crit, slow, six real arrows and ricochet
 });
 test('archer advanced wind branch: dodge CD, passive shot, movement buff and backshot MP',()=>{
  const {g,p,e,hit,flash}=hooks('archer');afterTalentDodge(g,p);assert.equal(p.cooldowns.skill,3.65);assert(p.procs.talentTailwind>0);assert(combatBonuses(p).speed>.15);assert(g.projectiles.some(q=>q.kind==='talent'&&q.type==='arrow'));
- afterTalentHit(g,p,e,'backshot',false,hit,flash);assert.equal(p.mp,12);
+ afterTalentHit(g,p,e,'backshot',false,hit,flash);assert.equal(p.mp,8);
 });
 test('archer hunt: slow, single-use mark, actual rain/trap persistent effects',()=>{
  const {g,p,e,hit,flash}=hooks('archer');afterTalentHit(g,p,e,'trap',false,hit,flash);assert.equal(talentFlatHit(p,e,'attack',false,g.time),45);assert.equal(talentFlatHit(p,e,'attack',false,g.time),0);afterTalentImpact(p,'rain',e.x,e.y,80,1);afterTalentArea(p,'trap',e.x,e.y,80,1);assert.deepEqual(p.talentEffects.map(q=>[q.visual,q.damage,q.ticks||1]),[['rain',39,2],['trap',69,1]]);
@@ -86,7 +87,7 @@ test('fox fire branch: six normal orbs, burn, secondary hit and real release orb
  const a=arena('fox');doSkill(a.g,a.p,'skill',a.e.x,a.e.y);assert.equal(a.p.foxOrbs.count,6);
 });
 test('fox moon branch: release shield and health, charm duration, spell MP',()=>{
- const {g,p,e,hit,flash}=hooks('fox');const hp=p.hp;afterTalentCast(g,p,'foxRelease',0,flash);assert(p.shield>=1.8-1e-8);assert(p.hp>hp);afterTalentHit(g,p,e,'foxCharm',false,hit,flash);assert.equal(p.mp,12);
+ const {g,p,e,hit,flash}=hooks('fox');const hp=p.hp;afterTalentCast(g,p,'foxRelease',0,flash);assert(p.shield>=1.8-1e-8);assert(p.hp>hp);afterTalentHit(g,p,e,'foxCharm',false,hit,flash);assert.equal(p.mp,8);
  const a=arena('fox');doSkill(a.g,a.p,'skill2',a.e.x,a.e.y);assert(a.e.foxCharm>=4.6);
 });
 test('fox clone: lasts longer, fires its own foxfires from the actual clone, mirrors charm and shields dodge',()=>{
@@ -95,8 +96,8 @@ test('fox clone: lasts longer, fires its own foxfires from the actual clone, mir
  p.cooldowns.dash=0;doSkill(g,p,'dash');assert(p.shield>0);
 });
 test('cat blade: six maximum marks, critical extra marks, split blade and stronger detonation',()=>{
- const {g,p,e,strikes,hit,flash}=hooks('cat');assert.equal(moonMarkCap(p),6);e.moonMarks=1;afterTalentHit(g,p,e,'moonBlade',true,hit,flash);assert.equal(e.moonMarks,4);assert(strikes.some(x=>x[2]===54));
- const a=arena('cat');a.e.x=a.p.x;a.e.y=a.p.y-45;a.e.moonOwner=a.p.id;a.e.moonMarks=6;a.e.moonMarkTime=9;const before=a.e.hp;doSkill(a.g,a.p,'skill3',a.e.x,a.e.y);assert(before-a.e.hp>350);assert.equal(a.e.moonMarks,0);
+ const {g,p,e,strikes,hit,flash}=hooks('cat');assert.equal(moonMarkCap(p),6);e.moonOwner=p.id;e.moonMarks=1;afterTalentHit(g,p,e,'moonBlade',true,hit,flash);assert.equal(e.moonMarks,4);assert(strikes.some(x=>x[2]===54));
+ const a=arena('cat');a.e.x=a.p.x;a.e.y=a.p.y-45;a.e.moonOwner=a.p.id;a.e.moonMarks=6;a.e.moonMarkTime=9;const before=a.e.hp;doSkill(a.g,a.p,'skill3',a.e.x,a.e.y);assert(before-a.e.hp>180&&before-a.e.hp<350);assert.equal(a.e.moonMarks,0);
 });
 test('cat field branch: duration, healing, MP and field cooldown when breaking marks within field',()=>{
  const {g,p,e,flash}=hooks('cat');const hp=p.hp;talentFieldPulse(p);assert(p.hp>hp);assert.equal(p.mp,6);p.moonField={x:p.x,y:p.y,r:100};afterTalentCast(g,p,'moonBurst',0,flash);assert(Math.abs(p.cooldowns.skill2-1.7)<1e-8);

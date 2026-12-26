@@ -23,7 +23,7 @@ test('fox boss warns with foxfire before damage, ring and phase-two summons',()=
  b.hp=Math.ceil(b.maxHp*.46);tick(g);assert(b.phase2);assert(g.enemies.some(e=>e.id.includes('reinforce')));
 });
 test('unlocked fox supports distinct skills, builds, card and talent setup',()=>{
- assert.equal(skills.fox.length,4);assert.equal(evolutions.fox.flat().length,8);assert.equal(specialties.fox.length,2);assert.equal(talentTrees.fox.flatMap(b=>b.nodes).length,21);assert(classSets.fox);assert(monsterCards.shrine_boss&&cardPowers.shrine_boss);
+ assert.equal(skills.fox.length,4);assert.equal(evolutions.fox.flat().length,8);assert.equal(specialties.fox.length,2);assert.equal(talentTrees.fox.flatMap(b=>b.nodes).length,30);assert(classSets.fox);assert(monsterCards.shrine_boss&&cardPowers.shrine_boss);
  const g=createGame('forest',false,true);g.camp=true;const p=addPlayer(g,'p','fox',{level:15,points:14,foxUnlocked:true});
  assert(changeLoadout(g,'p',{type:'talent',id:'f_bolt'}));assert.equal(talentSpent(p.profile,'fox'),1);assert(changeLoadout(g,'p',{type:'specialty',specialty:'foxfire'}));assert(changeLoadout(g,'p',{type:'evolution',index:0,evolution:'fox_embers'}));
 });
@@ -31,7 +31,7 @@ function arena(){
  const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p','fox',{level:9,foxUnlocked:true});tick(g);g.walls=[];g.terrain=null;
  p.x=480;p.y=420;const e=g.enemies[0];g.enemies=[e];Object.assign(e,{hp:9999,maxHp:9999,cd:999,frozen:999,x:480,y:350});return {g,p,e};
 }
-function cast(g,p,action,x=p.x,y=p.y-70,n=1){p.mp=p.maxMp;p.cooldowns[action]=0;setInput(g,p.id,{action,aimX:x,aimY:y});tick(g,n);}
+function cast(g,p,action,x=p.x,y=p.y-70,n=1){p.mp=p.maxMp;p.skillFloorUntil={};p.cooldowns[action]=0;setInput(g,p.id,{action,aimX:x,aimY:y});tick(g,n);}
 test('fox bolts and orbiting flames automatically seek visible enemies and charge power',()=>{
  const {g,p,e}=arena();const initial=e.hp;cast(g,p,'attack',e.x,e.y,12);assert(e.hp<initial);assert(p.foxPower>0);
  const after=e.hp;cast(g,p,'skill',e.x,e.y);assert.equal(p.foxOrbs.count,3);assert.equal(e.hp,after);tick(g,50);assert(e.hp<after);assert.equal(p.foxOrbs,null);assert(p.foxPower>=19);

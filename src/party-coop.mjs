@@ -47,7 +47,7 @@ export function partyThreatTarget(g,e,dt){
  return forced||(!high?nearest():old&&((e.threat[old.id]||0)>high/1.1)?old:preferred);
 }
 export function rescueCandidate(g,p){
- if(!g?.party||g.phase!=='playing'||g.partyLobby||!p||p.hp<=0)return null;
+ if(!g?.party||(g.phase!=='playing'&&!(g.partyKit&&['passage','explore'].includes(g.phase)))||g.partyLobby||!p||p.hp<=0)return null;
  return g.players.filter(q=>q!==p&&q.hp<=0&&(q.rescues||0)<RESCUE_LIMIT&&distance(q,p)<=RESCUE_RANGE&&visible(g,p,q)
    &&!g.players.some(a=>a!==p&&a.hp>0&&a.rescueCast?.target===q.id))
   .sort((a,b)=>distance(a,p)-distance(b,p))[0]||null;
@@ -74,7 +74,7 @@ export function rescueInput(g,p,actions,mag,flash){
 export function markDowned(g,clearInput,flash){
  if(!g.party)return;
  for(const p of g.players)if(p.hp<=0&&!p.downed){
-  p.downed=true;p.walk=0;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.rescueCast=null;p.traps=[];p.foxClone=null;p.foxOrbs=null;p.foxRelease=0;p.moonField=null;p.bloomField=null;p.relicEffects=[];p.talentEffects=[];p.shield=0;p.inv=0;p.summons=[];
+  p.downed=true;p.walk=0;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.rescueCast=null;p.traps=[];p.foxClone=null;p.foxDouble=null;p.kitZones=[];p.kitProtect=null;p.foxOrbs=null;p.foxRelease=0;p.moonField=null;p.bloomField=null;p.relicEffects=[];p.talentEffects=[];p.shield=0;p.inv=0;p.summons=[];
   clearInput(p.id);if(flash)flash('combo',p.x,p.y,0,p.id,{ttl:1.1,text:(p.rescues||0)>=RESCUE_LIMIT?'救援次數已用完':'倒地・等待救援'});
  }
 }
@@ -83,7 +83,7 @@ export function tickRescues(g,dt,clearInput,flash){
  // Resolve after enemy attacks, so a hit on the completion frame interrupts too.
  for(const p of g.players)if(p.rescueCast){
   const c=p.rescueCast,q=g.players.find(a=>a.id===c.target);
-  if(p.hp<=0||!q||q.hp>0||(q.rescues||0)>=RESCUE_LIMIT||p.hp<c.hp||p.hurtTime>0||distance(p,q)>RESCUE_RANGE||!visible(g,p,q)){
+  if(p.hp<=0||p.disconnected||!q||q.hp>0||(q.rescues||0)>=RESCUE_LIMIT||p.hp<c.hp||p.hurtTime>0||distance(p,q)>RESCUE_RANGE||!visible(g,p,q)){
    cancelRescue(p,flash);continue;
   }
   c.hp=p.hp;c.remaining=Math.max(0,c.remaining-dt);

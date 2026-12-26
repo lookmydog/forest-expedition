@@ -60,8 +60,8 @@ test('normal and hard summon reinforcements, nightmare ritual, abyss actual thir
  const {g,p,b}=bossRoom('abyss');assert.equal(b.ritual.type,'shield');g.enemies.filter(e=>e.ritualAnchor).forEach(e=>e.hp=0);tick(g,30);assert(!b.ritual);
  b.hp=225;p.x=b.x;p.y=b.y+55;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);
  assert(b.phase3);assert.equal(b.hp,210);assert.equal(b.ritual.type,'channel');assert.equal(g.enemies.filter(e=>e.ritualAnchor).length,2);
- const before=b.hp;p.cooldowns.skill2=0;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);assert.equal(b.hp,before);
- g.enemies.filter(e=>e.ritualAnchor).forEach(e=>e.hp=0);tick(g,30);assert(!b.ritual);p.cooldowns.skill2=0;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);assert(b.hp<before);
+ const before=b.hp;p.skillFloorUntil={};p.cooldowns.skill2=0;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);assert.equal(b.hp,before);
+ g.enemies.filter(e=>e.ritualAnchor).forEach(e=>e.hp=0);tick(g,30);assert(!b.ritual);p.skillFloorUntil={};p.cooldowns.skill2=0;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);assert(b.hp<before);
 });
 test('new and old difficulty records survive backup; higher tiers grant titles, improve relic guarantees, keep endless mode separate',()=>{
  const p={...readyProfile(),clears:{...completion('forest'),...completion('astral')}};

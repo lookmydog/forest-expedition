@@ -1,0 +1,184 @@
+import {MAGE_FUSION} from './mage-fusion.mjs';
+import {moonCount,addMoonMarks,consumeMoonMarks} from './moon-marks.mjs';
+import {variantActive,variantZone} from './gear-variants.mjs';
+// Phase 4: bounded skill interactions. All transient state belongs to the run.
+import {kitEnabled,kitAction,extraKit,kitRank,kitLoadout} from './class-kits.mjs';
+import {talentValue as v} from './talents.mjs';
+import {refundMp} from './combat-balance.mjs';
+import {sight,blocked,chase} from './dungeon.mjs';
+import {summonActors,SUMMONS,hurtSummon} from './summoner.mjs';
+import {interruptWindup} from './combat-depth.mjs';
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const canSee=(g,a,b)=>sight(a.x,a.y,b.x,b.y,g.walls||[]);
+const normal=e=>e.kind!=='boss'&&!e.ritualAnchor;
+const reduce=(p,kind,value)=>{const a=kitAction(p,kind);if(a&&value>0)p.cooldowns[a]=Math.max(0,(p.cooldowns[a]||0)-value);};
+const per=(p,id)=>v(p,id);
+const timed=(p,key,g)=>p.kitTimes?.[key]>g.time;
+const stamp=(p,key,g,time=4)=>(p.kitTimes??={})[key]=g.time+time;
+const clear=(p,key)=>{if(p.kitTimes)delete p.kitTimes[key];};
+const seen=(e,p,key,g)=>e.kitMarks?.[p.id]?.[key]>g.time;
+const mark=(e,p,key,g,seconds=4)=>{if(!e.ritualAnchor)((e.kitMarks??={})[p.id]??={})[key]=g.time+seconds;};
+const consume=(e,p,key,g)=>{if(!seen(e,p,key,g))return false;delete e.kitMarks[p.id][key];return true;};
+const note=(flash,p,e,text)=>flash('combo',e.x,e.y-15,25,p.id,{text,ttl:.65});
+const hitList=(list,p,damage,kind,hit,source=p,scale=1)=>{let hits=[];for(const e of list){const hp=e.hp;hit(e,p,damage,kind,scale,source);if(e.hp<hp)hits.push(e);}return hits};
+const targets=(g,p,point,range,r=80)=>g.enemies.filter(e=>e.hp>0&&!e.ritual&&distance(p,e)<=range&&distance(point,e)<=r&&canSee(g,p,e)).sort((a,b)=>distance(point,a)-distance(point,b));
+const zone=(p,kind,opt)=>{p.kitZones??=[];p.kitZones=p.kitZones.filter(z=>z.kind!==kind);p.kitZones.push({kind,seen:[],tick:0,...opt});};
+const petAt=(p,q,r=Infinity)=>summonActors(p).filter(s=>distance(p,s)<=r).sort((a,b)=>distance(q,a)-distance(q,b))[0];
+const eligible=(g,p,e)=>!!e&&e.hp>0&&!e.ritual&&canSee(g,p,e);
+const ground=(g,p,q,max)=>{const d=distance(p,q),scale=Math.min(1,max/Math.max(1,d)),x=Math.max(44,Math.min(916,p.x+(q.x-p.x)*scale)),y=Math.max(44,Math.min(596,p.y+(q.y-p.y)*scale));return canSee(g,p,{x,y})&&!blocked(x,y,g.walls,12)?{x,y}:null;};
+const live=p=>p.foxDouble?.hp>0&&p.foxDouble.ttl>0;
+export const kitDamageBonus=p=>kitEnabled(p)&&p.procs?.eagleFocus>0?.12:0;
+export const kitDefense=p=>kitEnabled(p)&&p.procs?.moonVeil>0?.10:0;
+export const kitSpeed=p=>kitEnabled(p)?Math.max(p.procs?.moonVeil>0?.12:0,p.procs?.springWard>0?.15:0):0;
+export function kitReset(p){p.kitZones=[];p.kitTimes={};p.foxDouble=null;p.kitProtect=null;p.kitDeployedUntil=0;for(const s of summonActors(p)){delete s.classCommand;delete s.classDeploy;}}
+export function kitActionReady(p,kind){
+ if(!kitEnabled(p))return true;
+ if(kind==='foxDouble')return !live(p);
+ if(['dreamDeploy','dreamSwap','dreamProtect'].includes(kind))return summonActors(p).length>0;
+ return true;
+}
+export const commandCost=(p,kind,cost)=>kitEnabled(p)&&p.job==='summoner'&&summonActors(p).some(s=>s.summonKind===kind)?({summonWolf:8,summonBird:10,summonGolem:12})[kind]||cost:cost;
+export function kitAim(g,p,kind,q,rank){
+ if(!kitEnabled(p)||p.job==='warrior')return {valid:true};
+ if(kind==='starShift'){const loc=ground(g,p,q,155+rank*8+10*per(p,'m_kit_shift'));return {valid:!!loc,loc};}
+ if(['iceWall','blindMist','thornVolley','foxBind','thornSeed','spiritBloom','dreamDeploy'].includes(kind)){
+  const loc=ground(g,p,q,kind==='dreamDeploy'?380:360);return {valid:!!loc,loc};
+ }
+ if(['dreamSwap','dreamProtect'].includes(kind)){
+  const pet=petAt(p,q,kind==='dreamSwap'?240+rank*5+10*per(p,'s_kit_swap'):420);
+  return {valid:!!pet&&canSee(g,p,pet)&&!blocked(pet.x,pet.y,g.walls,14)&&!blocked(p.x,p.y,g.walls,SUMMONS[pet.summonKind].body),pet};
+ }
+ if(SUMMONS[kind]&&summonActors(p).some(s=>s.summonKind===kind)){
+  const pet=summonActors(p).find(s=>s.summonKind===kind),enemy=targets(g,p,q,500,220)[0];return {valid:!!enemy&&eligible(g,p,enemy)&&distance(pet,enemy)<=450,pet,enemy};
+ }
+ return {valid:true};
+}
+export function kitOldCast(g,p,kind,flash){
+ if(!kitEnabled(p)||p.job==='warrior')return;
+ if(kind==='guard')stamp(p,'guard',g);
+ if(kind==='backshot')stamp(p,'backshot',g);
+ if(kind==='foxClone')stamp(p,'foxClone',g,5);
+ if(kind==='foxRelease'){
+  const partner=kitLoadout(p).some(k=>['foxOrbit','foxClone','foxCharm'].includes(k));if(!partner)stamp(p,'releaseNew',g,9);
+  if(live(p)&&per(p,'f_kit_moon'))p.foxDouble.moonEmpower=true;
+ }
+ if(kind==='moonBurst'&&timed(p,'veil',g)&&p.moonField&&distance(p,p.moonField)<=p.moonField.r&&per(p,'c_kit_moon'))stamp(p,'moonWard',g,.35);
+}
+export function kitPreHit(g,p,e,kind,flash){
+ if(!kitEnabled(p)||p.job==='warrior'||kind==='talent'||kind==='foxDoubleHit'||e.ritualAnchor)return 0;let n=0;
+ if(kind==='fire'&&consume(e,p,'magma',g)){
+  const phoenix=!!per(p,'m_kit_phoenix');n+=Math.min(28,16+3*per(p,'m_kit_flare')+(phoenix?6:0));
+  flash(phoenix?'magePhoenixFlare':'mageMagmaIgnition',e.x,e.y,phoenix?83:56,p.id,{ttl:phoenix?.85:.65,target:e.id});note(flash,p,e,phoenix?'鳳凰爆炎':'熔印引爆');
+  // A mark ignition takes precedence. No two additive fire fusions on one hit.
+ }else if(p.job==='mage'&&kind==='fire'&&g.mageFusion!==false&&normal(e)&&e.frozen>0&&!p.procs.frostFlame&&seen(e,p,'fusionIce',g)&&kitAction(p,'ice')&&kitAction(p,'fire')){
+  const f=MAGE_FUSION.frostFlame;consume(e,p,'fusionIce',g);e.frozen=0;p.procs.frostFlame=f.cooldown;n+=f.extra;
+  // Ice is spent, so this target cannot additionally feed its same ice into lightning.
+  // Steam blinds only normal enemies, bounded and sight-checked. Existing telegraphs still resolve.
+  for(const a of g.enemies.filter(a=>a.hp>0&&normal(a)&&!a.ritual&&distance(a,e)<=f.radius&&canSee(g,e,a)).sort((a,b)=>distance(a,e)-distance(b,e)).slice(0,f.maxTargets))a.blindUntil=Math.max(a.blindUntil||0,g.time+f.blind);
+  flash('mageFrostFlame',e.x,e.y,f.radius,p.id,{ttl:.8,target:e.id});note(flash,p,e,f.name);
+ }
+ if(kind==='lightning'&&e.frozen>0&&consume(e,p,'iceWall',g)){n+=3*per(p,'m_kit_conduct');if(per(p,'m_kit_storm')&&!p.procs.kitStorm){p.procs.kitStorm=1;stamp(p,'stormDamage',g,.2);}}
+ if(kind==='snipe'&&distance(p,e)>=250-10*per(p,'a_kit_eye')&&timed(p,'focus',g)&&per(p,'a_kit_star')){clear(p,'focus');n+=14;note(flash,p,e,'星墜狙擊');}
+ if(kind==='triple'&&timed(p,'windCombo',g)&&per(p,'a_kit_chase')){clear(p,'windCombo');n+=10;note(flash,p,e,'追風連矢');}
+ if(kind==='rain'&&consume(e,p,'thornRain',g)&&per(p,'a_kit_rain')){n+=12;note(flash,p,e,'荊棘箭雨');}
+ if(kind==='foxSoul'&&consume(e,p,'foxTail',g)){n+=Math.min(28,12+3*per(p,'f_kit_soul')+(p.foxRelease>0&&per(p,'f_kit_flame')?6:0));note(flash,p,e,p.foxRelease>0&&per(p,'f_kit_flame')?'九曜狐焰':'狐焰引爆');}
+ if(['foxTail','foxSoul','attack'].includes(kind)&&p.foxRelease>0&&timed(p,'releaseNew',g)){clear(p,'releaseNew');n+=12;}
+ if(kind==='moonReturn'&&timed(p,'moonChase',g)&&per(p,'c_kit_slash')){clear(p,'moonChase');n+=12;note(flash,p,e,'幻月三斬');}
+ if(['fire','ice','lightning','magmaMark','iceWall','blindMist'].includes(kind)&&timed(p,'starGate',g)&&per(p,'m_kit_gate')){clear(p,'starGate');refundMp(p,4);flash('mageStarGate',p.x,p.y,48,p.id,{ttl:.68});note(flash,p,e,'星門');}
+ return n;
+}
+export function kitAfterHit(g,p,e,kind,flash,hit){
+ if(!kitEnabled(p)||p.job==='warrior'||kind==='talent'||kind==='foxDoubleHit'||e.ritualAnchor)return;
+ if(kind==='lightning'&&timed(p,'stormDamage',g)){clear(p,'stormDamage');for(const a of g.enemies.filter(a=>a.hp>0&&distance(a,e)<=120&&canSee(g,e,a)).slice(0,3))hit(a,p,8,'talent',0,e);flash('mageFrostStorm',e.x,e.y,85,p.id,{ttl:.8,target:e.id});note(flash,p,e,'霜雷風暴');}
+ if(kind==='magmaMark')mark(e,p,'magma',g,4+.5*per(p,'m_kit_mark'));
+ if(p.job==='mage'&&kind==='ice'&&g.mageFusion!==false&&kitAction(p,'fire'))mark(e,p,'fusionIce',g,MAGE_FUSION.frostFlame.window);
+ if(kind==='iceWall')mark(e,p,'iceWall',g,4);
+ if(kind==='windPierce'){if(!p.procs.kitWindReduce){p.procs.kitWindReduce=.5;reduce(p,'triple',.2*per(p,'a_kit_flow'));}if(timed(p,'backshot',g))stamp(p,'windCombo',g);}
+ if(kind==='trap')mark(e,p,'trap',g);
+ if(kind==='thornVolley'&&consume(e,p,'trap',g))mark(e,p,'thornRain',g);
+ if(kind==='foxTail'){mark(e,p,'foxTail',g,4+.5*per(p,'f_kit_mark'));if(live(p)&&timed(p,'foxCloneHit',g)&&per(p,'f_kit_dance')){p.foxDouble.target=e.id;p.foxDouble.bonus=Math.min(8,8);clear(p,'foxCloneHit');note(flash,p,e,'雙身狐舞');}}
+ if(kind==='foxClone'&&live(p)){p.foxDouble.target=e.id;p.foxDouble.bonus=3*per(p,'f_kit_mirror');stamp(p,'foxCloneHit',g);}
+ if(kind==='moonStep')stamp(p,'moonStep',g);
+ if(kind==='moonTwin'){if(timed(p,'moonStep',g)){clear(p,'moonStep');stamp(p,'moonChase',g);reduce(p,'moonReturn',.2*per(p,'c_kit_ready'));}}
+ if(kind==='vineBolt')mark(e,p,'vine',g,5);
+ if(kind==='thornSeed')mark(e,p,'seed',g,5);
+ if(kind==='summonCommandWolf')stamp(p,'wolfCommand',g);
+ if(kind==='summonCommandBird'&&timed(p,'dreamSwap',g))stamp(p,'birdCommand',g);
+ if(kind==='summonCommandGolem'&&p.kitDeployedUntil>g.time)stamp(p,'golemCommand',g);
+ if(kind.startsWith('summon')&&kind!=='summonResonance')mark(e,p,'petHit',g,3);
+}
+export function kitCast(g,p,runtime,aim,ctx){
+ if(!kitEnabled(p)||p.job==='warrior')return false;
+ const {base,damage,up}=runtime,kind=base.kind,rank=up.level-1,{hit,flash,line,livingTargets,healTeam,lowestAlly,move,ax,ay,tx,ty,cloneDamage,cloneDefense}=ctx;
+ const point=aim.loc||{x:tx,y:ty},single=(range,r=110)=>targets(g,p,point,range,r)[0];
+ const show=(pos=p,r=base.r,extra={})=>flash(kind,pos.x,pos.y,r,p.id,{ttl:.64,facing:p.facing,...extra});
+ const attack=(e,d=damage)=>e&&hitList([e],p,d,kind,hit).length;
+ if(kind==='magmaMark'){attack(single(430,150));show(point,40);return true;}
+ if(kind==='iceWall'||kind==='thornSeed'||kind==='thornVolley'){
+  const r=runtime.r+(kind==='iceWall'?10*per(p,'m_kit_wall'):kind==='thornVolley'?8*per(p,'a_kit_briar'):0);
+  zone(p,kind,{...point,r,ttl:kind==='iceWall'?4:kind==='thornSeed'?5+.3*per(p,'b_kit_seed'):3,pulses:kind==='thornVolley'?3:0,slowBonus:variantZone(p),damage});show(point,r);return true;
+ }
+ if(kind==='blindMist'||kind==='foxBind'){
+  const r=runtime.r+(kind==='foxBind'?8*per(p,'f_kit_bind'):0);const hits=hitList(livingTargets(point.x,point.y,r).slice(0,4),p,damage,kind,hit);
+  for(const e of hits.filter(normal)){if(kind==='blindMist')e.blindUntil=g.time+1.2+.1*per(p,'m_kit_blind');else e.slow=Math.max(e.slow||0,2+(kind==='foxBind'&&variantActive(p,'fox_siren')?.5:0));}
+  if(kind==='foxBind'){zone(p,kind,{...point,r,ttl:4,seen:hits.map(e=>e.id),slowBonus:variantZone(p),damage:0});if(hits.length)p.foxPower=Math.min(100,p.foxPower+2*per(p,'f_kit_power'));}
+  show(point,r);return true;
+ }
+ if(kind==='starShift'){const before={x:p.x,y:p.y};move(p,point.x-p.x,point.y-p.y);if(timed(p,'guard',g)&&per(p,'m_kit_gate')){clear(p,'guard');stamp(p,'starGate',g);}show(p,40,{fromX:before.x,fromY:before.y});return true;}
+ if(kind==='snipe'){const e=line(runtime.r,35).find(e=>!e.ritual);if(e){const threshold=250-10*per(p,'a_kit_eye')-(variantActive(p,'five_wind')&&p.procs.eagleFocus>0?15:0),factor=.7+.3*Math.max(0,Math.min(1,(distance(p,e)-100)/(threshold-100)));attack(e,damage*factor);}show(p,Math.min(250,e?distance(p,e):235),{toX:e?.x,toY:e?.y});return true;}
+ if(kind==='eagleFocus'){p.procs.eagleFocus=5+.15*rank+.2*per(p,'a_kit_focus');stamp(p,'focus',g,p.procs.eagleFocus);show(p,52);return true;}
+ if(kind==='windPierce'){const es=line(425+15*per(p,'a_kit_wind'),42).slice(0,3);es.forEach((e,i)=>attack(e,damage*[1,.7,.5][i]));show(p,175);return true;}
+ if(kind==='foxTail'){hitList(line(165,87+(variantActive(p,'fox_split')?20:0)).slice(0,3),p,damage,kind,hit);show(p,150);return true;}
+ if(kind==='foxSoul'){const e=single(430,170);attack(e);if(e&&live(p)&&variantActive(p,'fox_echo'))p.foxDouble.target=e.id;show(point,48);return true;}
+ if(kind==='foxDouble'){p.foxDouble={id:p.id+'-double',owner:p.id,job:'fox',x:p.x-26,y:p.y+18,hp:Math.ceil(p.maxHp*.5),maxHp:Math.ceil(p.maxHp*.5),damage:cloneDamage,defense:cloneDefense,facing:p.facing,walk:0,ttl:6,cd:.35,follow:300+10*rank+20*per(p,'f_kit_follow')+(variantActive(p,'fox_echo')?25:0)};show(p,68);return true;}
+ if(kind==='moonTwin'){const es=line(110,60).slice(0,2);for(const e of es){if(attack(e,damage)){addMoonMarks(e,p,2,3+per(p,'c_markcap'),9+.5*per(p,'c_kit_mark'));}}show(p,112);return true;}
+ if(kind==='moonReturn'){hitList(line(125,58).slice(0,2),p,damage,kind,hit);move(p,-ax*(90+10*per(p,'c_kit_return')+(variantActive(p,'cat_shadow')?20:0)),-ay*(90+10*per(p,'c_kit_return')+(variantActive(p,'cat_shadow')?20:0)));show(p,115);return true;}
+ if(kind==='moonReap'){const e=line(145,75)[0];if(e){const marks=consumeMoonMarks(e,p),n=Math.min(75,Math.min(3,marks)*(18+(p.profile.specialty==='moonblade'?5:0)+Math.min(8,per(p,'c_silverburst')/3))+Math.max(0,marks-3)*6+(marks>=2&&per(p,'c_kit_soul')?10:0));p.partyMoonUsed=marks;p.partyMoonBonus=n;attack(e,damage+n);p.partyMoonUsed=0;p.partyMoonBonus=0;if(marks>=2){reduce(p,'moonTwin',.2*per(p,'c_kit_reap'));if(variantActive(p,'cat_eclipse'))refundMp(p,3);}if(marks)note(flash,p,e,'弦月破印 ×'+marks);}show(p,138);return true;}
+ if(kind==='moonVeil'){stamp(p,'veilRefund',g,4);p.procs.moonVeil=3+.15*rank+.2*per(p,'c_kit_veil');if(variantActive(p,'cat_ward'))p.kitVeilUntil=g.time+Math.min(4.5,p.procs.moonVeil+1);stamp(p,'veil',g,p.procs.moonVeil);show(p,54);return true;}
+ if(kind==='springWard'){const q=lowestAlly(p,280);q.shield=Math.max(q.shield||0,.8);q.procs.springWard=3+.15*rank+.2*per(p,'b_kit_spring')+(variantActive(p,'flower_haven')?.6:0);if(p.bloomField&&distance(p,p.bloomField)<=p.bloomField.r)stamp(p,'springField',g);show(q,60);return true;}
+ if(kind==='pureDew'){const q=lowestAlly(p,280),poison=q.cleansePoison>0,clean=poison||q.terrainSlow>0;if(clean){if(poison)q.cleansePoison=0;if(!poison||variantActive(p,'flower_mercy'))q.terrainSlow=0;stamp(p,'dewClean',g);refundMp(p,per(p,'b_kit_clean'));}healTeam(p,q.x,q.y,45,(.08+.01*per(p,'b_kit_dew'))*up.damageMultiplier,kind);show(q,60);return true;}
+ if(kind==='spiritBloom'){const seed=p.kitZones?.find(z=>z.kind==='thornSeed'&&distance(z,point)<z.r+base.r),enhanced=!!seed;
+  if(seed)p.kitZones=p.kitZones.filter(z=>z!==seed);const held=timed(p,'springField',g),synergy=held&&per(p,'b_kit_garden');if(held)clear(p,'springField');const r=runtime.r+(held?8*per(p,'b_kit_field'):0)+(enhanced&&variantActive(p,'flower_seed')?20:0);
+  for(const e of livingTargets(point.x,point.y,r).slice(0,4)){let n=damage+(enhanced?14:0);if(enhanced&&seen(e,p,'vine',g)&&consume(e,p,'seed',g)){n+=3*per(p,'b_kit_thorn')+10*per(p,'b_kit_boom');note(flash,p,e,'森羅花爆');}attack(e,n);}
+  zone(p,kind,{...point,r,ttl:(enhanced?3:2)+(synergy?1:0),pulses:(enhanced?3:2)+(synergy?1:0),heal:.04*up.damageMultiplier});show(point,r);return true;}
+ if(SUMMONS[kind]&&aim.pet){aim.pet.classCommand={target:aim.enemy.id,until:g.time+3,damage:({summonWolf:32,summonBird:27,summonGolem:24})[kind]*up.damageMultiplier};show(aim.pet,58);return true;}
+ if(kind==='dreamDeploy'){for(const pet of summonActors(p))pet.classDeploy={...point,r:72+8*rank,arriveBy:g.time+4,hold:3+.3*per(p,'s_kit_deploy')+(variantActive(p,'dream_command')?1:0)};show(point,base.r);return true;}
+ if(kind==='dreamSwap'){const pet=aim.pet;if(pet){const here={x:p.x,y:p.y};Object.assign(p,{x:pet.x,y:pet.y});Object.assign(pet,here);stamp(p,'dreamSwap',g);show(p,55,{fromX:here.x,fromY:here.y});}return true;}
+ if(kind==='dreamProtect'){p.kitProtect={id:aim.pet.id,until:g.time+3+.15*rank+.2*per(p,'s_kit_protect')};show(aim.pet,55);return true;}
+ if(kind==='dreamBurst'){const e=single(430,140);const marked=e&&p.summonTarget===e.id&&p.summonMark>0,focus=marked&&seen(e,p,'petHit',g);for(const a of livingTargets(point.x,point.y,base.r).slice(0,4)){const bonus=a===e&&focus?12+3*per(p,'s_kit_fang'):0;attack(a,damage+bonus+(timed(p,'birdCommand',g)&&per(p,'s_kit_star')?8:0));}if(marked){p.summonMark=0;p.summonTarget='';if(timed(p,'wolfCommand',g)&&per(p,'s_kit_pack')){const wolf=summonActors(p).find(p=>p.summonKind==='summonWolf');if(wolf)wolf.classNextBonus=10;clear(p,'wolfCommand');}clear(p,'birdCommand');}show(point,base.r);return true;}
+ return false;
+}
+export function kitTick(g,p,dt,{hit,flash,livingTargets,healTeam}){
+ if(!kitEnabled(p)||p.job==='warrior')return;
+ if(variantActive(p,'cat_ward')&&p.kitVeilUntil>g.time&&p.moonField&&distance(p,p.moonField)<p.moonField.r&&p.procs.moonVeil>0)p.procs.moonVeil=Math.max(p.procs.moonVeil,Math.min(1,p.kitVeilUntil-g.time));
+ if(p.procs.moonVeil>0&&timed(p,'veilRefund',g)&&p.moonField&&distance(p,p.moonField)<p.moonField.r&&per(p,'c_kit_ward')){clear(p,'veilRefund');refundMp(p,per(p,'c_kit_ward'));}
+ for(const z of p.kitZones||[]){
+  z.ttl-=dt;z.tick-=dt;
+  if(z.kind==='thornVolley'||z.kind==='spiritBloom'){
+   if(z.pulses>0&&z.tick<=0){z.pulses--;z.tick=1;
+    if(z.kind==='spiritBloom')healTeam(p,z.x,z.y,z.r,z.heal,z.kind);
+    else for(const e of livingTargets(z.x,z.y,z.r).slice(0,4)){const n=z.damage+(seen(e,p,'trap',g)?3*per(p,'a_kit_hunt'):0),hp=e.hp;hit(e,p,n,z.kind,.25,z);if(e.hp<hp&&normal(e))e.slow=Math.max(e.slow||0,1.3+(z.slowBonus||0));}
+    flash(z.kind,z.x,z.y,z.r,p.id,{ttl:.45});}
+  }else if(z.seen.length<4)for(const e of livingTargets(z.x,z.y,z.r).filter(e=>!z.seen.includes(e.id)).slice(0,4-z.seen.length)){
+    z.seen.push(e.id);const hp=e.hp;if(z.damage>0)hit(e,p,z.damage,z.kind,.25,z);
+    if((e.hp<hp||z.kind==='foxBind')&&normal(e))e.slow=Math.max(e.slow||0,2+(z.slowBonus||0)+(z.kind==='iceWall'&&variantActive(p,'frost_domain')?.5:0)+(z.kind==='foxBind'&&variantActive(p,'fox_siren')?.5:0));
+    flash(z.kind,z.x,z.y,z.r,p.id,{ttl:.42});
+  }
+ }
+ p.kitZones=(p.kitZones||[]).filter(z=>z.ttl>0);
+ if(p.foxDouble){const c=p.foxDouble;c.ttl-=dt;c.cd-=dt;c.walk=0;if(c.pose){c.pose.left=Math.max(0,c.pose.left-dt);if(!c.pose.left)c.pose=null;}
+  if(c.ttl<=0||c.hp<=0){p.foxDouble=null;return;}
+  const e=g.enemies.filter(e=>e.hp>0&&!e.ritual&&distance(c,e)<450&&distance(p,e)<c.follow+100&&sight(c.x,c.y,e.x,e.y,g.walls)).sort((a,b)=>Number(b.id===c.target)-Number(a.id===c.target)||distance(c,a)-distance(c,b))[0];
+  const goal=distance(c,p)>c.follow||!e?p:e;const d=distance(c,goal);c.facing=Math.atan2(goal.y-c.y,goal.x-c.x);
+  if(d>(goal===p?55:230)){const ox=c.x,oy=c.y;chase(c,goal.x,goal.y,155*dt,g.walls,14);c.walk=distance(c,{x:ox,y:oy})>.1?1:0;}
+  else if(goal===e&&c.cd<=0){const n=c.damage*(c.moonEmpower?1.2:1)+(c.bonus||0);c.bonus=0;c.moonEmpower=false;c.cd=.9;c.pose={kind:'foxDoubleStrike',duration:.38,left:.38,windup:0,facing:c.facing};hit(e,p,n,'foxDoubleHit',0,c);flash('foxDoubleStrike',e.x,e.y,38,p.id,{ttl:.42,fromX:c.x,fromY:c.y,facing:c.facing,source:c.id});flash('foxDoubleImpact',e.x,e.y,26,p.id,{ttl:.38,facing:c.facing,source:c.id});}
+ }
+}
+export function kitRedirect(g,p,rawDamage,finalDamage,eligible,flash){
+ const a=p.kitProtect;if(!eligible||!a||a.until<=g.time)return finalDamage;
+ const pet=summonActors(p).find(s=>s.id===a.id&&s.inv<=0);if(!pet)return finalDamage;
+ p.kitProtect=null;const hp=pet.hp,value=hurtSummon(g,pet,rawDamage*(variantActive(p,'dream_guard')?.9:1),v,flash);if(!value)return finalDamage;
+ if(timed(p,'golemCommand',g)&&per(p,'s_kit_forest')){stamp(p,'forestWard',g,3);clear(p,'golemCommand');}
+ note(flash,p,p,'靈契護主');return Math.round(finalDamage*Math.max(0,value-hp)/Math.max(1,value));
+}
+export function kitGuardAfterRedirect(g,p,damage){if(timed(p,'forestWard',g)){clear(p,'forestWard');return Math.round(damage*.9)}return damage;}

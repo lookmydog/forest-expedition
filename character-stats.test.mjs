@@ -10,9 +10,9 @@ test('all seven jobs produce detailed read-only stats with exact HP/MP, core mul
   const inventory=[equip('w','weapon',20,'fierce'),equip('a','armor',15,'ward'),equip('m','accessory',12,'focus')];
   const g=createGame('forest',false,true,()=>.2,{advanced:true,variation:true}),p=addPlayer(g,'p',job,{...freshProfile(),level:12,inventory,equipped:{weapon:'w',armor:'a',accessory:'m'},upgrades:[2,1,0,0]});
   p.boons={damage:.15,defense:.1,cooldown:.2,crit:.1,regen:1};const before=JSON.stringify(p),s=characterStats(g,p),n=characterEngineStats(g,p);
-  assert.equal(p.maxHp,n.baseHp+n.levelHp+n.armor*3);assert.equal(p.maxMp,n.baseMp+n.levelMp+n.accessory*2);assert.deepEqual(n.b,combatBonuses(p));
+  assert.equal(p.maxHp,n.baseHp+n.levelHp+n.armorHp);assert.equal(p.maxMp,n.baseMp+n.levelMp+n.accessoryMp);assert.deepEqual(n.b,combatBonuses(p));
   assert.equal(s.summary.length,6);assert.equal(s.groups.length,10);assert.equal(s.groups.find(g=>g.title==='流派技能').rows.filter(r=>r[0].includes('Lv.')).length,4);
-  assert.equal(n.regen,8+n.accessory*.05+n.b.regen);assert(!JSON.stringify(s).includes('NaN'));assert.equal(JSON.stringify(p),before);
+  assert.equal(n.regen,Math.min(12,8+n.accessory*.025+n.b.regen));assert(!JSON.stringify(s).includes('NaN'));assert.equal(JSON.stringify(p),before);
  }
 });
 test('actual sword basic damage and cooldown match the neutral expected value with gear and talents',()=>{

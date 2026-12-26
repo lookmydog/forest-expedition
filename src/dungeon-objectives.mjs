@@ -1,3 +1,4 @@
+import {balanced,stageHP} from './combat-balance.mjs';
 // Optional expedition objectives. All state belongs to the room/expedition;
 // no permanent profile changes beyond the single bounded objective reward.
 export const OBJECTIVES=Object.freeze({
@@ -44,7 +45,7 @@ export function objectiveEligible(g){
 const pos=[{x:155,y:120},{x:805,y:120},{x:155,y:505},{x:805,y:505},{x:480,y:95},{x:480,y:545}];
 function spawnMob(g,p,stage,index,tierHP,kind,n){
  const q=g.room.objective,s=pos.slice().sort((a,b)=>Math.hypot(b.x-p.x,b.y-p.y)-Math.hypot(a.x-p.x,a.y-p.y)).find(o=>g.enemies.every(e=>e.hp<=0||Math.hypot(e.x-o.x,e.y-o.y)>98))||pos[n%pos.length];
- const base=(55+index*17)*tierHP*(1+Math.min(.7,Math.max(0,p.profile.level-stage.level)*.025));
+ const base=(balanced(g)?55*stageHP(index):(55+index*17)*(1+Math.min(.7,Math.max(0,p.profile.level-stage.level)*.025)))*tierHP;
  const hp=Math.max(25,Math.round(base));
  return {id:'objective-'+q.kind+'-'+q.wave+'-'+n,kind,...s,hp,maxHp:hp,cd:.75+(n%3)*.25,slow:0,armor:0,frozen:0,pattern:0,dot:0,dotTick:0,summoned:true,objectiveEnemy:true};
 }
@@ -60,7 +61,7 @@ export function activateObjective(g,p,stage,index,tierHP){
   r.notice='首領已擊敗，力量封印已失效 · 可返回';return false;
  }
  q.status='active';g.phase='playing';g.graph.gates=[];g.projectiles=[];g.hazards=[];g.enemies=[];r.hold=0;
- const hp=Math.max(110,Math.round((160+index*34)*tierHP));
+ const hp=Math.max(110,Math.round((balanced(g)?160*stageHP(index):160+index*34)*tierHP));
  if(q.kind==='ritualGuard')spawnWave(g,p,stage,index,tierHP);
  else{
   q.wave=1;

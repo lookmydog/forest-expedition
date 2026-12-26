@@ -18,7 +18,7 @@ test('rescue is locked until castle clear and only awarded with boss room victor
 test('cat replay has no duplicate captive self; all new cards and class systems exist',()=>{
  const g=createGame('moonprison',false,true,()=>.1),p=addPlayer(g,'p','cat',{level:30,catUnlocked:true});
  tick(g);clear(g);enter(g,p,g.portal);enter(g,p,g.portal);clear(g);enter(g,p,g.portal);assert(!g.rescue);
- assert.equal(skills.cat.length,4);assert.equal(evolutions.cat.flat().length,8);assert.equal(talentTrees.cat.flatMap(x=>x.nodes).length,21);assert(classSets.cat);
+ assert.equal(skills.cat.length,4);assert.equal(evolutions.cat.flat().length,8);assert.equal(talentTrees.cat.flatMap(x=>x.nodes).length,30);assert(classSets.cat);
  for(const key of ['shadowbat','locksentinel','moonprison_boss'])assert(monsterCards[key]&&cardPowers[key])
 });
 function arena(){const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p','cat',{level:9,catUnlocked:true});tick(g);g.walls=[];g.terrain=null;p.x=480;p.y=470;g.enemies.forEach((e,i)=>Object.assign(e,{x:480,y:370-i*50,hp:1500,maxHp:1500,frozen:999,cd:999}));return {g,p,e:g.enemies[0]};}
@@ -27,7 +27,7 @@ test('crescent projectile pierces and marks, then moonstep moves gradually and m
  const y=p.y;cast(g,p,'skill1',480,270);assert(p.chargeMotion);assert(p.y<y&&p.y>y-80);tick(g,10);assert(!p.chargeMotion);assert(p.y<y-90);assert.equal(e.moonMarks,3);
 });
 test('moonfield really pulses, protects within, consumes marks for damage and recovers MP',()=>{
- const {g,p,e}=arena();p.y=400;cast(g,p,'skill2',480,400);assert(p.moonField);tick(g,2);assert(e.moonMarks===1);assert(p.shield>0);tick(g,45);assert(e.moonMarks===3);p.moonField=null;p.mp=70;const hp=e.hp,mp=p.mp;cast(g,p,'skill3',480,370);assert.equal(e.moonMarks,0);assert(hp-e.hp>=144);assert(p.mp>mp-23);tick(g,190);assert(!e.moonMarks);
+ const {g,p,e}=arena();p.y=400;cast(g,p,'skill2',480,400);assert(p.moonField);tick(g,2);assert(e.moonMarks===1);assert(p.shield>0);tick(g,45);assert(e.moonMarks===3);p.moonField=null;p.mp=70;const hp=e.hp,mp=p.mp;cast(g,p,'skill3',480,370);assert.equal(e.moonMarks,0);assert(hp-e.hp>=120&&hp-e.hp<180);assert(p.mp>mp-23);tick(g,190);assert(!e.moonMarks);
 });
 test('v2 backup imports without erasing an existing cat profile, v5 roundtrip keeps all seven',()=>{
  const profiles={warrior:{level:5},mage:{level:1},archer:{level:1},fox:{level:3,foxUnlocked:true}};

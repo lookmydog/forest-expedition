@@ -48,7 +48,7 @@ test('regular high-rarity loot can produce mixed gear and specialty affix on act
  r=.91;const h=createGame('forest',false,true,()=>.9);h.camp=true;const q=addPlayer(h,'q','warrior',{...freshProfile(),level:15,clears:{temple:1},materials:300});assert(changeLoadout(h,'q',{type:'craftRelic',relic:'iron_bastion'}));assert(Object.hasOwn(SPECIAL_AFFIXES,q.profile.inventory[0].affix));}finally{Math.random=old;}
 });
 test('new warrior guard, mage chain and archer rain relics modify real skills and stack with evolution',()=>{
- const a=arena('warrior','iron_bastion');const hp=a.e.hp;cast(a.g,a.p,'skill3');assert(a.p.shield>=4);assert(a.e.hp<hp);
+ const a=arena('warrior','iron_bastion');const hp=a.e.hp;cast(a.g,a.p,'skill3');assert(a.p.shield<=3.5&&a.p.shield>3);assert(a.e.hp<hp);
  const b=arena('mage','thunder_relay');b.e.frozen=0;const others=[{...b.e,id:'other1',x:650},{...b.e,id:'other2',x:660,y:470}];b.g.enemies.push(...others);cast(b.g,b.p,'skill2',b.e.x,b.e.y);assert(others.every(e=>e.hp<10000));
  const c=arena('archer','rain_bind');c.e.frozen=0;c.e.x=650;const target={...c.e,id:'other',x:775};c.g.enemies.push(target);cast(c.g,c.p,'skill1',650,450,15);assert(target.hp<10000);assert(target.frozen>0);
 });

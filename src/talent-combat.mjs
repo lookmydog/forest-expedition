@@ -1,10 +1,14 @@
+import {addMoonMarks} from './moon-marks.mjs';
+import {kitAction} from './class-kits.mjs';
+import {warriorAction,warriorKitEnabled,warriorRallyDefense} from './warrior-kit.mjs';
+import {refundMp} from './combat-balance.mjs';
 import {talentValue as v} from './talents.mjs';
 import {sight} from './dungeon.mjs';
 // These are runtime-only effects. No timers, targets or queued attacks enter the save.
 // Advanced attacks use a separate pool from relics and cannot trigger another talent proc.
 export const talentProc=(p,key,seconds)=>{if(p.procs[key]>0)return false;p.procs[key]=seconds;return true};
-export const reduceCd=(p,key,amount)=>{if(amount>0)p.cooldowns[key]=Math.max(0,(p.cooldowns[key]||0)-amount)};
-const mana=(p,n)=>{p.mp=Math.min(p.maxMp,p.mp+n)};
+export const reduceCd=(p,key,amount)=>{if(key&&amount>0)p.cooldowns[key]=Math.max(0,(p.cooldowns[key]||0)-amount)};
+const mana=(p,n)=>{refundMp(p,n)};
 const heal=(p,n)=>{p.hp=Math.min(p.maxHp,p.hp+Math.max(0,Math.round(p.maxHp*n/100)))};
 const burn=(e,n)=>{if(n>0){e.dot=Math.max(e.dot||0,n);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=.8;}};
 export const moonMarkCap=p=>3+v(p,'c_markcap');
@@ -30,7 +34,7 @@ export function afterTalentHit(g,p,e,kind,crit,hit,flash){
  if(kind==='spin'){
   burn(e,v(p,'w_rend'));const n=v(p,'w_swordstorm');if(n&&talentProc(p,'talentSwordstorm',2))damageNear(g,p,e,n,145,3,hit,flash,'劍氣風暴','slash');
  }
- if(kind==='charge'&&v(p,'w_follow')&&talentProc(p,'talentFollow',1.2))reduceCd(p,'skill',v(p,'w_follow'));
+ if(kind==='charge'&&v(p,'w_follow')&&talentProc(p,'talentFollow',1.2))reduceCd(p,warriorAction(p,'spin'),v(p,'w_follow'));
  if(kind==='fire'){
   burn(e,v(p,'m_ignite'));if(e.hp<=0)mana(p,v(p,'m_flamekill'));if(e.kind!=='boss'&&v(p,'m_flare'))e.frozen=Math.max(e.frozen||0,v(p,'m_flare'));
  }
@@ -50,15 +54,15 @@ export function afterTalentHit(g,p,e,kind,crit,hit,flash){
  }
  if(kind==='foxCharm'&&v(p,'f_moonsip')&&talentProc(p,'talentMoonsip',2))mana(p,v(p,'f_moonsip'));
  if(kind==='moonBlade'){
-  if(crit&&v(p,'c_markcrit'))e.moonMarks=Math.min(moonMarkCap(p),(e.moonMarks||0)+v(p,'c_markcrit'));
+  if(crit&&v(p,'c_markcrit'))addMoonMarks(e,p,v(p,'c_markcrit'),moonMarkCap(p),9);
   const n=v(p,'c_crescentecho');if(n&&talentProc(p,'talentCrescent',1.5))damageNear(g,p,e,n,160,1,hit,flash,'弦月分刃','moonBlade');
  }
- if(kind==='moonStep'&&v(p,'c_shadowcombo')&&talentProc(p,'talentShadowCombo',1.2))reduceCd(p,'skill3',v(p,'c_shadowcombo'));
+ if(kind==='moonStep'&&v(p,'c_shadowcombo')&&talentProc(p,'talentShadowCombo',1.2))reduceCd(p,kitAction(p,'moonBurst'),v(p,'c_shadowcombo'));
 }
 export function afterTalentDamage(g,p,e,wasShielded,hit,flash){
  if(!p.talentsEnabled||p.hp<=0)return;
  if(wasShielded){
-  if(v(p,'w_rebound')&&talentProc(p,'talentRebound',2))reduceCd(p,'skill1',v(p,'w_rebound'));
+  if(v(p,'w_rebound')&&talentProc(p,'talentRebound',2))reduceCd(p,warriorAction(p,'charge'),v(p,'w_rebound'));
   const n=v(p,'w_guardnova');if(n&&talentProc(p,'talentGuardnova',4)){
    for(const x of nearby(g,p.x,p.y,138,null).slice(0,4))hit(x,p,n,'talent',0,p);
    flash('guard',p.x,p.y,138,p.id,{ttl:.55,text:'聖盾震波',impact:true});
@@ -73,19 +77,19 @@ function aimedShot(g,p,origin,target,type,damage,delay,radius=0){
 export function afterTalentDodge(g,p){
  if(g.phase!=='playing'||!p.talentsEnabled)return;
  if(v(p,'w_dodgecut'))p.procs.talentDodgeCut=3;
- mana(p,v(p,'w_footwork'));reduceCd(p,'skill',v(p,'a_evasive'));
+ mana(p,v(p,'w_footwork'));reduceCd(p,kitAction(p,'triple'),v(p,'a_evasive'));
  if(v(p,'a_tailwind'))p.procs.talentTailwind=3;
  const arrow=v(p,'a_windshot');if(arrow&&talentProc(p,'talentWindshot',2))aimedShot(g,p,p,nearby(g,p.x,p.y,360,null)[0],'arrow',arrow,.10);
  if(p.foxClone&&v(p,'f_shadowstep'))p.shield=Math.max(p.shield,v(p,'f_shadowstep'));
  const moon=v(p,'c_dodgemoon');if(moon)queueTalent(p,{visual:'moonStep',x:p.x,y:p.y,r:72,delay:.35,damage:moon});
 }
 export function afterTalentCharge(p,kind){
- if(kind==='charge'){reduceCd(p,'skill2',v(p,'w_lunge'));if(v(p,'w_windrush'))p.procs.talentRush=3;}
+ if(kind==='charge'){reduceCd(p,warriorAction(p,'break'),v(p,'w_lunge'));if(v(p,'w_windrush'))p.procs.talentRush=3;}
  if(kind==='moonStep'&&v(p,'c_steparmor'))p.shield=Math.max(p.shield,v(p,'c_steparmor'));
 }
 export function afterTalentCast(g,p,kind,damage,flash){
  if(!p.talentsEnabled)return;
- const n=v(p,'m_overload');if(n){p.talentCastCount=(p.talentCastCount||0)+1;if(p.talentCastCount>=3){p.talentCastCount=0;reduceCd(p,'skill3',n);spark(flash,p,p,'三重共鳴','guard');}}
+ const n=v(p,'m_overload');if(n){p.talentCastCount=(p.talentCastCount||0)+1;if(p.talentCastCount>=3){p.talentCastCount=0;reduceCd(p,kitAction(p,'guard'),n);spark(flash,p,p,'三重共鳴','guard');}}
  if(kind==='guard'){
   if(v(p,'w_bulwark'))heal(p,v(p,'w_bulwark'));mana(p,v(p,'m_barrier'));if(v(p,'m_manashot'))p.procs.talentManaShot=4;
  }
@@ -100,7 +104,7 @@ export function afterTalentCast(g,p,kind,damage,flash){
  if(kind==='foxRelease'){
   p.shield=Math.max(p.shield,v(p,'f_veil'));if(v(p,'f_releasesurge'))heal(p,v(p,'f_releasesurge'));
  }
- if(kind==='moonBurst'&&p.moonField&&Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)<p.moonField.r)reduceCd(p,'skill2',v(p,'c_sanctuary'));
+ if(kind==='moonBurst'&&p.moonField&&Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)<p.moonField.r)reduceCd(p,kitAction(p,'moonField'),v(p,'c_sanctuary'));
 }
 export function afterTalentImpact(p,type,x,y,radius,hitCount){
  if(!p.talentsEnabled)return;

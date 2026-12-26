@@ -59,7 +59,7 @@ test('flower rush five real bosses, elite affixes, terrain, ritual and separate 
   assert.equal(g.wave,i);assert.equal(g.stage,stages[i+9].id);
   assert(g.enemies.some(e=>e.kind==='boss'));assert(g.enemies.some(e=>e.difficultyAffix));
   assert(g.terrain);
-  const b=g.enemies.find(e=>e.kind==='boss');assert(b.maxHp>9000);
+  const b=g.enemies.find(e=>e.kind==='boss');assert(b.maxHp>2500&&b.maxHp<6500);
   if(i===3){
    b.hp=Math.ceil(b.maxHp*.45);tick(g);assert(b.ritual?.heal);assert.equal(b.ritual.type,'channel');
   }

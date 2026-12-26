@@ -11,7 +11,7 @@ function storyBoss(stage){const g=createGame(stage,false,true,()=>.99,{advanced:
 test('advanced shield puzzle uses two real damageable cores; boss immune until both broken, no core loot',()=>{
  const {g,p,b}=storyBoss('forest');assert.equal(b.ritual.type,'shield');assert.equal(g.enemies.filter(e=>e.ritualAnchor).length,2);
  const before=b.hp;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);assert.equal(b.hp,before);
- const cores=g.enemies.filter(e=>e.ritualAnchor),kills=p.profile.kills;cores[0].hp=0;tick(g);assert(b.ritual);cores[1].hp=0;tick(g);assert(!b.ritual);assert.equal(p.profile.kills,kills);p.cooldowns.skill2=0;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);assert(b.hp<before);
+ const cores=g.enemies.filter(e=>e.ritualAnchor),kills=p.profile.kills;cores[0].hp=0;tick(g);assert(b.ritual);cores[1].hp=0;tick(g);assert(!b.ritual);assert.equal(p.profile.kills,kills);p.skillFloorUntil={};p.cooldowns.skill2=0;setInput(g,p.id,{action:'skill2',aimX:b.x,aimY:b.y});tick(g);assert(b.hp<before);
 });
 test('channel ritual countdown shock shares the actual warned annulus: center safe, outer ring hurts',()=>{
  const a=storyBoss('temple');assert.equal(a.b.ritual.type,'channel');const [z]=ritualZones(a.b);a.p.x=z.x;a.p.y=z.y;a.b.ritual.remaining=.01;const health=a.p.hp;tick(a.g);assert.equal(a.p.hp,health);assert(!a.b.ritual);assert(!a.g.enemies.some(e=>e.ritualAnchor&&e.hp>0));

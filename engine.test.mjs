@@ -1,3 +1,4 @@
+import {growth} from './src/combat-balance.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, addPlayer, setInput, step, removePlayer } from './src/engine.mjs';
@@ -97,7 +98,7 @@ test('specialization changes actual combat power, cooldown affix applies, old ge
  const g=createGame(),p=addPlayer(g,'p','mage',{level:4,specialty:'pyromancer',inventory:[{id:'a',slot:'weapon',rarity:2,rank:0,affix:'swift'},{id:'b',slot:'armor',rarity:2,rank:0}],equipped:{weapon:'a',armor:'b'}});
  assert.equal(p.profile.inventory.find(i=>i.id==='b').affix,'');assert.equal(combatBonuses(p).cooldown,.91);assert.ok(affixLabel(p.profile.inventory[0]).includes('9'));
  step(g,.05);const e=g.enemies[0];e.x=p.x;e.y=p.y-80;e.hp=e.maxHp=300;
- setInput(g,'p',{action:'skill',aimX:e.x,aimY:e.y});step(g,.05);assert.ok(300-e.hp>=Math.round(48*1.4+6+16));assert.equal(p.cooldowns.skill,2.8*.91);
+ setInput(g,'p',{action:'skill',aimX:e.x,aimY:e.y});step(g,.05);assert.equal(300-e.hp,Math.round(48*growth(4)*(1+Math.round(16*growth(4)*.17)/(16*growth(4)))*1.4));assert.equal(p.cooldowns.skill,2.8*.91);
  const invalid=addPlayer(createGame(),'p','warrior',{level:10,specialty:'pyromancer'});assert.equal(invalid.profile.specialty,'none');
 });
 import {monsterCards,cardCost,cardLabel,classSets,setCount,freshProfile} from './src/engine.mjs';
@@ -166,17 +167,17 @@ test('ordinary rooms have one exit, two or three doors are occasional and never 
 
 import {skillUpgradeStats} from './src/engine.mjs';
 test('skill upgrade labels use exact cumulative bonus from actual damage and guard duration, including max level',()=>{
- const damage=[0,16,32,48],guard=[0,.35,.70,1.05];
+ const damage=[0,6,12,18],guard=[0,.15,.30,.45];
  for(let rank=0;rank<4;rank++){
-  const s=skillUpgradeStats(rank);assert.equal(s.level,rank+1);assert.equal(s.max,rank===3);assert.equal(s.damagePercent,damage[rank]);assert.equal(s.guardBonus,guard[rank]);
-  const g=createGame('forest',false,true),p=addPlayer(g,'p','warrior');p.profile.points=3;
+  const s=skillUpgradeStats(rank);assert.equal(s.level,rank+1);assert.equal(s.max,rank===3);assert.equal(s.damagePercent,damage[rank]);assert.ok(Math.abs(s.guardBonus-guard[rank])<1e-8);
+  const g=createGame('forest',false,true),p=addPlayer(g,'p','warrior',{level:4,points:3});
   for(let i=0;i<rank;i++)assert.ok(changeLoadout(g,'p',{type:'upgrade',index:0}));
   step(g,.05);g.walls=[];const e=g.enemies[0];g.enemies=[e];Object.assign(e,{x:p.x,y:p.y-50,hp:500,maxHp:500,frozen:999});
   setInput(g,p.id,{action:'skill',aimX:e.x,aimY:e.y});step(g,.05);
-  assert.equal(500-e.hp,Math.round(50*s.damageMultiplier));
-  const h=createGame('forest',false,true),q=addPlayer(h,'q','mage');q.profile.points=3;
+  assert.equal(500-e.hp,Math.round(50*s.damageMultiplier*1.075));
+  const h=createGame('forest',false,true),q=addPlayer(h,'q','mage',{level:4,points:3});
   for(let i=0;i<rank;i++)assert.ok(changeLoadout(h,'q',{type:'upgrade',index:3}));
   step(h,.05);setInput(h,q.id,{action:'skill3'});step(h,.05);assert.ok(Math.abs(q.shield-(2.6+s.guardBonus))<.0001);
  }
- assert.equal(skillUpgradeStats(4).damagePercent,48);
+ assert.equal(skillUpgradeStats(4).damagePercent,18);
 });
