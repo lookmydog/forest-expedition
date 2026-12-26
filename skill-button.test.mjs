@@ -45,5 +45,5 @@ test('skill icon, cost and status use independent layout without altering arc ge
  assert.match(css,/\.skillButton \.skillResource\{position:absolute;bottom:2px;left:50%[^}]*font-size:clamp\(10px,calc\(var\(--arc-s\)\*\.23\),13px\)[^}]*pointer-events:none/);
  assert.match(css,/\.skillButton \.skillStatus\{position:absolute;left:50%;top:39%[^}]*pointer-events:none/);
  assert.match(css,/\[data-action=dash\]\{--dx:1;--dy:0/);
- assert.match(css,/--arc-s:43px/);
+ assert.match(css,/--control-arc-s:43px/);
 });
