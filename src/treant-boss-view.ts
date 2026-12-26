@@ -25,24 +25,46 @@ function seed(g:G,x:number,y:number,r:number,angle=0,a=1){
 }
 function vine(g:G,z:any,progress:number,alpha:number,cheap:boolean){
  const dx=Math.cos(z.angle),dy=Math.sin(z.angle),sx=-dy,sy=dx;
- // Every thorn and branch stays inside its announced lane (central passage never filled).
+ // Each announced strip is a single continuous, longitudinal root bundle.
+ // Slight braiding is decorative only; no stem crosses the central escape lane.
  const to=(along:number,side:number)=>({x:z.x+dx*along+sx*side,y:z.y+dy*along+sy*side});
- const count=cheap?4:6,reach=cap(progress);
- for(let k=0;k<count;k++){
-  const d=z.radius*(k+.48)/count,innerDir=z.sideSign??(k%2?1:-1),points:P[]=[];
-  for(let i=0;i<=9;i++){const u=i/9*reach;points.push(to(d+Math.sin(u*Math.PI)*Math.min(20,z.radius/count*.35),innerDir*(z.halfWidth-8)*(1-2*u)));}
-  line(g,points,0x283c25,15,alpha);line(g,points,0x567c34,10,alpha);line(g,points.map(p=>({x:p.x-2,y:p.y-2})),0x9bb65a,3,alpha);
-  for(let j=2;j<8;j+=2){const p=points[j];if(reach>.3)leaf(g,p.x,p.y,z.angle+(j%4?-.8:.75),12,4,alpha);}
-  const tip=points.at(-1)!;g.fillStyle(0xc5d68b,alpha).fillTriangle(tip.x-4,tip.y+4,tip.x+4,tip.y-4,tip.x+sx*innerDir*7,tip.y+sy*innerDir*7);
+ const reach=cap(progress),length=z.radius*reach,w=z.halfWidth,steps=cheap?14:22;
+ if(length<2)return;
+ const taper=(u:number)=>Math.min(1,.42+u*3.5,Math.pow(Math.max(.02,1-u),.32)*1.8);
+ const strand=(offset:number,phase:number,thickness:number,fill:number,light:number)=>{
+  const spine:P[]=[],left:P[]=[],right:P[]=[];
+  for(let j=0;j<=steps;j++){
+   const u=j/steps,d=u*length,s=offset*taper(u)+Math.sin(u*Math.PI*4+phase)*w*.055*taper(u),r=thickness*taper(u);
+   spine.push(to(d,s));left.push(to(d,s-r));right.push(to(d,s+r));
+  }
+  poly(g,[...left,...right.reverse()],fill,alpha);
+  line(g,spine,light,Math.max(1,thickness*.20),alpha*.86);
+ };
+ // One deep shadow and intertwined, overlapping stems form a single thick bundle.
+ strand(0,0,w*.67,0x243720,0x39502b);
+ strand(-w*.27,.4,w*.25,0x465e2f,0x8fac58);
+ strand(w*.27,2.1,w*.25,0x526e35,0xa5bf66);
+ strand(0,1.2,w*.28,0x64843b,0xb8cf75);
+ if(!cheap){
+  strand(-w*.12,2.7,w*.09,0x8da44d,0xc5d78b);
+  strand(w*.12,.1,w*.08,0x38552d,0x8eae55);
  }
+ const leaves=cheap?6:10;
+ for(let j=0;j<leaves;j++){
+  const d=(j+.65)*length/(leaves+1),side=j%2?1:-1,edge=w*.43*taper(d/length),p=to(d,side*edge);
+  leaf(g,p.x,p.y,z.angle+side*.95,Math.min(23,w*.30,length-d),Math.min(6,w*.075),alpha*.92);
+ }
+ // Pointed spear-like tip remains aligned along the exact strike direction.
+ const tip=to(length,0),base=to(Math.max(0,length-Math.min(24,length*.4)),0),r=w*.15;
+ poly(g,[{x:base.x+sx*r,y:base.y+sy*r},tip,{x:base.x-sx*r,y:base.y-sy*r}],0xc6d786,alpha);
 }
 export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boolean){
  const p=cap(progress),zones=attackZones(q);
- for(const [i,z] of zones.entries()){
+ for(const z of zones){
   const planting=q.pattern===TREANT_PATTERNS[0];
   if(z.shape==='strip'){
    const outline=attackOutline(z);poly(g,outline,0x9c542c,.20+.12*p);poly(over,outline,0xff9d69,.94,3);
-   vine(g,{...z,sideSign:i?1:-1},Math.max(.15,p*.78),.52,cheap);continue;
+   vine(g,z,Math.max(.10,p*.83),.63,cheap);continue;
   }
   g.fillStyle(planting?0xa2c85b:0xc75b36,.13+.18*p).fillCircle(z.x,z.y,z.radius);
   over.lineStyle(3,planting?0xe3d887:0xff9a6e,.96).strokeCircle(z.x,z.y,z.radius);
@@ -58,7 +80,7 @@ export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boole
 }
 export function treantImpact(g:G,f:any,cheap:boolean){
  const p=effectProgress(f),a=cap(1-p);
- if(f.shape==='strip'){poly(g,attackOutline(f),0x88ad51,.12*a);vine(g,{...f,sideSign:((f.x-f.fromX)*(-Math.sin(f.angle))+(f.y-f.fromY)*Math.cos(f.angle))>0?1:-1},cap(.9+p*1.5),Math.min(1,a*2.5),cheap);return;}
+ if(f.shape==='strip'){poly(g,attackOutline(f),0x88ad51,.12*a);vine(g,f,cap(.93+p*1.1),Math.min(1,a*2.5),cheap);return;}
  if(f.pattern===TREANT_PATTERNS[0]){for(let i=0;i<6;i++){const angle=i*Math.PI/3;leaf(g,f.x+Math.cos(angle)*10,f.y+Math.sin(angle)*10,angle,18+16*p,5,a);}return;}
  const r=f.radius,pulse=Math.sin(Math.PI*Math.min(1,p+.12));
  g.fillStyle(0xf7c773,.24*a).fillCircle(f.x,f.y,r*Math.min(1,.25+p*2));
