@@ -931,3 +931,6 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .inventoryPreciousWarning{display:block;color:#ffd2a8;font-size:12px;line-height:1.5;margin-top:5px}
 .inventoryItemActions .preciousSalvage:not(:disabled){border-color:#c7a570;color:#ffe1a5;background:#463e2e}
 .inventoryCard.selected .inventoryItem[aria-pressed=true],.inventoryItemActions .preciousSalvage[aria-pressed=true]{border-color:#ffda95;background:#5a4933}
+
+/* Ink combat numbers use a local, licensed font and survive offline PWA mode. */
+@font-face{font-family:InkDamage;src:url('/fonts/ink-damage.ttf') format('truetype');font-style:italic;font-weight:700;font-display:swap;}

@@ -84,14 +84,14 @@ export function treantWarning(g:G,over:G,e:any,q:any,progress:number,cheap:boole
  for(const [i,z] of zones.entries()){
   const planting=q.pattern===TREANT_PATTERNS[0];
   if(z.shape==='strip'){
-   const outline=attackOutline(z);poly(g,outline,0x9c542c,.20+.12*p);poly(over,outline,0xff9d69,.94,3);
+   const outline=attackOutline(z);poly(g,outline,0x9c542c,.20+.12*p);poly(over,outline,0xff7560,.96,3);
    const moving=treantVineSweep(z,i===0?-1:1,p);
    // Final hit zones stay visible; the animated thorn bundles close like an umbrella.
    const sweep=attackOutline(moving);poly(g,sweep,0x937452,.10);poly(over,sweep,0xe8c883,.72,2);
    if(!art?.draw({...moving,mirror:i===0},1,.88))vine(g,moving,1,.80,cheap);continue;
   }
   g.fillStyle(planting?0xa2c85b:0xc75b36,.13+.18*p).fillCircle(z.x,z.y,z.radius);
-  over.lineStyle(3,planting?0xe3d887:0xff9a6e,.96).strokeCircle(z.x,z.y,z.radius);
+  over.lineStyle(3,planting?0xe3d887:0xff7560,.97).strokeCircle(z.x,z.y,z.radius);
   if(planting){seed(g,z.x,z.y,11,0,.96);continue;}
   over.fillStyle(0xff785a,.20).fillCircle(z.x,z.y,z.radius*p);
  }

@@ -12,7 +12,7 @@ export function mushroomWarning(g:G,over:G,q:any,progress:number){
   if(p>0)over.lineStyle(1.7,0xffa498,.89).strokeCircle(x,y,r*p);
  }else{
   g.fillStyle(0x8cae44,.20+.16*p).fillCircle(x,y,r);
-  over.lineStyle(3.2,0xf3be8a,.95).strokeCircle(x,y,r);
+  over.lineStyle(3.2,0xff7560,.97).strokeCircle(x,y,r);
   over.lineStyle(2,0xe5f4a0,.9).beginPath().arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*p).strokePath();
   for(let i=0;i<6;i++){const a=i*Math.PI/3;g.fillStyle(0xd1db83,.43).fillCircle(x+Math.cos(a)*r*.48,y+Math.sin(a)*r*.48,4+3*p);}
  }

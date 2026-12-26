@@ -13,8 +13,8 @@ function snow(g:G,x:number,y:number,r:number,alpha:number){g.lineStyle(1.4,0xe2f
 export function frostBearWarning(ground:G,over:G,q:any,progress:number){
  const p=clamp(progress);
  for(const z of attackZones(q)){
-  fillZone(ground,z,0x69c6f3,.16+.10*p);strokeZone(ground,z,0xffac77,.94,3);
-  strokeZone(over,z,0xffb98e,.82,2);
+  fillZone(ground,z,0x69c6f3,.16+.10*p);strokeZone(ground,z,0xff7560,.96,3);
+  strokeZone(over,z,0xff7560,.94,2);
   if(z.shape==='sector'){
    ground.lineStyle(2,0xd5f5ff,.38+.30*p).lineBetween(z.x,z.y,z.x+Math.cos(z.angle)*z.radius*p,z.y+Math.sin(z.angle)*z.radius*p);
    for(let j=0;j<3;j++){const a=z.angle-z.halfAngle*.64+j*z.halfAngle*.64;const d=z.radius*.72; snow(ground,z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,6,.5+p*.3);}

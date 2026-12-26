@@ -44,7 +44,7 @@ export function crystalWarning(ground:G,over:G,e:any,q:any,p:number,cheap:boolea
  }
  const pts=attackOutline(q);
  if(q.pattern===CRYSTAL_PATTERNS[0]){
-  polygon(ground,pts,0xd06b48,.18+.11*p);over.lineStyle(3,0xffad7c,.95);path(over,pts);over.strokePath();
+  polygon(ground,pts,0xd06b48,.18+.11*p);over.lineStyle(3,0xff7560,.97);path(over,pts);over.strokePath();
   for(let u=40;u<q.radius;u+=78){const a=beamPoint(q,u-12,-13),b=beamPoint(q,u+8,0),c=beamPoint(q,u-12,13);line(over,a,b,3,0xffdfb1,.7);line(over,b,c,3,0xffdfb1,.7);}
   return;
  }
@@ -66,7 +66,7 @@ export function crystalGroundHazard(g:G,h:any,t:number,cheap:boolean){
  if(h.kind==='crystalMine'){
   const p=clamp(1-h.remaining),r=h.radius;
   g.fillStyle(0x8e7afe,.11).fillCircle(h.x,h.y,r);g.fillStyle(0xe06b66,.23).fillCircle(h.x,h.y,r*p);
-  g.lineStyle(2.8,0xff9e80,.92).strokeCircle(h.x,h.y,r);
+  g.lineStyle(2.8,0xff7560,.96).strokeCircle(h.x,h.y,r);
   g.lineStyle(2,0xffe3a4,.82).beginPath().arc(h.x,h.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*p).strokePath();
   g.fillStyle(0x18264b,.66).fillEllipse(h.x,h.y+3,37,12);
   prism(g,h.x-12,h.y-9,7,-.35,.9);prism(g,h.x+12,h.y-11,8,.32,.94);prism(g,h.x,h.y-15,11,.02,1);return;

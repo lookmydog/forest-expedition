@@ -1,8 +1,14 @@
 import Phaser from 'phaser';
+import {INK_FX_ATLAS,INK_FX_CELL,inkFrame} from './ink-feedback.mjs';
+import {TREANT_PATTERNS} from './treant-boss.mjs';
+import {MUSHROOM_JUMP,MUSHROOM_POISON} from './mushroom-boss.mjs';
+import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD} from './crystal-boss.mjs';
+import {MOON_PATTERNS,MOON_COLLAPSE_RETURN} from './moon-knight.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
+ scene.load.spritesheet(INK_FX_ATLAS,'/art/battle/ink-vfx.webp',{frameWidth:INK_FX_CELL,frameHeight:INK_FX_CELL});
  for(let i=0;i<FX_ATLASES.length;i++)scene.load.spritesheet('vfx-'+i,'/art/battle/vfx-'+i+'.webp',{frameWidth:atlasCellSize(i),frameHeight:atlasCellSize(i)});
 }
 export class PaintedVfx {
@@ -11,12 +17,18 @@ export class PaintedVfx {
  constructor(private scene:Phaser.Scene,quality:any){this.limits=fxLimits(quality)}
  begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0}}
  end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false)}
- private draw(layer:Layer,art:string,x:number,y:number,size:number,alpha:number,angle=0,progress?:number,tint?:number,override?:any,aspect?:{width:number,height:number}){
+ private draw(layer:Layer,art:string,x:number,y:number,size:number,alpha:number,angle=0,progress?:number,tint?:number,override?:any,aspect?:{width:number,height:number},inkOverride?:number){
   const a=override||(progress===undefined?null:effectPose(art,progress,this.reduced.matches)),ref=a?.frame||fxFrame(art);
-  if(!ref||!this.scene.textures.exists('vfx-'+ref.atlas)||!claimFx(this.counts,this.limits,layer))return false;
-  const i=this.counts[layer]-1,key='vfx-'+ref.atlas;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,key,ref.frame).setDepth(layer==='ground'?1.12:layer==='windup'?2.8:3.6);this.pool[layer].push(obj);}
-  if(obj.texture.key!==key||String(obj.frame.name)!==String(ref.frame))obj.setTexture(key,ref.frame);
-  obj.setPosition(x,y).setDisplaySize((aspect?.width??size)*(a?.size||1),(aspect?.height??size)*(a?.size||1)).setRotation(angle+(a?.angle||0)).setAlpha(alpha*(a?.alpha??1)).setVisible(true);
+  const brush=inkOverride??inkFrame(art,undefined,undefined),useInk=brush!==null&&this.scene.textures.exists(INK_FX_ATLAS);
+  const key=useInk?INK_FX_ATLAS:ref?'vfx-'+ref.atlas:'',frame=useInk?brush:ref?.frame;
+  if(!key||frame===undefined||frame===null||!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,key,frame).setDepth(layer==='ground'?1.12:layer==='windup'?2.8:3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==key||String(obj.frame.name)!==String(frame))obj.setTexture(key,frame);
+  // The approved raster ink brush is animated by scale, angle and fade using the
+  // engine's existing visual duration. Keep exact warning geometry independent.
+  const brushSize=useInk&&progress!==undefined&&!this.reduced.matches ? .80+.24*Math.sin(Math.PI*Math.min(1,progress+.17)) : 1;
+  const animationSize=(a?.size||1)*brushSize;
+  obj.setPosition(x,y).setDisplaySize((aspect?.width??size)*animationSize,(aspect?.height??size)*animationSize).setRotation(angle+(a?.angle||0)).setAlpha(alpha*(a?.alpha??1)).setVisible(true);
   if(tint!==undefined)obj.setTint(tint);else obj.clearTint();return true;
  }
  shot(q:any,job:string,t:number){
@@ -41,19 +53,36 @@ export class PaintedVfx {
   }
   return this.draw('impact','frostBearIcicleA',f.x,f.y-36,Math.max(96,r*2.4),.98,0,.50+.49*progress);
  }
- cast(f:any,job:string,showHit=true){
+ dodgeBrush(f:any){return this.draw('impact','',f.x,f.y-7,61,.68,0,effectProgress(f),undefined,undefined,undefined,11);}
+ bossBrush(f:any){
+  if(f.kind!=='enemy'||f.text||!f.radius)return false;
+  const p=effectProgress(f),a=Math.min(1,(1-p)*2),r=f.radius;
+  if(f.pattern===TREANT_PATTERNS[1])return this.draw('impact','',f.x,f.y-8,r*1.45,.88*a,0,p,undefined,undefined,undefined,27);
+  if(f.pattern===MUSHROOM_JUMP)return this.draw('impact','',f.x,f.y-10,r*1.45,.81*a,0,p,undefined,undefined,undefined,27);
+  if(f.pattern===MUSHROOM_POISON)return this.draw('impact','',f.x,f.y-5,r*1.65,.74*a,0,p,undefined,undefined,undefined,26);
+  if(f.pattern===CRYSTAL_PATTERNS[1]){
+   const ang=f.angle||0;
+   return this.draw('impact','',f.x+Math.cos(ang)*r*.5,f.y+Math.sin(ang)*r*.5,r,.92*a,ang,p,undefined,undefined,{width:r,height:Math.max(6,f.halfWidth*2*.9)},29);
+  }
+  if(f.pattern===CRYSTAL_MINE||f.pattern===CRYSTAL_SHARD)return this.draw('impact','',f.x,f.y-8,Math.min(95,r*1.8),.85*a,0,p,undefined,undefined,undefined,28);
+  // The two collapse phases must keep the mathematically exact safe crescent;
+  // use the painted moon's geometry view, not an overlapping raster circle.
+  if(f.pattern===MOON_PATTERNS[3]||f.pattern===MOON_COLLAPSE_RETURN)return false;
+  return false;
+ }
+  cast(f:any,job:string,showHit=true){
   if(f.kind==='enemy'&&frostBearPattern(f.pattern))return showHit&&this.frostBear(f);
   const art=effectArt(f,job);if(!art||!showHit||f.kind==='moonField'||f.kind==='lightning'&&Number.isFinite(f.fromX)&&!Number.isFinite(f.toX)||f.kind==='enemy'&&f.inner)return false;
   if((f.kind==='hitSpark'||f.kind==='playerImpact')&&this.counts.impact>=Math.floor(this.limits.impact*.38))return false;
   const progress=effectProgress(f),r=Math.max(13,f.radius||22),direction=directionAware(art),angle=Number.isFinite(f.facing)?f.facing:Number.isFinite(f.fromX)?Math.atan2(f.y-f.fromY,f.x-f.fromX):0;
-  const special=playerFxLayout(f,job);if(special)return this.draw(f.kind==='foxDoubleStrike'?'shot':'impact',art,special.x,special.y,special.size,special.opacity,special.angle,progress);
+  const special=playerFxLayout(f,job);if(special)return this.draw(f.kind==='foxDoubleStrike'?'shot':'impact',art,special.x,special.y,special.size,special.opacity,special.angle,progress,undefined,undefined,undefined,inkFrame(art,f.kind,f)??undefined);
   const flower=flowerFxLayout(f);
   if(flower)return this.draw('impact',art,flower.x,flower.y,flower.size,flower.opacity,flower.angle,progress);
   const lance=lancerFxLayout(f);
   if(lance)return this.draw('impact',art,lance.x,lance.y,lance.size,.92,lance.angle,progress,f.text==='架槍反擊'?0xffe4b3:undefined);
   let x=f.x,y=f.y,size=Math.min(310,r*1.95),opacity=.84;
   if(f.kind==='slash'||f.kind==='attack'&&['warrior','cat'].includes(job)){x+=Math.cos(angle)*r*.40;y+=Math.sin(angle)*r*.40-12;size=r*1.53;}
-  if(f.kind==='hitSpark'||f.kind==='playerImpact'){size=f.crit?47:Math.max(18,r*1.25);opacity=.72;}
+  if(f.kind==='hitSpark'||f.kind==='playerImpact'){size=f.crit?52:Math.max(24,r*1.45);opacity=.94;}
   if(f.kind==='guard'){y-=15;size=Math.max(65,r*2.05)}
   if(f.kind==='lightning')y-=r*.48;
   if(f.kind==='ice')y-=r*.21;
@@ -62,6 +91,6 @@ export class PaintedVfx {
   if(f.kind==='foxOrbit')size=100;
   if(f.kind==='foxRelease')size=188;
   const tint=f.kind==='enemy'&&f.inner&&/火|熔/.test(f.pattern)?0xff9b68:undefined;
-  return this.draw('impact',art,x,y,size,opacity,direction?angle:0,progress,tint);
+  return this.draw('impact',art,x,y,size,opacity,direction?angle:0,progress,tint,undefined,undefined,inkFrame(art,f.kind,f)??undefined);
  }
 }
