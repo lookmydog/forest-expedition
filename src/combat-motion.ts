@@ -120,7 +120,7 @@ export function animatedImpact(g:G,f:any,cheap:boolean){
 
 export function enemyPreparation(g:G,e:any,t:number){
  const q=e.telegraph;if(!q||q.remaining<=0)return;
- const p=clamp(1-q.remaining/Math.max(.1,q.total||1)),angle=Math.atan2(q.y-e.y,q.x-e.x),boss=e.kind==='boss';
+ const p=clamp(1-q.remaining/Math.max(.1,q.total||1)),angle=Number.isFinite(q.angle)?q.angle:Math.atan2(q.y-e.y,q.x-e.x),boss=e.kind==='boss';
  const melee=['wolf','slime','sentry','lava_lizard','haunted','shadowbat','locksentinel','frost_wolf','star_knight','thornling','poisoncap','amber_beetle','root_wolf','rose_knight'].includes(e.kind);
  const dragon=/黑薔薇|花龍/.test(q.pattern||'')&&boss;
  const x=e.x+Math.cos(angle)*(dragon?42:boss?24:14),y=e.y-(dragon?88:boss?40:24)+Math.sin(angle)*10;

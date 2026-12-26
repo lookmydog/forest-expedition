@@ -1,3 +1,4 @@
+import {attackContains,attackExit} from '../src/attack-geometry.mjs';
 import fs from 'node:fs';
 import {createTrainingGame} from '../src/training-room.mjs';
 import {createGame,addPlayer,stages,actionWait,skillRuntime,setInput,step,sanitizeProfile,combatBonuses} from '../src/engine.mjs';
@@ -35,8 +36,8 @@ export function trial(job,loadout,level,gear,scenario,seed,route=selectRoute(job
    const d=dist(e,p)||1,desired=job==='cat'?75:job==='archer'?280:job==='fox'?200:230;
    let v={dx:d>desired+30?(e.x-p.x)/d:d<desired-65&&job!=='cat'?(p.x-e.x)/d:0,dy:d>desired+30?(e.y-p.y)/d:d<desired-65&&job!=='cat'?(p.y-e.y)/d:0,aimX:e.x,aimY:e.y};
    if(late&&p.hp/p.maxHp<.35&&p.potions>0)v.action='potion';
-   const danger=(late||scenario==='boss'||scenario==='moving')?[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<.27?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<.27)].find(z=>dist(z,p)<z.radius+6&&dist(z,p)>=(z.inner||0)):null;
-   if(!v.action&&danger){let x=p.x-danger.x,y=p.y-danger.y;if(Math.hypot(x,y)<1){x=p.x-e.x;y=p.y-e.y;}if(Math.hypot(x,y)<1)x=1;let m=Math.hypot(x,y);v.dx=x/m;v.dy=y/m;const guard=actual.indexOf('guard');if(guard>=0&&actionWait(g,p,guard?'skill'+guard:'skill')<=dt+1e-8)v.action=guard?'skill'+guard:'skill';else if(actionWait(g,p,'dash')<=dt+1e-8)v.action='dash';}
+   const danger=(late||scenario==='boss'||scenario==='moving')?[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<.27?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<.27)].find(z=>attackContains(p,z,6)):null;
+   if(!v.action&&danger){let {x,y}=attackExit(p,danger);if(Math.hypot(x,y)<1){x=p.x-e.x;y=p.y-e.y;}if(Math.hypot(x,y)<1)x=1;let m=Math.hypot(x,y);v.dx=x/m;v.dy=y/m;const guard=actual.indexOf('guard');if(guard>=0&&actionWait(g,p,guard?'skill'+guard:'skill')<=dt+1e-8)v.action=guard?'skill'+guard:'skill';else if(actionWait(g,p,'dash')<=dt+1e-8)v.action='dash';}
    let order=priorities[job];if(job==='flower'&&p.hp/p.maxHp<.7)order=['healBloom','bloomBurst','pureDew','springWard',...order];if(job==='summoner'){const wanted=['summonWolf','summonBird','summonGolem'].filter(k=>actual.includes(k)).slice(0,2);order=[...wanted.filter(k=>!summonActors(p).some(s=>s.summonKind===k)),...order.filter(k=>!SUMMONS[k]||wanted.includes(k))];}
    for(const kind of v.action?[]:order){
     const n=actual.indexOf(kind);if(n<0)continue;const a=n?'skill'+n:'skill';

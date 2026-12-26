@@ -1,3 +1,4 @@
+import {attackContains,attackExit} from '../src/attack-geometry.mjs';
 import fs from 'node:fs';
 import {createGame,addPlayer,stages,configurePartyCombat,step,actionWait,setInput,skillRuntime,combatBonuses,sanitizeProfile} from '../src/engine.mjs';
 import {CLASS_PRESETS,kitIds,kitLoadout,kitExtraSpent} from '../src/class-kits.mjs';
@@ -33,9 +34,9 @@ function controller(g,p){
  const e=g.enemies.filter(e=>e.hp>0&&!e.ritual).sort((a,b)=>(b.ritualAnchor?1:0)-(a.ritualAnchor?1:0)||dist(a,p)-dist(b,p))[0];if(!e)return {};
  const job=p.job,l=kitLoadout(p),d=dist(e,p)||1,desired=['warrior','cat'].includes(job)?78:job==='archer'?270:job==='fox'?155:215;
  const v={dx:d>desired+25?(e.x-p.x)/d:d<desired-70&&!['warrior','cat'].includes(job)?(p.x-e.x)/d:0,dy:d>desired+25?(e.y-p.y)/d:d<desired-70&&!['warrior','cat'].includes(job)?(p.y-e.y)/d:0,aimX:e.x,aimY:e.y};
- const danger=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<.25?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<.25)].find(z=>dist(z,p)<z.radius+5&&dist(z,p)>=(z.inner||0));
+ const danger=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<.25?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<.25)].find(z=>attackContains(p,z,5));
  if(p.hp/p.maxHp<.32&&p.potions>0)v.action='potion';
- if(!v.action&&danger){let dx=p.x-danger.x,dy=p.y-danger.y;if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;const n=Math.hypot(dx,dy);v.dx=dx/n;v.dy=dy/n;let i=l.indexOf('guard');if(i>=0&&actionWait(g,p,i?'skill'+i:'skill')<=dt+1e-8)v.action=i?'skill'+i:'skill';else if(actionWait(g,p,'dash')<=dt+1e-8)v.action='dash';}
+ if(!v.action&&danger){let {x:dx,y:dy}=attackExit(p,danger);if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;const n=Math.hypot(dx,dy);v.dx=dx/n;v.dy=dy/n;let i=l.indexOf('guard');if(i>=0&&actionWait(g,p,i?'skill'+i:'skill')<=dt+1e-8)v.action=i?'skill'+i:'skill';else if(actionWait(g,p,'dash')<=dt+1e-8)v.action='dash';}
  const ally=g.players.filter(q=>q.hp>0).sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
  let order=orders[job];
  if(job==='flower'&&ally.hp/ally.maxHp<.65)order=['healBloom','bloomBurst','pureDew','springWard',...order];
