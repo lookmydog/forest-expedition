@@ -356,7 +356,7 @@ export function changeLoadout(g,id,cmd){
  }
  if(cmd.type==='upgrade'&&Number.isInteger(cmd.index)&&cmd.index>=0&&cmd.index<4&&p.profile.points>0&&p.profile.upgrades[cmd.index]<3&&(!kitEnabled(p)||p.profile.upgrades.reduce((a,b)=>a+b,0)+kitExtraSpent(p.profile)+talentSpent(p.profile,p.job)<p.profile.level-1)){p.profile.points--;p.profile.upgrades[cmd.index]++;return true}
  if(cmd.type==='salvage')return applySalvage(p.profile,[cmd.item]);
- if(cmd.type==='salvageBatch')return applySalvage(p.profile,cmd.items,true);
+ if(cmd.type==='salvageBatch')return applySalvage(p.profile,cmd.items,true,cmd.valuableItems);
  if(cmd.type==='forge'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item||item.rank>=5||p.profile.materials<upgradeCost(item))return false;p.profile.materials-=upgradeCost(item);item.rank++;item.power+=3;const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+p.maxHp-old);return true}
  if(cmd.type==='equip'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item)return false;if(((item.slot==='weapon'&&(itemRelic(item,p.job)||activeRelic(p)))||treasureForItem(item)||treasureForItem(p.profile.inventory.find(i=>i.id===p.profile.equipped[item.slot])))&&!safeRelicEquip(g))return false;const oldHp=p.maxHp,oldMp=p.maxMp;p.profile.equipped[item.slot]=item.id;stats(p);if(p.hp>0)p.hp=clamp(p.hp+p.maxHp-oldHp,1,p.maxHp);p.mp=clamp(p.mp+p.maxMp-oldMp,0,p.maxMp);return true}
  return false;

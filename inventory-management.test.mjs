@@ -47,3 +47,27 @@ test('full bag hidden guardian reserves exact named relic, saves it, forbids rep
  const {g:camp,p:q,cmd}=game(restored.inventory,'warrior',restored);camp.camp=true;const key=keys[0],before=q.profile.materials;
  assert(!cmd({type:'claimReservedRelic',relic:key}));assert(cmd({type:'salvage',item:'i0'}));assert(cmd({type:'claimReservedRelic',relic:key}));assert(q.profile.inventory.some(i=>i.relic===key));assert.equal(q.profile.materials,before+3);assert(!q.profile.pendingRelics[key]);assert(!cmd({type:'claimReservedRelic',relic:key}));
 });
+test('a manually picked +0 rare set, upgraded and legendary gear can share one explicit safe batch',()=>{
+ const {p,cmd}=game([item('normal',{rarity:1}),item('set-1',{slot:'armor',rarity:1,set:'warrior'}),item('set-2',{slot:'armor',rarity:1,set:'warrior'}),item('forge',{rank:2}),item('legend',{rarity:3})]);
+ const ids=['normal','set-1','set-2','forge','legend'],valuableItems=['set-1','set-2','forge','legend'];
+ assert.deepEqual(inventoryItems(p.profile,'all','salvageable').map(i=>i.id),['normal']);
+ assert.equal(inventoryItems(p.profile,'all','manualSalvage').length,5);
+ const quote=salvageQuote(p.profile,ids,true,valuableItems);
+ assert.equal(quote.count,5);assert.deepEqual(quote.valuableIds,valuableItems);assert.equal(quote.stones,49);
+ const before=JSON.stringify(p.profile);
+ assert(!cmd({type:'salvageBatch',items:ids}));assert(!cmd({type:'salvageBatch',items:ids,valuableItems:['set-1']}));
+ assert(!cmd({type:'salvageBatch',items:ids,valuableItems:[...valuableItems,'normal']}));assert(!cmd({type:'salvageBatch',items:ids,valuableItems:[...valuableItems,'set-1']}));assert(!cmd({type:'salvageBatch',items:ids,valuableItems:true}));
+ assert.equal(JSON.stringify(p.profile),before);
+ assert(cmd({type:'salvageBatch',items:ids,valuableItems}));assert.equal(p.profile.inventory.length,0);assert.equal(p.profile.materials,49);
+ assert(!cmd({type:'salvageBatch',items:ids,valuableItems}));assert.equal(p.profile.materials,49);
+});
+test('explicit precious acknowledgements never bypass lock, favorite, equipped or stale missing item protection',()=>{
+ const {p,cmd}=game([item('safe',{rarity:1}),item('set',{slot:'armor',set:'warrior',rarity:1}),item('lock',{rarity:3,locked:true}),item('fav',{rarity:3,favorite:true}),item('eq',{rarity:3})],'warrior',{equipped:{weapon:'eq'}});
+ const before=JSON.stringify(p.profile);
+ for(const id of ['lock','fav','eq','missing'])assert(!cmd({type:'salvageBatch',items:['safe','set',id],valuableItems:['set',id]}));
+ assert.equal(JSON.stringify(p.profile),before);
+ const q=salvageQuote(p.profile,['safe','set'],true,['set']);assert(q);
+ assert(cmd({type:'gearLock',item:'set',value:true}));const locked=JSON.stringify(p.profile);
+ assert(!cmd({type:'salvageBatch',items:q.ids,valuableItems:q.valuableIds}));assert.equal(JSON.stringify(p.profile),locked);
+ assert(!inventoryItems(p.profile,'all','manualSalvage').some(i=>['set','lock','fav','eq'].includes(i.id)));
+});
