@@ -94,3 +94,10 @@ test('every stage patrol uses exactly the V3 combat atlas, walk cadence, facing,
   q.engaged=true;art.begin();art.render(g,{stage:stage.id,room},null,0,label);art.end();assert(!sprites.some(s=>s.visible&&s.key===last.key));
  }
 });
+test('V3 traveler waiting, walking and safe arrival share a one-person-scale sprite and label clears the head',()=>{
+ const {scene,sprites,g}=sceneMock(),art=new DiscoveryArt(scene),room=graphEventRoom('rescue'),labels=[],label=(x,y,text)=>labels.push({x,y,text});
+ art.begin();art.render(g,{stage:'forest',room},null,0,label);art.end();let s=sprites.find(q=>q.visible&&q.key==='traveler-npc');assert.equal(s.w,128);assert.equal(s.h,128);assert.equal(s.frame,0);assert(labels[0].y<room.npc.y-100);
+ room.rescue.started=true;const n={...room.npc,walking:true,traveled:50},graph={current:'event2'},escort={npc:n,room:'event2',target:'battle3',completed:false};
+ art.begin();art.render(g,{stage:'forest',room,graph,escort},null,0,label);art.end();s=sprites.find(q=>q.visible&&q.key==='traveler-npc');assert.equal(s.w,128);assert(s.frame>=2);assert(labels.at(-1).y<n.y-110);
+ n.walking=false;escort.completed=true;art.begin();art.render(g,{stage:'forest',room,graph,escort},null,0,label);art.end();s=sprites.find(q=>q.visible&&q.key==='traveler-npc');assert.equal(s.w,128);assert.equal(s.frame,1);
+});

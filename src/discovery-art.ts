@@ -1,7 +1,7 @@
-import {worldPatrolArt,worldActorHeight,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
+import {worldPatrolArt,worldActorHeight,worldInkStage,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
 import Phaser from 'phaser';
 import {PATROL_ATLASES,PATROL_CELL,patrolPose} from './patrol-motion.mjs';
-import {TRAVELER_CELL,travelerFrame} from './traveler-motion.mjs';
+import {TRAVELER_CELL,TRAVELER_V3_SIZE,travelerLabelOffset,travelerFrame} from './traveler-motion.mjs';
 import {discoveries,HOLD_SECONDS,optionAffordability} from './exploration.mjs';
 const key='discovery-props',cell=160;
 const patrolReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
@@ -73,9 +73,9 @@ export class DiscoveryArt{
   }
   const escort=state.escort;
   if(escort&&!state.detour&&state.graph?.current===escort.room){
-   const n=escort.npc;this.item(g,'traveler',n.x,n.y,78,1,travelerFrame(n,false,patrolReduced?.matches===true),!!n.flip);
+   const n=escort.npc,frame=travelerFrame(n,false,patrolReduced?.matches===true),size=worldInkStage(state.stage)?TRAVELER_V3_SIZE:78;this.item(g,'traveler',n.x,n.y,size,1,frame,!!n.flip);
    g.lineStyle(2,0x9ce4d2,.8).strokeEllipse(n.x,n.y+7,44,15);
-   label(n.x,n.y-70,escort.completed?'旅人・已安全抵達':escort.waiting?'旅人・等我一下！':'旅人・護送中','#c9f7de','15px');
+   label(n.x,n.y-travelerLabelOffset(frame,size),escort.completed?'旅人・已安全抵達':escort.waiting?'旅人・等我一下！':'旅人・護送中','#c9f7de','15px');
    if(escort.safe&&escort.room===escort.target){const o=escort.safe;this.item(g,'seal',o.x,o.y,78,escort.completed?.65:1);g.lineStyle(3,0x9ce4d2,.9).strokeCircle(o.x,o.y,54);g.fillStyle(0x9ce4d2,.13).fillCircle(o.x,o.y,54);label(o.x,o.y+62,escort.completed?'✓ 護送完成':'安全撤離點 · 等旅人抵達','#b9ffe3','15px');}
   }
   const r=state.room;if(r?.type!=='discovery')return;
@@ -94,7 +94,7 @@ export class DiscoveryArt{
    }else if(!active)label(480,390,q.failed?'挑戰失敗 · 可返回主路':r.notice+' · 可返回','#'+color.toString(16),'16px');
    return;
   }
-  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?88:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,traveler&&r.claimed?1:0);label(r.npc.x,r.npc.y-(merchant?72:traveler?64:r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
+  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';const travelerSize=worldInkStage(state.stage)?TRAVELER_V3_SIZE:88,travelerPose=traveler&&r.claimed?1:0;this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?travelerSize:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,travelerPose);label(r.npc.x,r.npc.y-(merchant?72:traveler?travelerLabelOffset(travelerPose,travelerSize):r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
 

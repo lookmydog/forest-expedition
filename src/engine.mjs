@@ -1,3 +1,4 @@
+import {placeNewGate,protectNewGate,gateCanEnter} from './portal-safety.mjs';
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,isMoonKnight,allocateMoonKnight,moonPattern,moonTelegraph,groundCrescent,collapseReturn,moonWaves,moonWaveZone,moonHazard,moonDamageScale} from './moon-knight.mjs';
 import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,CRYSTAL_CHARGE_SPEED,CRYSTAL_MINE_SPACING,CRYSTAL_SHARD_LIFE,crystalPattern,isCrystalBoss,crystalTelegraph,beginCrystalCharge,crystalTravelZones,crystalMine,crystalShards,crystalShardPosition,crystalHazard,crystalInside,crystalDamageScale,updateCrystalBeam} from './crystal-boss.mjs';
@@ -523,15 +524,25 @@ export function applyRuneMechanism(g,id,scope,action){
 }
 function graphRefreshGates(g){
  const m=g.graph;if(!m||g.detour)return;
- m.gates=linksFor(m).map(l=>{
-  const n=m.nodes[l.to],pos=graphDoorPoint(g,l.door);
-  return {...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,sealGate:!!l.edge.lock,secret:!!l.edge.secret,label:l.locked?'古文封印門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'精靈密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
- });
+ const previous=new Map((m.gates||[]).map(q=>[q.edgeId,q])),links=linksFor(m),placed=[];
+ for(const l of links){
+  const n=m.nodes[l.to],pos=graphDoorPoint(g,l.door),old=previous.get(l.edge.id);
+  const gate={...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,sealGate:!!l.edge.lock,secret:!!l.edge.secret,label:l.locked?'古文封印門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'精靈密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
+  if(old&&!!old.locked===!!l.locked){
+   Object.assign(gate,{x:old.x,y:old.y});if(old.waitForExit?.length)gate.waitForExit=[...old.waitForExit];
+   placed.push(gate);
+  }else{
+   const axis=g.room?.type==='corridor'?'fixed':['east','west'].includes(l.door)?'y':'x';
+   const reserved=[...placed,...links.filter(other=>other.edge.id!==l.edge.id).map(other=>({...graphDoorPoint(g,other.door),radius:41})),g.chest,g.room?.object,g.room?.npc,g.room?.console,g.room?.tablet,...(g.room?.options||[])].filter(Boolean);
+   placed.push(placeNewGate(gate,g.players,g.walls,{axis,reserved}));
+  }
+ }
+ m.gates=placed;
  const n=m.nodes[m.current];
  refreshRuneObjects(g);
  if(n.type==='vault'&&g.room.claimed&&!m.edges.some(e=>e.secret&&!e.event&&e.revealed)){m.crack=graphDoorPoint(g,'east');}else m.crack=null;
  const hidden=m.edges.find(e=>e.event&&e.secret&&!e.revealed&&e.a===n.id);m.eventClue=hidden?{...graphDoorPoint(g,hidden.aDoor),edgeId:hidden.id,hold:0}:null;
- if(n.type==='boss'&&n.cleared)g.portal={...freePosition(480,90,g.walls,45),radius:43,kind:'victory'};
+ if(n.type==='boss'&&n.cleared&&g.portal?.kind!=='victory')g.portal=placeNewGate({...freePosition(480,90,g.walls,45),radius:43,kind:'victory'},g.players,g.walls,{reserved:m.gates});
 }
 function graphSaveRoom(g){
  const m=g.graph,n=m.nodes[m.current];
@@ -542,7 +553,7 @@ function relocateParty(g,lead){if(!g.partyKit)return;let i=0;for(const q of g.pl
 function graphEnter(g,p,gate){
  const m=g.graph,link=linksFor(m).find(l=>l.edge.id===gate.edgeId&&l.to===gate.to);
  if(!link||g.detour||!['passage','explore'].includes(g.phase)||!nearby(p,gate,gate.radius))return false;
- if(entryGuardBlocks(m,gate)||!escortReadyForDoor(g,p))return false;if(!partyGateReady(g,gate)){m.notice='等候隊友靠近同一入口';return false;}
+ if(!gateCanEnter(gate,g.players)||entryGuardBlocks(m,gate)||!escortReadyForDoor(g,p))return false;if(!partyGateReady(g,gate)){m.notice='等候隊友靠近同一入口';return false;}
  if(link.locked){m.notice='古文封印：回廊學習文字，第二間魔物廳閱讀石碑，返回調查精靈機關。';return false;}
  if(link.edge.lock)m.vaultUnlocked=true;
  const old=m.current,entryInput=inputMap(g).get(p.id),moving=!!p.dodge||Math.hypot(entryInput?.dx||0,entryInput?.dy||0)>.05;graphSaveRoom(g);m.current=link.to;m.gates=[];m.runeObjects=[];m.runeHold={};m.crack=null;m.eventClue=null;m.secretHold=0;m.notice='';
@@ -594,29 +605,30 @@ function graphExplore(g,p,dt){
  if(m.eventClue){const c=m.eventClue;c.hold=nearby(p,c,76)?c.hold+dt:0;if(c.hold>=HOLD_SECONDS){const edge=m.edges.find(e=>e.id===c.edgeId);if(edge){edge.revealed=true;m.notice='發現隱密旅商的入口！';graphRefreshGates(g);return false;}}}
  if(m.crack){m.secretHold=nearby(p,m.crack,70)?Math.min(HOLD_SECONDS,m.secretHold+dt):0;if(m.secretHold>=HOLD_SECONDS&&discoverSecret(m)){m.notice='隱藏捷徑已開啟，可直接返回第二間魔物廳。';graphRefreshGates(g);return false;}}
  updateEntryGuard(m,p,inputMap(g).get(p.id));
- const gate=m.gates.find(q=>nearby(p,q,q.radius));
+ const readyGates=m.gates.filter(q=>gateCanEnter(q,g.players));
+ const gate=readyGates.find(q=>nearby(p,q,q.radius));
  if(!gate&&m.entryGuard)m.entryGuard.blocked=false;
  if(!gate&&activeEscort(g))g.escort.waiting=false;
  if(gate&&graphEnter(g,p,gate))return true;
  return false;
 }
 // No remotely selectable branch: the player has to reach its doorway.
-export function selectRoute(g,id,choice){const p=g.players.find(p=>p.id===id),gate=g.portals.find(o=>o.route===choice);return !!(p&&p.hp>0&&gate&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius&&enterBranch(g,p,choice));}
+export function selectRoute(g,id,choice){const p=g.players.find(p=>p.id===id),gate=g.portals.find(o=>o.route===choice);return !!(p&&p.hp>0&&gate&&gateCanEnter(gate,g.players)&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius&&enterBranch(g,p,choice));}
 function openPassage(g,kind){
  const player=g.players[0];g.phase='passage';g.choice=null;g.hazards=[];g.projectiles=[];g.terrain=null;g.portals=[];g.portal=null;
  for(const p of g.players){clearCombatDepth(p);p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.foxDodgeOrigin=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.terrainSlow=0;inputMap(g).delete(p.id);}
  if(g.graph&&!g.detour){graphClear(g);return;}
  if(kind==='next'){
   const count=g.doorCounts[g.wave-1]||1,y=player&&player.y<250?445:145;
-  if(count===1){const pos=freePosition(480,y,g.walls,45);g.portal={...pos,radius:46,kind:g.wave===1?'corridor':'battle'};offerDiscovery(g,player);return;}
+  if(count===1){const pos=freePosition(480,y,g.walls,45);g.portal=placeNewGate({...pos,radius:46,kind:g.wave===1?'corridor':'battle'},g.players,g.walls);offerDiscovery(g,player);return;}
   const safe=pick(g.wave%2===1?['spring','altar','hunter']:['ward','flame']),danger=g.wave===g.totalWaves-1?'curse':'elite',treasure=pick(['treasure','trap']);
   const choices=count===2?[safe,pick([danger,treasure])]:[safe,danger,treasure];
   // Randomly arrange the paths; two-door rooms always offer a safe route.
   for(let i=choices.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[choices[i],choices[j]]=[choices[j],choices[i]];}
-  const xs=count===2?[315,645]:[215,480,745];g.portals=choices.map((route,i)=>({...freePosition(xs[i],y,g.walls,45),radius:45,kind:'branch',route,training:dungeonRoutes[route].type==='sanctuary'&&g.variation&&!g.variation.perk?g.variation.offer:''}));offerDiscovery(g,player);return;
+  const xs=count===2?[315,645]:[215,480,745];const planned=choices.map((route,i)=>({...freePosition(xs[i],y,g.walls,45),radius:45,kind:'branch',route,training:dungeonRoutes[route].type==='sanctuary'&&g.variation&&!g.variation.perk?g.variation.offer:''}));for(const gate of planned)g.portals.push(placeNewGate(gate,g.players,g.walls,{reserved:[...g.portals,...planned.filter(p=>p!==gate)]}));offerDiscovery(g,player);return;
  }
  let x=480,y=145;if(player&&Math.hypot(player.x-x,player.y-y)<105)x=player.x<480?760:200;
- g.portal={...freePosition(x,y,g.walls,45),radius:46,kind};
+ g.portal=placeNewGate({...freePosition(x,y,g.walls,45),radius:46,kind},g.players,g.walls);
 }
 // Side encounter placement does not modify normal portals, wave count or route probabilities.
 function offerDiscovery(g,p){
@@ -632,12 +644,13 @@ function enterDiscovery(g,p){
  const d=g.discovery;if(!d||g.detour||!d.revealed)return false;
  const resume={room:g.room,walls:g.walls.filter(w=>w!==d.wall),portal:g.portal,portals:g.portals,chest:g.chest,x:d.x,y:d.y};
  resetRoom(g,p);g.detour=resume;g.phase='explore';g.room=discoveryRoom(d.kind);if(d.kind==='secret'){const index=Math.max(0,stages.findIndex(s=>s.id===g.stage));g.room.puzzle=runeQuest(index,Math.random(),2);}g.rooms.push(g.room.name);g.route.push(g.room.name);
- g.portal={x:480,y:560,radius:40,kind:'return'};return true;
+ g.portal=placeNewGate({x:480,y:560,radius:40,kind:'return'},g.players,g.walls);return true;
 }
 function returnDiscovery(g,p){
  const resume=g.detour;if(!resume)return false;
  resetRoom(g,p);g.detour=null;g.phase='passage';g.room=resume.room;g.walls=resume.walls;g.portal=resume.portal;g.portals=resume.portals;g.chest=resume.chest;
  const pos=freePosition(resume.x,resume.y,g.walls,16);p.x=pos.x;p.y=pos.y;repositionSummons(p,g.walls);
+ for(const gate of [...g.portals,...(g.portal?[g.portal]:[])])protectNewGate(gate,g.players);
  g.rooms.push('返回'+g.room.name);if(g.graph){graphRefreshGates(g);placeEscort(g,p);prepareEscortSafe(g,p);}return true;
 }
 function inspectDiscovery(g,p,dt){
@@ -658,7 +671,7 @@ function startHiddenGuardian(g,p){
 function finishHiddenGuardian(g,p){
  g.phase='explore';g.hazards=[];g.projectiles=[];g.terrain=null;g.room={type:'discovery',event:'guardianCleared',name:'古印守衛之殿',variant:1,claimed:true,clock:0,options:[],notice:'古印守衛已擊退'};
  for(const q of g.partyKit?g.players.filter(q=>!q.disconnected):[p]){q.profile.materials+=g.hard?45:28;drop(q,g,3,q.x,q.y,true,rollRelic(q.profile,q.job,{guardian:true}));q.potions=Math.min(3,q.potions+1);}
- g.portal={...freePosition(480,560,g.walls,40),radius:40,kind:'return'};g.portals=[];inputMap(g).delete(p.id);
+ g.portal=placeNewGate({...freePosition(480,560,g.walls,40),radius:40,kind:'return'},g.players,g.walls);g.portals=[];inputMap(g).delete(p.id);
 }
 function eventLoot(g,p,r,text,stones,rarity){
  if(r.claimed)return;r.claimed=true;r.notice=text;for(const q of g.partyKit?g.players.filter(q=>!q.disconnected):[p]){q.profile.materials+=stones;if(rarity!==undefined)drop(q,g,rarity,q.x,q.y);}
@@ -774,12 +787,12 @@ function finishEndgame(g,p){
  else if(done){record.rushClears++;record.rushTime=Math.min(record.rushTime||Infinity,Math.ceil(g.time));p.profile.materials+=40+(rule(g).reward||0);}
  if(!before&&hiddenSpecialtyUnlocked(p.profile)){g.hiddenPromotion=true;g.fx.push({kind:'loot',x:p.x,y:p.y-25,radius:0,ttl:2,owner:p.id,text:'隱藏轉職已解鎖！'});}
  g.phase='passage';g.projectiles=[];g.hazards=[];g.terrain=null;g.portals=[];p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;inputMap(g).delete(p.id);
- g.portal={...freePosition(480,p.y<250?490:145,g.walls,45),radius:46,kind:done?'victory':'endgame'};
+ g.portal=placeNewGate({...freePosition(480,p.y<250?490:145,g.walls,45),radius:46,kind:done?'victory':'endgame'},g.players,g.walls);
 }
 function enterCorridor(g,p){
  resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,compact:true,rest:newCorridorRest(g.corridorReward||undefined),claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
  p.x=CORRIDOR_DOORS.west.x+100;p.y=CORRIDOR_DOORS.west.y;p.facing=0;
- g.chest=g.room.rest.reward==='chest'?{...CORRIDOR_CHEST,opened:false,optional:true}:null;g.portal={...CORRIDOR_DOORS.east,radius:43,kind:'battle'};
+ g.chest=g.room.rest.reward==='chest'?{...CORRIDOR_CHEST,opened:false,optional:true}:null;g.portal=placeNewGate({...CORRIDOR_DOORS.east,radius:43,kind:'battle'},g.players,g.walls,{axis:'fixed'});
 }
 function collectChest(g,p){if(g.chest&&!g.chest.opened&&Math.hypot(p.x-g.chest.x,p.y-g.chest.y)<42){g.chest.opened=true;if(g.room?.type==='corridor'&&g.room.rest){g.room.rest.choice='chest';g.room.rest.receipt='秘藏已領取';}for(const member of g.players.filter(q=>!g.partyKit||!q.disconnected)){member.profile.materials+=g.hard?22:12;member.potions=Math.min(3,member.potions+1)}g.fx.push({kind:'loot',x:g.chest.x,y:g.chest.y,radius:28,owner:p.id,ttl:1.5,text:'秘藏：鍛造石＋藥水'})}}
 function exploreRoom(g,p,dt){
@@ -806,7 +819,7 @@ function exploreRoom(g,p,dt){
    room.rewardText='鍛造石 +'+(p.profile.materials-materials)+' · '+(item?rarities[item.rarity]+'裝備':'裝備已轉換')+(p.potions>potions?' · 藥水 +'+(p.potions-potions):'');
   }
   let x=480,y=145;if(Math.hypot(p.x-x,p.y-y)<130)x=p.x<480?750:210;
-  if(!g.graph||g.detour)g.portal={x,y,radius:46,kind:'battle'};
+  if(!g.graph||g.detour)g.portal=placeNewGate({x,y,radius:46,kind:'battle'},g.players,g.walls);
  }
 }
 // Dodge is a time-based ground slide, not a teleport. Keep the original
@@ -853,8 +866,8 @@ function stepPassage(g,seconds){
   if(p.job==='summoner')tickSummons(g,p,dt,{tv:talentValue,combat:false});collectChest(g,p);if(g.partyKit)continue;if(g.phase==='explore')exploreRoom(g,p,dt);tickEscort(g,p,dt);if(g.phase==='lost'||g.phase==='playing')break;
   if(g.phase==='passage'&&inspectDiscovery(g,p,dt))break;
   if(g.graph&&!g.detour&&graphExplore(g,p,dt))break;
-  const branch=g.portals.find(gate=>Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius);if(branch){enterBranch(g,p,branch.route);break;}
-  const gate=g.portal;if(gate&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius){g.portal=null;g.fx=[];inputMap(g).delete(p.id);if(gate.kind==='victory'){p.dodge=null;g.phase='won';}else if(gate.kind==='corridor')enterCorridor(g,p);else if(gate.kind==='battle')startBattle(g,p);else if(gate.kind==='return')returnDiscovery(g,p);else if(gate.kind==='endgame')spawnEndgame(g,p);break;}
+  const branch=g.portals.find(gate=>gateCanEnter(gate,g.players)&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius);if(branch){enterBranch(g,p,branch.route);break;}
+  const gate=g.portal;if(gate&&gateCanEnter(gate,g.players)&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius){g.portal=null;g.fx=[];inputMap(g).delete(p.id);if(gate.kind==='victory'){p.dodge=null;g.phase='won';}else if(gate.kind==='corridor')enterCorridor(g,p);else if(gate.kind==='battle')startBattle(g,p);else if(gate.kind==='return')returnDiscovery(g,p);else if(gate.kind==='endgame')spawnEndgame(g,p);break;}
  }
  if(g.partyKit){
   const flash=(kind,x,y,radius,owner,extra={})=>g.fx.push({kind,x,y,radius,owner,...extra,ttl:extra.ttl||.6});markDowned(g,id=>inputMap(g).delete(id),flash);tickRescues(g,dt,id=>inputMap(g).delete(id),flash);
@@ -867,9 +880,9 @@ function stepPassage(g,seconds){
   if(g.phase==='lost'||g.phase==='playing')return g;
   if(g.phase==='passage'&&g.discovery&&!g.detour){const member=nearest([g.discovery]);if(partyGateReady(g,{x:g.discovery.x,y:g.discovery.y})&&inspectDiscovery(g,member,dt)){relocateParty(g,member);return g;}}
   if(g.graph&&!g.detour){const member=nearest([...(g.graph.gates||[]),...(g.graph.runeObjects||[]),g.graph.eventClue,g.graph.crack]);if(graphExplore(g,member,dt))return g;}
-  const branch=g.portals.find(gate=>partyGateReady(g,gate)&&live.some(p=>nearby(p,gate,gate.radius)));
+  const branch=g.portals.find(gate=>gateCanEnter(gate,g.players)&&partyGateReady(g,gate)&&live.some(p=>nearby(p,gate,gate.radius)));
   if(branch){const member=nearest([branch]);if(enterBranch(g,member,branch.route))relocateParty(g,member);return g;}
-  const gate=g.portal;if(gate&&partyGateReady(g,gate)&&live.some(p=>nearby(p,gate,gate.radius))){const member=nearest([gate]);g.portal=null;g.fx=[];for(const p of g.players)inputMap(g).delete(p.id);if(gate.kind==='victory')g.phase='won';else if(gate.kind==='corridor')enterCorridor(g,member);else if(gate.kind==='battle')startBattle(g,member);else if(gate.kind==='return')returnDiscovery(g,member);if(gate.kind!=='victory')relocateParty(g,member);}
+  const gate=g.portal;if(gate&&gateCanEnter(gate,g.players)&&partyGateReady(g,gate)&&live.some(p=>nearby(p,gate,gate.radius))){const member=nearest([gate]);g.portal=null;g.fx=[];for(const p of g.players)inputMap(g).delete(p.id);if(gate.kind==='victory')g.phase='won';else if(gate.kind==='corridor')enterCorridor(g,member);else if(gate.kind==='battle')startBattle(g,member);else if(gate.kind==='return')returnDiscovery(g,member);if(gate.kind!=='victory')relocateParty(g,member);}
  }
  return g;
 }
