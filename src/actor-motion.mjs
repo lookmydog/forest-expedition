@@ -77,7 +77,7 @@ export function paintedActorMotion(o,stage,track,reduced=false){
 export class ActorMotionTracker{
  constructor(){this.scope='';this.tracks=new Map();this.removed=new Map();this.frame=0;this.time=0;}
  begin(scope,t){if(this.scope!==scope){this.scope=scope;this.tracks.clear();this.removed.clear();}this.time=t;this.frame++;}
- observe(o){if(!o.id)return null;const old=this.tracks.get(o.id),pose=observeActorMotion(old?.pose,o,this.time);this.tracks.set(o.id,{pose,seen:this.frame,actor:o.kind&&!o.job&&!o.summonKind&&!o.objectiveKind&&!o.ritualAnchor&&o.hp>0?{id:o.id,kind:o.kind,x:o.x,y:o.y,hp:o.hp,maxHp:o.maxHp,secretGuardian:o.secretGuardian,elite:o.elite}:null});return pose;}
+ observe(o){if(!o.id)return null;const old=this.tracks.get(o.id),pose=observeActorMotion(old?.pose,o,this.time);this.tracks.set(o.id,{pose,seen:this.frame,actor:o.kind&&!o.job&&!o.summonKind&&!o.objectiveKind&&!o.ritualAnchor&&o.hp>0?{id:o.id,kind:o.kind,x:o.x,y:o.y,hp:o.hp,maxHp:o.maxHp,secretGuardian:o.secretGuardian,elite:o.elite,moonKnightEnhanced:o.moonKnightEnhanced}:null});return pose;}
  // Removed enemies dissipate in the original room only. No NPC, summon or
  // objective leaves a lingering animation; an entity that reappears cancels it.
  departures(){for(const [id,v] of this.tracks){if(v.seen!==this.frame){if(v.actor)this.removed.set(id,{actor:v.actor,at:this.time,flip:v.pose.flip});this.tracks.delete(id);}else this.removed.delete(id);}

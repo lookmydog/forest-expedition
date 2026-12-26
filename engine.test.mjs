@@ -121,12 +121,11 @@ test('boss card guaranteed at pity and boss loot yields missing class set piece,
  assert.equal(g.phase,'won');assert.equal(p.profile.cards.forest_boss.rank,1);const item=p.profile.inventory.at(-1);assert.equal(item.set,p.job);assert.equal(item.slot,'accessory');assert.equal(item.name,classSets.mage.pieces.accessory);
  assert.equal(setCount(p),3);assert.equal(combatBonuses(p).regen>=3,true);assert.ok(combatBonuses(p).damage>=1.1);
 });
-test('new temple unlock gate, two new monsters and moon ring safe inner circle',()=>{
+test('new temple unlock gate, two new monsters and moon knight returning crescent pair',()=>{
  const old=sanitizeProfile({level:12,clears:{forest:2,marsh:2,ruins:1}});assert.ok(stageAvailable(old,'temple'));assert.ok(!stageAvailable(freshProfile(),'temple'));
  const g=createGame('temple'),p=addPlayer(g,'p','warrior',old);step(g,.05);assert.ok(g.enemies.some(e=>e.kind==='sentry'));assert.ok(g.enemies.some(e=>e.kind==='phantom'));
  for(let n=0;n<2;n++){for(const e of g.enemies)e.hp=0;step(g,.05)}const boss=g.enemies.find(e=>e.kind==='boss');g.enemies=[boss];p.x=boss.x;p.y=boss.y+20;boss.pattern=1;boss.cd=0;step(g,.05);
- assert.equal(boss.telegraph.pattern,'月蝕環刃');assert.equal(boss.telegraph.inner,75);const hp=p.hp;boss.telegraph.remaining=.01;step(g,.05);assert.equal(p.hp,hp);
- boss.telegraph={x:boss.x,y:boss.y,radius:185,inner:75,remaining:.01,pattern:'月蝕環刃'};p.x=boss.x+120;p.y=boss.y;p.inv=0;step(g,.05);assert.ok(p.hp<hp);
+ assert.equal(boss.telegraph.pattern,'迴旋月牙');const hp=p.hp;boss.telegraph.remaining=.01;step(g,.05);assert.equal(p.hp,hp);assert.equal(g.hazards.filter(h=>h.kind==='moonWave').length,2);
 });
 test('physical gate is not a countdown; sanctuary requires approaching its object, then exit',()=>{
  const g=createGame('forest',false,true,()=>.99),p=addPlayer(g,'p','warrior');step(g,.05);clearRoom(g);

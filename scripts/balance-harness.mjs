@@ -1,3 +1,4 @@
+import {moonPattern,moonHazard} from '../src/moon-knight.mjs';
 import {attackContains,attackExit} from '../src/attack-geometry.mjs';
 // Headless benchmark only. Never imported by the game or LAN server.
 // All damage, healing, movement, costs and cooldowns resolve in the live engine.
@@ -90,7 +91,7 @@ function drive(g,p,policy,counts){
   // A separate playability probe, not comparable to the fixed no-dodge baseline.
   // React only to real authored telegraphs and the actual available dash/potion.
   if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});counts.requests.potion=(counts.requests.potion||0)+1;return;}
-  const threats=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=.27?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27),...(g.hazards||[]).filter(z=>z.kind==='crystalMine'&&z.remaining<=.27||z.kind==='crystalShard')];
+  const threats=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=(moonPattern(q.telegraph.pattern)?.58:.27)?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27),...(g.hazards||[]).filter(z=>z.kind==='crystalMine'&&z.remaining<=.27||z.kind==='crystalShard'||moonHazard(z)&&z.delay<=0)];
   const danger=threats.find(z=>attackContains(p,z,5));
   if(danger){
    let {x:dx,y:dy}=attackExit(p,danger);if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
@@ -134,7 +135,7 @@ export function trainingTrial(job,level,build,scenario,policy,seed=123,variant=0
 }
 // Isolated stock spawn in one-room test. totalWaves=1 exercises the actual
 // boss-spawn calculation without pretending a dungeon was cleared.
-export function bossRoom(job,stage,difficulty,level,build,seed=123,policy='rotation'){
+export function bossRoom(job,stage,difficulty,level,build,seed=123,policy='rotation',windows=WINDOWS){
  return seeded(seed,()=>{
   const p=fixture(job,level,build);
   for(const s of stages)for(const d of DIFFICULTY_IDS)p.clears[difficultyKey(s.id,d)]=1;
@@ -142,7 +143,7 @@ export function bossRoom(job,stage,difficulty,level,build,seed=123,policy='rotat
   g.totalWaves=1;g.training={scenario:'stageBoss',metrics:freshTrainingMetrics()};
   addPlayer(g,'solo',job,p);step(g,DT);
   const initialBossHp=g.enemies.find(e=>e.kind==='boss')?.maxHp??0,initialRoomHp=g.enemies.reduce((n,e)=>n+e.maxHp,0);
-  return {job,stage:stage.id,difficulty,level,build,seed,policy,initialBossHp,initialRoomHp,...simulate(g,policy)};
+  return {job,stage:stage.id,difficulty,level,build,seed,policy,initialBossHp,initialRoomHp,...simulate(g,policy,windows)};
  });
 }
 // Use actual LAN combat engine and roster; no network or user profile access.
@@ -158,10 +159,10 @@ export function partyTrial(jobs,seed=123,level=20){
   return {jobs,level,seed,initialBossHp,talentsEnabled:g.players.some(p=>p.talentsEnabled),...simulate(g,'rotation')};
  });
 }
-function simulate(g,policy){
+function simulate(g,policy,requestedWindows=WINDOWS){
  const start=g.time,startHp=g.players.map(p=>p.hp),startProfile=g.players.map(p=>JSON.stringify(p.profile));
  const c={manaLimitedTicks:0,requests:{},shieldTicks:0,invTicks:0,netHpLoss:0,minMpRatio:1,minHpRatio:1,mpSamples:0};
- const frames=Math.round(WINDOWS.at(-1)/DT),windows=[];
+ const frames=Math.round(requestedWindows.at(-1)/DT),windows=[];
  for(let i=1;i<=frames;i++){
   if(g.phase==='playing'){
    const before=g.players.map(p=>p.hp);
@@ -173,7 +174,7 @@ function simulate(g,policy){
     c.shieldTicks+=+(p.shield>0);c.invTicks+=+(p.inv>0);c.mpSamples++;
    }
   }
-  if(WINDOWS.some(w=>Math.round(w/DT)===i)){
+  if(requestedWindows.some(w=>Math.round(w/DT)===i)){
    const t=trainingSummary(g),elapsed=g.time-start,window=i*DT;
    windows.push({window,elapsed:round(elapsed),outcome:g.phase,damage:t.totalDamage,
     dps:round(t.totalDamage/Math.max(DT,elapsed)),windowDps:round(t.totalDamage/window),
