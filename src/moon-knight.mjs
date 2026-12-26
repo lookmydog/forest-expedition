@@ -4,7 +4,7 @@ export const MOON_COLLAPSE_RETURN='崩月・弦月追斬';
 export const MOON_HP_MULTIPLIER=2;
 export const MOON_SIZE_MULTIPLIER=2;
 export const MOON_GROUND_TIME=1;
-export const MOON_COLLAPSE_RADIUS=210;
+export const MOON_COLLAPSE_RADIUS=270;
 export const moonKnight=(stage,e)=>stage==='temple'&&e?.kind==='boss'&&!e.secretGuardian;
 export const isMoonKnight=(g,e)=>!g.endgameMode&&moonKnight(g.stage,e);
 export const moonKnightScale=(stage,e)=>moonKnight(stage,e)&&e.moonKnightEnhanced?MOON_SIZE_MULTIPLIER:1;

@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,addPlayer,step,stages} from './src/engine.mjs';
+import {createGame,addPlayer,step,setInput,stages} from './src/engine.mjs';
 import {difficultyKey,DIFFICULTY_IDS} from './src/difficulty.mjs';
 import {attackContains,attackZones,attackOutline,attackExit} from './src/attack-geometry.mjs';
 import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,MOON_GROUND_TIME,MOON_COLLAPSE_RADIUS,allocateMoonKnight,moonKnightScale,moonTelegraph,moonWaves,moonWaveZone,collapseMoon,collapseReturn,moonOutline} from './src/moon-knight.mjs';
 const clears=Object.fromEntries(stages.flatMap(s=>DIFFICULTY_IDS.map(d=>[difficultyKey(s.id,d),1])));
-function arena(pattern=0,difficulty='normal',party=false){
+function arena(pattern=0,difficulty='normal',party=false,job='warrior'){
  const g=createGame('temple',false,true,()=>.15,{advanced:true,difficulty,party,partyKit:party});g.totalWaves=1;
- const p=addPlayer(g,'solo','warrior',{level:20,clears});g.partyLobby=false;step(g,.05);
+ const p=addPlayer(g,'solo',job,{level:20,clears});g.partyLobby=false;step(g,.05);
  const boss=g.enemies.find(e=>e.kind==='boss');assert(boss?.moonKnightEnhanced);
  g.enemies=[boss];g.walls=[];g.terrain=null;g.hazards=[];
  Object.assign(boss,{x:480,y:240,cd:.01,pattern,recovery:0,frozen:0,stagger:0});Object.assign(p,{x:480,y:415,inv:0});step(g,.05);
@@ -49,7 +49,7 @@ test('collapse lens and crescent partition the exact same circle, including edge
  for(const target of [{x:480,y:320},{x:40,y:40},{x:920,y:600},{x:42,y:590}]){
  const q=collapseMoon(target),r=collapseReturn(q);assert.equal(q.radius,MOON_COLLAPSE_RADIUS);assert.equal(r.radius,q.radius);assert.equal(r.x,q.x);assert.equal(r.y,q.y);assert.equal(r.angle,q.angle);assert.equal(r.shift,q.shift);assert.equal(r.total,.95);
  const safe=xy(q,q.angle+Math.PI,q.radius*.7);assert(safe.x>=38&&safe.x<=922&&safe.y>=38&&safe.y<=602);assert(!attackContains(safe,q));assert(attackContains(safe,r));
- for(let dx=-230;dx<=230;dx+=9)for(let dy=-230;dy<=230;dy+=9){const p={x:q.x+dx,y:q.y+dy};assert.equal(Number(attackContains(p,q))+Number(attackContains(p,r)),Math.hypot(dx,dy)<q.radius?1:0);}
+ for(let dx=-q.radius-20;dx<=q.radius+20;dx+=9)for(let dy=-q.radius-20;dy<=q.radius+20;dy+=9){const p={x:q.x+dx,y:q.y+dy};assert.equal(Number(attackContains(p,q))+Number(attackContains(p,r)),Math.hypot(dx,dy)<q.radius?1:0);}
  const outline=attackOutline(q);assert(outline.every(p=>Math.hypot(p.x-q.x,p.y-q.y)<=q.radius+1e-6));assert(attackZones(q)[0].shift===q.shift);
  const exit=attackExit(target,q);assert(Math.hypot(exit.x,exit.y)>0);
  }
@@ -66,4 +66,26 @@ test('collapse first strike spares crescent, keeps circle, second strikes only f
 test('collapse escape after first impact also works in engine: move to lens then second strike misses',()=>{
  const {g,p,boss}=arena(3),q=boss.telegraph;Object.assign(p,xy(q,q.angle+Math.PI,q.radius*.7),{inv:0});q.remaining=.01;const hp=p.hp;step(g,.05);
  Object.assign(p,{x:q.x,y:q.y,inv:0});boss.telegraph.remaining=.01;step(g,.05);assert.equal(p.hp,hp);
+});
+
+test('expanded collapse has a 540-unit diameter and ordinary movement escapes both hits at center and four corners',()=>{
+ assert.equal(MOON_COLLAPSE_RADIUS,270);
+ for(const job of ['warrior','mage','archer','fox','cat','flower','summoner'])for(const pos of [{x:480,y:320},{x:40,y:40},{x:920,y:40},{x:40,y:600},{x:920,y:600}]){
+  const {g,p,boss}=arena(3,'normal',false,job);Object.assign(p,pos,{inv:0});
+  const q=collapseMoon(p);boss.telegraph=q;const hp=p.hp;
+  const dx=-Math.cos(q.angle),dy=-Math.sin(q.angle);
+  // Wait for the refuge to be revealed before steering toward it.
+  for(let i=0;i<6;i++)step(g,.05);
+  for(let i=0;i<30&&boss.telegraph===q;i++){
+   const danger=attackContains(p,q,8);
+   setInput(g,p.id,{dx:danger?dx:0,dy:danger?dy:0});step(g,.05);
+  }
+  assert.equal(p.hp,hp,job+' stage 1 '+JSON.stringify(pos));assert.equal(boss.telegraph.pattern,MOON_COLLAPSE_RETURN);
+  const r=boss.telegraph;
+  for(let i=0;i<25&&boss.telegraph===r;i++){
+   const danger=attackContains(p,r,8);
+   setInput(g,p.id,{dx:danger?-dx:0,dy:danger?-dy:0});step(g,.05);
+  }
+  assert.equal(p.hp,hp,job+' stage 2 '+JSON.stringify(pos));assert(!boss.telegraph);
+ }
 });
