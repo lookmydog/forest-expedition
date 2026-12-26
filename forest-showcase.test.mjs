@@ -16,7 +16,9 @@ test('real boss warning and recovery select separate poses; moving hero never en
  assert.equal(forestBossFrame({telegraph:{remaining:.2,total:.86}}),2);
  assert.equal(forestBossFrame({attackPose:.2}),2);
  assert.equal(forestBossFrame({recovery:1}),3);
- assert.equal(forestHeroFrame({hp:1},{moving:true,distance:12}),2);
+ assert.equal(forestHeroFrame({hp:1},{moving:true,distance:12}),1);
+ assert.equal(forestHeroFrame({hp:1},{moving:true,distance:28}),2);
+ assert.equal(forestHeroFrame({hp:1},{moving:false,distance:56}),0);
  assert.equal(forestHeroFrame({dodge:{}},{moving:true}),7);
  assert.equal(forestHeroFrame({pose:{left:.24,duration:.26,windup:.08}},{moving:false}),4);
  assert.equal(forestHeroFrame({pose:{left:.12,duration:.26,windup:.08}},{moving:true}),5);

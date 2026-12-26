@@ -2,6 +2,7 @@
 // existing world coordinates; collision radii, map dimensions and gameplay are untouched.
 export const FOREST_BOSS_CELL=384,FOREST_HERO_CELL=288,FOREST_EFFECT_CELL=256,FOREST_MOB_CELL=224;
 export const FOREST_BOSS_SIZE=352,FOREST_HERO_SIZE=188,FOREST_MOB_SIZE=142;
+export const PLAYER_GAIT_STEP=28;
 export const forestShowcase=(stage,training=false)=>stage==='forest'&&!training;
 export const isPaintedTreant=o=>o?.kind==='boss'&&!o.secretGuardian&&!o.objectiveKind&&!o.ritualAnchor;
 export function forestActorScale(o,enabled){
@@ -36,7 +37,7 @@ export function forestHeroFrame(o,track,reduced=false){
   if(elapsed>=wind&&elapsed<wind+.13)return 5;
   if(!track?.moving&&elapsed>=wind&&elapsed<wind+.27)return 6;
  }
- if(track?.moving)return 1+Math.floor(track.distance/11)%3;
+ if(track?.moving)return 1+Math.floor(track.distance/PLAYER_GAIT_STEP)%3;
  if(o.cast)return 4;
  return 0;
 }

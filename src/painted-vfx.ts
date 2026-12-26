@@ -15,7 +15,7 @@ export function loadPaintedVfx(scene:Phaser.Scene){
 }
 export class PaintedVfx {
  private pool:Record<Layer,Phaser.GameObjects.Image[]>={shot:[],ground:[],impact:[],windup:[]};
- private counts={shot:0,ground:0,impact:0,windup:0,total:0};private limits:any;private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ inkWorld=false;private counts={shot:0,ground:0,impact:0,windup:0,total:0};private limits:any;private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  constructor(private scene:Phaser.Scene,quality:any){this.limits=fxLimits(quality)}
  begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0}}
  end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false)}
@@ -33,13 +33,13 @@ export class PaintedVfx {
   obj.setPosition(x,y).setDisplaySize((aspect?.width??size)*animationSize,(aspect?.height??size)*animationSize).setRotation(angle+(a?.angle||0)).setAlpha(alpha*(a?.alpha??1)).setVisible(true);
   if(tint!==undefined)obj.setTint(tint);else obj.clearTint();return true;
  }
- private forestEffect(frame:number,x:number,y:number,size:number,alpha:number,rotation=0){
+ private forestEffect(frame:number,x:number,y:number,size:number,alpha:number,rotation=0,tint?:number){
   const layer='impact',key='forest-showcase-effects';
   if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
   const i=this.counts[layer]-1;let obj=this.pool[layer][i];
   if(!obj){obj=this.scene.add.image(0,0,key,frame).setDepth(3.6);this.pool[layer].push(obj);}
   if(obj.texture.key!==key||String(obj.frame.name)!==String(frame))obj.setTexture(key,frame);
-  obj.setPosition(x,y).setDisplaySize(size,size).setRotation(rotation).setAlpha(alpha).clearTint().setVisible(true);return true;
+  obj.setPosition(x,y).setDisplaySize(size,size).setRotation(rotation).setAlpha(alpha).setVisible(true);if(tint===undefined)obj.clearTint();else obj.setTint(tint);return true;
  }
  forestCast(f:any,job:string,target?:any){
   const p=effectProgress(f),a=Math.min(1,(1-p)*2.8),r=Math.max(13,f.radius||20);
@@ -47,10 +47,12 @@ export class PaintedVfx {
    const ang=f.facing||0,dx=Math.cos(ang),dy=Math.sin(ang);
    return this.forestEffect(0,f.x+dx*r*.53,f.y-40+dy*r*.53,Math.max(115,r*2.15)*(.84+.16*Math.sin(p*Math.PI)),a,ang+(this.reduced.matches?0:(p-.4)*.30));
   }
-  if(f.kind==='hitSpark'&&job==='warrior'){
-   const offset=target?.kind==='boss'?22:target?.kind==='treantFlower'?25:25;
-   return this.forestEffect(1,f.x,f.y-offset,(f.crit?91:65)*(.72+.27*Math.sin(Math.PI*Math.min(1,p+.15))),a,Math.atan2(f.dirY||0,f.dirX||1)*.15);
+  if(f.kind==='hitSpark'){
+   const offset=target?.kind==='boss'?22:25,kind=f.kindOfHit||'';
+   const tint=f.crit?undefined:/ice|frozen|frost/.test(kind)?0xc2e9ff:/lightning|bolt/.test(kind)?0xd6baff:({fox:0xe4c3ff,cat:0xd5c1ff,flower:0xd8f0b1,summoner:0xbcdde6} as Record<string,number>)[job];
+   return this.forestEffect(1,f.x,f.y-offset,(f.crit?91:65)*(.72+.27*Math.sin(Math.PI*Math.min(1,p+.15))),a,Math.atan2(f.dirY||0,f.dirX||1)*.15,tint);
   }
+  if(f.kind==='playerImpact')return this.forestEffect(1,f.x,f.y-33,62*(.75+.25*Math.sin(p*Math.PI)),a,.1,0xff9878);
   return false;
  }
  shot(q:any,job:string,t:number){
@@ -59,7 +61,7 @@ export class PaintedVfx {
   const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:q.type==='summonFeather'?68:q.kind==='backshot'?84:61,
     ang=Math.atan2(q.dy||0,q.dx||0),pulse=this.reduced.matches?1:.95+.06*Math.sin(t*.016);
   // The tip stays near the hit position; the brush trail extends behind it.
-  return this.draw('shot',art,q.x-(q.dx||0)*size*.17,q.y-14-(q.dy||0)*size*.17,size*pulse,.96,ang,undefined,job==='summoner'?(q.type==='summonFeather'?0xe8dfff:0xdbb4ff):undefined,projectilePose(art,t,this.reduced.matches));
+  return this.draw('shot',art,q.x-(q.dx||0)*size*.17,q.y-(this.inkWorld?29:14)-(q.dy||0)*size*.17,size*pulse,.96,ang,undefined,job==='summoner'?(q.type==='summonFeather'?0xe8dfff:0xdbb4ff):undefined,projectilePose(art,t,this.reduced.matches));
  }
  persistent(e:any,t:number){return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){

@@ -1,0 +1,62 @@
+import {FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestBossFrame,forestHeroFrame,forestMobFrame,isPaintedTreant} from './forest-showcase.mjs';
+import {moonKnightScale} from './moon-knight.mjs';
+import {mushroomScale} from './mushroom-boss.mjs';
+export const WORLD_STAGES=Object.freeze(['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose','training']);
+export const WORLD_HEROES=Object.freeze(['mage','archer','fox','cat','flower','summoner','lancer']);
+export const WORLD_MOBS=Object.freeze(['spore','wisp','sentry','phantom','lava_lizard','ember','haunted','mirror','shadowbat','locksentinel','frost_wolf','ice_sprite','astrolabe','star_knight','thornling','blight_sprite','poisoncap','venom_moth','amber_beetle','pollen_priest','root_wolf','seed_wisp','rose_knight','orchid_wisp','summonWolf','summonBird','summonGolem']);
+export const WORLD_HERO_CELL=256,WORLD_BOSS_CELL=320,WORLD_MOB_CELL=176;
+export const worldInkStage=key=>WORLD_STAGES.includes(key);
+export const inkFloorKey=key=>key==='forest'?'forest-showcase-floor':'world-floor-'+key;
+export const inkFloorFile=key=>inkFloorKey(key)+'.webp';
+export function worldBossSize(stage,o){
+ if(stage==='forest')return FOREST_BOSS_SIZE;
+ if(stage==='marsh')return 270*mushroomScale(o);
+ if(stage==='temple')return 174*moonKnightScale(stage,o);
+ if(stage==='rose')return 390;
+ if(stage==='volcano'||stage==='frost')return 345;
+ if(['shrine','astral','bloom','roots'].includes(stage))return 320;
+ return 294;
+}
+export function worldMobSize(kind){
+ if(kind==='summonGolem')return 148;
+ if(kind==='summonBird'||kind==='summonWolf')return 123;
+ if(['wolf','slime'].includes(kind))return FOREST_MOB_SIZE;
+ return ['sentry','haunted','star_knight','rose_knight','locksentinel','root_wolf','frost_wolf','amber_beetle'].includes(kind)?148:132;
+}
+export function worldActorHeight(o,stage){
+ if(o.job)return 110;
+ if(isPaintedTreant(o))return worldBossSize(stage,o)*.74;
+ if(o.kind==='treantFlower')return 95;
+ if(o.summonKind)return worldMobSize(o.summonKind)*.57;
+ if(o.objectiveKind||o.secretGuardian||o.ritualAnchor)return 76;
+ return worldMobSize(o.kind)*.54;
+}
+export function worldMobFrame(o,track,reduced=false){
+ if(reduced)return 0;
+ if(o.attackPose>0||o.leap||o.pose)return 3;
+ if(o.telegraph)return 1;
+ return track?.moving?1+Math.floor(track.distance/17)%2:0;
+}
+export function worldActorArt(o,stage,track,reduced=false){
+ if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;
+ if(o.job){
+  if(o.job==='warrior')return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE,type:'hero'};
+  if(WORLD_HEROES.includes(o.job))return {key:'world-hero-'+o.job,frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE,type:'hero'};
+ }
+ if(isPaintedTreant(o)&&worldInkStage(stage)&&stage!=='training')return {key:stage==='forest'?'forest-showcase-boss':'world-boss-'+stage,frame:forestBossFrame(o),size:worldBossSize(stage,o),type:'boss'};
+ if(['slime','wolf'].includes(o.kind))return {key:'forest-showcase-mobs',frame:forestMobFrame(o,track,reduced),size:FOREST_MOB_SIZE,type:'mob'};
+ const kind=o.summonKind||o.kind;
+ if(WORLD_MOBS.includes(kind))return {key:'world-mob-'+kind,frame:worldMobFrame(o,track,reduced),size:worldMobSize(kind),type:o.summonKind?'summon':'mob'};
+ return null;
+}
+export function worldFloatEvents(events,actors,stage){
+ const enemies=actors.filter(o=>!o.job&&!o.summonKind),players=actors.filter(o=>!!o.job);
+ return events.map(f=>{
+  if(!['damage','hurt','heal'].includes(f.kind))return f;
+  const eligible=f.kind==='damage'?enemies:players;let best=null,d=Infinity;
+  for(const o of eligible){const dist=Math.hypot(f.x-o.x,f.y-(o.y-20));if(dist<d&&dist<70){best=o;d=dist}}
+  if(!best)return f;
+  if(isPaintedTreant(best)){const scale=worldBossSize(stage,best)/FOREST_BOSS_SIZE,offset=105*scale;return {...f,x:best.x+(best.x>790?-1:1)*offset,y:Math.max(78,best.y-112*scale)};}
+  return {...f,y:Math.max(56,f.y-(best.job?41:best.kind==='treantFlower'?21:18))};
+ });
+}
