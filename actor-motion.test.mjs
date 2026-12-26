@@ -15,7 +15,7 @@ test('all eight playable actors and all twenty-six ordinary enemy types have pai
 test('distance-based movement animates four distinct frames and idle does not animate through collision or teleports',()=>{
  for(const job of jobs){
   const o={id:job,job,x:100,y:100,hp:1,walk:1,facing:0};let t=observeActorMotion(null,o),frames=new Set();
-  for(let j=0;j<40;j++){o.x+=2;t=observeActorMotion(t,o);const p=paintedActorMotion(o,'forest',t);assert.equal(p.kind,'walk');assert.equal(p.bob,0);frames.add(p.frame);}
+  for(let j=0;j<Math.ceil(PLAYER_MOTION[job].stride/2)+2;j++){o.x+=2;t=observeActorMotion(t,o);const p=paintedActorMotion(o,'forest',t);assert.equal(p.kind,'walk');assert.equal(p.bob,0);frames.add(p.frame);}
   assert.equal(frames.size,4);const still=observeActorMotion(t,o);assert.equal(still.distance,t.distance);assert(!still.moving);assert.equal(paintedActorMotion(o,'forest',still),null);
   o.x-=2;let back=observeActorMotion(still,o);assert(back.flip);assert(paintedActorMotion(o,'forest',back).flip);
   o.x+=400;const teleport=observeActorMotion(back,o);assert(!teleport.moving);assert.equal(teleport.distance,0);

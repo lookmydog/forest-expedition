@@ -1,41 +1,45 @@
 import type Phaser from 'phaser';
 import {attackOutline,attackZones} from './attack-geometry.mjs';
 import {effectProgress} from './vfx.mjs';
+import {INK_WARNING} from './ink-feedback.mjs';
+import {frostInkWarningZone} from './frost-ink-motion.mjs';
 type G=Phaser.GameObjects.Graphics;
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 function path(g:G,points:{x:number,y:number}[]){g.beginPath();for(const [i,p] of points.entries())i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y);g.closePath();}
 function fillZone(g:G,z:any,color:number,alpha:number){const vertices=attackOutline(z);if(vertices.length){g.fillStyle(color,alpha);path(g,vertices);g.fillPath();}else g.fillStyle(color,alpha).fillCircle(z.x,z.y,z.radius);}
 function strokeZone(g:G,z:any,color:number,alpha:number,width=2){const vertices=attackOutline(z);if(vertices.length){g.lineStyle(width,color,alpha);path(g,vertices);g.strokePath();}else g.lineStyle(width,color,alpha).strokeCircle(z.x,z.y,z.radius);}
-function snow(g:G,x:number,y:number,r:number,alpha:number){g.lineStyle(1.4,0xe2f7ff,alpha);for(let i=0;i<3;i++){const a=i*Math.PI/3;g.lineBetween(x-Math.cos(a)*r,y-Math.sin(a)*r,x+Math.cos(a)*r,y+Math.sin(a)*r);}}
-/** Warn using the exact shared fan/strip/circle geometry, never a large circle
- * around a directional attack. Orange edge = enemy danger, cyan = ice.
- */
-export function frostBearWarning(ground:G,over:G,q:any,progress:number){
- const p=clamp(progress);
+/** Red ink progress remains inside the exact authoritative fan/strip/circle.
+ * Dry brush flecks are deterministic presentation only. The descent is not a hit. */
+export function frostBearWarning(ground:G,over:G,q:any,progress:number,fall?:(z:any,p:number)=>boolean){
+ const p=clamp(progress),edge=INK_WARNING.edge;
  for(const z of attackZones(q)){
-  fillZone(ground,z,0x69c6f3,.16+.10*p);strokeZone(ground,z,0xffac77,.94,3);
-  strokeZone(over,z,0xffb98e,.82,2);
-  if(z.shape==='sector'){
-   ground.lineStyle(2,0xd5f5ff,.38+.30*p).lineBetween(z.x,z.y,z.x+Math.cos(z.angle)*z.radius*p,z.y+Math.sin(z.angle)*z.radius*p);
-   for(let j=0;j<3;j++){const a=z.angle-z.halfAngle*.64+j*z.halfAngle*.64;const d=z.radius*.72; snow(ground,z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,6,.5+p*.3);}
-  }else if(z.shape==='strip'){
-   ground.lineStyle(2,0xd5f5ff,.7).lineBetween(z.x,z.y,z.x+Math.cos(z.angle)*z.radius*p,z.y+Math.sin(z.angle)*z.radius*p);
-   for(let i=1;i<=4;i++){const d=i*z.radius/5,x=z.x+Math.cos(z.angle)*d,y=z.y+Math.sin(z.angle)*d;snow(ground,x,y,5,.45+.3*p);}
-  }else{
-   // Each actual strike point has an independent circumference and countdown.
-   over.lineStyle(2.8,0xffe2bb,.95).beginPath().arc(z.x,z.y,z.radius,-Math.PI/2,-Math.PI/2+Math.PI*2*p).strokePath();
-   snow(ground,z.x,z.y,8+4*p,.5+.4*p);
-   // Descending glint is a warning cue, not an additional damage object.
-   if(p>.63){
-    const a=(p-.63)/.37,tip=z.y-90*(1-a),top=tip-46,w=12;
-    // Faceted overhead spear visibly descends to the warned target exactly at
-    // the impact moment. The burst art starts only after authoritative hit.
-    over.lineStyle(1.8,0xe3f7ff,.55).lineBetween(z.x,top-16,z.x,top+4);
-    over.fillStyle(0x8bd9f4,.95).fillTriangle(z.x-w,top,z.x+w,top,z.x,tip);
-    over.fillStyle(0xe4faff,.96).fillTriangle(z.x-w,top,z.x+1,top+5,z.x,tip);
-    over.fillStyle(0x398cc1,.85).fillTriangle(z.x+w,top,z.x+1,top+5,z.x,tip);
-    over.lineStyle(1.6,0xf4fdff,.9).lineBetween(z.x+1,top+5,z.x,tip);
-   }
+  fillZone(ground,z,INK_WARNING.fill,.14);strokeZone(ground,z,INK_WARNING.dark,.6,5);
+  if(p>0)fillZone(ground,frostInkWarningZone(z,p),INK_WARNING.progress,.28+.11*p);
+  strokeZone(over,z,edge,.98,3);
+  // Small, rough blue-white frost striations on the ground stay inside danger.
+  for(let i=0;i<7;i++){
+   const u=(i+1)/8,sign=i%2?1:-1;
+   let x=z.x,y=z.y,theta=z.angle||i*2.399963;
+   if(z.shape==='sector'){
+    theta=z.angle+sign*z.halfAngle*(.20+.52*u);const d=z.radius*(.29+.52*u);
+    x+=Math.cos(theta)*d;y+=Math.sin(theta)*d;
+   }else if(z.shape==='strip'){
+    const d=z.radius*u,side=z.halfWidth*sign*.47;
+    x+=Math.cos(theta)*d-Math.sin(theta)*side;y+=Math.sin(theta)*d+Math.cos(theta)*side;
+   }else{x+=Math.cos(theta)*z.radius*.53;y+=Math.sin(theta)*z.radius*.53;}
+   const l=z.shape?8+u*8:3+u*4;
+   ground.lineStyle(3,0x52728b,.20+.15*p).lineBetween(x-Math.cos(theta)*l*.5,y-Math.sin(theta)*l*.5,x+Math.cos(theta)*l*.5,y+Math.sin(theta)*l*.5);
+   ground.lineStyle(1.4,0xe5f5ff,.52+.24*p).lineBetween(x-Math.cos(theta)*l*.36,y-Math.sin(theta)*l*.36,x+Math.cos(theta)*l*.52,y+Math.sin(theta)*l*.52);
+  }
+  if(!z.shape&&p>.57&&!(fall&&fall(z,p))){
+   // Bounded low-power/texture-missing fallback: one clear spear aimed at the
+   // same actual ground circle, not a separate damage event.
+   const a=(p-.57)/.43,tip=z.y-145*(1-a*a),top=tip-76,w=13;
+   over.lineStyle(2,0x94c9eb,.65).lineBetween(z.x,top-17,z.x,top+4);
+   over.fillStyle(0x8bd9f4,.95).fillTriangle(z.x-w,top,z.x+w,top,z.x,tip);
+   over.fillStyle(0xe4faff,.96).fillTriangle(z.x-w,top,z.x+1,top+5,z.x,tip);
+   over.fillStyle(0x398cc1,.85).fillTriangle(z.x+w,top,z.x+1,top+5,z.x,tip);
+   over.lineStyle(1.6,0xf4fdff,.9).lineBetween(z.x+1,top+5,z.x,tip);
   }
  }
 }

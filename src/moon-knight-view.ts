@@ -44,7 +44,7 @@ function blade(g:G,z:any,alpha:number,cheap:boolean,progress=1){
 export function moonWarning(g:G,over:G,e:any,q:any,p:number,cheap:boolean){
  p=clamp(p);
  if(!moonShape(q)){
-  const pts=attackOutline(q);fill(g,pts,0x974e8e,.14+.12*p);edge(over,pts,0xf8b3f5,.91,2.5);
+  const pts=attackOutline(q);fill(g,pts,0xc43231,.13+.12*p);edge(over,pts,0xff7560,.96,2.5);
   const count=q.pattern===MOON_PATTERNS[0]?3:2;
   for(let i=0;i<count;i++){
    const angle=q.angle+(i-(count-1)/2)*.46,dist=65+60*p;
