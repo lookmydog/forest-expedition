@@ -1,3 +1,4 @@
+import {frostBearPattern} from './frost-bear.mjs';
 // Convert actual simulation events into audio cues, independently of the renderer.
 const basic={lancer:'sword',warrior:'sword',mage:'magic',archer:'bow',fox:'foxBolt',cat:'moonSlash',flower:'vine',summoner:'dreamBolt',fenrir:'fenrirSwipe'};
 const direct={lanceThrust:'sword',lanceSweep:'spin',lanceRetreat:'break',lanceParry:'guard',dodgeStart:'dodge',chargeStart:'charge',dash:'dodge',spin:'spin',charge:'heavy',break:'break',guard:'guard',fireLaunch:'fireLaunch',fire:'fire',mageMagmaIgnition:'fire',magePhoenixFlare:'heavy',mageIceLightning:'lightning',mageFrostStorm:'lightning',mageFrostFlame:'ice',mageStarGate:'guard',ice:'ice',lightning:'lightning',rainMark:'bow',rain:'rain',trap:'trap',foxDoubleStrike:'foxBolt',foxOrbit:'foxOrbit',foxfire:'foxBolt',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',moonBlade:'moonSlash',moonStep:'moonSlash',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',healBloom:'heal',blessing:'heal',bloomField:'bloomField',bloomBurst:'bloomBurst',vineBolt:'vine',summonResonance:'summonResonance',summonBite:'bite',summonFeather:'feather',summonSmash:'summonGolem',summonFade:'summonFade',combo:'combo',level:'level',fenrirClaw:'fenrirClaw',fenrirPounce:'fenrirPounce',fenrirBite:'fenrirBite',fenrirTransform:'fenrirTransform',fenrirRevert:'fenrirRevert'};
@@ -9,6 +10,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='hurt')return 'hurt';
  if(f.kind==='enemy'){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
+  if(frostBearPattern(f.pattern))return 'ice';
   return stage==='rose'&&f.monster==='boss'?'dragonStrike':'enemyStrike';
  }
  if(f.kind==='summonAppear')return f.text?.includes('狼')?'summonWolf':f.text?.includes('鳥')?'summonBird':'summonGolem';

@@ -1,3 +1,4 @@
+import {attackContains} from './attack-geometry.mjs';
 import {balanced,stageHP} from './combat-balance.mjs';
 // Optional expedition objectives. All state belongs to the room/expedition;
 // no permanent profile changes beyond the single bounded objective reward.
@@ -80,7 +81,7 @@ export function objectiveTarget(g,e,living){
 export function strikeObjective(g,e,zones){
  const q=g.room?.objective;
  if(!objectiveInProgress(g)||q.kind!=='ritualGuard'||!e.objectiveEnemy||q.hp<=0)return 0;
- if(!zones.some(z=>{const d=Math.hypot(q.x-z.x,q.y-z.y);return d<z.radius&&d>=(z.inner||0)}))return 0;
+ if(!zones.some(z=>attackContains(q,z)))return 0;
  const damage=g.difficulty==='abyss'?12:g.difficulty==='nightmare'?10:g.hard?9:7;
  q.hp=Math.max(0,q.hp-damage);return damage;
 }

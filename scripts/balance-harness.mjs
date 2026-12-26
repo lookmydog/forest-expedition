@@ -1,3 +1,4 @@
+import {attackContains,attackExit} from '../src/attack-geometry.mjs';
 // Headless benchmark only. Never imported by the game or LAN server.
 // All damage, healing, movement, costs and cooldowns resolve in the live engine.
 import {actionWait,addPlayer,characterEngineStats,createGame,freshProfile,monsterCards,
@@ -90,9 +91,9 @@ function drive(g,p,policy,counts){
   // React only to real authored telegraphs and the actual available dash/potion.
   if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});counts.requests.potion=(counts.requests.potion||0)+1;return;}
   const threats=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=.27?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27)];
-  const danger=threats.find(z=>{const d=dist(z,p);return d<z.radius+5&&d>=(z.inner||0);});
+  const danger=threats.find(z=>attackContains(p,z,5));
   if(danger){
-   let dx=p.x-danger.x,dy=p.y-danger.y;if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
+   let {x:dx,y:dy}=attackExit(p,danger);if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
    const l=Math.hypot(dx,dy),wantDash=actionWait(g,p,'dash')<=DT+1e-8;
    setInput(g,p.id,{dx:dx/l,dy:dy/l,...(wantDash?{action:'dash'}:{})});if(wantDash)counts.requests.dash=(counts.requests.dash||0)+1;return;
   }

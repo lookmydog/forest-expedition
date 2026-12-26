@@ -1,9 +1,11 @@
+import {attackContains} from './attack-geometry.mjs';
+import {frostBearPattern} from './frost-bear.mjs';
 import {balanced} from './combat-balance.mjs';
 // Encounter rhythm and defensive timing are authoritative, independent of FPS.
 // All timers belong to the current battle (never to the saved profile).
 import {rangedMonster,armoredMonster} from './late-dungeons.mjs';
 import {sight} from './dungeon.mjs';
-export const inZone=(p,z)=>{const d=Math.hypot(p.x-z.x,p.y-z.y);return d<z.radius&&d>=(z.inner||0);};
+export const inZone=attackContains;
 export function beginTimedDodge(p){p.timedDodge={x:p.x,y:p.y,left:.36,used:false};}
 export function rewardTimedDodge(p,zones){
  const d=p.timedDodge;if(!d||d.used||d.left<=0||p.hp<=0)return false;
@@ -28,6 +30,7 @@ export function nextMeleeChain(p,time,landed){
 }
 export function bossOpening(e,pattern){
  if(e.kind!=='boss'||e.ritual||pattern==='封印崩裂')return 0;
+ if(frostBearPattern(pattern))return pattern==='冰錐亂降'?1.05:.92;
  return /環|震|龍息|殞落|裁決|連爆|列陣|囚籠|追擊/.test(pattern||'')?1.05:.72;
 }
 export const openingMultiplier=e=>e.recovery>0&&!e.ritual&&!e.awakenTime?1.15:1;

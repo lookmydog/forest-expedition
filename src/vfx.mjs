@@ -1,3 +1,4 @@
+import {FROST_BEAR_PATTERNS} from './frost-bear.mjs';
 import {CLASS_COMBO_ART,isClassComboArt} from './class-combo-art.mjs';
 import {MAGE_COMBO_ART} from './mage-fusion.mjs';
 import {CLASS_EXTRA} from './class-kits.mjs';
@@ -26,6 +27,7 @@ FX_ATLASES.push(['foxDoubleStrikeA','foxDoubleStrikeB','foxDoubleStrikeC','foxDo
 FX_ATLASES.push(['mageMagmaSigil',...MAGE_COMBO_ART.slice(0,3)].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(MAGE_COMBO_ART.slice(3).flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 for(const group of CLASS_COMBO_ART)FX_ATLASES.push(group.flatMap(k=>['A','B','C','D'].map(c=>k+c)));
+FX_ATLASES.push(['frostBearMist','frostBearPillar','frostBearIcicle'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 export const atlasCellSize=i=>i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
@@ -36,6 +38,7 @@ export function fxLimits({cheap=false,animations=true}={}){
 }
 export function claimFx(count,limits,layer){if(!Object.hasOwn(limits,layer)||layer==='total'||count.total>=limits.total||count[layer]>=limits[layer])return false;count[layer]++;count.total++;return true;}
 export function enemyArt(pattern='',monster='',ring=false){
+ const frost=FROST_BEAR_PATTERNS.indexOf(pattern);if(frost>=0)return ['frostBearMistA','frostBearPillarA','frostBearIcicleA'][frost];
  if(/鎖|囚籠/.test(pattern))return 'enemyChain';
  if(ring)return 'enemyRing';
  if(/龍息|熔龍/.test(pattern))return 'enemyFire';

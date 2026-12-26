@@ -1,3 +1,4 @@
+import {frostBearTelegraph} from './frost-bear.mjs';
 // Late-game dungeon behavior is separate from the original five stages.
 // Circles use the same authoritative damage/telegraph geometry seen by players.
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -6,7 +7,7 @@ export const lateStage=(stage)=>['volcano','castle','moonprison','frost','astral
 export const rangedMonster=(kind)=>['spore','wisp','phantom','ember','mirror','shadowbat','ice_sprite','astrolabe','blight_sprite','venom_moth','pollen_priest','seed_wisp','orchid_wisp'].includes(kind);
 export const armoredMonster=(kind)=>['sentry','haunted','locksentinel','star_knight','thornling','amber_beetle','rose_knight'].includes(kind);
 export const leapingMonster=(kind)=>['wolf','slime','lava_lizard','frost_wolf','root_wolf'].includes(kind);
-export function lateTelegraph(stage,e,target){
+export function lateTelegraph(stage,e,target,random=Math.random){
  const angry=e.hp<e.maxHp*.48,n=e.pattern;
  if(e.kind==='lava_lizard')return {...circle(target.x,target.y,62),remaining:.72,pattern:'熔岩蜥撲擊'};
  if(e.kind==='ember')return {...circle(target.x,target.y,63),remaining:1.05,pattern:'餘燼落火'};
@@ -48,10 +49,7 @@ export function lateTelegraph(stage,e,target){
   if(n%2===0)return {...circle(e.x,e.y,218,83),remaining:1.45,pattern:'腐化藤環',extra:angry?[circle(target.x,target.y,48)]:[]};
   const x=target.x,y=target.y;return {...circle(x,y,68),remaining:1.4,pattern:'枯花連爆',extra:[circle(x-112,y-65,52),circle(x+112,y+65,52),...(angry?[circle(x+112,y-65,48)]:[])]};
  }
- if(stage==='frost'){
-  if(n%2===0)return {...circle(e.x,e.y,195,82),remaining:1.35,pattern:'寒極震波',extra:angry?[circle(target.x,target.y,47)]:[]};
-  return {...circle(target.x,target.y,73),remaining:1.3,pattern:'冰魄裂晶',extra:[circle(target.x-105,target.y-70,52),circle(target.x+105,target.y+70,52),...(angry?[circle(target.x+105,target.y-70,49)]:[])]};
- }
+ if(stage==='frost')return frostBearTelegraph(e,target,random);
  if(stage==='astral'){
   if(n%2===0)return {...circle(e.x,e.y,208,78),remaining:1.45,pattern:'星環裁決',extra:angry?[circle(target.x,target.y,51)]:[]};
   const x=target.x,y=target.y;

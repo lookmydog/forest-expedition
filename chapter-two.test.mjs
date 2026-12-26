@@ -27,7 +27,7 @@ test('stage eight unlocks nine, ten finishes chapter two and unlocks advanced ch
 test('distinct late-stage monster attacks, real status damage, appropriate visual route',()=>{
  const {g,p}=enter('frost',{level:30,clears:{moonprison:1}});g.walls=[];g.terrain.next=999;
  const boss=g.enemies.find(e=>e.kind==='boss');g.enemies=[boss];boss.x=480;boss.y=240;p.x=480;p.y=365;boss.cd=.01;tick(g);
- assert.equal(boss.telegraph.pattern,'冰魄裂晶');assert.equal(enemyArt(boss.telegraph.pattern,'boss'), 'enemyIce');
+ assert.equal(boss.telegraph.pattern,'寒霧扇息');assert.equal(enemyArt(boss.telegraph.pattern,'boss'), 'frostBearMistA');
  const hp=p.hp;boss.telegraph.remaining=.01;tick(g);assert(p.hp<hp);assert(p.terrainSlow>0);
  const e={kind:'boss',x:480,y:320,hp:400,maxHp:1000,pattern:1};const target={x:480,y:320};const star=lateTelegraph('astral',e,target);
  assert.equal(star.pattern,'星墜交錯');assert.equal(star.extra.length,4);assert.equal(enemyArt(star.pattern,'boss'),'enemyGhost');
