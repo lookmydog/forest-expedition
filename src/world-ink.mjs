@@ -49,6 +49,21 @@ export function worldActorArt(o,stage,track,reduced=false){
  if(WORLD_MOBS.includes(kind))return {key:'world-mob-'+kind,frame:worldMobFrame(o,track,reduced),size:worldMobSize(kind),type:o.summonKind?'summon':'mob'};
  return null;
 }
+// Same V3 atlas, foot pivot, size and travel cadence before and after
+// a patrol event engages. Patrol distance is maintained by the engine.
+export const WORLD_MOB_ORIGIN_Y=.94,WORLD_MOB_FOOT_OFFSET=8;
+export function worldPatrolArt(q,stage,track=null,reduced=false){
+ if(!q||!worldInkStage(stage))return null;
+ const t={
+  distance:Number.isFinite(q.patrolDistance)?q.patrolDistance:track?.distance||0,
+  moving:typeof q.patrolMoving==='boolean'?q.patrolMoving:!!track?.moving,
+  flip:typeof q.patrolFlip==='boolean'?q.patrolFlip:!!track?.flip
+ };
+ const art=worldActorArt(q,stage,t,reduced);
+ if(!art)return null;
+ const attackFacing=q.telegraph?Math.atan2(q.telegraph.y-q.y,q.telegraph.x-q.x):q.attackPose>0?q.attackFacing:undefined;
+ return {...art,flip:Number.isFinite(attackFacing)?Math.cos(attackFacing)<-.15:t.flip};
+}
 export function worldFloatEvents(events,actors,stage){
  const enemies=actors.filter(o=>!o.job&&!o.summonKind),players=actors.filter(o=>!!o.job);
  return events.map(f=>{

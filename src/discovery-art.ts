@@ -1,3 +1,4 @@
+import {worldPatrolArt,worldActorHeight,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
 import Phaser from 'phaser';
 import {PATROL_ATLASES,PATROL_CELL,patrolPose} from './patrol-motion.mjs';
 import {TRAVELER_CELL,travelerFrame} from './traveler-motion.mjs';
@@ -97,13 +98,18 @@ export class DiscoveryArt{
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
 
-  if(r.patrol&&!r.patrol.engaged&&!r.claimed){const q=r.patrol,reduced=patrolReduced?.matches===true,pose=patrolPose(q,reduced),base='actor-'+q.kind,animated=pose.animated&&this.scene.textures.exists(pose.key),key=animated?pose.key:base;
-   if(this.scene.textures.exists(key)){let a=this.patrolSprite;if(!a){a=this.scene.add.image(0,0,key).setDepth(1.56);this.patrolSprite=a;}if(a.texture.key!==key)a.setTexture(key,animated?pose.frame:undefined);else if(animated)a.setFrame(pose.frame);
-    const h=animated?70:54,w=animated?70:Math.min(58,h*a.width/a.height);
-    a.setOrigin(.5,animated?.90:.94).setPosition(q.x,q.y+9+(animated?pose.bob:0)).setDisplaySize(w,h).setFlipX(animated&&pose.flip).setAngle(animated?pose.angle:0).setVisible(true);
-    g.fillStyle(0x17241b,.55).fillEllipse(q.x,q.y+7,40*(animated?pose.shadow:1),13);
+  if(r.patrol&&!r.patrol.engaged&&!r.claimed){
+   const q=r.patrol,reduced=patrolReduced?.matches===true,world=worldPatrolArt(q,state.stage,null,reduced);
+   const v3=world&&this.scene.textures.exists(world.key),pose=patrolPose(q,reduced),base='actor-'+q.kind,animated=pose.animated&&this.scene.textures.exists(pose.key),key=v3?world.key:animated?pose.key:base,frame=v3?world.frame:animated?pose.frame:undefined;
+   if(this.scene.textures.exists(key)){
+    let a=this.patrolSprite;if(!a){a=this.scene.add.image(0,0,key,frame).setDepth(1.56);this.patrolSprite=a;}
+    if(a.texture.key!==key||frame!==undefined&&String(a.frame.name)!==String(frame))a.setTexture(key,frame);
+    const h=v3?world.size:animated?70:54,w=v3?world.size:animated?70:Math.min(58,h*a.width/a.height);
+    a.setOrigin(.5,v3?WORLD_MOB_ORIGIN_Y:animated?.90:.94).setPosition(q.x,q.y+(v3?WORLD_MOB_FOOT_OFFSET:9)+(v3?0:animated?pose.bob:0)).setDisplaySize(w,h).setFlipX(v3?world.flip:animated&&pose.flip).setAngle(v3?0:animated?pose.angle:0).setAlpha(1).setVisible(true);
+    if(v3){g.fillStyle(0x27352b,.25).fillEllipse(q.x+6,q.y+7,52,18);g.fillStyle(0x202a22,.31).fillEllipse(q.x,q.y+4,52*.62,12);}
+    else g.fillStyle(0x17241b,.55).fillEllipse(q.x,q.y+7,40*(animated?pose.shadow:1),13);
    }else this.item(g,'guardian',q.x,q.y,88);
-   g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-68,'巡邏守衛','#ffe4bd','15px');
+   g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-(v3?worldActorHeight(q,state.stage)+14:68),'巡邏守衛','#ffe4bd','15px');
   }
 
   if(r.chest&&!r.chest.opened){this.item(g,'chest',r.chest.x,r.chest.y,108);label(r.chest.x,r.chest.y+35,r.puzzle?.solved?'靠近領取寶箱':'古文封印寶箱','#f3ddb1','15px');}

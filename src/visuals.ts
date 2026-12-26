@@ -1,4 +1,4 @@
-import {WORLD_STAGES,WORLD_HEROES,WORLD_MOBS,WORLD_HERO_CELL,WORLD_BOSS_CELL,WORLD_MOB_CELL,worldInkStage,inkFloorKey,inkFloorFile,worldActorArt} from './world-ink.mjs';
+import {WORLD_STAGES,WORLD_HEROES,WORLD_MOBS,WORLD_HERO_CELL,WORLD_BOSS_CELL,WORLD_MOB_CELL,worldInkStage,inkFloorKey,inkFloorFile,worldActorArt,worldPatrolArt,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
 import {FOREST_BOSS_CELL,FOREST_HERO_CELL,FOREST_MOB_CELL,FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestShowcase,forestActorScale,isPaintedTreant,forestBossFrame,forestHeroFrame,forestMobFrame} from './forest-showcase.mjs';
 import {moonKnightScale} from './moon-knight.mjs';
 import {mushroomAirborne,mushroomScale,mushroomFlight} from './mushroom-boss.mjs';
@@ -101,17 +101,18 @@ export class BattleVisuals {
   const travelled=this.motion.observe(o),forestScale=forestActorScale(o,this.inkWorld);
   const flight=mushroomAirborne(o)?mushroomFlight(o.telegraph):null;
   if(flight&&flight.alpha<=0)return true;
-  const art=this.inkWorld?worldActorArt(o,stage,travelled,reduced()):null;
+  const patrol=this.inkWorld&&o.patrolGuard?worldPatrolArt(o,stage,travelled,reduced()):null;
+  const art=this.inkWorld?(patrol||worldActorArt(o,stage,travelled,reduced())):null;
   if(o.hp>0&&art&&this.scene.textures.exists(art.key)){
    const {key,frame,size,type}=art,customBoss=type==='boss',customHero=type==='hero',customMob=type==='mob',summon=type==='summon';
    const face=o.pose?.facing??(o.telegraph?Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x):o.attackFacing)??o.facing??0;
-   const flip=customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15);
+   const flip=patrol?.flip??(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15));
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
    if(s.texture.key!==key||String(s.frame.name)!==String(frame))s.setTexture(key,frame);
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
    const alpha=flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.inv>0&&customHero ? .86 : 1;
-   s.setOrigin(.5,.94).setPosition(x,y+8-(customMob||summon?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
+   s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
    if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:customHero?70:52;
     g.fillStyle(0x27352b,.25).fillEllipse(o.x+6,o.y+7,shadow,customBoss?size*.10:18);
