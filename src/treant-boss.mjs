@@ -1,0 +1,36 @@
+// Stage 1: deterministic planting, three individual lobbed seeds, twin vine lanes.
+import {blocked} from './dungeon.mjs';
+export const TREANT_PATTERNS=Object.freeze(['食人花種植','種子砲彈','雙側藤蔓夾擊']);
+export const TREANT_BITE='食人花咬擊';
+export const treantPattern=p=>TREANT_PATTERNS.includes(p)||p===TREANT_BITE;
+export const isTreant=(g,e)=>g.stage==='forest'&&e.kind==='boss'&&!e.secretGuardian;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const circle=(x,y,radius)=>({x:clamp(x,40+radius,920-radius),y:clamp(y,40+radius,600-radius),radius,inner:0});
+export function plantingPositions(e,target,g){
+ const n=g.hard||e.phase2?3:2,angle=Math.atan2(target.y-e.y,target.x-e.x),positions=[];
+ const candidates=[];
+ for(const r of [145,195,240,295])for(const a of [-Math.PI/2,Math.PI/2,Math.PI,0,-Math.PI/3,Math.PI/3,-2*Math.PI/3,2*Math.PI/3]){
+  candidates.push(circle(target.x+Math.cos(angle+a)*r,target.y+Math.sin(angle+a)*r,28));
+ }
+ const actors=[e,...g.players.filter(p=>p.hp>0),...g.enemies.filter(a=>a.hp>0&&a.kind!=='treantFlower')];
+ for(const p of candidates)if(!blocked(p.x,p.y,g.walls,22)&&actors.every(a=>distance(a,p)>=82)&&positions.every(a=>distance(a,p)>=112)){positions.push(p);if(positions.length===n)break;}
+ return positions;
+}
+export function treantSeed(e,target,index=1){
+ return {x:clamp(target.x,38,922),y:clamp(target.y,38,602),radius:e.phase2?70:64,inner:0,pattern:TREANT_PATTERNS[1],shot:index,total:1.55,remaining:1.55};
+}
+export function treantTelegraph(e,target,g){
+ const type=(Math.max(1,e.pattern)-1)%3;
+ if(type===0){const zones=plantingPositions(e,target,g);return {...(zones[0]||circle(e.x,e.y,28)),extra:zones.slice(1),plantCount:zones.length,pattern:TREANT_PATTERNS[0],remaining:1.05};}
+ if(type===1)return treantSeed(e,target);
+ const a=distance(e,target)>.001?Math.atan2(target.y-e.y,target.x-e.x):e.facing||0,sx=-Math.sin(a),sy=Math.cos(a);
+ const halfWidth=e.phase2?87:77,gap=120,offset=gap/2+halfWidth;
+ const lane=sign=>({shape:'strip',x:e.x+sx*offset*sign,y:e.y+sy*offset*sign,angle:a,halfWidth,radius:e.phase2?420:355});
+ return {...lane(-1),extra:[lane(1)],remaining:1.72,pattern:TREANT_PATTERNS[2]};
+}
+export function treantFlowerActors(e,zones,g){
+ const hp=Math.max(10,Math.round(e.maxHp*.035));
+ return zones.map((p,j)=>({id:e.id+'-flower-'+e.pattern+'-'+j,kind:'treantFlower',summoned:true,plantOwner:e.id,plantLife:7.5,plantAge:0,x:p.x,y:p.y,hp,maxHp:hp,cd:1.1+j*.25,slow:0,armor:0,frozen:0,pattern:0,walk:0}));
+}
+export function treantDamageScale(pattern){return pattern===TREANT_PATTERNS[1]?.52:1;}

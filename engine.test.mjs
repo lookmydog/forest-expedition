@@ -55,6 +55,7 @@ test('MVP2 saves migrate and sequential stages unlock with distinct enemies and 
  assert.equal(old.level,6);assert.equal(old.inventory[0].power,16);assert.ok(stageAvailable(old,'marsh'));assert.ok(stageAvailable(old,'forest',true));assert.ok(!stageAvailable(old,'ruins'));
  const g=createGame('marsh'),p=addPlayer(g,'p','warrior',old);step(g,.05);assert.ok(g.enemies.some(e=>e.kind==='spore'));
  for(let i=0;i<3;i++){for(const e of g.enemies)e.hp=0;step(g,.05)}
+ if(g.enemies.some(e=>e.mushroomChild)){for(const e of g.enemies)e.hp=0;step(g,.05);}
  assert.equal(g.phase,'won');assert.ok(stageAvailable(p.profile,'ruins'));assert.ok(stageAvailable(p.profile,'marsh',true));assert.ok(p.profile.best.marsh>0);
  const normal=createGame('ruins'),hard=createGame('ruins',true);addPlayer(normal,'p');addPlayer(hard,'p');step(normal,.05);step(hard,.05);assert.ok(hard.enemies[0].hp>normal.enemies[0].hp);assert.ok(normal.enemies.some(e=>e.kind==='wisp'));
 });
@@ -69,8 +70,8 @@ test('treasure, finite potion count, salvage and forge persist safely',()=>{
 });
 test('distinct boss hazard patterns: poisonous lingering fog and triple frost warning',()=>{
  for(const stage of ['marsh','ruins']){const g=createGame(stage),p=addPlayer(g,'p');step(g,.05);for(let wave=0;wave<2;wave++){for(const e of g.enemies)e.hp=0;step(g,.05);}
- const e=g.enemies.find(e=>e.kind==='boss');g.enemies=[e];p.x=e.x;p.y=e.y+100;e.pattern=1;e.cd=0;step(g,.05);
- if(stage==='marsh'){assert.equal(e.telegraph.pattern,'毒霧');e.telegraph.remaining=.01;step(g,.05);assert.equal(g.hazards.length,1)}
+ const e=g.enemies.find(e=>e.kind==='boss');g.enemies=[e];p.x=e.x;p.y=e.y+100;e.pattern=stage==='marsh'?0:1;e.cd=0;step(g,.05);
+ if(stage==='marsh'){assert.equal(e.telegraph.pattern,'腐蕈毒霧');e.telegraph.remaining=.01;step(g,.05);assert.equal(g.hazards.length,1)}
  else{assert.equal(e.telegraph.pattern,'連環冰爆');assert.equal(e.telegraph.extra.length,2)}
  }
 });

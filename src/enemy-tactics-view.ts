@@ -9,7 +9,7 @@ export function enemyTacticsView(g:any,state:any,label:(x:number,y:number,text:s
    g.lineStyle(2,0x9ec9e5,.42).lineBetween(source.x,source.y+10,e.x,e.y+10);
    g.lineStyle(2,0xbee4f1,.8).strokeEllipse(e.x,e.y+8,47,19);
   }
-  if(e.summoned){label(e.x,e.y-66,'援軍','#e4c7f7','13px');continue;}
+  if(e.summoned){if(e.kind==='treantFlower')label(e.x,e.y-89,'食人花','#d6e9a2','13px');else if(e.mushroomChild)label(e.x,e.y-74,'腐蕈分身','#e4c7f7','13px');else label(e.x,e.y-66,'援軍','#e4c7f7','13px');continue;}
   if(!def)continue;
   const cast=e.tacticCast,disabled=e.frozen>0||e.foxCharm>0||(e.tactic==='protector'&&e.armor>0);
   g.lineStyle(2,def.color,disabled?.26:.88).strokeEllipse(e.x,e.y+8,49,19);

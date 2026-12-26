@@ -4,7 +4,7 @@ import {roomGeometry,blocked,moveOnFloor,sight,routeAround,chase} from './src/du
 import {makeBackup,parseBackup,restoreBackup,profileKey,jobs} from './src/save.mjs';
 import {evolutions,evolutionFor} from './src/builds.mjs';
 import {createGame,addPlayer,step,setInput,changeLoadout,freshProfile,sanitizeProfile,combatBonuses} from './src/engine.mjs';
-const clear=g=>{g.enemies.forEach(e=>e.hp=0);step(g,.05);};
+const clear=g=>{g.enemies.forEach(e=>e.hp=0);step(g,.05);if(g.enemies.some(e=>e.mushroomChild)){g.enemies.forEach(e=>e.hp=0);step(g,.05);}};
 const enter=(g,p,gate)=>{p.x=gate.x;p.y=gate.y;setInput(g,p.id,{});step(g,.05);};
 const moveTo=(g,p,x,y,n=250)=>{for(let i=0;i<n&&Math.hypot(x-p.x,y-p.y)>10;i++){const l=Math.hypot(x-p.x,y-p.y);setInput(g,p.id,{dx:(x-p.x)/l,dy:(y-p.y)/l});step(g,.05);}};
 test('solid wall blocks a 300px dash; LOS and pathfinding go around obstacle',()=>{

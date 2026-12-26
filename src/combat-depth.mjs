@@ -1,3 +1,4 @@
+import {MUSHROOM_JUMP,MUSHROOM_POISON} from './mushroom-boss.mjs';
 import {attackContains} from './attack-geometry.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
 import {balanced} from './combat-balance.mjs';
@@ -30,6 +31,7 @@ export function nextMeleeChain(p,time,landed){
 }
 export function bossOpening(e,pattern){
  if(e.kind!=='boss'||e.ritual||pattern==='封印崩裂')return 0;
+ if(pattern===MUSHROOM_JUMP)return 1.2;if(pattern===MUSHROOM_POISON)return .9;
  if(frostBearPattern(pattern))return pattern==='冰錐亂降'?1.05:.92;
  return /環|震|龍息|殞落|裁決|連爆|列陣|囚籠|追擊/.test(pattern||'')?1.05:.72;
 }
