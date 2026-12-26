@@ -53,7 +53,7 @@ test('fox tail actual hit, personal mark, ignition and release-based nine-tail v
 });
 test('fox double dance requires actual delayed illusion hit and live double, not merely casting',()=>{
  const {g,p,e}=arena('fox',['foxDouble','foxClone','foxTail','foxSoul'],{f_kit_dance:1,f_kit_mirror:1},35);
- cast(g,p,'foxDouble',e);assert.equal(hints(p,g).foxClone?.key,'foxDuet');assert(!hints(p,g).foxTail);
+ p.foxPower=100;cast(g,p,'foxDouble',e);assert.equal(hints(p,g).foxClone?.key,'foxDuet');assert(!hints(p,g).foxTail);
  cast(g,p,'foxClone',e,.4);assert(!hints(p,g).foxTail);advance(g,3.0);
  assert.equal(hints(p,g).foxTail?.key,'foxDuet');cast(g,p,'foxTail',e);
  emitted(g,'foxDuet');assert(!hints(p,g).foxTail);
@@ -131,6 +131,6 @@ test('real mark expires and restores the skill; cast and cooldown are unaffected
 });
 test('fox release with a living double and talent emits actual empowerment, cannot extend its life',()=>{
  const {g,p,e}=arena('fox',['foxDouble','foxRelease','foxTail','foxSoul'],{f_kit_moon:1},80);
- cast(g,p,'foxDouble',e);p.foxPower=100;assert.equal(hints(p,g).foxRelease?.name,'九尾映月');
+ p.foxPower=100;cast(g,p,'foxDouble',e);p.foxPower=100;assert.equal(hints(p,g).foxRelease?.name,'九尾映月');
  const ttl=p.foxDouble.ttl;cast(g,p,'foxRelease',e);emitted(g,'foxAwaken');assert(p.foxDouble.ttl<ttl);assert(!hints(p,g).foxRelease);
 });

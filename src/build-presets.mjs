@@ -2,7 +2,7 @@ import {classHasKit,kitIds,kitRank,kitLearned,kitExtraSpent,validKitLoadout,sani
 import {warriorExtraSpent,warriorRank,warriorSkillLearned,WARRIOR_IDS,validWarriorLoadout,sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {sanitizeProfile,specialtyAllowed,monsterCards} from './engine.mjs';
 import {talentSpent,sanitizeTalents} from './talents.mjs';
-import {evolutions,evolutionLevel} from './builds.mjs';
+import {evolutions,evolutionUnlocked} from './builds.mjs';
 const slots=['weapon','armor','accessory'];
 export const PRESET_SLOTS=3;
 export const presetKey=job=>'forest-build-presets-v1-'+job;
@@ -21,14 +21,14 @@ export function writePreset(storage,job,index,preset){
 // and unlock flags are retained; a missing item/rank invalidates the whole preset.
 export function applyPreset(profile,job,preset){
  const fail=reason=>({ok:false,reason});
- if(!preset||!evolutions[job]||!preset.equipped||!preset.cardSlots||!preset.talents||!Array.isArray(preset.evolutions)||preset.evolutions.length!==4)return fail('配置格式不正確');
+ if(!preset||!evolutions[job]||!preset.equipped||!preset.cardSlots||!preset.talents||!Array.isArray(preset.evolutions)||![4,evolutions[job].length].includes(preset.evolutions.length))return fail('配置格式不正確');
  const equipped={},cardSlots={};
  for(const slot of slots){
   const id=preset.equipped[slot];if(id){if(!profile.inventory.some(i=>i.id===id&&i.slot===slot))return fail('配置中的裝備已不存在');equipped[slot]=id;}
   const card=preset.cardSlots[slot];if(card){if(!equipped[slot]||!profile.cards?.[card]||monsterCards[card]?.slot!==slot)return fail('配置中的卡片或裝備已不存在');cardSlots[slot]=card;}
  }
  if(!specialtyAllowed(profile,job,preset.specialty))return fail('尚未解鎖配置中的專精');
- for(let i=0;i<4;i++)if(preset.evolutions[i]&&!(profile.level>=evolutionLevel(i)&&evolutions[job][i].some(e=>e.id===preset.evolutions[i])))return fail('尚未解鎖配置中的技能進化');
+ for(let i=0;i<preset.evolutions.length;i++)if(preset.evolutions[i]&&!(evolutionUnlocked(profile,job,i)&&evolutions[job][i].some(e=>e.id===preset.evolutions[i])))return fail('尚未解鎖配置中的技能進化');
  if(job==='warrior'&&preset.warriorLoadout&&!validWarriorLoadout(preset.warriorLoadout,profile))return fail('配置包含尚未習得或重複技能');
  if(job!=='warrior'&&preset.classLoadout&&!validKitLoadout(preset.classLoadout,profile,job))return fail('配置包含尚未習得或重複技能');
  let upgrades=profile.upgrades,extraRanks=job==='warrior'?profile.warriorExtraRanks:profile.classExtraRanks;

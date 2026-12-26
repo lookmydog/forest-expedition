@@ -1,3 +1,4 @@
+import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,isMoonKnight,allocateMoonKnight,moonPattern,moonTelegraph,groundCrescent,collapseReturn,moonWaves,moonWaveZone,moonHazard,moonDamageScale} from './moon-knight.mjs';
 import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,CRYSTAL_CHARGE_SPEED,CRYSTAL_MINE_SPACING,CRYSTAL_SHARD_LIFE,crystalPattern,isCrystalBoss,crystalTelegraph,beginCrystalCharge,crystalTravelZones,crystalMine,crystalShards,crystalShardPosition,crystalHazard,crystalInside,crystalDamageScale,updateCrystalBeam} from './crystal-boss.mjs';
 import {TREANT_PATTERNS,TREANT_BITE,treantPattern,isTreant,treantTelegraph,treantSeed,treantFlowerActors,treantDamageScale} from './treant-boss.mjs';
@@ -38,7 +39,7 @@ import {discoveryPlan,discoveryRoom,guardianTelegraph,HOLD_SECONDS,canRetreat,ne
 import {mechanismLayout,mechanismPhase,mechanismContains,mechanismReady} from './trap-room.mjs';
 import {lateStage,rangedMonster,armoredMonster,leapingMonster,lateTelegraph,lateGround} from './late-dungeons.mjs';
 import {runRoomWalls,moveOnFloor,sight,freePosition,chase,blocked,ritualCorePositions,chooseCombatTarget,CORE_HIT_ASSIST} from './dungeon.mjs';
-import {evolutions,evolutionLevel,evolutionFor,activeCard} from './builds.mjs';
+import {evolutions,evolutionLevel,evolutionFor,evolutionOptions,evolutionUnlocked,activeCard} from './builds.mjs';
 import {talentState,talentNode,talentSpent,sanitizeTalents,talentValue,MAX_LEVEL} from './talents.mjs';
 import {talentMoveBonus,moonMarkCap,talentFlatHit,afterTalentHit,afterTalentDamage,afterTalentDodge,afterTalentCharge,afterTalentCast,afterTalentImpact,afterTalentArea,talentFieldPulse,releaseTalentOrbs} from './talent-combat.mjs';
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -163,7 +164,9 @@ export function sanitizeProfile(v,job){
   const pity=clamp(Math.floor(num(v.cardPity?.[key])),0,monsterCards[key].boss?2:4);if(pity)p.cardPity[key]=pity;
  }
  for(const s of slots){const key=v.cardSlots?.[s];if(Object.hasOwn(monsterCards,key)&&monsterCards[key].slot===s&&p.cards[key])p.cardSlots[s]=key;}
- p.evolutions=p.evolutions.map((_,i)=>p.level>=evolutionLevel(i)&&(job===FENRIR_JOB?[FENRIR_EVOLUTIONS]:Object.values(evolutions)).some(j=>j[i].some(o=>o.id===v.evolutions?.[i]))?v.evolutions[i]:'');
+ const evoJobs=job?[job]:Object.keys(evolutions).concat(FENRIR_JOB);
+ const evoCount=Array.isArray(v.evolutions)&&v.evolutions.length>4&&(!job||evolutionOptions(job).length===8)?8:4;
+ p.evolutions=Array.from({length:evoCount},(_,i)=>evoJobs.some(j=>evolutionUnlocked(p,j,i)&&evolutionOptions(j)[i].some(o=>o.id===v.evolutions?.[i]))?v.evolutions[i]:'');
  p.upgrades=p.upgrades.map((_,i)=>clamp(Math.floor(num(v.upgrades?.[i])),0,3));
  if(job==='warrior'||!job&&(v.warriorLoadout||v.warriorExtraRanks)){
   if(Array.isArray(v.warriorLoadout))p.warriorLoadout=sanitizeWarriorLoadout(v.warriorLoadout,p);
@@ -266,14 +269,15 @@ const basicTalentPercent=p=>talentValue(p,'w_edge')+talentValue(p,'a_aim')+talen
 const dashCooldown=(g,p,b=combatBonuses(p))=>Math.max(balanced(p)?.85:0,1.3*b.cooldown*dodgeCooldownFactor(g,p)*(1-(talentValue(p,'w_dodge')+talentValue(p,'a_dodge')+talentValue(p,'f_dodge')+talentValue(p,'c_dodge')+talentValue(p,'l_dodge')+talentValue(p,'fn_dodge'))/100));
 export function skillRuntime(g,p,index,bonuses=combatBonuses(p)){
  const skillIndex=kitIndex(p,index),base=skillAtSlot(p,index);if(!base)return null;
- const spec=p.profile.specialty,evo=p.talentsEnabled&&skillIndex<4?evolutionFor(p,skillIndex):null,m=relicSkillMods(p,base.kind,evo?.mods||{}),up=skillUpgradeStats(kitRank(p.profile,p.job,skillIndex),versionOf(p));
+ const spec=p.profile.specialty,evo=p.talentsEnabled&&(skillIndex<4||kitEnabled(p)&&evolutionUnlocked(p.profile,p.job,skillIndex))?evolutionFor(p,skillIndex):null,m=relicSkillMods(p,base.kind,evo?.mods||{}),up=skillUpgradeStats(kitRank(p.profile,p.job,skillIndex),versionOf(p));
  const actualBaseCost=commandCost(p,base.kind,base.cost),oldCost=effectiveSkillCost(g,p,actualBaseCost+(m.cost||0)),cost=balanced(p)&&actualBaseCost>0?Math.max(Math.ceil(actualBaseCost*.70),oldCost):oldCost;
  const r=base.r+variantSkillRadius(p,base.kind)+(m.r||0)+(base.kind==='lanceThrust'?talentValue(p,'l_reach'):base.kind==='lanceSweep'?talentValue(p,'l_sweepreach'):0)+((spec==='pyromancer'&&base.kind==='fire')||(spec==='ranger'&&base.kind==='trap')?25:0)+(base.kind==='fire'?talentValue(p,'m_blast')+talentValue(p,'f_blast')+(spec==='foxfire'?20:0):base.kind==='trap'?talentValue(p,'a_trap'):base.kind==='fenrirClaw'?talentValue(p,'fn_reach'):0);
  const originalCd=Math.max(.5,base.cd-(base.kind==='lanceParry'?talentValue(p,'l_parrycd'):0))*bonuses.cooldown*skillCooldownFactor(g)*(base.kind==='fenrirPounce'?1-talentValue(p,'fn_pouncecd')/100:1)*(1-talentValue(p,'m_cooldown')/100)*(1-(base.kind==='fire'?talentValue(p,'m_inferno'):0)/100);
  const cd=balanced(p)?Math.max(base.kind==='foxDouble'?15:0,skillInterval(base.cd,originalCd)):originalCd;
  const oldDamage=base.damage*up.damageMultiplier*(m.damage||1)*skillDamageFactor(g,p)*(1+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100)*(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?1.2:1)*(isFenrir(p)&&base.kind!=='fenrirTransform'&&wolfForm(p)?1.20:1);
  const mod=m.damage||1,damage=balanced(p)?base.damage*mod*(1+Math.min(.40,(up.damageMultiplier-1)+(skillDamageFactor(g,p)-1)+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100+(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?.2:0)+(isFenrir(p)&&base.kind!=='fenrirTransform'&&wolfForm(p)?.2:0))):oldDamage;
- return {base,evo,m,up,cost,r,cd,damage,skillIndex};
+ const powerCost=base.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+(m.powerCost||0):base.kind==='foxRelease'?FOX_POWER_MAX:0;
+ return {base,evo,m,up,cost,r,cd,damage,skillIndex,powerCost};
 }
 // Remaining time until an input may be executed. This is shared by the live
 // controls and tests; actual transactions still validate MP, cooldown and state.
@@ -290,7 +294,7 @@ export function actionWait(g,p,action){
  const index=['skill','skill1','skill2','skill3'].indexOf(action);
  if(index<0)return Infinity;
  const q=skillRuntime(g,p,index);
- if(!q||!summonReady(p,q.base.kind)||!kitActionReady(p,q.base.kind)||p.mp<q.cost||(q.base.kind==='foxRelease'&&(p.foxPower<FOX_POWER_MAX||p.foxRelease>0))||(q.base.kind==='fenrirTransform'&&!fenrirReady(p)))return Infinity;
+ if(!q||!summonReady(p,q.base.kind)||!kitActionReady(p,q.base.kind)||p.mp<q.cost||(q.powerCost>0&&p.foxPower<q.powerCost)||(q.base.kind==='foxRelease'&&(p.foxPower<FOX_POWER_MAX||p.foxRelease>0))||(q.base.kind==='fenrirTransform'&&!fenrirReady(p)))return Infinity;
  return Math.max(cd,roll,charge,p.cast?.remaining||0);
 }
 
@@ -326,7 +330,7 @@ export function autoBasicTarget(g,p,heading=null){
 export function addPlayer(g,id,job='warrior',profile){
  if(!Object.hasOwn(settings,job)||job===FENRIR_JOB&&g.fenrirLab!==true)job='warrior';if(g.players.some(p=>p.id===id))return;
  const n=g.players.length,p={id,job,balanceVersion:g.balanceVersion??1,...(job==='warrior'&&g.warriorKit?{warriorKit:true}:{}),...(Object.hasOwn(CLASS_EXTRA,job)&&g.classKit?{classKit:true}:{}),...(classHasKit(job)&&g.gearKit?{gearKit:true}:{}),x:435+(n%2)*90,y:470+Math.floor(n/2)*60,hp:0,mp:0,facing:-Math.PI/2,cooldowns:{attack:0,skill:0,skill1:0,skill2:0,skill3:0,dash:0},inv:0,shield:0,dodge:null,chargeMotion:null,cast:null,pose:null,hurtTime:0,profile:sanitizeProfile(profile,job),newUnlocks:{fox:false,cat:false,flower:false,summoner:false},relicEffects:[],talentEffects:[],talentsEnabled:!!g.expedition||!!g.partyKit,lastLoot:'',lastCard:'',traps:[],foxPower:0,foxRelease:0,foxOrbs:null,foxClone:null,moonField:null,bloomField:null,summons:[],summonSerial:0,summonMark:0,summonTarget:'',procs:{},potions:2,boons:{damage:0,cooldown:0,defense:0,regen:0,crit:0}};
- if(!specialtyAllowed(p.profile,job,p.profile.specialty))p.profile.specialty='none';p.profile.evolutions=p.profile.evolutions.map((key,i)=>(job===FENRIR_JOB?FENRIR_EVOLUTIONS:evolutions[job])[i].some(o=>o.id===key)?key:'');if(isFenrir(p))initFenrir(p);stats(p);p.hp=p.maxHp;p.mp=p.maxMp;g.players.push(p);return p;
+ if(!specialtyAllowed(p.profile,job,p.profile.specialty))p.profile.specialty='none';p.profile.evolutions=p.profile.evolutions.map((key,i)=>evolutionOptions(job)[i]?.some(o=>o.id===key)?key:'');if(isFenrir(p))initFenrir(p);stats(p);p.hp=p.maxHp;p.mp=p.maxMp;g.players.push(p);return p;
 }
 export function changeLoadout(g,id,cmd){
  const p=g.players.find(p=>p.id===id);if(!p||!cmd)return false;
@@ -341,7 +345,7 @@ export function changeLoadout(g,id,cmd){
  if(cmd.type==='cardEquip'){const key=cmd.card,c=Object.hasOwn(monsterCards,key)?monsterCards[key]:null;if(!c||!Object.hasOwn(p.profile.cards,key)||!p.profile.inventory.some(i=>i.id===p.profile.equipped[c.slot]))return false;p.profile.cardSlots[c.slot]=key;return true}
  if(cmd.type==='cardRemove'){if(!slots.includes(cmd.slot))return false;delete p.profile.cardSlots[cmd.slot];return true}
  if(cmd.type==='cardUpgrade'){const entry=Object.hasOwn(monsterCards,cmd.card)&&Object.hasOwn(p.profile.cards,cmd.card)?p.profile.cards[cmd.card]:null;if(!entry||entry.rank>=3||entry.copies<cardCost(entry.rank))return false;entry.copies-=cardCost(entry.rank);entry.rank++;return true}
- if(cmd.type==='evolution'){const i=cmd.index;if(g.wave!==0||!Number.isInteger(i)||i<0||i>3||p.profile.level<evolutionLevel(i)||!['',...(isFenrir(p)?FENRIR_EVOLUTIONS:evolutions[p.job])[i].map(o=>o.id)].includes(cmd.evolution))return false;p.profile.evolutions[i]=cmd.evolution;return true}
+ if(cmd.type==='evolution'){const i=cmd.index;if(g.wave!==0||!evolutionUnlocked(p.profile,p.job,i)||i>=4&&(!kitEnabled(p)||!g.camp||g.party&&!g.partyKit)||!['',...evolutionOptions(p.job)[i].map(o=>o.id)].includes(cmd.evolution))return false;if(i>=4&&p.profile.evolutions.length<8)p.profile.evolutions=Array.from({length:8},(_,n)=>p.profile.evolutions[n]||'');p.profile.evolutions[i]=cmd.evolution;return true}
  if(cmd.type==='specialty'){if(g.wave!==0||p.profile.level<4||!specialtyAllowed(p.profile,p.job,cmd.specialty))return false;p.profile.specialty=cmd.specialty;return true}
  if(cmd.type==='warriorLoadout'||cmd.type==='classLoadout'){
   if(!kitEnabled(p)||g.party&&!g.partyKit||g.camp!==true||g.wave!==0||!validKitLoadout(cmd.skills,p.profile,p.job))return false;
@@ -1049,9 +1053,9 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
        for(const e of targets.slice(0,p.job==='warrior'?4:1))hit(e,p,atk);
        const end=targets[0];flash('attack',p.x,p.y,reach,p.id,{facing:p.facing,toX:end?.x??p.x+ax*reach,toY:end?.y??p.y+ay*reach,job:p.job});continue;
      }
-     const index=a==='skill'?0:Number(a.slice(5)),runtime=skillRuntime(g,p,index,bonuses),base=runtime?.base,m=runtime?.m;if(!base||!summonReady(p,base.kind)||!kitActionReady(p,base.kind)||p.mp<runtime.cost||(base.kind==='foxRelease'&&(p.foxPower<FOX_POWER_MAX||p.foxRelease>0))||(base.kind==='fenrirTransform'&&!fenrirReady(p)))continue;
-     const s={...base,cost:runtime.cost,r:runtime.r};const aim=kitAim(g,p,base.kind,{x:tx,y:ty},runtime.up.level-1);if(!aim.valid)continue;
-     p.mp-=s.cost;if(g.expedition&&['wisp','mirror','locksentinel','ice_sprite','pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory')))refundMp(p,(['pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory'))?8:activeCard(p,'accessory')==='ice_sprite'?7:activeCard(p,'accessory')==='locksentinel'?6:activeCard(p,'accessory')==='mirror'?5:3));p.cooldowns[a]=runtime.cd;setSkillFloor(p,a,g.time,base.kind==='foxDouble'?15/.55:base.cd);const damage=runtime.damage,dist=Math.min(Math.hypot(tx-p.x,ty-p.y),p.job==='warrior'?140:p.job==='cat'?325:430);
+     const index=a==='skill'?0:Number(a.slice(5)),runtime=skillRuntime(g,p,index,bonuses),base=runtime?.base,m=runtime?.m;if(!base||!summonReady(p,base.kind)||!kitActionReady(p,base.kind)||p.mp<runtime.cost||(runtime.powerCost>0&&p.foxPower<runtime.powerCost)||(base.kind==='foxRelease'&&(p.foxPower<FOX_POWER_MAX||p.foxRelease>0))||(base.kind==='fenrirTransform'&&!fenrirReady(p)))continue;
+     const s={...base,cost:runtime.cost,r:runtime.r};const aim=kitAim(g,p,base.kind,{x:tx,y:ty},runtime.up.level-1,runtime.m);if(!aim.valid)continue;
+     p.mp-=s.cost;if(base.kind==='foxDouble')p.foxPower-=runtime.powerCost;if(base.kind!=='foxDouble'&&g.expedition&&['wisp','mirror','locksentinel','ice_sprite','pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory')))refundMp(p,(['pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory'))?8:activeCard(p,'accessory')==='ice_sprite'?7:activeCard(p,'accessory')==='locksentinel'?6:activeCard(p,'accessory')==='mirror'?5:3));p.cooldowns[a]=runtime.cd;setSkillFloor(p,a,g.time,base.kind==='foxDouble'?15/.55:base.cd);const damage=runtime.damage,dist=Math.min(Math.hypot(tx-p.x,ty-p.y),p.job==='warrior'?140:p.job==='cat'?325:430);
      let x=p.x+ax*dist,y=p.y+ay*dist;
      const kind=s.kind;variantOnCast(p,kind,s.cost);kitOldCast(g,p,kind,flash);const beforeTalentHeal=p.hp;afterTalentCast(g,p,kind,damage,flash);recordTrainingHealing(g,p.hp-beforeTalentHeal);pose(p,kind,kind==='guard'?.42:kind==='fire'?.42:kind==='triple'?.50:.32,kind==='fire'?.18:kind==='triple'?.11:.05);
       if(kitCast(g,p,runtime,aim,{hit,flash,line,livingTargets,healTeam,lowestAlly:(p,r)=>aimedAlly(p,{x:tx,y:ty},r),move,ax,ay,tx,ty,cloneDamage:Math.max(1,Math.round(atk*growth(effectiveLevel(p))*(1+weaponFactor(p))*attackMultiplier(g,p,{kind:'slime',hp:50,maxHp:100},'attack',1+basicTalentPercent(p)/100)*.5)),cloneDefense:1-(1-combatBonuses(p).defense)*.5}))continue;
@@ -1090,12 +1094,12 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
       if(kind==='bloomField'){const r=s.r+talentValue(p,'b_fieldsize'),q=lowestAlly(p,280);if(!sight(p.x,p.y,x,y,g.walls)||Math.hypot(x-p.x,y-p.y)>280){x=q.x;y=q.y;}p.bloomField={x,y,r,ttl:5+(m.duration||0)+(spec==='bloomkeeper'||spec==='verdant_saint'?1:0)+talentValue(p,'b_fieldlife'),tick:0,heal:(s.heal+talentValue(p,'b_fieldheal')/100)*(m.heal||1)*runtime.up.damageMultiplier,damage};flash('bloomField',x,y,r,p.id,{ttl:.6});continue;}
       if(kind==='bloomBurst'){const r=s.r;for(const e of livingTargets(p.x,p.y,r)){hit(e,p,damage,kind);if(m.stun&&e.kind!=='boss'&&!e.ritualAnchor)e.frozen=Math.max(e.frozen,m.stun);}healTeam(p,p.x,p.y,r,(s.heal+talentValue(p,'b_renew')/100)*(m.heal||1)*runtime.up.damageMultiplier,kind);if(p.bloomField&&Math.hypot(p.x-p.bloomField.x,p.y-p.bloomField.y)<p.bloomField.r){const key=kitAction(p,'bloomField');if(key)p.cooldowns[key]=Math.max(0,p.cooldowns[key]-talentValue(p,'b_fieldburst'));}flash('bloomBurst',p.x,p.y,r,p.id,{ttl:.8});continue;}
 if(kind==='warriorRend'){
-      for(const e of line(s.r,65).slice(0,3)){const hp=e.hp;hit(e,p,damage,kind);if(e.hp<hp&&!e.ritualAnchor){e.dot=Math.max(e.dot||0,5);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=.8;e.warriorWoundOwner=p.id;e.warriorWoundUntil=g.time+4+talentValue(p,'w_kit_bleed');e.warriorWoundBroken=false;}}
+      for(const e of line(s.r,65+(m.width||0)).slice(0,3)){const hp=e.hp;hit(e,p,damage,kind);if(e.hp<hp&&!e.ritualAnchor){e.dot=Math.max(e.dot||0,5);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=.8;e.warriorWoundOwner=p.id;e.warriorWoundUntil=g.time+4+talentValue(p,'w_kit_bleed')+(m.markTime||0);e.warriorWoundBroken=false;}}
       flash('warriorRend',p.x,p.y,s.r,p.id,{facing:p.facing,ttl:.55,text:'裂刃'});continue;
      }
      if(kind==='warriorBash'){
       let interrupted=false;for(const e of line(s.r,58).slice(0,3)){const did=e.kind!=='boss'&&!e.ritualAnchor&&interruptWindup(e,'break');if(did)interrupted=true;const before=e.hp;hit(e,p,damage,kind);if(did&&e.hp<before)markPartyLink(g,p,e,'shieldMoon');if(e.kind!=='boss')interruptEnemyTactic(g,e);}
-      if(interrupted){p.warriorCounterUntil=g.time+4+talentValue(p,'w_kit_bash');flash('combo',p.x,p.y-30,0,p.id,{text:'反擊機會',ttl:.75});}
+      if(interrupted){p.warriorCounterUntil=g.time+4+talentValue(p,'w_kit_bash')+(m.counterTime||0);flash('combo',p.x,p.y-30,0,p.id,{text:'反擊機會',ttl:.75});}
       flash('warriorBash',p.x,p.y,s.r,p.id,{facing:p.facing,ttl:.52,text:'盾擊'});continue;
      }
      if(kind==='warriorRiposte'){
@@ -1108,7 +1112,7 @@ if(kind==='warriorRend'){
       flash(keystone?'warriorCounter': 'warriorRiposte',p.x,p.y,keystone?s.r+22:s.r,p.id,{facing:p.facing,ttl:.6,text:keystone?'守護反震':ready?'強化反擊斬':'反擊斬'});continue;
      }
      if(kind==='warriorRally'){
-      p.warriorRally={x:p.x,y:p.y,r:s.r+talentValue(p,'w_kit_rallytime'),ttl:4+runtime.up.guardBonus,ward:.10};
+      p.warriorRally={x:p.x,y:p.y,r:s.r+talentValue(p,'w_kit_rallytime'),ttl:4+runtime.up.guardBonus+(m.duration||0),ward:.10};
       flash('warriorRally',p.x,p.y,p.warriorRally.r,p.id,{ttl:.75,text:'戰意領域'});continue;
      }
      if(kind==='moonBlade'){

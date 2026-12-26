@@ -66,7 +66,7 @@ test('stage 15 victory unlocks summoner globally only once, supports old rose cl
  const payload={version:4,date:123,profiles:Object.fromEntries(jobs.slice(0,6).map(j=>[j,{level:5,clears:j==='mage'?{rose:1}:{}}]))};let h=2166136261;for(const c of JSON.stringify(payload)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}const raw=JSON.stringify({app:'forest-expedition',checksum:(h>>>0).toString(16).padStart(8,'0'),payload});
  restoreBackup(store,raw);assert.equal(JSON.parse(map.get(profileKey('summoner'))).level,12);assert.equal(JSON.parse(map.get(profileKey('mage'))).summonerUnlocked,true);
 });
-test('artwork poses, 30 talents and 8 evolutions are bundled',()=>{
- assert.equal(talentTrees.summoner.flatMap(b=>b.nodes).length,30);assert.equal(evolutions.summoner.flat().length,8);
+test('artwork poses, 30 talents and 16 evolutions are bundled',()=>{
+ assert.equal(talentTrees.summoner.flatMap(b=>b.nodes).length,30);assert.equal(evolutions.summoner.flat().length,16);
  for(const k of ['summoner',...Object.keys(SUMMONS)])for(const postfix of ['','-move','-attack']){const f=readFileSync(new URL('./public/art/battle/'+k+postfix+'.webp',import.meta.url));assert.equal(f.toString('ascii',8,12),'WEBP');assert(f.length>1000);}
 });

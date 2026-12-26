@@ -62,7 +62,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   content.replaceChildren(text('h3',s.name+'　'+s.level),text('p',s.description),stats,text('p',s.upgrade,'guideUpgrade'));
   if(job==='mage'){const combos=MAGE_COMBO_PREVIEWS.filter(c=>c.steps.includes(s.kind));if(combos.length){const row=document.createElement('div');row.className='guideStats';for(const c of combos){const b=document.createElement('button');b.type='button';b.textContent='連攜演示 · '+c.name;b.onclick=()=>{comboId=c.id;replay();canvas.scrollIntoView({block:'center'});};row.append(b);}content.append(text('h3','融合與連攜演示'),row);}}
   if(s.pet)content.append(text('p','夢靈原始 HP 係數 '+s.pet.hp+'｜攻擊間隔 '+s.pet.interval+' 秒｜射程 '+s.pet.range+'。實際 HP 隨角色等級、最大 HP 與強化增加。','muted'));
-  evoContent.replaceChildren();if(s.evolutions.length){evoContent.append(text('h3','技能進化（Lv.'+s.evolutions[0].unlocks+' 開放）'));for(const e of s.evolutions){const box=document.createElement('div');box.className='guideEvolution';box.append(text('b',e.name+(e.active?' ✓ 已啟用':profile.level<e.unlocks?' · 未解鎖':'')),text('small',e.desc));evoContent.append(box);}}
+  evoContent.replaceChildren();if(s.evolutions.length){evoContent.append(text('h3','技能進化（Lv.'+s.evolutions[0].unlocks+' 開放）'));for(const e of s.evolutions){const box=document.createElement('div');box.className='guideEvolution';box.append(text('b',e.name+(e.active?' ✓ 已啟用':!e.available?' · 未解鎖':'')),text('small',e.desc));evoContent.append(box);}}
   demo=skillPreviewArena(job,index);paint();if(!reduced())replay();else setTimeout(()=>{if(!panel.hidden)paint()},180);
  }
  play.onclick=replay;

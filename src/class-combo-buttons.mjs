@@ -1,3 +1,4 @@
+import {extraEvolutionMods} from './builds.mjs';
 // Read-only HUD for the five remaining class kits. Read the authoritative
 // marks/windows, never synthesize a hit, grant damage, or bypass cooldowns.
 import {kitEnabled,kitLoadout} from './class-kits.mjs';
@@ -22,7 +23,7 @@ export function classComboHints(p,g,preferredId=null){
  const now=g.time||0,skills=kitLoadout(p),has=k=>skills.includes(k),v=id=>talentValue(p,id),t=key=>(p.kitTimes?.[key]||0)-now,mark=(e,key)=>(e.kitMarks?.[p.id]?.[key]||0)-now;
  const walls=g.walls||[],visible=(a,b)=>sight(a.x,a.y,b.x,b.y,walls),inside=(z,actor=p)=>z?.ttl>0&&distance(z,actor)<=z.r;
  const foes=(g.enemies||[]).filter(e=>e.hp>0&&!e.ritual&&!e.ritualAnchor&&!e.awakenTime&&visible(p,e));
- const radii=new Map();
+ const radii=new Map(),mods=kind=>extraEvolutionMods(p,kind);
  const near=(e,r)=>distance(p,e)<=r+roseHitAssist(g.stage,e),radius=k=>{if(!has(k))return 0;if(!radii.has(k))radii.set(k,skillRuntime(g,p,skills.indexOf(k))?.r||0);return radii.get(k);};
  const candidates={};
  const add=(kind,key,seconds,duration=4,targetId=null,stage='hit',name=null)=>{
@@ -33,7 +34,7 @@ export function classComboHints(p,g,preferredId=null){
  if(p.job==='archer'){
   for(const e of foes){
    if(v('a_kit_star')&&near(e,radius('snipe'))&&distance(p,e)>=250-10*v('a_kit_eye'))add('snipe','archerStar',t('focus'),6,e.id);
-   if(v('a_kit_chase')&&near(e,425+15*v('a_kit_wind')+42)&&has('triple'))add('windPierce','archerChase',t('backshot'),4,e.id,'hit','追風準備');
+   if(v('a_kit_chase')&&near(e,425+15*v('a_kit_wind')+42+(mods('windPierce').reach||0)+(mods('windPierce').width||0))&&has('triple'))add('windPierce','archerChase',t('backshot'),4,e.id,'hit','追風準備');
    if(v('a_kit_chase')&&near(e,460))add('triple','archerChase',t('windCombo'),4,e.id);
    if(v('a_kit_rain')&&has('rain')&&near(e,360+radius('thornVolley')+8*v('a_kit_briar')))add('thornVolley','archerBriar',mark(e,'trap'),4,e.id,'ground','荊棘準備');
    if(v('a_kit_rain')&&near(e,430+radius('rain')))add('rain','archerBriar',mark(e,'thornRain'),4,e.id,'ground');
@@ -41,20 +42,20 @@ export function classComboHints(p,g,preferredId=null){
  }else if(p.job==='fox'){
   for(const e of foes){
    const nine=p.foxRelease>0&&v('f_kit_flame');
-   if(near(e,430))add('foxSoul',nine?'foxNine':'foxIgnite',nine?Math.min(p.foxRelease,mark(e,'foxTail')):mark(e,'foxTail'),4+.5*v('f_kit_mark'),e.id);
-   if(liveDouble&&v('f_kit_dance')&&near(e,186))add('foxTail','foxDuet',Math.min(p.foxDouble.ttl,t('foxCloneHit')),4,e.id);
-   if(p.foxRelease>0&&near(e,430))add('foxSoul','foxAwaken',Math.min(p.foxRelease,t('releaseNew')),9,e.id);
-   if(p.foxRelease>0&&near(e,186))add('foxTail','foxAwaken',Math.min(p.foxRelease,t('releaseNew')),9,e.id);
+   if(near(e,430+(mods('foxSoul').reach||0)))add('foxSoul',nine?'foxNine':'foxIgnite',nine?Math.min(p.foxRelease,mark(e,'foxTail')):mark(e,'foxTail'),4+.5*v('f_kit_mark')+(mods('foxTail').markTime||0),e.id);
+   if(liveDouble&&v('f_kit_dance')&&near(e,186+(mods('foxTail').width||0)))add('foxTail','foxDuet',Math.min(p.foxDouble.ttl,t('foxCloneHit')),4,e.id);
+   if(p.foxRelease>0&&near(e,430+(mods('foxSoul').reach||0)))add('foxSoul','foxAwaken',Math.min(p.foxRelease,t('releaseNew')),9,e.id);
+   if(p.foxRelease>0&&near(e,186+(mods('foxTail').width||0)))add('foxTail','foxAwaken',Math.min(p.foxRelease,t('releaseNew')),9,e.id);
   }
   if(liveDouble&&has('foxTail')&&v('f_kit_dance')&&t('foxCloneHit')<=0)add('foxClone','foxDuet',p.foxDouble.ttl,6,null,'decoy','雙身準備');
   if(liveDouble&&p.foxPower>=100&&!(p.foxRelease>0)&&v('f_kit_moon'))add('foxRelease','foxAwaken',p.foxDouble.ttl,6,null,'cast','九尾映月');
  }else if(p.job==='cat'){
   for(const e of foes){
-   if(v('c_kit_slash')&&has('moonReturn')&&near(e,126))add('moonTwin','catChase',t('moonStep'),4,e.id,'hit','幻月準備');
+   if(v('c_kit_slash')&&has('moonReturn')&&near(e,126+(mods('moonTwin').r||0)+(mods('moonTwin').width||0)))add('moonTwin','catChase',t('moonStep'),4,e.id,'hit','幻月準備');
    if(v('c_kit_slash')&&near(e,138))add('moonReturn','catChase',t('moonChase'),4,e.id);
    const count=moonCount(e,p),ttl=e.moonByOwner?.[p.id]?.ttl??(e.moonOwner===p.id?e.moonMarkTime:0);
    if(count>0&&ttl>0){
-    if(near(e,164))add('moonReap','catReap',ttl,9+.5*v('c_kit_mark'),e.id,'hit',count>=2&&v('c_kit_soul')?'殘月斷魂 ×'+count:'弦月破印 ×'+count);
+    if(near(e,164+(mods('moonReap').r||0)))add('moonReap','catReap',ttl,9+.5*v('c_kit_mark'),e.id,'hit',count>=2&&v('c_kit_soul')?'殘月斷魂 ×'+count:'弦月破印 ×'+count);
     if(near(e,radius('moonBurst'))){
      add('moonBurst','catBurst',ttl,9,e.id,'hit','月印破裂 ×'+count);
      if(v('c_kit_moon')&&inside(p.moonField))add('moonBurst','catWard',Math.min(ttl,p.moonField.ttl,t('veil')),4,e.id);

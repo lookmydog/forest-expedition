@@ -1,3 +1,4 @@
+import {extraEvolutionMods} from './builds.mjs';
 // UI-only view of actual Warrior 2.0 marks and player windows. The engine
 // remains authoritative: this never creates, consumes, or refreshes effects.
 import {warriorKitEnabled,warriorLoadout,warriorCounterReady,warriorRallyDefense} from './warrior-kit.mjs';
@@ -27,17 +28,17 @@ export function warriorComboHints(p,g,preferredId=null){
  // Spin is centered on the player; a mark outside that radius isn't ready yet.
  for(const e of g.enemies||[]){
   if(e.hp<=0||e.ritual||e.ritualAnchor||e.awakenTime>0||e.warriorWoundOwner!==p.id||!(e.warriorWoundUntil>now)||!sight(p.x,p.y,e.x,e.y,g.walls||[]))continue;
-  const time=e.warriorWoundUntil-now,duration=4+talent('w_kit_bleed'),distance=Math.hypot(p.x-e.x,p.y-e.y),assist=roseHitAssist(g.stage,e);
+  const time=e.warriorWoundUntil-now,duration=4+talent('w_kit_bleed')+(extraEvolutionMods(p,'warriorRend').markTime||0),distance=Math.hypot(p.x-e.x,p.y-e.y),assist=roseHitAssist(g.stage,e);
   if(has('spin')&&(!e.warriorWoundBroken||!(e.armor>0))&&distance<breakR+85+assist)add('break','woundBreak',time,duration,e.id);
   if(e.warriorWoundBroken&&e.armor>0&&distance<spinR+assist)
    add('spin',talent('w_kit_blade')?'cleave':'woundSpin',Math.min(time,e.armor),duration,e.id);
  }
  if(warriorCounterReady(p,now))
-  add('warriorRiposte',talent('w_kit_guardian')?'counter':'riposte',p.warriorCounterUntil-now,4+talent('w_kit_bash'));
+  add('warriorRiposte',talent('w_kit_guardian')?'counter':'riposte',p.warriorCounterUntil-now,4+talent('w_kit_bash')+(extraEvolutionMods(p,'warriorBash').counterTime||0));
  if(warriorRallyDefense(p)>0&&has('spin')){
   const left=p.warriorRally.ttl;
   if((talent('w_kit_rallyward')||talent('w_kit_vanguard'))&&!(p.warriorRallyComboUntil>now))
-   add('charge','rallyCharge',left,4+(has('warriorRally')?skillRuntime(g,p,skills.indexOf('warriorRally')).up.guardBonus:0));
+   add('charge','rallyCharge',left,4+(has('warriorRally')?skillRuntime(g,p,skills.indexOf('warriorRally')).up.guardBonus:0)+(extraEvolutionMods(p,'warriorRally').duration||0));
   if(talent('w_kit_vanguard')&&p.warriorRallyComboUntil>now)add('spin','rallySpin',Math.min(left,p.warriorRallyComboUntil-now),3);
  }
  for(const [kind,list] of Object.entries(candidates)){
