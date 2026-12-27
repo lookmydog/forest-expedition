@@ -945,6 +945,6 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 /* World labels are native, high-contrast CSS text. Only actual game props
    use these plates; damage, attacks and warning text retain the battle layer. */
 .worldPropLabels{position:absolute;z-index:1;pointer-events:none;overflow:hidden;contain:layout paint;user-select:none;-webkit-user-select:none}
-.worldPropLabel{position:absolute;left:0;top:0;display:grid;place-content:center;white-space:pre-line;text-align:center;background:#14251fec;color:#fff0cc;border:1px solid var(--prop-accent,#d4be8c);border-radius:6px;padding:2px 7px;font-weight:700;box-shadow:0 1px 3px #0c1512a6;letter-spacing:0;pointer-events:none}
-.worldPropLabel[data-priority="1"]{background:#172a24e8;color:#f2e9d4;border-color:#687e68;font-weight:500;box-shadow:none}
+.worldPropLabel{position:absolute;left:0;top:0;display:grid;place-content:center;white-space:pre-line;text-align:center;background:#14251fda;color:#fff0cc;border:1px solid var(--prop-accent,#d4be8c);border-radius:3px;padding:1px 3px;font-weight:650;box-shadow:0 1px 2px #0c151280;letter-spacing:0;pointer-events:none}
+.worldPropLabel[data-priority="1"]{background:#172a24ca;color:#f2e9d4;border-color:#687e68;font-weight:500;box-shadow:none}
 #runeInteract[data-narrow="true"]{min-width:62px;min-height:34px;padding:3px 7px;font-size:12px}

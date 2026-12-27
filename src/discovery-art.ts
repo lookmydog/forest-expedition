@@ -1,8 +1,8 @@
 import {propWidth} from './world-prop-layout.mjs';
-import {worldPatrolArt,worldActorHeight,worldInkStage,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
+import {worldPatrolArt,worldInkStage,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
 import Phaser from 'phaser';
 import {PATROL_ATLASES,PATROL_CELL,patrolPose} from './patrol-motion.mjs';
-import {TRAVELER_CELL,TRAVELER_V3_SIZE,travelerLabelOffset,travelerFrame} from './traveler-motion.mjs';
+import {TRAVELER_CELL,TRAVELER_V3_SIZE,travelerFrame} from './traveler-motion.mjs';
 import {discoveries,HOLD_SECONDS,optionAffordability} from './exploration.mjs';
 const key='discovery-props',cell=160;
 const patrolReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
@@ -51,7 +51,7 @@ export class DiscoveryArt{
   if(status==='ready')this.inscription('B',x,y);
   else if(status==='solved')g.lineStyle(3,color,1).beginPath().moveTo(x-8,y).lineTo(x-2,y+7).lineTo(x+9,y-7).strokePath();
   else{g.lineStyle(2,color,1).strokeRoundedRect(x-5,y-10,10,11,4);g.fillStyle(color,.9).fillRoundedRect(x-8,y-2,16,11,3);}
-  label(x,o.y+28,status==='solved'?'✓ 已解謎':status==='ready'?'精靈機關・可調查':'精靈機關・封印中','#'+color.toString(16),'15px');
+  label(x,o.y,status==='solved'?'✓ 已解謎':status==='ready'?'精靈機關・可調查':'精靈機關・封印中','#'+color.toString(16),'15px');
  }
  private runes(g:G,objects:any[],hold:any,quest:any,label:Label,p?:any){
   for(const o of objects){
@@ -59,29 +59,29 @@ export class DiscoveryArt{
    const done=quest?.order?.slice(0,quest.progress).includes(o.id);
    const book=o.art==='book',tablet=o.kind==='tablet'&&!book;this.item(g,book?'book':tablet?'tablet':'seal',o.x,o.y,book?106:tablet?114:80,done?.75:1);
    g.lineStyle(2,done?0x8fdbb8:0xd6bb80,.9).strokeEllipse(o.x,o.y+7,84,28);
-   label(o.x,o.y+32,(done?'✓ ':'')+o.label+(o.kind==='tablet'?' · 停留閱讀':'祭壇'),'#f2e3bb','15px');
+   label(o.x,o.y,(done?'✓ ':'')+o.label+(o.kind==='tablet'?' · 停留閱讀':'祭壇'),'#f2e3bb','15px');
    if(o.kind==='tablet'){const word=o.inscription||'ELF';if(book)this.inscription(word,o.x,o.y-70);else{const spacing=Math.min(18,72/word.length);this.inscription(word,o.x+2,o.y-26,spacing,spacing+3);}}else{g.fillStyle(done?0x8fdbb8:0xd6bb80,.78).fillCircle(o.x,o.y-44,4);}
    if(hold?.last===o.id)this.hold(g,o.x,o.y+48,hold.hold);
   }
  }
  renderGraph(g:G,graph:any,p:any,t:number,label:Label){
   this.runes(g,graph.runeObjects||[],graph.runeHold,graph.runeVault,label,p);
-  const clue=graph.eventClue;if(clue){this.item(g,'wall',clue.x,clue.y,88);g.fillStyle(0xffd9a5,.64).fillCircle(clue.x,clue.y-25,3);label(clue.x,clue.y+32,'微弱鈴聲 · 靠近探查','#ecd9a6','14px');if(p&&Math.hypot(p.x-clue.x,p.y-clue.y)<115)this.hold(g,clue.x,clue.y+47,clue.hold);}
- const crack=graph.crack;if(crack){this.item(g,'wall',crack.x,crack.y,95);if(p&&Math.hypot(p.x-crack.x,p.y-crack.y)<120){label(crack.x,crack.y+34,'停留探查裂縫','#f5dfac','14px');this.hold(g,crack.x,crack.y+46,graph.secretHold);}}
+  const clue=graph.eventClue;if(clue){this.item(g,'wall',clue.x,clue.y,88);g.fillStyle(0xffd9a5,.64).fillCircle(clue.x,clue.y-25,3);label(clue.x,clue.y,'微弱鈴聲 · 靠近探查','#ecd9a6','14px');if(p&&Math.hypot(p.x-clue.x,p.y-clue.y)<115)this.hold(g,clue.x,clue.y+47,clue.hold);}
+ const crack=graph.crack;if(crack){this.item(g,'wall',crack.x,crack.y,95);if(p&&Math.hypot(p.x-crack.x,p.y-crack.y)<120){label(crack.x,crack.y,'停留探查裂縫','#f5dfac','14px');this.hold(g,crack.x,crack.y+46,graph.secretHold);}}
  }
  render(g:G,state:any,p:any,t:number,label:Label){
   const d=state.discovery;if(d){const def=discoveries[d.kind];if(!def)return;
    const art=d.revealed?(d.kind==='secret'?'seal':def.art):'wall',size=d.kind==='secret'?95:81;
    this.item(g,art,d.x,d.y,size);
-   if(d.revealed){g.lineStyle(1.6,0xe7ce95,.72).strokeEllipse(d.x,d.y+5,63,24);label(d.x,d.y+30,d.kind==='secret'?'密道已開啟':def.label,'#f5dfac','15px');}
-   else {const near=p&&Math.hypot(p.x-d.x,p.y-d.y)<110;g.fillStyle(0xffd697,.30+.15*Math.sin(t*.003)).fillCircle(d.x+3,d.y-27,3);if(near){label(d.x,d.y+31,'停留探查裂縫','#f5dfac','14px');this.hold(g,d.x,d.y+42,d.hold);}}
+   if(d.revealed){g.lineStyle(1.6,0xe7ce95,.72).strokeEllipse(d.x,d.y+5,63,24);label(d.x,d.y,d.kind==='secret'?'密道已開啟':def.label,'#f5dfac','15px');}
+   else {const near=p&&Math.hypot(p.x-d.x,p.y-d.y)<110;g.fillStyle(0xffd697,.30+.15*Math.sin(t*.003)).fillCircle(d.x+3,d.y-27,3);if(near){label(d.x,d.y,'停留探查裂縫','#f5dfac','14px');this.hold(g,d.x,d.y+42,d.hold);}}
   }
   const escort=state.escort;
   if(escort&&!state.detour&&state.graph?.current===escort.room){
    const n=escort.npc,frame=travelerFrame(n,false,patrolReduced?.matches===true),size=worldInkStage(state.stage)?TRAVELER_V3_SIZE:78;this.item(g,'traveler',n.x,n.y,size,1,frame,!!n.flip);
    g.lineStyle(2,0x9ce4d2,.8).strokeEllipse(n.x,n.y+7,44,15);
-   label(n.x,n.y-travelerLabelOffset(frame,size),escort.completed?'旅人・已安全抵達':escort.waiting?'旅人・等我一下！':'旅人・護送中','#c9f7de','15px');
-   if(escort.safe&&escort.room===escort.target){const o=escort.safe;this.item(g,'seal',o.x,o.y,78,escort.completed?.65:1);g.lineStyle(3,0x9ce4d2,.9).strokeCircle(o.x,o.y,54);g.fillStyle(0x9ce4d2,.13).fillCircle(o.x,o.y,54);label(o.x,o.y+62,escort.completed?'✓ 護送完成':'安全撤離點 · 等旅人抵達','#b9ffe3','15px');}
+   label(n.x,n.y,escort.completed?'旅人・已安全抵達':escort.waiting?'旅人・等我一下！':'旅人・護送中','#c9f7de','15px');
+   if(escort.safe&&escort.room===escort.target){const o=escort.safe;this.item(g,'seal',o.x,o.y,78,escort.completed?.65:1);g.lineStyle(3,0x9ce4d2,.9).strokeCircle(o.x,o.y,54);g.fillStyle(0x9ce4d2,.13).fillCircle(o.x,o.y,54);label(o.x,o.y,escort.completed?'✓ 護送完成':'安全撤離點 · 等旅人抵達','#b9ffe3','15px');}
   }
   const r=state.room;if(r?.type!=='discovery')return;
   if(r.objective){
@@ -91,15 +91,15 @@ export class DiscoveryArt{
     const x=q.x,y=guard?q.y:145;
     this.item(g,guard?'altar':nest?'nest':'seal',x,y,guard?126:114,q.failed?.36:q.status==='success'&&!guard?.45:1);
     g.fillStyle(color,.09).fillCircle(x,y,guard?53:38);g.lineStyle(2,color,.68).strokeEllipse(x,y+6,guard?105:86,30);
-    label(x,y-85,guard?'精靈祭壇':nest?'召喚巢穴':'力量封印','#'+color.toString(16),'17px');
-    if(guard){g.fillStyle(0x182c26,.94).fillRoundedRect(x-48,y-62,96,10,3);g.fillStyle(color,.96).fillRoundedRect(x-46,y-60,92*Math.max(0,q.hp/q.maxHp),6,2);label(x,y+31,'祭壇生命 '+Math.ceil(q.hp)+'/'+q.maxHp,'#'+color.toString(16),'14px');}
+    label(x,y,guard?'精靈祭壇':nest?'召喚巢穴':'力量封印','#'+color.toString(16),'17px');
+    if(guard){g.fillStyle(0x182c26,.94).fillRoundedRect(x-48,y-62,96,10,3);g.fillStyle(color,.96).fillRoundedRect(x-46,y-60,92*Math.max(0,q.hp/q.maxHp),6,2);label(x,y,'祭壇生命 '+Math.ceil(q.hp)+'/'+q.maxHp,'#'+color.toString(16),'14px');}
    }
    if(ready){
-    const o=q.trigger;this.item(g,'seal',o.x,o.y,73);g.fillStyle(color,.08).fillCircle(o.x,o.y,57);g.lineStyle(2,color,.75).strokeCircle(o.x,o.y,57);label(o.x,o.y+39,'停留開啟挑戰・可跳過','#f2e3bb','14px');this.hold(g,o.x,o.y+53,r.hold);
+    const o=q.trigger;this.item(g,'seal',o.x,o.y,73);g.fillStyle(color,.08).fillCircle(o.x,o.y,57);g.lineStyle(2,color,.75).strokeCircle(o.x,o.y,57);label(o.x,o.y,'停留開啟挑戰・可跳過','#f2e3bb','14px');this.hold(g,o.x,o.y+53,r.hold);
    }else if(!active)label(480,390,q.failed?'挑戰失敗 · 可返回主路':r.notice+' · 可返回','#'+color.toString(16),'16px');
    return;
   }
-  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';const travelerSize=worldInkStage(state.stage)?TRAVELER_V3_SIZE:88,travelerPose=traveler&&r.claimed?1:0;this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?travelerSize:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,travelerPose);label(r.npc.x,r.npc.y-(merchant?111:traveler?travelerLabelOffset(travelerPose,travelerSize):r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
+  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';const travelerSize=worldInkStage(state.stage)?TRAVELER_V3_SIZE:88,travelerPose=traveler&&r.claimed?1:0;this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?travelerSize:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,travelerPose);label(r.npc.x,r.npc.y,r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
 
@@ -114,13 +114,13 @@ export class DiscoveryArt{
     if(v3){g.fillStyle(0x27352b,.25).fillEllipse(q.x+6,q.y+7,52,18);g.fillStyle(0x202a22,.31).fillEllipse(q.x,q.y+4,52*.62,12);}
     else g.fillStyle(0x17241b,.55).fillEllipse(q.x,q.y+7,40*(animated?pose.shadow:1),13);
    }else this.item(g,'guardian',q.x,q.y,88);
-   g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-(v3?worldActorHeight(q,state.stage)+14:68),'巡邏守衛','#ffe4bd','15px');
+   g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y,'巡邏守衛','#ffe4bd','15px');
   }
 
-  if(r.chest&&!r.chest.opened){this.item(g,'chest',r.chest.x,r.chest.y,108);label(r.chest.x,r.chest.y-79,r.puzzle?.solved?'靠近領取寶箱':'古文封印寶箱','#f3ddb1','15px');}
+  if(r.chest&&!r.chest.opened){this.item(g,'chest',r.chest.x,r.chest.y,108);label(r.chest.x,r.chest.y,r.puzzle?.solved?'靠近領取寶箱':'古文封印寶箱','#f3ddb1','15px');}
   for(const o of r.options||[]){
    const reason=p?optionAffordability(p,o.id,state):'',enabled=!r.claimed&&!reason,c=enabled?0xe9cf92:0x9baba3;this.item(g,o.art,o.x,o.y,81,enabled?1:.45);
-   g.lineStyle(1.7,c,.65).strokeEllipse(o.x,o.y+7,80,27);label(o.x,o.y+32,o.label,'#f1e1be','15px');label(o.x,o.y+50,r.claimed?'本次已選擇':reason||o.detail,enabled?'#ddc99b':'#aebdb4',o.id==='curseTrial'?'11px':'13px');
+   g.lineStyle(1.7,c,.65).strokeEllipse(o.x,o.y+7,80,27);label(o.x,o.y,o.label,'#f1e1be','15px');label(o.x,o.y,r.claimed?'本次已選擇':reason||o.detail,enabled?'#ddc99b':'#aebdb4',o.id==='curseTrial'?'11px':'13px');
    if(r.selected===o.id&&!r.claimed)this.hold(g,o.x,o.y+63,r.hold);
   }
   if(r.notice&&r.event!=='secret'&&r.graphEvent!==true)label(480,365,r.notice,'#d7edc2','16px');

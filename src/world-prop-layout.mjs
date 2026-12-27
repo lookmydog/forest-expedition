@@ -34,46 +34,54 @@ export function resolvePropScales(props){
  }
  return scales;
 }
-// Coordinates are CSS pixels relative to the canvas, not scaled game pixels.
-// Try the nearest safe location to a preferred anchor; secondary descriptions
-// never steal space from titles. Unplaceable labels remain hidden.
-export function placeObjectLabels(labels,obstacles,width,height){
- const entries=labels.map((l,i)=>({...l,index:i})).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.index-b.index);
- const run=ordered=>{
- const accepted=[],result=labels.map(()=>null),pad=4,gap=4;
-
- for(const l of ordered){
-  if(l.x< -12||l.x>width+12||l.y< -85||l.y>height+85||l.w>width-pad*2||l.h>height-pad*2)continue;
-  const candidates=[],limit=l.priority>=5?Math.max(126,Math.min(320,width*.85)):l.priority>=2?126:l.priority===1?84:54;
-  const free=r=>!obstacles.some(o=>rectOverlap(r,o,gap))&&!accepted.some(o=>rectOverlap(r,o,gap));
-  const direct={x:Math.round(Math.max(pad,Math.min(width-pad-l.w,l.x-l.w/2))),y:Math.round(Math.max(pad,Math.min(height-pad-l.h,l.y-l.h/2))),w:l.w,h:l.h};
-  if(free(direct)){accepted.push(direct);result[l.index]=direct;continue;}
-
-  // Preserve the label's association with its prop: search adjacent positions,
-  // not distant screen edges. Clamping to the view prevents clipped characters.
-  for(const dy of [0,...Array.from({length:Math.ceil(limit/12)},(_,i)=>[12*(i+1),-12*(i+1)]).flat()]){
-   for(const dx of (l.priority>=5?[0,...Array.from({length:Math.ceil(limit/18)},(_,i)=>[-18*(i+1),18*(i+1)]).flat()]:[0,-18,18,-36,36,-54,54,-72,72,-90,90])){
-    if(Math.hypot(dx,dy)>limit)continue;
-    const x=Math.max(pad,Math.min(width-pad-l.w,l.x+dx-l.w/2));
-    const y=Math.max(pad,Math.min(height-pad-l.h,l.y+dy-l.h/2));
-    const r={x:Math.round(x),y:Math.round(y),w:l.w,h:l.h};
-    const d=Math.hypot(r.x+l.w/2-l.x,r.y+l.h/2-l.y);
-    if(d<=limit+1)candidates.push({r,d});
-   }
-  }
-  candidates.sort((a,b)=>a.d-b.d);
-  const found=candidates.find(({r})=>free(r));
-  if(found){accepted.push(found.r);result[l.index]=found.r;}
+// Anchor names to the actual visible lower edge, not a legacy position
+// above the sprite. Keep the name and any secondary line in the same column.
+export function anchorLabelsBelow(labels,props,matchY=24,fallback=8){
+ const groups=new Map();
+ for(const [i,l] of labels.entries()){
+  const key=l.x+','+l.y;
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push({...l,index:i});
+ }
+ const result=labels.map(()=>null);
+ for(const group of groups.values()){
+  group.sort((a,b)=>(b.priority||0)-(a.priority||0)||a.index-b.index);
+  const first=group[0],matches=props.filter(p=>Math.abs(p.anchor.x-first.x)<=1&&Math.abs(p.anchor.y-first.y)<=matchY);
+  const bottom=matches.length?Math.max(...matches.map(p=>p.y+p.h)):first.y+fallback;
+  let top=Math.ceil(bottom+4);
+  for(const l of group){result[l.index]={...l,y:top+l.h/2};top+=l.h+4;}
  }
  return result;
- };
- let result=run(entries);
- // In very small viewports, a different primary ordering can fit every
- // title without sacrificing a high-priority treasure / altar name.
- if(entries.some(e=>e.priority>=2&&!result[e.index])){
-  const score=arr=>arr.reduce((n,r,i)=>n+(r?(labels[i].priority>=2?100+labels[i].priority*8:1):0),0);
-  const alternate=run([...entries].sort((a,b)=>Number(b.priority>=2)-Number(a.priority>=2)||a.index-b.index));
-  if(score(alternate)>score(result))result=alternate;
+}
+// Coordinates are CSS pixels relative to the canvas. Keep the preferred
+// position exactly when free. When blocked, search only obstacle boundaries
+// and screen edges for the smallest safe translation, not a large grid jump.
+export function placeObjectLabels(labels,obstacles,width,height){
+ const entries=labels.map((l,i)=>({...l,index:i})).sort((a,b)=>(b.priority||0)-(a.priority||0)||a.index-b.index);
+ const accepted=[],result=labels.map(()=>null),pad=4,gap=4;
+ for(const l of entries){
+  if(l.x< -12||l.x>width+12||l.y< -85||l.y>height+85||l.w>width-pad*2||l.h>height-pad*2)continue;
+  const limit=l.priority>=5?Math.max(126,Math.min(320,width*.85)):l.priority>=2?80:44;
+  const cx=v=>Math.max(pad,Math.min(width-pad-l.w,Math.round(v)));
+  const cy=v=>Math.max(pad,Math.min(height-pad-l.h,Math.round(v)));
+  const dx=l.x-l.w/2,dy=l.y-l.h/2;
+  const direct={x:cx(dx),y:cy(dy),w:l.w,h:l.h};
+  const near=[...obstacles,...accepted].filter(o=>rectOverlap({x:dx-limit,y:dy-limit,w:l.w+2*limit,h:l.h+2*limit},o,gap));
+  const free=r=>!near.some(o=>rectOverlap(r,o,gap));
+  const d=r=>Math.hypot(r.x-dx,r.y-dy);
+  if(d(direct)<=limit+1&&free(direct)){accepted.push(direct);result[l.index]=direct;continue;}
+  const xs=new Set([direct.x]),ys=new Set([direct.y]);
+  for(const o of near){
+   xs.add(cx(Math.floor(o.x-gap-l.w)));xs.add(cx(Math.ceil(o.x+o.w+gap)));
+   ys.add(cy(Math.floor(o.y-gap-l.h)));ys.add(cy(Math.ceil(o.y+o.h+gap)));
+  }
+  let best=null,bestD=Infinity;
+  for(const x of xs)for(const y of ys){
+   const r={x,y,w:l.w,h:l.h},distance=d(r);
+   if(distance>limit+1||distance>=bestD||!free(r))continue;
+   best=r;bestD=distance;
+  }
+  if(best){accepted.push(best);result[l.index]=best;}
  }
  return result;
 }
