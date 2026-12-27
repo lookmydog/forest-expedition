@@ -17,7 +17,7 @@ export function attackContains(point,z,padding=0){
 export function attackZones(q){
  if(!q)return [];
  const {x,y,radius,inner,shape,angle,halfAngle,halfWidth,shift}=q;
- const first={x,y,radius,inner,...(shape?{shape,angle,...(moonShape(q)?{shift}:shape==='sector'?{halfAngle}:{halfWidth})}:{})};
+ const first={x,y,radius,inner,...(shape?{shape,angle,...(moonShape(q)?{shift}:(shape==='sector'||shape==='wardenCage')?{halfAngle}:{halfWidth})}:{})};
  return [first,...(q.extra||[])];
 }
 export function attackOutline(z,steps=28){
@@ -31,6 +31,7 @@ export function attackOutline(z,steps=28){
 // This is not used to move the player or to choose a hit.
 export function attackExit(point,z){
  if(moonShape(z))return moonEscape(point,z);
+ if(z.shape==='wardenCage')return {x:Math.cos(z.angle),y:Math.sin(z.angle)};
  if(z.shape==='strip'||z.shape==='sector'){
   const dx=point.x-z.x,dy=point.y-z.y,c=Math.cos(z.angle),s=Math.sin(z.angle),side=-dx*s+dy*c,sign=side<0?-1:1;
   return {x:-s*sign,y:c*sign};
