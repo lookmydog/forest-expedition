@@ -1,3 +1,4 @@
+import {DRAGON_INK_ATLAS,DRAGON_INK_CELL} from './volcano-dragon-view';
 import {FOREST_EFFECT_CELL} from './forest-showcase.mjs';
 import Phaser from 'phaser';
 import {INK_FX_ATLAS,INK_FX_CELL,inkFrame} from './ink-feedback.mjs';
@@ -12,6 +13,7 @@ import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,cla
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
+ scene.load.spritesheet(DRAGON_INK_ATLAS,'/art/battle/dragon-ink-effects.webp',{frameWidth:DRAGON_INK_CELL,frameHeight:DRAGON_INK_CELL});
  scene.load.spritesheet(FROST_INK_ATLAS,'/art/battle/frost-ink-effects.webp',{frameWidth:FROST_INK_CELL,frameHeight:FROST_INK_CELL});
  scene.load.spritesheet(INK_FX_ATLAS,'/art/battle/ink-vfx.webp',{frameWidth:INK_FX_CELL,frameHeight:INK_FX_CELL});
  for(let i=0;i<FX_ATLASES.length;i++)scene.load.spritesheet('vfx-'+i,'/art/battle/vfx-'+i+'.webp',{frameWidth:atlasCellSize(i),frameHeight:atlasCellSize(i)});
@@ -69,6 +71,14 @@ export class PaintedVfx {
  persistent(e:any,t:number){return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
+ }
+ dragonSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
+  const layer:Layer=ground?'ground':'impact';
+  if(alpha<=.01)return true;
+  if(!this.scene.textures.exists(DRAGON_INK_ATLAS)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,DRAGON_INK_ATLAS,frame).setDepth(ground?1.12:3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==DRAGON_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(DRAGON_INK_ATLAS,frame);
+  obj.setPosition(x,y).setDisplaySize(width,height).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint();return true;
  }
  private frostSprite(frame:number,pose:any,layer:Layer='impact'){
   if(pose.alpha<=.015)return true;

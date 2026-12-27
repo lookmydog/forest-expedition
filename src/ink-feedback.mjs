@@ -26,8 +26,8 @@ export function combatFloat(f,reduced=false){
   if(!m)return null;
   value=m[1];style=f.crit||f.text.startsWith('爆擊')?'critical':f.dot||/流血|中毒/.test(f.text)?'dot':'normal';
  }else if(f.kind==='hurt'){
-  const m=f.text.match(/^(?:中毒\s*|流血\s*)?[−-](\d+)$/);
-  if(!m)return null; value='−'+m[1];style=/中毒|流血/.test(f.text)?'dotHurt':'hurt';
+  const m=f.text.match(/^(?:中毒\s*|流血\s*|燃燒\s*)?[−-](\d+)$/);
+  if(!m)return null; value='−'+m[1];style=/中毒|流血|燃燒/.test(f.text)?'dotHurt':'hurt';
  }else if(f.kind==='heal'){
   const m=f.text.match(/\+(\d+)$/);if(!m)return null;value='+'+m[1];style='heal';
  }else if(f.text==='MISS'){value='MISS';style='miss';}

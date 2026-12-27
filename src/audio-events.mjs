@@ -1,3 +1,4 @@
+import {DRAGON_PATTERNS} from './volcano-dragon.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
 // Convert actual simulation events into audio cues, independently of the renderer.
 const basic={lancer:'sword',warrior:'sword',mage:'magic',archer:'bow',fox:'foxBolt',cat:'moonSlash',flower:'vine',summoner:'dreamBolt',fenrir:'fenrirSwipe'};
@@ -11,6 +12,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='enemy'){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
   if(frostBearPattern(f.pattern))return 'ice';
+  if(f.pattern===DRAGON_PATTERNS[2])return 'dragonStrike';if(DRAGON_PATTERNS.includes(f.pattern))return 'fire';
   return stage==='rose'&&f.monster==='boss'?'dragonStrike':'enemyStrike';
  }
  if(f.kind==='summonAppear')return f.text?.includes('狼')?'summonWolf':f.text?.includes('鳥')?'summonBird':'summonGolem';
@@ -42,7 +44,7 @@ export function createAudioDirector(){
    if(e.telegraph){
     const remaining=e.telegraph.remaining??0,old=warnings.get(e.id);
     if(old===undefined||remaining>old+.12){
-     add(e.kind==='boss'?(state.stage==='rose'?'dragonWarn':'bossWarn'):'enemyWarn',e.kind==='boss'?1:.55);
+     add(e.kind==='boss'?(['rose','volcano'].includes(state.stage)?'dragonWarn':'bossWarn'):'enemyWarn',e.kind==='boss'?1:.55);
     }
     nextWarnings.set(e.id,remaining);
    }

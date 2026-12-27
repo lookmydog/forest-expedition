@@ -1,3 +1,4 @@
+import {dragonTelegraph} from './volcano-dragon.mjs';
 import {frostBearTelegraph} from './frost-bear.mjs';
 // Late-game dungeon behavior is separate from the original five stages.
 // Circles use the same authoritative damage/telegraph geometry seen by players.
@@ -59,10 +60,7 @@ export function lateTelegraph(stage,e,target,random=Math.random){
    if(n%2===0)return {...circle(e.x,e.y,190,76),remaining:1.35,pattern:'鎖月囚籠',extra:angry?[circle(target.x,target.y,48)]:[]};
    return {...circle(target.x,target.y,62),remaining:1.15,pattern:'幽鎖追擊',extra:[circle(target.x-115,target.y,50),...(angry?[circle(target.x+115,target.y,50)]:[])]};
  }
- if(stage==='volcano'){
-  if(n%2===0){return {...circle(e.x,e.y,188,80),remaining:1.35,pattern:'熔龍火環',extra:angry?[circle(target.x,target.y,55)]:[]};}
-  return {...circle(target.x,target.y,78),remaining:1.3,pattern:'龍息熔流',extra:[circle(target.x+90,target.y+50,55),...(angry?[circle(target.x-90,target.y-50,55)]:[])]};
- }
+ if(stage==='volcano')return dragonTelegraph(e,target);
  if(n%2===0){
   // Alternating cross-room sweep: there is always a clear gap perpendicular
   // to the announced line; phase two adds a delayed-looking third mirror.
