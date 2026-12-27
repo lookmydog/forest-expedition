@@ -1,3 +1,4 @@
+import {KING_INK_ATLAS,KING_INK_CELL} from './phantom-king-view';
 import {DRAGON_INK_ATLAS,DRAGON_INK_CELL} from './volcano-dragon-view';
 import {FOREST_EFFECT_CELL} from './forest-showcase.mjs';
 import Phaser from 'phaser';
@@ -13,6 +14,7 @@ import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,cla
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
+ scene.load.spritesheet(KING_INK_ATLAS,'/art/battle/king-ink-effects.webp',{frameWidth:KING_INK_CELL,frameHeight:KING_INK_CELL});
  scene.load.spritesheet(DRAGON_INK_ATLAS,'/art/battle/dragon-ink-effects.webp',{frameWidth:DRAGON_INK_CELL,frameHeight:DRAGON_INK_CELL});
  scene.load.spritesheet(FROST_INK_ATLAS,'/art/battle/frost-ink-effects.webp',{frameWidth:FROST_INK_CELL,frameHeight:FROST_INK_CELL});
  scene.load.spritesheet(INK_FX_ATLAS,'/art/battle/ink-vfx.webp',{frameWidth:INK_FX_CELL,frameHeight:INK_FX_CELL});
@@ -35,7 +37,7 @@ export class PaintedVfx {
   // engine's existing visual duration. Keep exact warning geometry independent.
   const brushSize=useInk&&progress!==undefined&&!this.reduced.matches ? .80+.24*Math.sin(Math.PI*Math.min(1,progress+.17)) : 1;
   const animationSize=(a?.size||1)*brushSize;
-  obj.setPosition(x,y).setDisplaySize((aspect?.width??size)*animationSize,(aspect?.height??size)*animationSize).setRotation(angle+(a?.angle||0)).setAlpha(alpha*(a?.alpha??1)).setVisible(true);
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize((aspect?.width??size)*animationSize,(aspect?.height??size)*animationSize).setRotation(angle+(a?.angle||0)).setAlpha(alpha*(a?.alpha??1)).setVisible(true);
   if(tint!==undefined)obj.setTint(tint);else obj.clearTint();return true;
  }
  private forestEffect(frame:number,x:number,y:number,size:number,alpha:number,rotation=0,tint?:number){
@@ -44,7 +46,7 @@ export class PaintedVfx {
   const i=this.counts[layer]-1;let obj=this.pool[layer][i];
   if(!obj){obj=this.scene.add.image(0,0,key,frame).setDepth(3.6);this.pool[layer].push(obj);}
   if(obj.texture.key!==key||String(obj.frame.name)!==String(frame))obj.setTexture(key,frame);
-  obj.setPosition(x,y).setDisplaySize(size,size).setRotation(rotation).setAlpha(alpha).setVisible(true);if(tint===undefined)obj.clearTint();else obj.setTint(tint);return true;
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(size,size).setRotation(rotation).setAlpha(alpha).setVisible(true);if(tint===undefined)obj.clearTint();else obj.setTint(tint);return true;
  }
  forestCast(f:any,job:string,target?:any){
   const p=effectProgress(f),a=Math.min(1,(1-p)*2.8),r=Math.max(13,f.radius||20);
@@ -72,13 +74,27 @@ export class PaintedVfx {
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
  }
+ kingSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
+  const layer:Layer=ground?'ground':'impact';
+  if(alpha<=.01)return true;
+  if(!this.scene.textures.exists(KING_INK_ATLAS)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,KING_INK_ATLAS,frame).setDepth(ground?1.12:3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==KING_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(KING_INK_ATLAS,frame);
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setOrigin(.5).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint().setFlipX(false);return true;
+ }
+ kingAfterimage=(x:number,y:number,size:number,alpha:number,flip:boolean)=>{
+  const key='world-boss-castle',layer:Layer='impact';
+  if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,key,2).setDepth(3.6);this.pool[layer].push(obj);}
+  obj.setTexture(key,2).setOrigin(.5,.94).setPosition(x,y+8).setDisplaySize(size,size).setRotation(0).setFlipX(flip).setAlpha(alpha).setVisible(true).setTint(0xcbb0ff);return true;
+ }
  dragonSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
   const layer:Layer=ground?'ground':'impact';
   if(alpha<=.01)return true;
   if(!this.scene.textures.exists(DRAGON_INK_ATLAS)||!claimFx(this.counts,this.limits,layer))return false;
   const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,DRAGON_INK_ATLAS,frame).setDepth(ground?1.12:3.6);this.pool[layer].push(obj);}
   if(obj.texture.key!==DRAGON_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(DRAGON_INK_ATLAS,frame);
-  obj.setPosition(x,y).setDisplaySize(width,height).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint();return true;
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint();return true;
  }
  private frostSprite(frame:number,pose:any,layer:Layer='impact'){
   if(pose.alpha<=.015)return true;
@@ -86,7 +102,7 @@ export class PaintedVfx {
   const i=this.counts[layer]-1;let obj=this.pool[layer][i];
   if(!obj){obj=this.scene.add.image(0,0,FROST_INK_ATLAS,frame).setDepth(layer==='ground'?1.12:layer==='windup'?2.8:3.6);this.pool[layer].push(obj);}
   if(obj.texture.key!==FROST_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(FROST_INK_ATLAS,frame);
-  obj.setPosition(pose.x,pose.y).setDisplaySize(pose.width,pose.height).setRotation(pose.angle||0).setAlpha(pose.alpha).setVisible(true).clearTint();return true;
+  obj.setOrigin(.5).setFlipX(false).setPosition(pose.x,pose.y).setDisplaySize(pose.width,pose.height).setRotation(pose.angle||0).setAlpha(pose.alpha).setVisible(true).clearTint();return true;
  }
  frostBearFall(z:any,p:number){
   return this.frostSprite(FROST_INK_FRAMES.icicle,frostIciclePose(z,p,this.reduced.matches));

@@ -1,3 +1,4 @@
+import {kingTelegraph} from './phantom-king.mjs';
 import {dragonTelegraph} from './volcano-dragon.mjs';
 import {frostBearTelegraph} from './frost-bear.mjs';
 // Late-game dungeon behavior is separate from the original five stages.
@@ -61,13 +62,7 @@ export function lateTelegraph(stage,e,target,random=Math.random){
    return {...circle(target.x,target.y,62),remaining:1.15,pattern:'幽鎖追擊',extra:[circle(target.x-115,target.y,50),...(angry?[circle(target.x+115,target.y,50)]:[])]};
  }
  if(stage==='volcano')return dragonTelegraph(e,target);
- if(n%2===0){
-  // Alternating cross-room sweep: there is always a clear gap perpendicular
-  // to the announced line; phase two adds a delayed-looking third mirror.
-  const dx=n%4===0?100:0,dy=n%4===0?0:100;
-  return {...circle(target.x,target.y,64),remaining:1.4,pattern:'幻鏡列陣',extra:[circle(target.x-dx,target.y-dy,58),circle(target.x+dx,target.y+dy,58)]};
- }
- return {...circle(e.x,e.y,176,72),remaining:1.2,pattern:'幻王月刃',extra:angry?[circle(target.x,target.y,48)]:[]};
+ return kingTelegraph(e,target);
 }
 export function lateGround(stage,position,hard){
  if(stage==='volcano')return [{...circle(position.x,position.y,70),remaining:1.35,kind:'熔岩地裂'},...(hard?[{...circle(position.x+125,position.y-75,52),remaining:1.85,kind:'熔岩地裂'}]:[])];
