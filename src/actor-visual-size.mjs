@@ -1,6 +1,7 @@
 // Render-only size policy. Keep combat radii, range, damage, movement, and
 // authored source atlases independent from presentation.
 export const actorVisualScale=(stage,o)=>{
+ if(o?.kind==='treantFlower')return 1;
  if(o?.objectiveKind||o?.ritualAnchor)return 1;
  if(o?.kind==='boss'&&!o?.job){
   if(['forest','marsh','ruins','shrine','volcano','castle','moonprison','frost','bloom','toxin','pollen','roots'].includes(stage))return .5;

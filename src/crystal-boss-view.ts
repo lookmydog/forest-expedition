@@ -38,8 +38,8 @@ export function crystalWarning(ground:G,over:G,e:any,q:any,p:number,cheap:boolea
  if(q.pattern===CRYSTAL_PATTERNS[2]){
   // No circular warning or damage field: expose exactly five initial cores.
   for(let i=0;i<5;i++){const angle=(q.angle||e.facing||0)+i*Math.PI*2/5,xx=q.x+Math.cos(angle)*46,yy=q.y+Math.sin(angle)*46;
-   ground.fillStyle(0x7e92ef,.14*p).fillCircle(xx,yy,15);over.lineStyle(1.5,0xa6d8ff,.5+p*.3).strokeCircle(xx,yy,16);
-   prism(over,xx,yy-5,5+4*p,angle+Math.PI/2,.48+.42*p);
+   ground.fillStyle(0x7e92ef,.14*p).fillCircle(xx,yy,30);over.lineStyle(1.5,0xa6d8ff,.5+p*.3).strokeCircle(xx,yy,32);
+   prism(over,xx,yy-5,10+8*p,angle+Math.PI/2,.48+.42*p);
   }return;
  }
  const pts=attackOutline(q);
@@ -55,7 +55,7 @@ export function crystalWarning(ground:G,over:G,e:any,q:any,p:number,cheap:boolea
  const side=q.halfWidth*(1-p);
  for(const sign of [-1,1])line(over,beamPoint(q,0,side*sign),beamPoint(q,q.radius,side*sign),3.4,0xff6d64,.98);
  if(q.beamLocked){
-  // Hold the merged red line and pulse the footprint for one second.
+  // Legacy saved casts may still have a hold; new overlap fires immediately.
   polygon(ground,pts,0xff7555,.16+.16*(1-q.remaining));
   line(over,beamPoint(q,0,0),beamPoint(q,q.radius,0),4.5,0xff504a,1);
  }
@@ -75,8 +75,8 @@ export function crystalGroundHazard(g:G,h:any,t:number,cheap:boolean){
  const alpha=clamp(h.ttl/.24);
  g.fillStyle(0x99b4ff,.15*alpha).fillCircle(h.x,h.y,h.radius);
  g.lineStyle(1.2,0xc1e8ff,.52*alpha).strokeCircle(h.x,h.y,h.radius);
- for(let i=1;i<=(cheap?2:4);i++){const old=crystalShardPosition(h,Math.max(0,h.age-i*.045));g.fillStyle(0x8f9cff,.16*alpha/i).fillCircle(old.x,old.y-4,7/i);}
- prism(g,h.x,h.y-4,10,angle,alpha);
+ for(let i=1;i<=(cheap?2:4);i++){const old=crystalShardPosition(h,Math.max(0,h.age-i*.045));g.fillStyle(0x8f9cff,.16*alpha/i).fillCircle(old.x,old.y-4,14/i);}
+ prism(g,h.x,h.y-8,20,angle,alpha);
 }
 export function crystalChargeMotion(g:G,e:any,cheap:boolean){
  const c=e.crystalCharge,angle=c.angle,r=Math.min(c.travelled,100);

@@ -34,8 +34,8 @@ test('new mushroom split exact odd HP budgets, old unfinished challenge preserve
 test('real ten-king third round and abyss floor 3: crystal charge lays one-second mines, tracked beam locks, five expanding crystals',()=>{
  for(const [mode,wave] of [['rush',3],['abyss',3]]){
   const {g,p,boss}=end(mode,wave);assert.equal(g.stage,'ruins');assert.equal(boss.maxHp,budget(mode,wave));assert.equal(boss.hp,boss.maxHp);
-  let q=ready(g,p,boss,0);assert.equal(q.pattern,CRYSTAL_PATTERNS[0]);assert.equal(q.halfWidth,60);q.remaining=.01;step(g,.05);assert(boss.crystalCharge);p.inv=99;while(boss.crystalCharge)step(g,.05);assert(g.hazards.some(h=>h.kind==='crystalMine'));assert(g.hazards.every(h=>h.kind!=='crystalMine'||h.detonateAt-g.time<=CRYSTAL_MINE_DELAY));
-  q=ready(g,p,boss,1);assert.equal(q.pattern,CRYSTAL_PATTERNS[1]);p.y=350;step(g,.05);assert(q.angle>0);p.y=300;while(!q.beamLocked)step(g,.05);assert.equal(q.remaining,CRYSTAL_BEAM_HOLD);assert(Math.abs(q.radius-crystalBeamLength(boss,0))<.001);p.inv=99;for(let i=0;i<20;i++)step(g,.05);assert(g.fx.some(f=>f.pattern===CRYSTAL_PATTERNS[1]));
+  let q=ready(g,p,boss,0);assert.equal(q.pattern,CRYSTAL_PATTERNS[0]);assert.equal(q.halfWidth,90);q.remaining=.01;step(g,.05);assert(boss.crystalCharge);p.inv=99;while(boss.crystalCharge)step(g,.05);assert(g.hazards.some(h=>h.kind==='crystalMine'));assert(g.hazards.every(h=>h.kind!=='crystalMine'||h.detonateAt-g.time<=CRYSTAL_MINE_DELAY));
+  q=ready(g,p,boss,1);assert.equal(q.pattern,CRYSTAL_PATTERNS[1]);p.y=350;step(g,.05);assert(q.angle>0);p.y=300;p.inv=99;while(boss.telegraph===q)step(g,.05);assert.equal(q.remaining,CRYSTAL_BEAM_HOLD);assert(Math.abs(q.radius-crystalBeamLength(boss,0))<.001);assert(g.fx.some(f=>f.pattern===CRYSTAL_PATTERNS[1]));
   q=ready(g,p,boss,2);assert.equal(q.pattern,CRYSTAL_PATTERNS[2]);q.remaining=.01;step(g,.05);const shards=g.hazards.filter(h=>h.kind==='crystalShard');assert.equal(shards.length,5);assert(shards.every(h=>h.ttl<=CRYSTAL_SHARD_LIFE));assert(Math.abs(CRYSTAL_SHARD_ANGULAR_SPEED-1.755)<1e-8);boss.hp=0;step(g,.05);assert(!g.hazards.some(h=>h.kind==='crystalShard'));assert.equal(g.phase,'passage');
  }
 });

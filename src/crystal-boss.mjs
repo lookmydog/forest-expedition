@@ -28,7 +28,7 @@ export const CRYSTAL_SHARD_LIFE=5.4;
 export const CRYSTAL_SHARD_RADIAL_SPEED=210;
 export const CRYSTAL_SHARD_ANGULAR_SPEED=1.35*1.30;
 export const CRYSTAL_BEAM_CONVERGE=.725;
-export const CRYSTAL_BEAM_HOLD=1;
+export const CRYSTAL_BEAM_HOLD=0;
 // Exact forward intersection with the room boundary: beam spans the arena.
 export function crystalBeamLength(e,angle){
  const dx=Math.cos(angle),dy=Math.sin(angle);
@@ -44,13 +44,13 @@ export function crystalBeamProgress(q){
  return q.beamHold==null?clamp(1-q.remaining/Math.max(.01,q.total||q.remaining),0,1):clamp(1-(q.remaining-q.beamHold)/CRYSTAL_BEAM_CONVERGE,0,1);
 }
 
-export const CRYSTAL_SHARD_RADIUS=16;
+export const CRYSTAL_SHARD_RADIUS=32;
 export function crystalTelegraph(e,target,g){
  const i=(Math.max(1,e.pattern||1)-1)%3,angle=length(e,target)>.01?Math.atan2(target.y-e.y,target.x-e.x):Number.isFinite(e.facing)?e.facing:Math.PI/2;
  if(i===0){const requested=clamp(length(e,target)+155,140,e.phase2?420:380),distance=ray(e,angle,requested,g.walls,26);
   // When facing directly into an arena edge, charge safely in place rather
   // than warn a path outside the room. Normal live targets always give path.
-  return {shape:'strip',x:e.x,y:e.y,angle,halfWidth:60,radius:distance,remaining:1.28,pattern:CRYSTAL_PATTERNS[0]};
+  return {shape:'strip',x:e.x,y:e.y,angle,halfWidth:90,radius:distance,remaining:.64,pattern:CRYSTAL_PATTERNS[0]};
  }
  if(i===1){const distance=crystalBeamLength(e,angle);
   return {shape:'strip',x:e.x,y:e.y,angle,halfWidth:e.phase2?38:34,radius:distance,remaining:CRYSTAL_BEAM_CONVERGE+CRYSTAL_BEAM_HOLD,beamHold:CRYSTAL_BEAM_HOLD,beamLocked:false,targetId:target.id||"",pattern:CRYSTAL_PATTERNS[1]};

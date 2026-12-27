@@ -1,13 +1,13 @@
 import {STAR_PATTERNS,STAR_METEOR,STAR_SATELLITE,STAR_BURST,STAR_OPENING,isStarCrown,starPattern,starDamageScale,starHazard,starRays,starSatellites,starLinks,liveStars,starTelegraph,starBegin,starFinal} from './star-crown.mjs';
 import {WARDEN_PATTERNS,WARDEN_ORB,WARDEN_OPENING,WARDEN_CHAIN_SPEED,wardenPattern,isMoonWarden,wardenDamageScale,wardenTelegraph,wardenCageLimit,wardenChains,wardenChainZone,wardenOrbs,tickWardenOrb,wardenPool} from './moon-warden.mjs';
-import {FOX_BOSS_PATTERNS,FOX_PILLAR,FOX_OPENING,foxBossPattern,isShrineFox,foxBossScale,foxTelegraph,foxSwap,foxShotPoint,steerFoxShot,foxFestivalHazards,foxCenter} from './shrine-fox.mjs';
+import {FOX_BOSS_PATTERNS,FOX_PILLAR,FOX_GHOST,FOX_OPENING,foxNextRing,foxGhostVolley,foxGhostShot,tickFoxGhost,foxBossPattern,isShrineFox,foxBossScale,foxTelegraph,foxSwap,foxShotPoint,steerFoxShot,foxFestivalHazards,foxCenter} from './shrine-fox.mjs';
 import {KING_PATTERNS,KING_CHARGE,KING_OPENING,KING_GHOST_SPEED,isPhantomKing,kingPattern,kingHidden,kingGhost,kingTelegraph,kingCross,kingWaves,kingWavePosition,kingWaveZone,kingOrderGhosts,kingBeginCharge,kingFog,kingDamageScale,kingDescent} from './phantom-king.mjs';
 import {DRAGON_PATTERNS,DRAGON_OPENING,DRAGON_LAVA_TIME,DRAGON_JUMP_TIME,isVolcanoDragon,dragonPattern,dragonTelegraph,dragonShot,dragonJump,dragonHazard,isDragonHazard,dragonHazardZone,dragonDamageScale,applyDragonBurn,tickDragonBurn} from './volcano-dragon.mjs';
 import {placeNewGate,protectNewGate,gateCanEnter} from './portal-safety.mjs';
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,isMoonKnight,allocateMoonKnight,moonKnightHpScale,moonPattern,moonTelegraph,groundCrescent,collapseReturn,moonWaves,moonWaveZone,moonHazard,moonDamageScale} from './moon-knight.mjs';
 import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,CRYSTAL_CHARGE_SPEED,CRYSTAL_MINE_SPACING,CRYSTAL_SHARD_LIFE,crystalPattern,isCrystalBoss,crystalTelegraph,beginCrystalCharge,crystalTravelZones,crystalMine,crystalShards,crystalShardPosition,crystalHazard,crystalInside,crystalDamageScale,updateCrystalBeam} from './crystal-boss.mjs';
-import {TREANT_PATTERNS,TREANT_BITE,treantPattern,isTreant,treantTelegraph,treantSeed,treantFlowerActors,treantDamageScale} from './treant-boss.mjs';
+import {TREANT_PATTERNS,TREANT_BITE,TREANT_SPIKES,TREANT_PELLET,TREANT_SEED_COUNT,TREANT_RETRACT,TREANT_FLOWER_CD,treantSpikes,treantVineSequence,treantPellet,treantPattern,isTreant,treantTelegraph,treantSeed,treantFlowerActors,treantDamageScale} from './treant-boss.mjs';
 import {mushroomBoss,mushroomAirborne,mushroomAttack,mushroomTelegraph,allocateMushroomBudget,mushroomChildren,mushroomDamageScale,applyMushroomPoison,tickMushroomPoison,MUSHROOM_JUMP,MUSHROOM_POISON,MUSHROOM_SPLIT} from './mushroom-boss.mjs';
 import {attackContains,attackZones} from './attack-geometry.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
@@ -1205,7 +1205,7 @@ if(kind==='warriorRend'){
  function enemyStrike(e,zones,pattern,options={}){
   const hitIds=options.hitIds,eligible=a=>!hitIds?.includes(a.id),collides=a=>zones.some(z=>attackContains(a,z)),mark=a=>{if(hitIds&&!hitIds.includes(a.id))hitIds.push(a.id);};
   const boss=e.kind==='boss',angry=boss&&e.hp<e.maxHp*.48,wolf=['wolf','lava_lizard','frost_wolf','root_wolf'].includes(e.kind),ranged=rangedMonster(e.kind),sentry=armoredMonster(e.kind);
-  if(!options.secondary){e.attackPose=.26;if(g.expedition||g.party)e.recovery=bossOpening(e,pattern);e.attackFacing=e.leap?e.facing:Number.isFinite(zones[0].angle)?zones[0].angle:Math.atan2(zones[0].y-e.y,zones[0].x-e.x);}if(!options.noFx)for(const z of zones)flash('enemy',z.x,z.y,z.radius,e.id,{pattern,monster:e.kind,inner:z.inner,...(z.shape?{shape:z.shape,angle:z.angle,halfAngle:z.halfAngle,halfWidth:z.halfWidth,shift:z.shift}:{}),ttl:wardenPattern(pattern)?.88:foxBossPattern(pattern)?.85:kingPattern(pattern)?.82:dragonPattern(pattern)?.95:moonPattern(pattern)?.72:frostBearPattern(pattern)||mushroomAttack(pattern)||treantPattern(pattern)?1.12:crystalPattern(pattern)?.90:.42,fromX:e.x,fromY:e.y});
+  if(!options.secondary){e.attackPose=.26;if(g.expedition||g.party)e.recovery=bossOpening(e,pattern);e.attackFacing=e.leap?e.facing:Number.isFinite(zones[0].angle)?zones[0].angle:Math.atan2(zones[0].y-e.y,zones[0].x-e.x);}if(!options.noFx)for(const z of zones)flash('enemy',z.x,z.y,z.radius,e.id,{pattern,monster:e.kind,inner:z.inner,...(z.shape?{shape:z.shape,angle:z.angle,halfAngle:z.halfAngle,halfWidth:z.halfWidth,shift:z.shift}:{}),ttl:wardenPattern(pattern)?.88:foxBossPattern(pattern)?.85:kingPattern(pattern)?.82:dragonPattern(pattern)?.95:moonPattern(pattern)?.72:frostBearPattern(pattern)||mushroomAttack(pattern)||treantPattern(pattern)?(pattern===TREANT_PATTERNS[2]?TREANT_RETRACT:pattern===TREANT_SPIKES?.70:1.12):crystalPattern(pattern)?.90:.42,fromX:e.x,fromY:e.y});
   for(const p of living)if(eligible(p)){if(rewardTimedDodge(p,zones)){variantDodge(p);fenrirGain(p,14+talentValue(p,'fn_perfect'));flash('combo',p.x,p.y-46,0,p.id,{ttl:.72,text:'完美閃避 · CD−0.25s'});}const d=p.foxDodgeOrigin;if(d?.ttl>0&&zones.some(z=>attackContains(d,z))&&(p.inv>0||!zones.some(z=>attackContains(p,z))))foxDodgeReward(p);}
   for(const p of living)if(p.hp>0&&eligible(p)&&collides(p)){
    mark(p);if(p.inv>0){foxDodgeReward(p);continue;}
@@ -1234,15 +1234,16 @@ if(kind==='warriorRend'){
   if(e.foxBossOpening&&!(e.recovery>0))delete e.foxBossOpening;
   if(e.wardenOpening&&!(e.recovery>0))delete e.wardenOpening;
   if(e.starOpening&&!(e.recovery>0))delete e.starOpening;
+  const treantBusy=isTreant(g,e)&&(treantVineSequence(e.telegraph)||e.telegraph?.pattern===TREANT_PATTERNS[1]);
   const starBusy=isStarCrown(g.stage,e)&&(starPattern(e.telegraph?.pattern)||e.starOpening||g.hazards.some(h=>starHazard(h)&&h.owner===e.id&&h.ttl>0));
   const wardenBusy=isMoonWarden(g.stage,e)&&(wardenPattern(e.telegraph?.pattern)||e.wardenOpening);
   if(g.stage==='moonprison'&&['locksentinel','shadowbat'].includes(e.kind))e.wardenGlow=g.enemies.some(a=>isMoonWarden(g.stage,a)&&a.hp>0&&a.telegraph?.pattern===WARDEN_PATTERNS[1]);
   if(g.stage==='shrine'&&e.kind==='wisp')e.foxResonance=g.enemies.some(a=>isShrineFox(g.stage,a)&&a.hp>0&&a.telegraph?.pattern===FOX_BOSS_PATTERNS[0]);
-  const foxBusy=isShrineFox(g.stage,e)&&(foxBossPattern(e.telegraph?.pattern)||e.foxBossOpening);
+  const foxBusy=isShrineFox(g.stage,e)&&(foxBossPattern(e.telegraph?.pattern)||e.foxBossOpening||g.hazards.some(h=>h.kind==='foxGhostVolley'&&h.owner===e.id&&h.ttl>0));
   const kingBusy=isPhantomKing(g.stage,e)&&(kingPattern(e.telegraph?.pattern)||e.kingOpening);
   const dragonBusy=isVolcanoDragon(g.stage,e)&&(dragonPattern(e.telegraph?.pattern)||e.dragonOpening||g.hazards.some(h=>isDragonHazard(h)&&h.owner===e.id&&h.ttl>0));
-  if(g.expedition&&e.kind==='boss'&&!e.mushroomChild&&!e.phase2&&e.hp<e.maxHp*.48&&!dragonBusy&&!kingBusy&&!foxBusy&&!wardenBusy&&!starBusy&&!(isMoonKnight(g,e)&&[MOON_PATTERNS[2],MOON_PATTERNS[3],MOON_COLLAPSE_RETURN].includes(e.telegraph?.pattern))){e.phase2=true;e.recovery=0;e.awakenTime=1.0;e.cd=.9;delete e.telegraph;delete e.crystalCharge;flash('enemy',e.x,e.y,90,e.id,{ttl:1,text:'第二階段・覺醒'});if(chapterRitualRequired(g,e)||g.advanced&&(!g.tiered||e.secretGuardian||['nightmare','abyss'].includes(g.difficulty)))beginRitual(e);else {const kind=g.stage==='forest'?'wolf':g.stage==='marsh'?'spore':g.stage==='ruins'?'wisp':g.stage==='volcano'?'ember':g.stage==='castle'?'mirror':g.stage==='moonprison'?'locksentinel':g.stage==='frost'?'ice_sprite':g.stage==='astral'?'star_knight':g.stage==='bloom'?'thornling':CHAPTER_THREE_REINFORCE[g.stage]||'phantom';for(let j=0;j<(g.hard?2:1);j++){const pos=freePosition(e.x+(j?100:-100),e.y+70,g.walls);g.enemies.push({id:e.id+'-reinforce-'+j,kind,...pos,hp:Math.round(e.maxHp/moonKnightHpScale(e)*.14),maxHp:Math.round(e.maxHp/moonKnightHpScale(e)*.14),cd:1.5,slow:0,armor:0,frozen:0,pattern:0});}}}
-  if((chapterThirdPhase(g,e)||g.tiered&&g.difficulty==='abyss')&&e.kind==='boss'&&!e.mushroomChild&&e.phase2&&!e.phase3&&!e.ritual&&!(e.awakenTime>0)&&e.hp<e.maxHp*.22&&!dragonBusy&&!kingBusy&&!foxBusy&&!wardenBusy&&!starBusy&&!(isMoonKnight(g,e)&&[MOON_PATTERNS[2],MOON_PATTERNS[3],MOON_COLLAPSE_RETURN].includes(e.telegraph?.pattern))){e.phase3=true;e.recovery=0;e.awakenTime=1;e.cd=.65;delete e.telegraph;delete e.crystalCharge;flash('enemy',e.x,e.y,90,e.id,{ttl:1.1,text:g.stage==='rose'?'第三階段・黑薔薇終焉':'第三階段・深淵解放'});beginRitual(e,3);}
+  if(g.expedition&&e.kind==='boss'&&!e.mushroomChild&&!e.phase2&&e.hp<e.maxHp*.48&&!dragonBusy&&!kingBusy&&!foxBusy&&!wardenBusy&&!starBusy&&!treantBusy&&!(isMoonKnight(g,e)&&[MOON_PATTERNS[2],MOON_PATTERNS[3],MOON_COLLAPSE_RETURN].includes(e.telegraph?.pattern))){e.phase2=true;e.recovery=0;e.awakenTime=1.0;e.cd=.9;delete e.telegraph;delete e.crystalCharge;flash('enemy',e.x,e.y,90,e.id,{ttl:1,text:'第二階段・覺醒'});if(chapterRitualRequired(g,e)||g.advanced&&(!g.tiered||e.secretGuardian||['nightmare','abyss'].includes(g.difficulty)))beginRitual(e);else {const kind=g.stage==='forest'?'wolf':g.stage==='marsh'?'spore':g.stage==='ruins'?'wisp':g.stage==='volcano'?'ember':g.stage==='castle'?'mirror':g.stage==='moonprison'?'locksentinel':g.stage==='frost'?'ice_sprite':g.stage==='astral'?'star_knight':g.stage==='bloom'?'thornling':CHAPTER_THREE_REINFORCE[g.stage]||'phantom';for(let j=0;j<(g.hard?2:1);j++){const pos=freePosition(e.x+(j?100:-100),e.y+70,g.walls);g.enemies.push({id:e.id+'-reinforce-'+j,kind,...pos,hp:Math.round(e.maxHp/moonKnightHpScale(e)*.14),maxHp:Math.round(e.maxHp/moonKnightHpScale(e)*.14),cd:1.5,slow:0,armor:0,frozen:0,pattern:0});}}}
+  if((chapterThirdPhase(g,e)||g.tiered&&g.difficulty==='abyss')&&e.kind==='boss'&&!e.mushroomChild&&e.phase2&&!e.phase3&&!e.ritual&&!(e.awakenTime>0)&&e.hp<e.maxHp*.22&&!dragonBusy&&!kingBusy&&!foxBusy&&!wardenBusy&&!starBusy&&!treantBusy&&!(isMoonKnight(g,e)&&[MOON_PATTERNS[2],MOON_PATTERNS[3],MOON_COLLAPSE_RETURN].includes(e.telegraph?.pattern))){e.phase3=true;e.recovery=0;e.awakenTime=1;e.cd=.65;delete e.telegraph;delete e.crystalCharge;flash('enemy',e.x,e.y,90,e.id,{ttl:1.1,text:g.stage==='rose'?'第三階段・黑薔薇終焉':'第三階段・深淵解放'});beginRitual(e,3);}
   if(e.ritualAnchor){e.hit=Math.max(0,(e.hit||0)-dt);e.walk=0;continue;}if(processRitual(e)){e.hit=Math.max(0,(e.hit||0)-dt);continue;}
   e.hit=Math.max(0,(e.hit||0)-dt);e.stagger=Math.max(0,(e.stagger||0)-dt);if(e.recoil?.time>0){const a=e.recoil,part=Math.min(a.left,a.left*dt/a.time);move(e,a.dx*part,a.dy*part);a.left-=part;a.time=Math.max(0,a.time-dt);}e.armor=Math.max(0,e.armor-dt);e.frozen=Math.max(0,e.frozen-dt);
   tickMoonMarks(e,dt);
@@ -1274,15 +1275,16 @@ if(kind==='warriorRend'){
   if(g.stage==='moonprison'&&e.kind!=='boss'&&!e.ritualAnchor&&g.enemies.some(a=>isMoonWarden(g.stage,a)&&a.hp>0&&(a.telegraph?.pattern===WARDEN_PATTERNS[2]||a.wardenOpening))){delete e.telegraph;e.walk=0;e.cd=Math.max(.9,e.cd);continue;}
   if(g.stage==='shrine'&&e.kind!=='boss'&&!e.ritualAnchor&&g.enemies.some(a=>isShrineFox(g.stage,a)&&a.hp>0&&(a.telegraph?.pattern===FOX_BOSS_PATTERNS[2]||a.foxBossOpening))){delete e.telegraph;e.walk=0;e.cd=Math.max(.9,e.cd);continue;}
   if(g.stage==='castle'&&kingGhost(e)&&g.enemies.some(a=>isPhantomKing(g.stage,a)&&a.hp>0&&(kingHidden(a)||a.kingOpening))){delete e.telegraph;e.walk=0;e.cd=Math.max(.9,e.cd);continue;}
+  if(g.stage==='forest'&&e.kind!=='boss'&&e.kind!=='treantFlower'&&!e.ritualAnchor&&g.enemies.some(a=>isTreant(g,a)&&a.hp>0&&treantVineSequence(a.telegraph))){delete e.telegraph;e.walk=0;e.cd=Math.max(.6,e.cd);continue;}
   if(e.kind==='treantFlower'){
    const owner=g.enemies.find(a=>a.id===e.plantOwner&&a.hp>0);
    if(e.foxCharm>0){e.foxCharm=Math.max(0,e.foxCharm-dt);delete e.telegraph;continue;}
    if(!owner||e.frozen>0||e.stagger>0||e.blindUntil>g.time){delete e.telegraph;continue;}
-   // Keep the safe lane truly safe: flowers cannot bite during the twin vine warning.
-   if(owner.telegraph?.pattern===TREANT_PATTERNS[2]){delete e.telegraph;e.cd=Math.max(.65,e.cd);continue;}
-   if(e.telegraph){e.telegraph.remaining-=dt;if(e.telegraph.remaining<=0){const zones=attackZones(e.telegraph);delete e.telegraph;enemyStrike(e,zones,TREANT_BITE);e.cd=2.65;}continue;}
-   e.cd-=dt;const target=living.filter(p=>p.hp>0&&Math.hypot(p.x-e.x,p.y-e.y)<108&&sight(e.x,e.y,p.x,p.y,g.walls)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
-   if(target&&e.cd<=0){e.facing=Math.atan2(target.y-e.y,target.x-e.x);e.telegraph={x:e.x,y:e.y,radius:88,remaining:1.12,total:1.12,pattern:TREANT_BITE};}
+   // Keep both alternating dodge lanes free of unrelated projectile fire.
+   if(treantVineSequence(owner.telegraph)){delete e.telegraph;e.cd=Math.max(.5,e.cd);continue;}
+   delete e.telegraph;e.cd-=dt;
+   const target=living.filter(p=>p.hp>0&&Math.hypot(p.x-e.x,p.y-e.y)<420&&sight(e.x,e.y,p.x,p.y,g.walls)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];
+   if(target&&e.cd<=1e-8){const h=treantPellet(e,target);e.facing=h.angle;e.attackPose=.22;g.hazards.push(h);e.cd=TREANT_FLOWER_CD;flash('flowerMuzzle',e.x,e.y,10,e.id,{angle:h.angle,ttl:.22});}
    continue;
   }
   if(tickEnemyTactic(g,e,dt))continue;
@@ -1337,10 +1339,15 @@ if(kind==='warriorRend'){
     if(pattern===FOX_BOSS_PATTERNS[0]){
      for(const h of q.shots){Object.assign(h,foxShotPoint(h,0));g.hazards.push(h);}
      e.attackPose=.65;e.recovery=1.05;e.cd=1.9;flash('enemy',e.x,e.y,28,e.id,{pattern,ttl:.3});
+    }else if(pattern===FOX_BOSS_PATTERNS[1]&&q.ghostVolley){
+     const tracked=living.find(p=>p.hp>0&&p.id===q.targetId)||target;g.hazards.push(foxGhostVolley(e,q,tracked));e.attackPose=.65;e.recovery=.0;e.cd=1.8;
     }else if(pattern===FOX_BOSS_PATTERNS[1]){
      enemyStrike(e,zones,pattern,{noFx:true});
      flash('enemy',e.x,e.y,200,e.id,{pattern,zones,points:q.points,slot:q.slot,ttl:.85});
      e.recovery=1.05;e.cd=1.4;
+    }else if(q.stage==='concentric'){
+     enemyStrike(e,[zones[0]],pattern,{noFx:true});flash('enemy',q.x,q.y,q.radius,e.id,{pattern,inner:q.inner,ringIndex:q.ringIndex,ttl:.55});
+     const next=foxNextRing(q);if(next){e.telegraph=next;e.recovery=0;}else{e.hopHeight=0;e.foxBossOpening=true;e.recovery=FOX_OPENING;e.cd=FOX_OPENING;}
     }else if(q.stage==='ring'){
      g.hazards.push(...foxFestivalHazards(e,q));e.telegraph=foxCenter(q);e.recovery=0;
     }else{
@@ -1388,10 +1395,10 @@ if(kind==='warriorRend'){
    }
    if(g.expedition&&['彈跳撞擊','狼牙撲擊','熔岩蜥撲擊','霜牙撲擊','古根狼撲擊'].includes(pattern)){const [lx,ly]=unit(x-e.x,y-e.y),distance=Math.min(Math.hypot(x-e.x,y-e.y),['wolf','lava_lizard','frost_wolf','root_wolf'].includes(e.kind)?155:175);e.leap={ox:e.x,oy:e.y,tx:e.x+lx*distance,ty:e.y+ly*distance,elapsed:0,duration:['wolf','lava_lizard','frost_wolf','root_wolf'].includes(e.kind)?.23:.34,radius,pattern};e.facing=Math.atan2(ly,lx);continue;}
    if(pattern===MUSHROOM_JUMP){e.x=x;e.y=y;e.hopHeight=0;}enemyStrike(e,zones,pattern);
-   if(isTreant(g,e)&&pattern===TREANT_PATTERNS[1]&&shot<3&&e.hp>0){const next=living.filter(p=>p.hp>0).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];if(next){e.telegraph=treantSeed(e,next,shot+1);if(g.party)e.telegraph.targetId=next.id;e.recovery=0;}}
-   if(isTreant(g,e)&&pattern===TREANT_PATTERNS[2]){e.recovery=1.05;e.cd=1.4;}
+   if(isTreant(g,e)&&pattern===TREANT_PATTERNS[1]&&shot<TREANT_SEED_COUNT&&e.hp>0){const next=living.filter(p=>p.hp>0).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];if(next){e.telegraph=treantSeed(e,next,shot+1);if(g.party)e.telegraph.targetId=next.id;e.recovery=0;}}
+   if(isTreant(g,e)&&pattern===TREANT_PATTERNS[2]){e.telegraph=treantSpikes(e,q);e.recovery=0;}if(isTreant(g,e)&&pattern===TREANT_SPIKES){e.recovery=1.05;e.cd=1.4;}
    }continue;}
-  if(e.kind!=='boss'&&e.blindUntil>g.time){e.walk=0;continue;}if(e.frozen>0||e.awakenTime>0||e.stagger>0){e.walk=0;continue;}if(g.hazards.some(h=>(isDragonHazard(h)||starHazard(h))&&h.owner===e.id&&h.ttl>0)){e.walk=0;continue;}if(e.starActive)delete e.starActive;if(e.recovery>0){e.walk=0;e.cd=Math.max(0,e.cd-dt);continue;}
+  if(e.kind!=='boss'&&e.blindUntil>g.time){e.walk=0;continue;}if(e.frozen>0||e.awakenTime>0||e.stagger>0){e.walk=0;continue;}if(g.hazards.some(h=>(isDragonHazard(h)||starHazard(h)||h.kind==='foxGhostVolley')&&h.owner===e.id&&h.ttl>0)){e.walk=0;continue;}if(e.starActive)delete e.starActive;if(e.recovery>0){e.walk=0;e.cd=Math.max(0,e.cd-dt);continue;}
   const x=target.x-e.x,y=target.y-e.y,d=Math.hypot(x,y);e.cd-=dt;e.slow=Math.max(0,e.slow-dt);
   const range=boss?(isRoseDragon(g.stage,e)?ROSE_DRAGON.range:isMoonKnight(g,e)?285:isVolcanoDragon(g.stage,e)?310:isPhantomKing(g.stage,e)?285:isShrineFox(g.stage,e)?285:isMoonWarden(g.stage,e)?285:isStarCrown(g.stage,e)?330:225):ranged?290:wolf?(g.expedition?152:105):sentry?110:(g.expedition?165:62);e.facing=Math.atan2(y,x);
   // Ranged enemies actually retreat to maintain a firing gap, then resume attacks.
@@ -1409,12 +1416,20 @@ if(kind==='warriorRend'){
   }else e.walk=0;
  }
  if(g.room?.event==='patrol'){for(const e of g.enemies)if(e.patrolGuard&&e.hp>0){recordPatrolTravel(e,e.patrolX,e.patrolY);e.patrolX=e.x;e.patrolY=e.y;}}
- if(g.terrain){const t=g.terrain;if(g.enemies.some(e=>isStarCrown(g.stage,e)&&e.hp>0&&(e.telegraph?.pattern===STAR_PATTERNS[3]||e.starOpening))){t.zones=[];t.next=Math.max(t.next,3);}if(g.enemies.some(e=>isMoonWarden(g.stage,e)&&e.hp>0&&(e.telegraph?.pattern===WARDEN_PATTERNS[2]||e.wardenOpening))){t.zones=[];t.next=Math.max(t.next,3);}if(g.enemies.some(e=>isShrineFox(g.stage,e)&&e.hp>0&&(e.telegraph?.pattern===FOX_BOSS_PATTERNS[2]||e.foxBossOpening))){t.zones=[];t.next=Math.max(t.next,3);}t.next-=dt;
+ if(g.terrain){const t=g.terrain;if(g.enemies.some(e=>isTreant(g,e)&&e.hp>0&&treantVineSequence(e.telegraph))){t.zones=[];t.next=Math.max(t.next,2);}if(g.enemies.some(e=>isStarCrown(g.stage,e)&&e.hp>0&&(e.telegraph?.pattern===STAR_PATTERNS[3]||e.starOpening))){t.zones=[];t.next=Math.max(t.next,3);}if(g.enemies.some(e=>isMoonWarden(g.stage,e)&&e.hp>0&&(e.telegraph?.pattern===WARDEN_PATTERNS[2]||e.wardenOpening))){t.zones=[];t.next=Math.max(t.next,3);}if(g.enemies.some(e=>isShrineFox(g.stage,e)&&e.hp>0&&(e.telegraph?.pattern===FOX_BOSS_PATTERNS[2]||e.foxBossOpening))){t.zones=[];t.next=Math.max(t.next,3);}t.next-=dt;
   if(t.next<=0&&living.some(p=>p.hp>0)){const p=living.find(p=>p.hp>0),kind=({forest:'藤蔓束縛',marsh:'毒沼湧泉',ruins:'冰霜裂縫',temple:'月蝕地脈',shrine:'狐火地脈',volcano:'熔岩地裂',castle:'幻鏡裂隙',moonprison:'鎖月印記',frost:'霜晶裂隙',astral:'星墜印記',bloom:'枯根侵蝕',...CHAPTER_THREE_TERRAIN})[g.stage];const pos=freePosition(p.x,p.y,g.walls,10);t.zones=[{...pos,radius:['temple','shrine'].includes(g.stage)?100:75,inner:['temple','shrine'].includes(g.stage)?37:0,remaining:1.25,kind}];if(g.hard)t.zones.push({...freePosition(clamp(p.x+100,40,920),clamp(p.y-85,40,600),g.walls,10),radius:52,inner:0,remaining:1.65,kind});const special=lateGround(g.stage,pos,g.hard);if(special)t.zones=special;t.next=g.tiered&&g.difficulty==='abyss'?5.8:g.tiered&&g.difficulty==='nightmare'?6.7:g.hard?7.6:11;}
   for(const z of t.zones){z.remaining-=dt;if(z.remaining<=0){flash('enemy',z.x,z.y,z.radius,'terrain',{pattern:z.kind,inner:z.inner});for(const p of living){if(rewardTimedDodge(p,[z])){fenrirGain(p,14+talentValue(p,'fn_perfect'));flash('combo',p.x,p.y-46,0,p.id,{ttl:.72,text:'完美閃避 · CD−0.25s'});}const d=Math.hypot(p.x-z.x,p.y-z.y);if(p.hp>0&&d<z.radius&&d>=(z.inner||0)){if(p.inv>0){foxDodgeReward(p);continue;}const damage=Math.max(1,Math.round((g.tiered?12*difficultyDamage(g):g.hard?19:12)*combatBonuses(p).defense*treasureHazard(p)*((p.shield>0&&(!balanced(p)||!p.shieldRecovery))?.3:1)));p.hp=Math.max(0,p.hp-damage);p.inv=.35;p.hurtTime=.19;if(['forest','ruins','frost','bloom','roots'].includes(g.stage))p.terrainSlow=2;flash('hurt',p.x,p.y-20,0,p.id,{ttl:.75,text:'−'+damage});}}if(g.stage==='marsh'||g.stage==='volcano'||g.stage==='toxin')g.hazards.push({x:z.x,y:z.y,radius:z.radius,ttl:3.4,tick:.5,kind:g.stage==='volcano'?'lava':'poison'});}}
   t.zones=t.zones.filter(z=>z.remaining>0);
  }
  for(const h of g.hazards){
+  if(h.kind==='treantPellet'){
+   const owner=g.enemies.find(e=>e.id===h.owner&&e.hp>0),boss=g.enemies.find(e=>e.id===h.bossOwner&&e.hp>0);if(!owner||!boss||treantVineSequence(boss.telegraph)){h.ttl=0;continue;}
+   const old={x:h.x,y:h.y};h.ttl-=dt;h.x+=h.dx*250*dt;h.y+=h.dy*250*dt;
+   if(h.x<38||h.x>922||h.y<38||h.y>602||!sight(old.x,old.y,h.x,h.y,g.walls)){h.ttl=0;continue;}
+   const z=[...crystalTravelZones(old,h,h.radius,h.angle),{x:h.x,y:h.y,radius:h.radius}];
+   enemyStrike(owner,z,TREANT_PELLET,{secondary:true,noFx:true,hitIds:h.hitIds});
+   if(h.hitIds.length){h.ttl=0;flash('enemy',h.x,h.y,13,owner.id,{pattern:TREANT_PELLET,ttl:.30});}continue;
+  }
   if(starHazard(h)){
    const owner=g.enemies.find(e=>e.id===h.owner&&e.hp>0);if(!owner){h.ttl=0;continue;}
    const start=h.age;h.age=Math.min(h.life,h.age+dt);h.ttl=Math.max(0,h.life-h.age);
@@ -1443,8 +1458,19 @@ if(kind==='warriorRend'){
    if((active&&living.some(p=>p.hp>0&&Math.hypot(p.x-h.x,p.y-h.y)<h.radius+4))||h.ttl<=0){h.ttl=0;enemyStrike(owner,[{x:h.x,y:h.y,radius:42}],WARDEN_ORB,{secondary:true,noFx:true,hitIds:h.hitIds});flash('enemy',h.x,h.y,42,owner.id,{pattern:WARDEN_ORB,ttl:.75});g.hazards.push(wardenPool(owner,h));}
    continue;
   }
+  if(h.kind==='foxGhostVolley'||h.kind==='foxGhostShot'){
+   const owner=g.enemies.find(e=>e.id===h.owner&&e.hp>0);if(!owner||owner.telegraph?.stage==='concentric'){h.ttl=0;continue;}
+   const target=living.find(p=>p.id===h.targetId&&p.hp>0)||living.find(p=>p.hp>0);
+   if(h.kind==='foxGhostVolley'){
+    h.age+=dt;h.ttl=Math.max(0,h.life-h.age);for(const o of h.orbs)if(!o.fired&&h.age>=o.delay){o.fired=true;if(target)g.hazards.push(foxGhostShot(owner,o,target));}
+    if(h.ttl<=1e-8){owner.recovery=.85;owner.cd=1.15;}continue;
+   }
+   const old={x:h.x,y:h.y};tickFoxGhost(h,target,dt);if(h.x<38||h.x>922||h.y<38||h.y>602){h.ttl=0;continue;}
+   enemyStrike(owner,[...crystalTravelZones(old,h,h.radius),{x:h.x,y:h.y,radius:h.radius}],FOX_GHOST,{secondary:true,noFx:true,hitIds:h.hitIds});
+   if(h.hitIds.length){h.ttl=0;flash('enemy',h.x,h.y,24,owner.id,{pattern:FOX_GHOST,ttl:.42});}continue;
+  }
   if(h.kind==='foxBossShot'||h.kind==='foxBossPillar'){
-   const owner=g.enemies.find(e=>e.id===h.owner&&e.hp>0);if(!owner){h.ttl=0;continue;}
+   const owner=g.enemies.find(e=>e.id===h.owner&&e.hp>0);if(!owner||owner.telegraph?.stage==='concentric'){h.ttl=0;continue;}
    if(h.kind==='foxBossPillar'){h.remaining-=dt;h.ttl=h.remaining;if(h.remaining<=1e-8){enemyStrike(owner,[h],FOX_PILLAR,{secondary:true,noFx:true});flash('enemy',h.x,h.y,h.radius,owner.id,{pattern:FOX_PILLAR,color:h.color,ttl:.68});}continue;}
    steerFoxShot(h,living.find(p=>p.id===h.targetId),dt);const start=h.age,end=Math.min(h.life,start+dt),zones=[];let previous={x:h.x,y:h.y};const steps=Math.max(1,Math.ceil((end-start)/.0125));
    for(let j=1;j<=steps;j++){const point=foxShotPoint(h,start+(end-start)*j/steps);zones.push(...crystalTravelZones(previous,point,h.radius),{...point,radius:h.radius});previous=point;}
@@ -1453,7 +1479,7 @@ if(kind==='warriorRend'){
    enemyStrike(owner,zones,h.pattern,{secondary:true,noFx:true,hitIds:h.hitIds});Object.assign(h,previous);
    if(h.ttl<=0){const pos=freePosition(clamp(h.x,42,918),clamp(h.y,42,598),g.walls,10);g.hazards.push({...pos,kind:'foxBossFire',owner:owner.id,color:h.color,radius:28,ttl:1.6,tick:.4,damageScale:.28});}continue;
   }
-  if(h.kind==='foxBossFire'&&!g.enemies.some(e=>e.id===h.owner&&e.hp>0)){h.ttl=0;continue;}
+  if(h.kind==='foxBossFire'&&!g.enemies.some(e=>e.id===h.owner&&e.hp>0&&e.telegraph?.stage!=='concentric')){h.ttl=0;continue;}
   if(h.kind==='kingWave'){
    const owner=g.enemies.find(a=>a.id===h.owner&&a.hp>0);if(!owner){h.ttl=0;continue;}
    const start=h.age,end=Math.min(h.life,start+dt),z=kingWaveZone(h,start,end);
