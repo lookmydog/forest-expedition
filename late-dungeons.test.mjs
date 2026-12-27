@@ -28,13 +28,13 @@ test('lava warning then real damaging pool; outside radius safe',()=>{
 test('volcano boss and castle boss announce differentiated safe areas and phase two',()=>{
  for(const stage of ['volcano','castle']){
   const {g,p,boss}=finalRoom(stage);g.walls=[];g.enemies=[boss];boss.x=480;boss.y=240;p.x=480;p.y=360;boss.cd=.01;g.terrain.next=999;
-  tick(g);assert.equal(boss.telegraph.pattern,stage==='volcano'?'連環熔火彈':'幻王月刃');assert(boss.telegraph.remaining>1);const hp=p.hp;
+  tick(g);assert.equal(boss.telegraph.pattern,stage==='volcano'?'連環熔火彈':'幽影裂空斬');assert(boss.telegraph.remaining>1);const hp=p.hp;
   p.x=850;p.y=500;tick(g,23);assert.equal(p.hp,hp);
   delete boss.telegraph;boss.hp=Math.floor(boss.maxHp*.4);tick(g);assert(boss.phase2);assert(g.enemies.some(e=>e.kind===(stage==='volcano'?'ember':'mirror')));
  }
  const e={kind:'boss',x:500,y:300,hp:10,maxHp:100,pattern:2},target={x:350,y:320};
  const molten=lateTelegraph('volcano',e,target),mirror=lateTelegraph('castle',e,target);
- assert.equal(molten.pattern,'熾焰掃射');assert.equal(molten.shape,'sector');assert.equal(mirror.pattern,'幻鏡列陣');assert.equal(mirror.extra.length,2);
+ assert.equal(molten.pattern,'熾焰掃射');assert.equal(molten.shape,'sector');assert.equal(mirror.pattern,'幻影敕令');
  assert.equal(lateGround('castle',target,false)[0].inner,44);
 });
 test('new fully starred burn card applies damage only when socketed and equipped',()=>{

@@ -1,3 +1,4 @@
+import {KING_PATTERNS} from './phantom-king.mjs';
 import {DRAGON_PATTERNS} from './volcano-dragon.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
 // Convert actual simulation events into audio cues, independently of the renderer.
@@ -12,6 +13,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='enemy'){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
   if(frostBearPattern(f.pattern))return 'ice';
+  if(f.pattern===KING_PATTERNS[2])return 'heavy';if(f.pattern===KING_PATTERNS[0])return 'moonSlash';if(f.pattern===KING_PATTERNS[1])return 'moonField';
   if(f.pattern===DRAGON_PATTERNS[2])return 'dragonStrike';if(DRAGON_PATTERNS.includes(f.pattern))return 'fire';
   return stage==='rose'&&f.monster==='boss'?'dragonStrike':'enemyStrike';
  }
