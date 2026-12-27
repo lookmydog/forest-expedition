@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
+import {collapseWarningArt,collapseImpact,MoonCollapseArt} from './moon-collapse-view';
 import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,moonShape,moonOutline} from './moon-knight.mjs';
 type G=Phaser.GameObjects.Graphics;
 type P={x:number,y:number};
@@ -41,7 +42,7 @@ function blade(g:G,z:any,alpha:number,cheap:boolean,progress=1){
   g.fillStyle(i%2?0xf8dcab:0xe8d9ff,.85*alpha).fillCircle(x,y,1.4+i%2);
  }
 }
-export function moonWarning(g:G,over:G,e:any,q:any,p:number,cheap:boolean){
+export function moonWarning(g:G,over:G,e:any,q:any,p:number,cheap:boolean,art?:MoonCollapseArt){
  p=clamp(p);
  if(!moonShape(q)){
   const pts=attackOutline(q);fill(g,pts,0xc43231,.13+.12*p);edge(over,pts,0xff7560,.96,2.5);
@@ -63,6 +64,7 @@ export function moonWarning(g:G,over:G,e:any,q:any,p:number,cheap:boolean){
  }
  fill(g,pts,0xbb303d,.16);fill(g,sweep(pts,q,p),0xfb555e,.44);
  edge(over,pts,0xff7972,.97,3);
+ if(collapse){over.lineStyle(2.5,0xff625f,.99).strokeCircle(q.x,q.y,q.radius);collapseWarningArt(over,q,p,art);}
 }
 export function moonHazardView(g:G,h:any,cheap:boolean){
  if(h.delay>0)return;
@@ -74,11 +76,8 @@ export function moonHazardView(g:G,h:any,cheap:boolean){
   g.lineStyle(1.7,0xf0d9ff,.52*alpha).lineBetween(x,y,x+Math.cos(a)*9,y+Math.sin(a)*9);
  }
 }
-export function moonImpact(g:G,f:any,cheap:boolean){
+export function moonImpact(g:G,f:any,cheap:boolean,ground:G=g,art?:MoonCollapseArt){
  const p=clamp(1-f.ttl/(f.visualDuration||.72)),alpha=clamp(1-p);
- if(f.pattern===MOON_PATTERNS[3]){
-  const pts=moonOutline(f);fill(g,pts,0xd4a2ff,.50*alpha);
-  edge(g,pts,0xffe3de,.95*alpha,5);g.lineStyle(4,0xd08efb,.7*alpha).strokeCircle(f.x,f.y,f.radius);return;
- }
+ if(collapseImpact(ground,g,f,p,cheap,art))return;
  blade(g,f,alpha,cheap,clamp(p*4+.12));
 }
