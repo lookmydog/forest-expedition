@@ -1,4 +1,4 @@
-import {KING_PATTERNS,KING_CHARGE,KING_OPENING,KING_GHOST_SPEED,isPhantomKing,kingPattern,kingHidden,kingTelegraph,kingCross,kingWaves,kingWavePosition,kingWaveZone,kingOrderGhosts,kingBeginCharge,kingFog,kingDamageScale,kingDescent} from './phantom-king.mjs';
+import {KING_PATTERNS,KING_CHARGE,KING_OPENING,KING_GHOST_SPEED,isPhantomKing,kingPattern,kingHidden,kingGhost,kingTelegraph,kingCross,kingWaves,kingWavePosition,kingWaveZone,kingOrderGhosts,kingBeginCharge,kingFog,kingDamageScale,kingDescent} from './phantom-king.mjs';
 import {DRAGON_PATTERNS,DRAGON_OPENING,DRAGON_LAVA_TIME,DRAGON_JUMP_TIME,isVolcanoDragon,dragonPattern,dragonTelegraph,dragonShot,dragonJump,dragonHazard,isDragonHazard,dragonHazardZone,dragonDamageScale,applyDragonBurn,tickDragonBurn} from './volcano-dragon.mjs';
 import {placeNewGate,protectNewGate,gateCanEnter} from './portal-safety.mjs';
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
@@ -1251,6 +1251,9 @@ if(kind==='warriorRend'){
    if(c.travelled>=c.length-1e-6||moved<want-.1||moved<.001){delete e.kingCharge;e.walk=0;e.cd=2.1;e.recovery=.55;}
    continue;
   }
+  // The royal cross's two safe lanes and recovery window must remain readable.
+  // Ghosts hold their attacks until the announced sequence has finished.
+  if(g.stage==='castle'&&kingGhost(e)&&g.enemies.some(a=>isPhantomKing(g.stage,a)&&a.hp>0&&(kingHidden(a)||a.kingOpening))){delete e.telegraph;e.walk=0;e.cd=Math.max(.9,e.cd);continue;}
   if(e.kind==='treantFlower'){
    const owner=g.enemies.find(a=>a.id===e.plantOwner&&a.hp>0);
    if(e.foxCharm>0){e.foxCharm=Math.max(0,e.foxCharm-dt);delete e.telegraph;continue;}

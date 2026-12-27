@@ -59,7 +59,7 @@ export function kingWaveView(g:G,h:any,paint:Paint){
  const a=h.angle,x=h.x,y=h.y,dx=Math.cos(a),dy=Math.sin(a);
  outline(g,kingStrip(x,y,a,Math.max(0,h.length-h.age*560),h.halfWidth),0xff797f,.56,1.7);
  // Artwork points right in its local frame; rotate in the exact travel direction.
- if(!paint(0,x-dx*14,y-dy*14,112,72,.98,a)){g.lineStyle(8,0xa76aff,.9).beginPath().arc(x-dx*22,y-dy*22,35,a-1.2,a+1.2).strokePath();}
+ if(!paint(0,x-dx*14,y-dy*14,112,90,.98,a)){g.lineStyle(8,0xa76aff,.9).beginPath().arc(x-dx*22,y-dy*22,35,a-1.2,a+1.2).strokePath();}
  lightning(g,x-dx*46,y-dy*46,x,y,h.age,2+h.lane);
 }
 export function kingFogView(g:G,h:any,paint:Paint,t:number){
@@ -77,8 +77,9 @@ export function kingImpact(g:G,f:any,paint:Paint,shade:Shade,size:number){
   // Both slashes visually follow their exact strips. The ghostly actor sweeps
   // across each lane; only the real engine strike can cause damage.
   const u=clamp(p*3);if(f.strike===1&&p<.43){shade(z.x+dx*z.radius*u,z.y+dy*z.radius*u,size,.48*clamp(1-p*2),dx<0);}
-  if(p<.52)paint(2,midX,midY-8,z.radius*1.02,100,.98*clamp(1-p*1.6),z.angle);
-  g.lineStyle(4,0x9e5dfc,.65*a).lineBetween(z.x,z.y,z.x+dx*z.radius,z.y+dy*z.radius);
+  if(p<.52)paint(2,midX,midY-8,z.radius*1.02,164,.98*clamp(1-p*1.6),z.angle);
+  g.lineStyle(14,0x7041b8,.32*a).lineBetween(z.x,z.y,z.x+dx*z.radius,z.y+dy*z.radius);
+  g.lineStyle(4,0xd3a4ff,.85*a).lineBetween(z.x,z.y,z.x+dx*z.radius,z.y+dy*z.radius);
   if(i===0)lightning(g,z.x,z.y,z.x+dx*z.radius,z.y+dy*z.radius,p,4);
  }
  if(f.strike===2){

@@ -27,14 +27,15 @@ try{
  await page.addInitScript(({key,checkpoint,profile})=>{localStorage.setItem(key,checkpoint);localStorage.setItem('forest-mvp2-profile-warrior',JSON.stringify(profile));localStorage.setItem('forest-control-settings-v1',JSON.stringify({attackMode:'auto',joystick:'floating',autoAttack:false}));let seed=123;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);},{key:RUN_CHECKPOINT_KEY,checkpoint,profile:p.profile});
  await page.goto(process.env.TEST_URL||'http://127.0.0.1:4198/',{waitUntil:'domcontentloaded'});
  await page.locator('#resumeTitle').waitFor({state:'visible'});await page.clock.install({time:new Date('2026-12-27T10:00:00Z')});await page.clock.pauseAt(new Date('2026-12-27T10:00:30Z'));await page.locator('#resumeTitle').click({force:true,timeout:10000});
- let landed=false;let after=0,moved=-1,sawCharge=false,saw1=false,saw2=false;
+ let landed=false;let after=0,moved=-1,dashed=-1,sawCharge=false,saw1=false,saw2=false;
  for(let i=0;i<390;i++){
   await page.clock.runFor(50);
   const s=await page.evaluate(key=>{try{const s=JSON.parse(JSON.parse(localStorage.getItem(key)).payload).state,e=s.enemies.find(e=>e.kind==='boss');return {time:s.time,hp:s.players[0].hp,pattern:e?.telegraph?.pattern,strike:e?.telegraph?.strike,recovery:e?.recovery,opening:e?.kingOpening,charges:s.enemies.filter(e=>e.kingCharge).length,fx:s.fx.filter(f=>f.kind==='enemy').map(f=>f.pattern),hazards:s.hazards.map(h=>h.kind),phase:s.phase}}catch{return null}},RUN_CHECKPOINT_KEY);
   if(!s||s.time<1.8)continue;
   if(s.pattern===KING_PATTERNS[2]&&s.strike===1){saw1=true;if(moved<0){moved=i;await page.keyboard.down('ArrowRight');}}
   if(moved>=0&&i===moved+5)await page.keyboard.up('ArrowRight');
-  if(s.pattern===KING_PATTERNS[2]&&s.strike===2)saw2=true;
+  if(s.pattern===KING_PATTERNS[2]&&s.strike===2){saw2=true;if(dashed<0){dashed=i;await page.keyboard.down('ArrowRight');await page.keyboard.press('Shift');}}
+  if(dashed>=0&&i===dashed+6)await page.keyboard.up('ArrowRight');
   if(s.charges||s.hazards.includes('kingFog'))sawCharge=true;
   if(s.pattern)saw.add(s.pattern);for(const f of s.fx)saw.add(f);
   if(s.opening){landed=true;after++;}
