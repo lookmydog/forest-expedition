@@ -3,8 +3,8 @@
 export const actorVisualScale=(stage,o)=>{
  if(o?.objectiveKind||o?.ritualAnchor)return 1;
  if(o?.kind==='boss'&&!o?.job){
-  if(['forest','marsh','ruins'].includes(stage))return .5;
-  if(stage==='temple')return .7;
+  if(['forest','marsh','ruins','shrine','volcano','castle','moonprison','frost','bloom','toxin','pollen','roots'].includes(stage))return .5;
+  if(['temple','astral','rose'].includes(stage))return .7;
   return 1;
  }
  return .5;

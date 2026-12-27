@@ -6,7 +6,7 @@ import {endgameRound} from './src/advanced-expedition.mjs';
 import {endgameFactor} from './src/combat-balance.mjs';
 import {MOON_PATTERNS,MOON_COLLAPSE_RETURN,MOON_COLLAPSE_RADIUS,MOON_FAN_WAVE_LIFE,moonKnightScale,moonKnightHpScale,allocateMoonKnight} from './src/moon-knight.mjs';
 import {bossEntryTop,bossCameraCenter,BOSS_ATLAS_TOP} from './src/boss-framing.mjs';
-import {worldBossSize,worldActorArt,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './src/world-ink.mjs';
+import {worldBossSize,worldBossBaseSize,worldActorArt,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './src/world-ink.mjs';
 import {entryDistance,spaceEntryEnemies} from './src/entry-spawn.mjs';
 const clears=Object.fromEntries(stages.flatMap(s=>[[s.id,1],...DIFFICULTY_IDS.map(d=>[difficultyKey(s.id,d),1])]));
 function end(mode,wave){const g=createGame('forest',false,true,()=>.15,{advanced:true,mode}),p=addPlayer(g,'solo','warrior',{level:60,clears});step(g,.05);for(let i=1;i<wave;i++){for(const e of g.enemies)e.hp=0;step(g,.05);if(g.enemies.some(e=>e.mushroomChild)){for(const e of g.enemies)e.hp=0;step(g,.05);}assert.equal(g.phase,'passage');const gate=g.portal;Object.assign(p,{x:gate.x,y:gate.y});setInput(g,p.id,{});step(g,.05);assert.equal(g.wave,i+1);}return {g,p,boss:g.enemies.find(e=>e.kind==='boss')};}
@@ -36,7 +36,7 @@ test('actual 15 stage boss spawns across four difficulties keep head and bar ins
 });
 test('actual ten-king all rounds and flower rush all rounds preserve measured boss entry headroom',()=>{
  for(const [mode,count] of [['rush',10],['bloomRush',5]])for(let i=1;i<=count;i++){
-  const {g,p,boss}=end(mode,i);assert(boss);assert(boss.y>=bossEntryTop(g.stage,boss)-4,`${mode} ${i}`);assert(Math.hypot(boss.x-p.x,boss.y-p.y)>=entryDistance(g.stage,boss)-5);
+  const {g,p,boss}=end(mode,i);assert(boss);const idx=stages.findIndex(s=>s.id===g.stage)+1;assert.equal(worldActorArt(boss,g.stage,null).size,worldBossBaseSize(g.stage,boss)*([4,10,15].includes(idx)?.7:.5));assert(boss.y>=bossEntryTop(g.stage,boss)-4,`${mode} ${i}`);assert(Math.hypot(boss.x-p.x,boss.y-p.y)>=entryDistance(g.stage,boss)-5);
  }
 });
 test('entry search still gives player space from north, south, east and west; normal mobs retain their original band',()=>{

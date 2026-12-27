@@ -51,7 +51,7 @@ test('all 15 stages × 4 difficulty routes are linear, contain one chest and one
   if(stage.id==='forest'){const next=continueStory(g,p.id,()=>.25);assert(next.combatFocus&&next.graph.combatFocus);}
  }
 });
-test('all playable hero and mob atlases halve, first three bosses halve, fourth shrinks 30%, later bosses unchanged',()=>{
+test('all playable hero and mob atlases halve, all 15 story bosses shrink according to the chapter rule',()=>{
  for(const job of ['warrior',...WORLD_HEROES]){
   const hero={job,hp:100};assert.equal(worldActorArt(hero,'forest',null).size,FOREST_HERO_SIZE*.5);assert.equal(worldActorHeight(hero,'forest'),55);
  }
@@ -61,7 +61,7 @@ test('all playable hero and mob atlases halve, first three bosses halve, fourth 
  }
  for(const [i,s] of stages.entries()){
   const boss={kind:'boss',hp:100,moonKnightEnhanced:s.id==='temple'};
-  const ratio=i<3?.5:i===3?.7:1;
+  const ratio=[4,10,15].includes(i+1)?.7:.5;
   assert.equal(actorVisualScale(s.id,boss),ratio);
   assert.equal(worldActorArt(boss,s.id,null).size,worldBossBaseSize(s.id,boss)*ratio);
   assert.equal(worldBossSize(s.id,boss),worldBossBaseSize(s.id,boss)*ratio);
