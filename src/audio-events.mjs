@@ -1,3 +1,4 @@
+import {STAR_PATTERNS,STAR_METEOR,STAR_BURST} from './star-crown.mjs';
 import {WARDEN_PATTERNS,WARDEN_ORB} from './moon-warden.mjs';
 import {FOX_BOSS_PATTERNS,FOX_PILLAR} from './shrine-fox.mjs';
 import {KING_PATTERNS} from './phantom-king.mjs';
@@ -14,6 +15,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='hurt')return 'hurt';
  if(f.kind==='enemy'){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
+  if(f.pattern===STAR_PATTERNS[3])return 'heavy';if(f.pattern===STAR_METEOR||f.pattern===STAR_BURST)return 'enemyStrike';
   if(f.pattern===WARDEN_PATTERNS[0])return 'enemyStrike';if(f.pattern===WARDEN_PATTERNS[1])return 'moonField';if(f.pattern===WARDEN_ORB)return 'ice';if(f.pattern===WARDEN_PATTERNS[2])return 'heavy';
   if(f.pattern===FOX_BOSS_PATTERNS[0])return 'foxOrbit';if(f.pattern===FOX_BOSS_PATTERNS[1])return 'foxCharm';if(f.pattern===FOX_PILLAR)return 'fire';if(f.pattern===FOX_BOSS_PATTERNS[2])return 'heavy';
   if(frostBearPattern(f.pattern))return 'ice';
