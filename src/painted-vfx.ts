@@ -3,7 +3,7 @@ import {WARDEN_INK_ATLAS,WARDEN_INK_CELL} from './moon-warden-view';
 import {FOX_INK_ATLAS,FOX_INK_CELL} from './shrine-fox-view';
 import {KING_INK_ATLAS,KING_INK_CELL} from './phantom-king-view';
 import {DRAGON_INK_ATLAS,DRAGON_INK_CELL} from './volcano-dragon-view';
-import {FOREST_EFFECT_CELL} from './forest-showcase.mjs';
+import {FOREST_EFFECT_CELL,warriorBasicFxLayout} from './forest-showcase.mjs';
 import Phaser from 'phaser';
 import {INK_FX_ATLAS,INK_FX_CELL,inkFrame} from './ink-feedback.mjs';
 import {TREANT_PATTERNS} from './treant-boss.mjs';
@@ -19,6 +19,7 @@ export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
  scene.load.spritesheet(STAR_INK_ATLAS,'/art/battle/star-ink-effects.webp',{frameWidth:STAR_INK_CELL,frameHeight:STAR_INK_CELL});
  scene.load.spritesheet(WARDEN_INK_ATLAS,'/art/battle/warden-ink-effects.webp',{frameWidth:WARDEN_INK_CELL,frameHeight:WARDEN_INK_CELL});
+ scene.load.image('fox-ghost-orb','/art/battle/fox-ghost-orb.webp');
  scene.load.spritesheet(FOX_INK_ATLAS,'/art/battle/fox-boss-ink-effects.webp',{frameWidth:FOX_INK_CELL,frameHeight:FOX_INK_CELL});
  scene.load.spritesheet(KING_INK_ATLAS,'/art/battle/king-ink-effects.webp',{frameWidth:KING_INK_CELL,frameHeight:KING_INK_CELL});
  scene.load.spritesheet(DRAGON_INK_ATLAS,'/art/battle/dragon-ink-effects.webp',{frameWidth:DRAGON_INK_CELL,frameHeight:DRAGON_INK_CELL});
@@ -57,8 +58,8 @@ export class PaintedVfx {
  forestCast(f:any,job:string,target?:any){
   const p=effectProgress(f),a=Math.min(1,(1-p)*2.8),r=Math.max(13,f.radius||20);
   if((f.kind==='slash'||f.kind==='attack')&&job==='warrior'){
-   const ang=f.facing||0,dx=Math.cos(ang),dy=Math.sin(ang);
-   return this.forestEffect(0,f.x+dx*r*.53,f.y-40+dy*r*.53,Math.max(115,r*2.15)*(.84+.16*Math.sin(p*Math.PI)),a,ang+(this.reduced.matches?0:(p-.4)*.30));
+   const l=warriorBasicFxLayout(f,p);
+   return this.forestEffect(0,l.x,l.y,l.size,l.opacity,l.angle);
   }
   if(f.kind==='hitSpark'){
    const offset=target?.kind==='boss'?22:25,kind=f.kindOfHit||'';
@@ -95,6 +96,12 @@ export class PaintedVfx {
   const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,WARDEN_INK_ATLAS,frame).setDepth(ground?1.12:3.6);this.pool[layer].push(obj);}
   if(obj.texture.key!==WARDEN_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(WARDEN_INK_ATLAS,frame);
   obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setOrigin(.5).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint().setFlipX(false);return true;
+ }
+ foxGhostSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
+  const key='fox-ghost-orb',layer:Layer='impact';if(alpha<=.01)return true;
+  if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,key).setDepth(3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==key)obj.setTexture(key);obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setRotation(0).setAlpha(alpha).setVisible(true).clearTint();return true;
  }
  foxBossSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
   const layer:Layer=ground?'ground':'impact';

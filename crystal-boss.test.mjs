@@ -19,7 +19,7 @@ test('telegraphs cycle, exact strip geometry and wall/arena bound charge and bea
  const a=crystalTelegraph(e,t,g),b=crystalTelegraph({...e,pattern:2},t,g),c=crystalTelegraph({...e,pattern:3},t,g);
  assert.deepEqual([a.pattern,b.pattern,c.pattern],CRYSTAL_PATTERNS);
  assert(a.shape==='strip'&&b.shape==='strip');assert(a.radius>=180);assert(b.radius>a.radius);
- assert(attackContains({x:480,y:280},a));assert.equal(a.halfWidth,60);assert(attackContains({x:480,y:330},a));assert(!attackContains({x:480,y:345},a));assert.equal(b.radius,622);assert.equal(attackOutline(a).length,4);
+ assert(attackContains({x:480,y:280},a));assert.equal(a.halfWidth,90);assert.equal(a.remaining,.64);assert(attackContains({x:480,y:330},a));assert(!attackContains({x:480,y:375},a));assert.equal(b.radius,622);assert.equal(attackOutline(a).length,4);
  const wall={walls:[{x:500,y:190,w:30,h:200}]};const clipped=crystalTelegraph(e,t,wall);assert(clipped.radius<174);
  const edge=crystalTelegraph({...e,x:890}, {x:920,y:280},g);assert(edge.radius<=32);
 });
@@ -44,27 +44,27 @@ test('actual charge moves along locked lane, hits only on traveled section once,
 });
 test('actual charge does not hit perpendicular side and respects warning direction after player moves',()=>{
  const {g,p,boss}=arena(0),q=boss.telegraph,ox=boss.x;
- Object.assign(p,{x:480,y:345,inv:0});const hp=p.hp;q.remaining=.01;step(g,.05);
+ Object.assign(p,{x:480,y:375,inv:0});const hp=p.hp;q.remaining=.01;step(g,.05);
  while(boss.crystalCharge)step(g,.05);
  assert.equal(p.hp,hp);close(boss.x,ox+q.radius);close(boss.y,280);
 });
-test('beam tracks moving target during half-duration convergence, locks at overlap for one second, then hits once',()=>{
+test('beam tracks moving target, converges in 0.725 s and fires on the overlap tick without hold',()=>{
  for(const hit of [true,false]){
   const {g,p,boss}=arena(1),q=boss.telegraph,hp=p.hp;
-  close(q.remaining,CRYSTAL_BEAM_CONVERGE+CRYSTAL_BEAM_HOLD);
+  close(q.remaining,CRYSTAL_BEAM_CONVERGE);assert.equal(CRYSTAL_BEAM_HOLD,0);
   p.y=360;step(g,.05);assert(q.angle>0);assert(crystalBeamProgress(q)>0);
-  p.y=280;while(!q.beamLocked)step(g,.05);
-  close(q.angle,0);close(q.radius,622);close(q.remaining,1);assert.equal(crystalBeamProgress(q),1);
-  Object.assign(p,{x:850,y:hit?280:280+q.halfWidth+4,inv:0});for(let i=0;i<19;i++){step(g,.05);assert.equal(p.hp,hp);close(q.angle,0);}
-  step(g,.05);assert.equal(p.hp<hp,hit);
-  const fx=g.fx.find(f=>f.pattern===CRYSTAL_PATTERNS[1]);assert(fx);assert.equal(fx.shape,'strip');close(fx.halfWidth,q.halfWidth);close(fx.angle,q.angle);
+  p.y=280;p.inv=hit?0:10;
+  while(boss.telegraph===q&&q.remaining>.05+1e-8){step(g,.05);assert.equal(p.hp,hp);}
+  assert(boss.telegraph===q);step(g,.05);
+  close(q.angle,0);close(q.radius,622);close(q.remaining,0);assert.equal(crystalBeamProgress(q),1);assert(!boss.telegraph);
+  assert.equal(p.hp<hp,hit);const fx=g.fx.find(f=>f.pattern===CRYSTAL_PATTERNS[1]);assert(fx);assert.equal(fx.shape,'strip');close(fx.halfWidth,q.halfWidth);close(fx.angle,q.angle);
  }
 });
 test('five outward rotating crystals use actual individual positions, bounded life and one hit per crystal per player',()=>{
  const {g,p,boss}=arena(2),q=boss.telegraph,hp=p.hp;
  Object.assign(p,{x:boss.x,y:boss.y,inv:0});q.remaining=.01;step(g,.05);
  const shards=g.hazards.filter(h=>h.kind==='crystalShard');assert.equal(shards.length,5);assert.equal(p.hp,hp,'no invisible full-circle hit');
- assert(shards.every(s=>s.radius===CRYSTAL_SHARD_RADIUS&&s.ttl<=CRYSTAL_SHARD_LIFE));
+ assert.equal(CRYSTAL_SHARD_RADIUS,32);assert(shards.every(s=>s.radius===CRYSTAL_SHARD_RADIUS&&s.ttl<=CRYSTAL_SHARD_LIFE));
  const first=shards[0],a={x:first.x,y:first.y},r0=Math.hypot(a.x-boss.x,a.y-boss.y);
  const next=crystalShardPosition(first,first.age+.05);Object.assign(p,{x:next.x,y:next.y,inv:0});boss.frozen=100;
  step(g,.05);assert(p.hp<hp);assert(first.hitIds.includes(p.id));const after=p.hp;

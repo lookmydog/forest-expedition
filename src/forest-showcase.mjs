@@ -67,3 +67,11 @@ export function forestFloatEvents(events,actors){
   return {...f,y:Math.max(56,f.y-extra)};
  });
 }
+
+// Frame 0 is a right-facing crescent. Its nontransparent pixels occupy only
+// the front arc. Anchor its forward tip to the real melee event's reach,
+// not the old 2.15× sprite with a 40-unit upward offset.
+export function warriorBasicFxLayout(f,progress=0){
+ const r=Math.max(1,Number(f.radius)||105),angle=Number(f.facing)||0,p=Math.max(0,Math.min(1,progress)),scale=.90+.10*Math.sin(p*Math.PI);
+ return {x:f.x+Math.cos(angle)*r*.49,y:f.y+Math.sin(angle)*r*.49,size:r*1.10*scale,angle,opacity:Math.min(1,(1-p)*2.8)};
+}

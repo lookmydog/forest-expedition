@@ -47,3 +47,22 @@ test('all seven new scene/animation assets exist with deliberate atlases and mob
   const actual=b.toString('ascii',12,16)==='VP8X'?[b.readUIntLE(24,3)+1,b.readUIntLE(27,3)+1]:[b.readUInt16LE(26)&0x3fff,b.readUInt16LE(28)&0x3fff];assert.deepEqual(actual,[w,h]);
  }
 });
+
+test('warrior basic slash paint is presentation-only and bounded by the live reach, including rotated facing',async()=>{
+ const {warriorBasicFxLayout}=await import('./src/forest-showcase.mjs');
+ for(const facing of [0,Math.PI/2,Math.PI,-Math.PI/2,1.1]){
+  const f={x:480,y:320,radius:105,facing};const l=warriorBasicFxLayout(f,.5);
+  assert.equal(l.angle,facing);assert(Math.abs(Math.hypot(l.x-f.x,l.y-f.y)-f.radius*.49)<.001);
+  assert.equal(l.size,115.50000000000001);
+  // The painted crescent's visible forward edge (texture x=245 of 256)
+  // stays inside the real 105-unit reach in every direction.
+  assert(f.radius*.49+l.size*(245-127.5)/256<=f.radius);
+ }
+});
+
+test('the warrior normal attack still hits only inside its actual reach, independent of art',async()=>{
+ const {createGame,addPlayer,step,setInput,basicAttackInfo,stages}=await import('./src/engine.mjs');
+ const g=createGame('temple',false,true,()=>.2,{advanced:true,difficulty:'normal'});const p=addPlayer(g,'w','warrior',{level:30,clears:Object.fromEntries(stages.map(s=>[s.id,1]))});step(g,.05);g.terrain=null;g.hazards=[];g.walls=[];Object.assign(p,{x:480,y:320,facing:0});
+ const base=g.enemies[0];const r=basicAttackInfo('warrior').range,near={...base,id:'near',kind:'wolf',x:p.x+r-5,y:p.y,hp:10000,maxHp:10000,frozen:99,cd:999},far={...base,id:'far',kind:'wolf',x:p.x+r+5,y:p.y,hp:10000,maxHp:10000,frozen:99,cd:999};g.enemies=[near,far];
+ setInput(g,p.id,{action:'attack',aimX:near.x,aimY:near.y});for(let i=0;i<5;i++)step(g,.05);assert(near.hp<10000);assert.equal(far.hp,10000);assert(g.fx.some(f=>f.kind==='slash'&&f.radius===r));
+});

@@ -1,12 +1,12 @@
 import {STAR_PATTERNS,STAR_METEOR,STAR_BURST} from './star-crown.mjs';
 import {WARDEN_PATTERNS,WARDEN_ORB} from './moon-warden.mjs';
-import {FOX_BOSS_PATTERNS,FOX_PILLAR} from './shrine-fox.mjs';
+import {FOX_BOSS_PATTERNS,FOX_PILLAR,FOX_GHOST} from './shrine-fox.mjs';
 import {KING_PATTERNS} from './phantom-king.mjs';
 import {DRAGON_PATTERNS} from './volcano-dragon.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
 // Convert actual simulation events into audio cues, independently of the renderer.
 const basic={lancer:'sword',warrior:'sword',mage:'magic',archer:'bow',fox:'foxBolt',cat:'moonSlash',flower:'vine',summoner:'dreamBolt',fenrir:'fenrirSwipe'};
-const direct={lanceThrust:'sword',lanceSweep:'spin',lanceRetreat:'break',lanceParry:'guard',dodgeStart:'dodge',chargeStart:'charge',dash:'dodge',spin:'spin',charge:'heavy',break:'break',guard:'guard',fireLaunch:'fireLaunch',fire:'fire',mageMagmaIgnition:'fire',magePhoenixFlare:'heavy',mageIceLightning:'lightning',mageFrostStorm:'lightning',mageFrostFlame:'ice',mageStarGate:'guard',ice:'ice',lightning:'lightning',rainMark:'bow',rain:'rain',trap:'trap',foxDoubleStrike:'foxBolt',foxOrbit:'foxOrbit',foxfire:'foxBolt',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',moonBlade:'moonSlash',moonStep:'moonSlash',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',healBloom:'heal',blessing:'heal',bloomField:'bloomField',bloomBurst:'bloomBurst',vineBolt:'vine',summonResonance:'summonResonance',summonBite:'bite',summonFeather:'feather',summonSmash:'summonGolem',summonFade:'summonFade',combo:'combo',level:'level',fenrirClaw:'fenrirClaw',fenrirPounce:'fenrirPounce',fenrirBite:'fenrirBite',fenrirTransform:'fenrirTransform',fenrirRevert:'fenrirRevert'};
+const direct={flowerMuzzle:'bow',lanceThrust:'sword',lanceSweep:'spin',lanceRetreat:'break',lanceParry:'guard',dodgeStart:'dodge',chargeStart:'charge',dash:'dodge',spin:'spin',charge:'heavy',break:'break',guard:'guard',fireLaunch:'fireLaunch',fire:'fire',mageMagmaIgnition:'fire',magePhoenixFlare:'heavy',mageIceLightning:'lightning',mageFrostStorm:'lightning',mageFrostFlame:'ice',mageStarGate:'guard',ice:'ice',lightning:'lightning',rainMark:'bow',rain:'rain',trap:'trap',foxDoubleStrike:'foxBolt',foxOrbit:'foxOrbit',foxfire:'foxBolt',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',moonBlade:'moonSlash',moonStep:'moonSlash',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',healBloom:'heal',blessing:'heal',bloomField:'bloomField',bloomBurst:'bloomBurst',vineBolt:'vine',summonResonance:'summonResonance',summonBite:'bite',summonFeather:'feather',summonSmash:'summonGolem',summonFade:'summonFade',combo:'combo',level:'level',fenrirClaw:'fenrirClaw',fenrirPounce:'fenrirPounce',fenrirBite:'fenrirBite',fenrirTransform:'fenrirTransform',fenrirRevert:'fenrirRevert'};
 export function cueForFx(f,job,stage){
  if(f.kind==='slash'&&f.chain===3)return 'heavy';
  if(f.kind==='hitSpark')return f.crit?'crit':f.heavy?'heavy':'hit';
@@ -17,7 +17,7 @@ export function cueForFx(f,job,stage){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
   if(f.pattern===STAR_PATTERNS[3])return 'heavy';if(f.pattern===STAR_METEOR||f.pattern===STAR_BURST)return 'enemyStrike';
   if(f.pattern===WARDEN_PATTERNS[0])return 'enemyStrike';if(f.pattern===WARDEN_PATTERNS[1])return 'moonField';if(f.pattern===WARDEN_ORB)return 'ice';if(f.pattern===WARDEN_PATTERNS[2])return 'heavy';
-  if(f.pattern===FOX_BOSS_PATTERNS[0])return 'foxOrbit';if(f.pattern===FOX_BOSS_PATTERNS[1])return 'foxCharm';if(f.pattern===FOX_PILLAR)return 'fire';if(f.pattern===FOX_BOSS_PATTERNS[2])return 'heavy';
+  if(f.pattern===FOX_BOSS_PATTERNS[0])return 'foxOrbit';if(f.pattern===FOX_BOSS_PATTERNS[1])return 'foxCharm';if(f.pattern===FOX_PILLAR||f.pattern===FOX_GHOST)return 'fire';if(f.pattern===FOX_BOSS_PATTERNS[2])return 'heavy';
   if(frostBearPattern(f.pattern))return 'ice';
   if(f.pattern===KING_PATTERNS[2])return 'heavy';if(f.pattern===KING_PATTERNS[0])return 'moonSlash';if(f.pattern===KING_PATTERNS[1])return 'moonField';
   if(f.pattern===DRAGON_PATTERNS[2])return 'dragonStrike';if(DRAGON_PATTERNS.includes(f.pattern))return 'fire';
