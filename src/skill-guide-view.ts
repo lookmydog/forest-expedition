@@ -1,3 +1,4 @@
+import {actorVisualScale} from './actor-visual-size.mjs';
 import {talentNode} from './talents.mjs';
 import {skillCatalog} from './engine.mjs';
 import {worldActorArt,WORLD_HERO_CELL,WORLD_MOB_CELL,WORLD_BOSS_CELL} from './world-ink.mjs';
@@ -42,7 +43,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  function painted(o:any,scale:number,rm:boolean,opacity=1,stage='forest'){
   const track=cloneMotion.observe(o),a=worldActorArt(o,stage,track,rm);if(!a)return false;
   const i=getImage(a.key);if(!ready(i))return false;
-  const n=a.key==='forest-showcase-hero'?FOREST_HERO_CELL:a.key==='forest-showcase-boss'?FOREST_BOSS_CELL:a.key==='forest-showcase-mobs'?FOREST_MOB_CELL:a.type==='hero'?WORLD_HERO_CELL:a.type==='boss'?WORLD_BOSS_CELL:WORLD_MOB_CELL,cols=Math.floor(i.naturalWidth/n),size=a.size*scale;
+  const n=a.key==='forest-showcase-hero'?FOREST_HERO_CELL:a.key==='forest-showcase-boss'?FOREST_BOSS_CELL:a.key==='forest-showcase-mobs'?FOREST_MOB_CELL:a.type==='hero'?WORLD_HERO_CELL:a.type==='boss'?WORLD_BOSS_CELL:WORLD_MOB_CELL,cols=Math.floor(i.naturalWidth/n),size=a.size*scale/actorVisualScale(stage,o);
   ctx.save();ctx.translate(X(o.x),Y(o.y));ctx.scale(Math.cos(o.pose?.facing??o.facing??0)<-.15?-1:1,1);ctx.globalAlpha=opacity;
   if(o.shadowDouble)ctx.filter='hue-rotate(35deg) saturate(.65)';
   ctx.drawImage(i,a.frame%cols*n,Math.floor(a.frame/cols)*n,n,n,-size/2,-size*.94,size,size);ctx.restore();return true;

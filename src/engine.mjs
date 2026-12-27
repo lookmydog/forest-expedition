@@ -32,7 +32,7 @@ import {damageThreat,healingThreat,warriorTaunt,partyThreatTarget,rescueCandidat
 import {SUMMONS,summonReady,summonActors,liveSummons,repositionSummons,addSummon,resonance,markDream,summonTaunt,hurtSummon,tickSummons} from './summoner.mjs';
 import {CHAPTER_THREE_STAGES,CHAPTER_THREE_CARDS,CHAPTER_THREE_HP,CHAPTER_THREE_XP,CHAPTER_THREE_REWARDS,CHAPTER_THREE_CORRIDORS,CHAPTER_THREE_TERRAIN,CHAPTER_THREE_REINFORCE,chapterThirdPhase,chapterRitualRequired} from './chapter-three.mjs';
 import {assignEnemyTactics,guardMultiplier,tickEnemyTactic,augmentAmbush,interruptEnemyTactic} from './enemy-tactics.mjs';
-import {createDungeonGraph,linksFor,discoverSecret,attachGraphEvent,GRAPH_GATE_POINTS} from './dungeon-graph.mjs';
+import {createDungeonGraph,createCombatFocusGraph,linksFor,discoverSecret,attachGraphEvent,GRAPH_GATE_POINTS} from './dungeon-graph.mjs';
 import {DIFFICULTY_IDS,difficultyId,difficultyInfo,difficultyKey,difficultyReason,hasAnyClear,affixFor,AFFIXES} from './difficulty.mjs';
 import {CONTRACTS,RUN_PERKS,runVariation,rule,perk,effectiveSkillCost,skillDamageFactor,skillCooldownFactor,dodgeCooldownFactor,enemyDamageFactor,emptyEndgame,sanitizeEndgame,endgameAvailable,hiddenSpecialtyUnlocked,HIDDEN_SPECIALTIES,endgameRound,bossRitual,ritualZones,endgameRounds} from './advanced-expedition.mjs';
 import {RELICS,RELIC_COST,itemRelic,activeRelic,rollRelic,craftRelicReason,claimRelicReason,safeRelicEquip,queueRelicEffect,relicSkillMods} from './relics.mjs';
@@ -213,10 +213,11 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
  const totalWaves=endgameMode?endgameRounds(endgameMode):tiered?tier.waves:expedition&&hard?5:3;
  const rosterAccess=tiered&&difficulty==='normal'&&!options.party&&Array.isArray(options.rosterAccess)?stages.filter(s=>options.rosterAccess.includes(s.id)).map(s=>s.id):[];
  const counts=expedition&&!endgameMode?Array.from({length:totalWaves-1},()=>doorCount(random())):[];
- const graph=tiered&&options.graph===true?createDungeonGraph(totalWaves,counts,random):null;
- const variation=expedition&&options.variation?runVariation(random):null,legacyPlan=expedition&&!endgameMode?discoveryPlan(random,totalWaves):null;
- if(graph){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);const index=Math.max(0,stages.findIndex(s=>s.id===stageId));graph.runeIndex=index;graph.runeVault=runeQuest(index,random());if(graph.runeEvent)graph.runeEvent=runeQuest(index,random(),1);attachDungeonObjective(graph,index,random);}
- return {balanceVersion:options.balanceVersion===1||options.fenrirLab===true?1:BALANCE_VERSION,warriorKit:options.balanceVersion!==1&&!!expedition&&(!options.party||options.partyKit===true)&&!options.fenrirLab,gearKit:options.gearKit!==false&&options.balanceVersion!==1&&!!expedition&&(!options.party||options.partyKit===true)&&!options.fenrirLab,classKit:options.classKit!==false&&options.balanceVersion!==1&&!!expedition&&(!options.party||options.partyKit===true)&&!options.fenrirLab,corridorReward:expedition&&!endgameMode?corridorReward(random()):null,party:!!options.party,partyLinks:!!options.party&&options.partyLinks===true,partyKit:!!options.party&&options.partyKit===true,partyLobby:false,rosterAccess,...(options.fenrirLab===true&&expedition&&!options.party?{fenrirLab:true}:{}),expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
+ const combatFocus=tiered&&options.graph===true&&options.combatFocus===true;
+ const graph=tiered&&options.graph===true?(combatFocus?createCombatFocusGraph(totalWaves):createDungeonGraph(totalWaves,counts,random)):null;
+ const variation=expedition&&options.variation?runVariation(random):null,legacyPlan=expedition&&!endgameMode&&!combatFocus?discoveryPlan(random,totalWaves):null;
+ if(graph&&!combatFocus){const plan=graphEventPlan(random,totalWaves);attachGraphEvent(graph,plan,graphEvents[plan.kind]);const index=Math.max(0,stages.findIndex(s=>s.id===stageId));graph.runeIndex=index;graph.runeVault=runeQuest(index,random());if(graph.runeEvent)graph.runeEvent=runeQuest(index,random(),1);attachDungeonObjective(graph,index,random);}
+ return {balanceVersion:options.balanceVersion===1||options.fenrirLab===true?1:BALANCE_VERSION,warriorKit:options.balanceVersion!==1&&!!expedition&&(!options.party||options.partyKit===true)&&!options.fenrirLab,gearKit:options.gearKit!==false&&options.balanceVersion!==1&&!!expedition&&(!options.party||options.partyKit===true)&&!options.fenrirLab,classKit:options.classKit!==false&&options.balanceVersion!==1&&!!expedition&&(!options.party||options.partyKit===true)&&!options.fenrirLab,combatFocus,corridorReward:expedition&&!endgameMode?(combatFocus?'chest':corridorReward(random())):null,party:!!options.party,partyLinks:!!options.party&&options.partyLinks===true,partyKit:!!options.party&&options.partyKit===true,partyLobby:false,rosterAccess,...(options.fenrirLab===true&&expedition&&!options.party?{fenrirLab:true}:{}),expedition:!!expedition,advanced,endgameMode,tiered,difficulty,totalWaves,graph,variation,doorCounts:counts,discoveryPlan:graph&&legacyPlan&&!['secret','altar'].includes(legacyPlan.kind)?null:legacyPlan,discovery:null,detour:null,route:[],rooms:[],room:null,walls:[],terrain:null,rescue:null,portals:[],challenge:false,eventCurse:false,lootSerial:0,choice:null,players:[],enemies:[],projectiles:[],fx:[],hazards:[],chest:null,portal:null,phase:'playing',wave:0,time:0,stage:stages.some(s=>s.id===stageId)?stageId:'forest',hard:!!hard||!!endgameMode,serial:++serial};
 };
 
 export function nextStoryStage(g,p){
@@ -226,10 +227,10 @@ export function nextStoryStage(g,p){
  const reason=difficultyReason(p.profile,next.id,difficulty,stages,g.rosterAccess);
  return {stage:next,difficulty,reason};
 }
-export function continueStory(g,id,random=Math.random){
+export function continueStory(g,id,random=Math.random,options={}){
  const old=g?.players?.find(p=>p.id===id),next=nextStoryStage(g,old);
  if(!next||next.reason||g.players.length!==1)return null;
- const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty,graph:!!g.graph,rosterAccess:g.rosterAccess});
+ const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty,graph:!!g.graph,combatFocus:options.combatFocus===true||g.combatFocus===true,rosterAccess:g.rosterAccess});
  const p=addPlayer(fresh,id,old.job,old.profile);
  p.hp=clamp(!balanced(old)&&balanced(p)?Math.round(old.hp/old.maxHp*p.maxHp):old.hp,1,p.maxHp);p.mp=clamp(!balanced(old)&&balanced(p)?Math.round(old.mp/old.maxMp*p.maxMp):old.mp,0,p.maxMp);p.potions=old.potions;p.foxPower=old.foxPower;if(p.job==='summoner'&&balanced(old)===balanced(p)){p.summons=structuredClone(summonActors(old));p.summonSerial=old.summonSerial||0;repositionSummons(p,fresh.walls);}
  Object.assign(p.cooldowns,old.cooldowns);
@@ -395,9 +396,9 @@ function spawn(g,variant='normal'){
  spaceEntryEnemies(g);
  for(const p of g.players){p.summonTarget='';p.summonMark=0;repositionSummons(p,g.walls);}
  assignEnemyTactics(g,idx);
- g.rescue=g.expedition&&g.wave===g.totalWaves?(g.stage==='moonprison'&&g.players.every(p=>p.job!=='cat'&&!p.profile.catUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'cat'}:g.stage==='bloom'&&g.players.every(p=>p.job!=='flower'&&!p.profile.flowerUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'flower'}:null):null;
+ g.rescue=g.expedition&&!g.combatFocus&&g.wave===g.totalWaves?(g.stage==='moonprison'&&g.players.every(p=>p.job!=='cat'&&!p.profile.catUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'cat'}:g.stage==='bloom'&&g.players.every(p=>p.job!=='flower'&&!p.profile.flowerUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'flower'}:null):null;
  g.hazards=[];g.terrain=g.expedition&&(g.hard||g.stage!=='forest')?{next:g.hard?4.8:7.5,zones:[]}:null;
- if(g.wave===2){g.chest={...freePosition(g.stage==='marsh'?835:125,g.stage==='ruins'?110:525,g.walls,24),opened:false};}
+ if(g.wave===2&&!g.combatFocus){g.chest={...freePosition(g.stage==='marsh'?835:125,g.stage==='ruins'?110:525,g.walls,24),opened:false};}
 }
 function award(p,e,g){
  if(g.training||e.ritualAnchor||e.summoned)return;
@@ -483,6 +484,7 @@ function graphDoorPoint(g,door){
 // All quest props are in safe cleared rooms, away from gates and corridor rewards.
 function refreshRuneObjects(g){
  const m=g.graph,n=m.nodes[m.current];m.runeObjects=[];
+ if(m.combatFocus)return;
  const add=(o)=>{const pos=freePosition(o.x,o.y,g.walls,35);m.runeObjects.push({...o,...pos});};
  if(n.id==='hall'&&!m.runeLexicon)add({id:'lexicon',kind:'tablet',art:'book',label:'精靈古籍',inscription:'ELF',x:480,y:385});
  if(n.id==='battle2'&&n.cleared&&!m.runeVault.endSeen&&!m.runeVault.seen)add({id:'vaultClue',kind:'tablet',label:!!m.runeVault.mechanism.fragment?'密庫石碑・後段':'密庫石碑',inscription:m.runeVault.mechanism.fragment?m.runeVault.mechanism.fragment.word[m.runeVault.mechanism.fragment.at]:mechanismWords(m.runeVault.mechanism)[0],x:480,y:390});
@@ -503,7 +505,7 @@ function tickGraphRunes(g,p,dt){
 }
 // Only the nearby, cleared-room console may accept explicit puzzle actions.
 export function runeConsole(g,id){
- const p=g?.players?.find(a=>a.id===id);if(!p||p.hp<=0||p.disconnected||g.party&&!g.partyKit||!g.partyKit&&g.players.length!==1||!['passage','explore'].includes(g.phase)||g.enemies?.some(e=>e.hp>0))return null;
+ const p=g?.players?.find(a=>a.id===id);if(g?.combatFocus||!p||p.hp<=0||p.disconnected||g.party&&!g.partyKit||!g.partyKit&&g.players.length!==1||!['passage','explore'].includes(g.phase)||g.enemies?.some(e=>e.hp>0))return null;
  const r=g.room,m=g.graph;
  let q,o,scope,lexicon=true;
  if(r?.puzzle&&r.console){q=r.puzzle;o=r.console;scope='room';lexicon=r.graphEvent?!!m?.runeLexicon:true;}
@@ -527,7 +529,7 @@ function graphRefreshGates(g){
  const previous=new Map((m.gates||[]).map(q=>[q.edgeId,q])),links=linksFor(m),placed=[];
  for(const l of links){
   const n=m.nodes[l.to],pos=graphDoorPoint(g,l.door),old=previous.get(l.edge.id);
-  const gate={...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,sealGate:!!l.edge.lock,secret:!!l.edge.secret,label:l.locked?'古文封印門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'精靈密庫':n.type==='corridor'?'進入回廊':['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
+  const gate={...pos,radius:41,kind:'graph',to:l.to,edgeId:l.edge.id,locked:l.locked,sealGate:!!l.edge.lock,secret:!!l.edge.secret,label:l.locked?'古文封印門':l.edge.secret&&!l.edge.event?'隱藏捷徑':l.edge.event&&n.type==='event'&&l.edge.secret?'隱密旅商':n.visited?'返回 '+n.name:n.type==='boss'?'首領殿':n.type==='vault'?'精靈密庫':n.type==='corridor'?(m.combatFocus?n.name:'進入回廊'):['side','elite','event'].includes(n.type)?'探索 '+n.name:'前往 '+n.name,color:l.locked?0xc6a16d:l.edge.secret?0xc3adf0:n.visited?0x9eb7ae:n.type==='vault'?0xebc481:['side','elite','event'].includes(n.type)?0xf0bc8b:0x9dece8};
   if(old&&!!old.locked===!!l.locked){
    Object.assign(gate,{x:old.x,y:old.y});if(old.waitForExit?.length)gate.waitForExit=[...old.waitForExit];
    placed.push(gate);
@@ -566,7 +568,7 @@ function graphEnter(g,p,gate){
  }else if(n.type==='event'){
   g.phase='explore';g.room=objectiveRoom(n.route)||graphEventRoom(n.route);if(n.route==='puzzle'){g.room.puzzle=m.runeEvent;}if(g.room.patrol)g.room.patrol.kind=stages.find(s=>s.id===g.stage).waves[1][0];g.rooms.push(n.name);g.route.push(n.name);
  }else if(n.type==='corridor'){
-  enterCorridor(g,p);g.portal=null;
+  enterCorridor(g,p,m.combatFocus?n.route:undefined,m.combatFocus?n.name:undefined);g.portal=null;
  }else{
   const route=n.route,o=dungeonRoutes[route];g.phase='explore';g.room={type:o.type,route,name:n.name,variant:Math.floor(Math.random()*3),claimed:false,clock:0,training:o.type==='sanctuary'&&!g.variation?.perk?g.variation?.offer||'':'',object:{x:480,y:o.type==='trap'?200:320},graphVault:n.type==='vault'};
   if(o.type==='trap')Object.assign(g.room,mechanismLayout(g.room.variant,g.room.object));
@@ -791,8 +793,9 @@ function finishEndgame(g,p){
  g.phase='passage';g.projectiles=[];g.hazards=[];g.terrain=null;g.portals=[];p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;inputMap(g).delete(p.id);
  g.portal=placeNewGate({...freePosition(480,p.y<250?490:145,g.walls,45),radius:46,kind:done?'victory':'endgame'},g.players,g.walls);
 }
-function enterCorridor(g,p){
- resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,compact:true,rest:newCorridorRest(g.corridorReward||undefined),claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
+function enterCorridor(g,p,reward,name){
+ resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:name||({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,compact:true,rest:newCorridorRest(reward||g.corridorReward||undefined),claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
+ if(reward==='spring'&&g.combatFocus){g.room.rest.options[0].name='回血池';}
  p.x=CORRIDOR_DOORS.west.x+100;p.y=CORRIDOR_DOORS.west.y;p.facing=0;
  g.chest=g.room.rest.reward==='chest'?{...CORRIDOR_CHEST,opened:false,optional:true}:null;g.portal=placeNewGate({...CORRIDOR_DOORS.east,radius:43,kind:'battle'},g.players,g.walls,{axis:'fixed'});
 }

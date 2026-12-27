@@ -1,3 +1,4 @@
+import {actorVisualScale} from './actor-visual-size.mjs';
 import {FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestBossFrame,forestHeroFrame,forestMobFrame,isPaintedTreant} from './forest-showcase.mjs';
 import {moonKnightScale} from './moon-knight.mjs';
 import {mushroomScale} from './mushroom-boss.mjs';
@@ -8,7 +9,7 @@ export const WORLD_HERO_CELL=256,WORLD_BOSS_CELL=320,WORLD_MOB_CELL=176;
 export const worldInkStage=key=>WORLD_STAGES.includes(key);
 export const inkFloorKey=key=>key==='forest'?'forest-showcase-floor':'world-floor-'+key;
 export const inkFloorFile=key=>inkFloorKey(key)+'.webp';
-export function worldBossSize(stage,o){
+export function worldBossBaseSize(stage,o){
  if(stage==='forest')return FOREST_BOSS_SIZE;
  if(stage==='marsh')return 270*mushroomScale(o);
  if(stage==='temple')return 174*moonKnightScale(stage,o);
@@ -17,18 +18,21 @@ export function worldBossSize(stage,o){
  if(['shrine','astral','bloom','roots'].includes(stage))return 320;
  return 294;
 }
-export function worldMobSize(kind){
+export const worldBossSize=(stage,o)=>worldBossBaseSize(stage,o)*actorVisualScale(stage,{...o,kind:'boss'});
+export function worldMobBaseSize(kind){
  if(kind==='summonGolem')return 148;
  if(kind==='summonBird'||kind==='summonWolf')return 123;
  if(['wolf','slime'].includes(kind))return FOREST_MOB_SIZE;
  return ['sentry','haunted','star_knight','rose_knight','locksentinel','root_wolf','frost_wolf','amber_beetle'].includes(kind)?148:132;
 }
+export const worldMobSize=kind=>worldMobBaseSize(kind)*.5;
 export function worldActorHeight(o,stage){
- if(o.job)return 110;
+ if(o.job)return 110*actorVisualScale(stage,o);
  if(isPaintedTreant(o))return worldBossSize(stage,o)*.74;
- if(o.kind==='treantFlower')return 95;
+ if(o.kind==='treantFlower')return 95*actorVisualScale(stage,o);
  if(o.summonKind)return worldMobSize(o.summonKind)*.57;
- if(o.objectiveKind||o.secretGuardian||o.ritualAnchor)return 76;
+ if(o.objectiveKind||o.ritualAnchor)return 76;
+ if(o.secretGuardian)return 76*actorVisualScale(stage,o);
  return worldMobSize(o.kind)*.54;
 }
 export function worldMobFrame(o,track,reduced=false){
@@ -40,11 +44,11 @@ export function worldMobFrame(o,track,reduced=false){
 export function worldActorArt(o,stage,track,reduced=false){
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;
  if(o.job){
-  if(o.job==='warrior')return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE,type:'hero'};
-  if(WORLD_HEROES.includes(o.job))return {key:'world-hero-'+o.job,frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE,type:'hero'};
+  if(o.job==='warrior')return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
+  if(WORLD_HEROES.includes(o.job))return {key:'world-hero-'+o.job,frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
  }
  if(isPaintedTreant(o)&&worldInkStage(stage)&&stage!=='training')return {key:stage==='forest'?'forest-showcase-boss':'world-boss-'+stage,frame:forestBossFrame(o),size:worldBossSize(stage,o),type:'boss'};
- if(['slime','wolf'].includes(o.kind))return {key:'forest-showcase-mobs',frame:forestMobFrame(o,track,reduced),size:FOREST_MOB_SIZE,type:'mob'};
+ if(['slime','wolf'].includes(o.kind))return {key:'forest-showcase-mobs',frame:forestMobFrame(o,track,reduced),size:FOREST_MOB_SIZE*actorVisualScale(stage,o),type:'mob'};
  const kind=o.summonKind||o.kind;
  if(WORLD_MOBS.includes(kind))return {key:'world-mob-'+kind,frame:worldMobFrame(o,track,reduced),size:worldMobSize(kind),type:o.summonKind?'summon':'mob'};
  return null;
@@ -72,6 +76,6 @@ export function worldFloatEvents(events,actors,stage){
   for(const o of eligible){const dist=Math.hypot(f.x-o.x,f.y-(o.y-20));if(dist<d&&dist<70){best=o;d=dist}}
   if(!best)return f;
   if(isPaintedTreant(best)){const scale=worldBossSize(stage,best)/FOREST_BOSS_SIZE,offset=105*scale;return {...f,x:best.x+(best.x>790?-1:1)*offset,y:Math.max(78,best.y-112*scale)};}
-  return {...f,y:Math.max(56,f.y-(best.job?41:best.kind==='treantFlower'?21:18))};
+  return {...f,y:Math.max(56,f.y-(best.job?41:best.kind==='treantFlower'?21:18)*actorVisualScale(stage,best))};
  });
 }

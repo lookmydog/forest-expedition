@@ -1,3 +1,4 @@
+import {actorVisualScale} from './actor-visual-size.mjs';
 // First-stage visual vertical slice. All positions are visual projections of
 // existing world coordinates; collision radii, map dimensions and gameplay are untouched.
 export const FOREST_BOSS_CELL=384,FOREST_HERO_CELL=288,FOREST_EFFECT_CELL=256,FOREST_MOB_CELL=224;
@@ -48,7 +49,8 @@ export function forestHand(o,side,angle,frame=forestBossFrame(o)){
  // Assign each of the opposing world lanes to a distinct physical screen hand.
  const left=Math.sin(angle)*side>=0;
  const [x,y]=FOREST_HANDS[frame]?.[left?0:1]||FOREST_HANDS[2][left?0:1];
- return {x:o.x+x*FOREST_BOSS_SIZE,y:o.y+8+y*FOREST_BOSS_SIZE};
+ const size=FOREST_BOSS_SIZE*actorVisualScale('forest',{...o,kind:'boss'});
+ return {x:o.x+x*size,y:o.y+8+y*size};
 }
 export function forestFloatEvents(events,actors){
  const enemies=actors.filter(o=>!o.job&&!o.summonKind),players=actors.filter(o=>!!o.job);
