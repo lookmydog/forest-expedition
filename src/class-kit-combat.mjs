@@ -1,3 +1,4 @@
+import {venomHidden} from './venom-serpent.mjs';
 import {extraEvolutionMods} from './builds.mjs';
 import {MAGE_FUSION} from './mage-fusion.mjs';
 import {moonCount,addMoonMarks,consumeMoonMarks} from './moon-marks.mjs';
@@ -22,10 +23,10 @@ const mark=(e,p,key,g,seconds=4)=>{if(!e.ritualAnchor)((e.kitMarks??={})[p.id]??
 const consume=(e,p,key,g)=>{if(!seen(e,p,key,g))return false;delete e.kitMarks[p.id][key];return true;};
 const note=(flash,p,e,text,art='combo')=>flash(art,e.x,e.y-15,art==='combo'?25:53,p.id,{text,ttl:.72,target:e.id});
 const hitList=(list,p,damage,kind,hit,source=p,scale=1)=>{let hits=[];for(const e of list){const hp=e.hp;hit(e,p,damage,kind,scale,source);if(e.hp<hp)hits.push(e);}return hits};
-const targets=(g,p,point,range,r=80)=>g.enemies.filter(e=>e.hp>0&&!e.ritual&&distance(p,e)<=range&&distance(point,e)<=r&&canSee(g,p,e)).sort((a,b)=>distance(point,a)-distance(point,b));
+const targets=(g,p,point,range,r=80)=>g.enemies.filter(e=>e.hp>0&&!venomHidden(e)&&!e.ritual&&distance(p,e)<=range&&distance(point,e)<=r&&canSee(g,p,e)).sort((a,b)=>distance(point,a)-distance(point,b));
 const zone=(p,kind,opt)=>{p.kitZones??=[];p.kitZones=p.kitZones.filter(z=>z.kind!==kind);p.kitZones.push({kind,seen:[],tick:0,...opt});};
 const petAt=(p,q,r=Infinity)=>summonActors(p).filter(s=>distance(p,s)<=r).sort((a,b)=>distance(q,a)-distance(q,b))[0];
-const eligible=(g,p,e)=>!!e&&e.hp>0&&!e.ritual&&canSee(g,p,e);
+const eligible=(g,p,e)=>!!e&&e.hp>0&&!venomHidden(e)&&!e.ritual&&canSee(g,p,e);
 const ground=(g,p,q,max)=>{const d=distance(p,q),scale=Math.min(1,max/Math.max(1,d)),x=Math.max(44,Math.min(916,p.x+(q.x-p.x)*scale)),y=Math.max(44,Math.min(596,p.y+(q.y-p.y)*scale));return canSee(g,p,{x,y})&&!blocked(x,y,g.walls,12)?{x,y}:null;};
 const live=p=>p.foxDouble?.hp>0&&p.foxDouble.ttl>0;
 export const kitDamageBonus=p=>kitEnabled(p)&&p.procs?.eagleFocus>0?(extraEvolutionMods(p,'eagleFocus').focus??.12):0;
@@ -169,7 +170,7 @@ export function kitTick(g,p,dt,{hit,flash,livingTargets,healTeam}){
  p.kitZones=(p.kitZones||[]).filter(z=>z.ttl>0);
  if(p.foxDouble){const c=p.foxDouble;c.ttl-=dt;c.cd-=dt;c.walk=0;if(c.pose){c.pose.left=Math.max(0,c.pose.left-dt);if(!c.pose.left)c.pose=null;}
   if(c.ttl<=0||c.hp<=0){p.foxDouble=null;return;}
-  const e=g.enemies.filter(e=>e.hp>0&&!e.ritual&&distance(c,e)<450&&distance(p,e)<c.follow+100&&sight(c.x,c.y,e.x,e.y,g.walls)).sort((a,b)=>Number(b.id===c.target)-Number(a.id===c.target)||distance(c,a)-distance(c,b))[0];
+  const e=g.enemies.filter(e=>e.hp>0&&!venomHidden(e)&&!e.ritual&&distance(c,e)<450&&distance(p,e)<c.follow+100&&sight(c.x,c.y,e.x,e.y,g.walls)).sort((a,b)=>Number(b.id===c.target)-Number(a.id===c.target)||distance(c,a)-distance(c,b))[0];
   const goal=distance(c,p)>c.follow||!e?p:e;const d=distance(c,goal);c.facing=Math.atan2(goal.y-c.y,goal.x-c.x);
   if(d>(goal===p?55:230)){const ox=c.x,oy=c.y;chase(c,goal.x,goal.y,155*dt,g.walls,14);c.walk=distance(c,{x:ox,y:oy})>.1?1:0;}
   else if(goal===e&&c.cd<=0){const empowered=c.moonEmpower,duet=c.bonus===8,n=c.damage*(c.moonEmpower?1.2:1)+(c.bonus||0);c.bonus=0;c.moonEmpower=false;c.cd=.9;c.pose={kind:'foxDoubleStrike',duration:.38,left:.38,windup:0,facing:c.facing};const before=e.hp;hit(e,p,n,'foxDoubleHit',0,c);if(e.hp<before&&(empowered||duet))note(flash,p,e,empowered?'九尾映月':'雙身狐舞',empowered?'foxAwaken':'foxDuet');flash('foxDoubleStrike',e.x,e.y,38,p.id,{ttl:.42,fromX:c.x,fromY:c.y,facing:c.facing,source:c.id});flash('foxDoubleImpact',e.x,e.y,26,p.id,{ttl:.38,facing:c.facing,source:c.id});}
