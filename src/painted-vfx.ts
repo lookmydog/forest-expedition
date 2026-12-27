@@ -1,3 +1,4 @@
+import {FOX_INK_ATLAS,FOX_INK_CELL} from './shrine-fox-view';
 import {KING_INK_ATLAS,KING_INK_CELL} from './phantom-king-view';
 import {DRAGON_INK_ATLAS,DRAGON_INK_CELL} from './volcano-dragon-view';
 import {FOREST_EFFECT_CELL} from './forest-showcase.mjs';
@@ -14,6 +15,7 @@ import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,cla
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
+ scene.load.spritesheet(FOX_INK_ATLAS,'/art/battle/fox-boss-ink-effects.webp',{frameWidth:FOX_INK_CELL,frameHeight:FOX_INK_CELL});
  scene.load.spritesheet(KING_INK_ATLAS,'/art/battle/king-ink-effects.webp',{frameWidth:KING_INK_CELL,frameHeight:KING_INK_CELL});
  scene.load.spritesheet(DRAGON_INK_ATLAS,'/art/battle/dragon-ink-effects.webp',{frameWidth:DRAGON_INK_CELL,frameHeight:DRAGON_INK_CELL});
  scene.load.spritesheet(FROST_INK_ATLAS,'/art/battle/frost-ink-effects.webp',{frameWidth:FROST_INK_CELL,frameHeight:FROST_INK_CELL});
@@ -73,6 +75,20 @@ export class PaintedVfx {
  persistent(e:any,t:number){return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
+ }
+ foxBossSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
+  const layer:Layer=ground?'ground':'impact';
+  if(alpha<=.01)return true;
+  if(!this.scene.textures.exists(FOX_INK_ATLAS)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,FOX_INK_ATLAS,frame).setDepth(ground?1.12:3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==FOX_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(FOX_INK_ATLAS,frame);
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setOrigin(.5).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint().setFlipX(false);return true;
+ }
+ foxBossClone=(x:number,y:number,size:number,alpha:number,flip:boolean)=>{
+  const key='world-boss-shrine-special',layer:Layer='impact';
+  if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,key,1).setDepth(3.6);this.pool[layer].push(obj);}
+  obj.setTexture(key,1).setOrigin(.5,.94).setPosition(x,y+8).setDisplaySize(size,size).setRotation(0).setFlipX(flip).setAlpha(alpha).setVisible(true).setTint(0xffaede);return true;
  }
  kingSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
   const layer:Layer=ground?'ground':'impact';

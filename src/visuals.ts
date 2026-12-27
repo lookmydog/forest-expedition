@@ -1,3 +1,4 @@
+import {FOX_BOSS_PATTERNS} from './shrine-fox.mjs';
 import {KING_PATTERNS,kingHidden,kingDescent} from './phantom-king.mjs';
 import {actorVisualScale} from './actor-visual-size.mjs';
 import {propWidth,gateHeight} from './world-prop-layout.mjs';
@@ -31,6 +32,7 @@ export function loadVisuals(scene:Phaser.Scene){
  for(const key of ACTORS)scene.load.image('actor-'+key,'/art/battle/'+key+'.webp');
  for(const key of MAPS){if(key==='forest')scene.load.image('floor-forest','/art/battle/floor-forest.webp');else scene.load.image(inkFloorKey(key),'/art/battle/'+inkFloorFile(key));}
  for(const job of WORLD_HEROES)scene.load.spritesheet('world-hero-'+job,'/art/battle/world-hero-'+job+'.webp',{frameWidth:WORLD_HERO_CELL,frameHeight:WORLD_HERO_CELL});
+ scene.load.spritesheet('world-boss-shrine-special','/art/battle/world-boss-shrine-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  scene.load.spritesheet('world-boss-castle-special','/art/battle/world-boss-castle-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  for(const stage of WORLD_STAGES.filter(k=>k!=='forest'&&k!=='training'))scene.load.spritesheet('world-boss-'+stage,'/art/battle/world-boss-'+stage+'.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  for(const kind of WORLD_MOBS)scene.load.spritesheet('world-mob-'+kind,'/art/battle/world-mob-'+kind+'.webp',{frameWidth:WORLD_MOB_CELL,frameHeight:WORLD_MOB_CELL});
@@ -114,6 +116,10 @@ export class BattleVisuals {
     const special=o.kingOpening?(o.attackPose>0?2:3):o.telegraph?.pattern===KING_PATTERNS[1]?0:vanish&&q.strike===2?1:-1;
     if(special>=0){key='world-boss-castle-special';frame=special;}
    }
+   if(stage==='shrine'&&type==='boss'&&this.scene.textures.exists('world-boss-shrine-special')){
+    const special=o.foxBossOpening?3:o.telegraph?.pattern===FOX_BOSS_PATTERNS[0]?0:o.telegraph?.pattern===FOX_BOSS_PATTERNS[1]?1:o.telegraph?.pattern===FOX_BOSS_PATTERNS[2]?2:-1;
+    if(special>=0){key='world-boss-shrine-special';frame=special;}
+   }
    const customBoss=type==='boss',customHero=type==='hero',customMob=type==='mob',summon=type==='summon';
    const face=o.pose?.facing??(o.telegraph?(stage==='frost'&&Number.isFinite(o.telegraph.angle)?o.telegraph.angle:Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x)):o.attackFacing)??o.facing??0;
    const flip=patrol?.flip??(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15));
@@ -122,8 +128,8 @@ export class BattleVisuals {
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
    const alpha=flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.inv>0&&customHero ? .86 : 1;
-   s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon||customBoss&&stage==='volcano'?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
-   if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
+   s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon||customBoss&&['volcano','shrine'].includes(stage)?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
+   if(o.kind==='wisp'&&stage==='shrine'&&o.foxResonance)s.setTint(0x9de8ff);else if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
     g.fillStyle(0x27352b,.25).fillEllipse(o.x+6*bodyScale,o.y+7,shadow,customBoss?size*.10:18*bodyScale);
     g.fillStyle(0x202a22,.31).fillEllipse(o.x,o.y+4,shadow*.62,customBoss?size*.06:12*bodyScale);}
