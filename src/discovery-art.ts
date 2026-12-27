@@ -1,3 +1,4 @@
+import {propWidth} from './world-prop-layout.mjs';
 import {worldPatrolArt,worldActorHeight,worldInkStage,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
 import Phaser from 'phaser';
 import {PATROL_ATLASES,PATROL_CELL,patrolPose} from './patrol-motion.mjs';
@@ -10,11 +11,15 @@ export function loadDiscoveryArt(scene:Phaser.Scene){scene.load.spritesheet(key,
 type G=Phaser.GameObjects.Graphics;
 type Label=(x:number,y:number,text:string,color?:string,size?:string)=>void;
 export class DiscoveryArt{
- private pool:Phaser.GameObjects.Image[]=[];private used=0;private runePool:Phaser.GameObjects.Image[]=[];private runeUsed=0;private consolePool:Phaser.GameObjects.Image[]=[];private consoleUsed=0;private patrolSprite?:Phaser.GameObjects.Image;
+ private reserved:{x:number,y:number,w:number,h:number}[]=[];private pool:Phaser.GameObjects.Image[]=[];private used=0;private runePool:Phaser.GameObjects.Image[]=[];private runeUsed=0;private consolePool:Phaser.GameObjects.Image[]=[];private consoleUsed=0;private patrolSprite?:Phaser.GameObjects.Image;
  constructor(private scene:Phaser.Scene){}
- begin(){this.used=0;this.runeUsed=0;this.consoleUsed=0;this.patrolSprite?.setVisible(false)}
+ props(){return [...this.pool.slice(0,this.used),...this.consolePool.slice(0,this.consoleUsed),...(this.patrolSprite?.visible?[this.patrolSprite]:[])];}
+ avoidRects(){return [...this.reserved,...this.runePool.slice(0,this.runeUsed).map(s=>{const b=s.getBounds();return {x:b.x,y:b.y,w:b.width,h:b.height};})];}
+ begin(){this.reserved=[];this.used=0;this.runeUsed=0;this.consoleUsed=0;this.patrolSprite?.setVisible(false)}
  end(){for(let i=this.used;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let i=this.runeUsed;i<this.runePool.length;i++)this.runePool[i].setVisible(false);for(let i=this.consoleUsed;i<this.consolePool.length;i++)this.consolePool[i].setVisible(false)}
  private item(g:G,art:string,x:number,y:number,size:number,alpha=1,variant=0,flip=false){
+  if(['merchant','book','tablet','supply'].includes(art))size=propWidth(art);
+  if(art==='chest')size=Math.max(size,92);
   const texture=art==='nest'&&this.scene.textures.exists('blessing-flame')?'blessing-flame':art==='book'?'rune-book':art==='tablet'?'rune-tablet':art==='merchant'&&this.scene.textures.exists('merchant-npc')?'merchant-npc':art==='traveler'&&this.scene.textures.exists('traveler-npc')?'traveler-npc':key,frame=texture===key?frames[art]:texture==='traveler-npc'?variant:undefined;if((texture===key&&frame===undefined)||!this.scene.textures.exists(texture)){g.fillStyle(0x5b5145,.8).fillRoundedRect(x-size*.24,y-size*.45,size*.48,size*.45,4);return;}
   let s=this.pool[this.used++];if(!s){s=this.scene.add.image(x,y,texture,frame).setOrigin(.5,.84).setDepth(1.56);this.pool.push(s);}
   s.setTexture(texture,frame).setOrigin(.5,texture==='traveler-npc'?.90:.84).setPosition(x,y+7).setDisplaySize(size,size).setFlipX(texture==='traveler-npc'&&flip).setAlpha(alpha).setVisible(true);
@@ -22,7 +27,7 @@ export class DiscoveryArt{
  }
  private hold(g:G,x:number,y:number,value:number){
   const p=Math.max(0,Math.min(1,value/HOLD_SECONDS));
-  if(!p)return;g.fillStyle(0x15201d,.9).fillRoundedRect(x-28,y,56,5,2);g.fillStyle(0xe8ce96,.94).fillRoundedRect(x-27,y+1,54*p,3,1);
+  if(!p)return;this.reserved.push({x:x-28,y,w:56,h:5});g.fillStyle(0x15201d,.9).fillRoundedRect(x-28,y,56,5,2);g.fillStyle(0xe8ce96,.94).fillRoundedRect(x-27,y+1,54*p,3,1);
  }
  private inscription(word:string,x:number,y:number,width=21,size=25){
   if(!word||!this.scene.textures.exists('rune-glyphs'))return;
@@ -36,7 +41,7 @@ export class DiscoveryArt{
   const status=o.status||'locked',color=status==='solved'?0x9ce3a9:status==='ready'?0xffd078:0xae9674,near=p&&Math.hypot(p.x-o.x,p.y-o.y)<100;
   if(this.scene.textures.exists('rune-console')){
    let a=this.consolePool[this.consoleUsed++];if(!a){a=this.scene.add.image(0,0,'rune-console').setDepth(1.56).setOrigin(.5,.90);this.consolePool.push(a);}
-   a.setPosition(o.x,o.y+8).setDisplaySize(106,106).setAlpha(status==='locked'?.76:1).setVisible(true);
+   a.setPosition(o.x,o.y+8).setDisplaySize(propWidth('console'),propWidth('console')).setAlpha(status==='locked'?.76:1).setVisible(true);
   }else this.item(g,'seal',o.x,o.y,100);
   g.fillStyle(color,near?.13:.05).fillCircle(o.x,o.y,44);g.lineStyle(near?2.1:1.1,color,near?.9:.48).strokeCircle(o.x,o.y,44);
   const x=o.x,y=o.y-92,d=19;
@@ -94,7 +99,7 @@ export class DiscoveryArt{
    }else if(!active)label(480,390,q.failed?'挑戰失敗 · 可返回主路':r.notice+' · 可返回','#'+color.toString(16),'16px');
    return;
   }
-  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';const travelerSize=worldInkStage(state.stage)?TRAVELER_V3_SIZE:88,travelerPose=traveler&&r.claimed?1:0;this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?travelerSize:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,travelerPose);label(r.npc.x,r.npc.y-(merchant?72:traveler?travelerLabelOffset(travelerPose,travelerSize):r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
+  if(r.npc&&!r.rescue?.started){const merchant=r.npc.art==='merchant',traveler=r.npc.art==='traveler';const travelerSize=worldInkStage(state.stage)?TRAVELER_V3_SIZE:88,travelerPose=traveler&&r.claimed?1:0;this.item(g,r.npc.art,r.npc.x,r.npc.y,merchant?94:traveler?travelerSize:r.rescue?94:112,merchant||traveler?1:r.claimed?.72:1,travelerPose);label(r.npc.x,r.npc.y-(merchant?111:traveler?travelerLabelOffset(travelerPose,travelerSize):r.rescue?69:79),r.rescue?'停留救助旅人':r.name,'#f4d9ac','16px');}
   if(r.rescue&&!r.rescue.started)this.hold(g,r.npc.x,r.npc.y+21,r.hold);
   if(r.puzzle){const q=r.puzzle;if(r.tablet&&!q.seen)this.runes(g,[{...r.tablet,label:'精靈石碑',inscription:q.mechanism.clues[0][0]}],q,q,label,p);if(r.console)this.console(g,{...r.console,status:q.solved?'solved':q.seen&&(!r.graphEvent||state.graph?.runeLexicon)?'ready':'locked'},p,label);}
 
@@ -112,7 +117,7 @@ export class DiscoveryArt{
    g.fillStyle(0xe7b48b,.10).fillCircle(q.x,q.y,q.radius);g.lineStyle(2,0xe7b48b,.72).strokeCircle(q.x,q.y,q.radius);label(q.x,q.y-(v3?worldActorHeight(q,state.stage)+14:68),'巡邏守衛','#ffe4bd','15px');
   }
 
-  if(r.chest&&!r.chest.opened){this.item(g,'chest',r.chest.x,r.chest.y,108);label(r.chest.x,r.chest.y+35,r.puzzle?.solved?'靠近領取寶箱':'古文封印寶箱','#f3ddb1','15px');}
+  if(r.chest&&!r.chest.opened){this.item(g,'chest',r.chest.x,r.chest.y,108);label(r.chest.x,r.chest.y-79,r.puzzle?.solved?'靠近領取寶箱':'古文封印寶箱','#f3ddb1','15px');}
   for(const o of r.options||[]){
    const reason=p?optionAffordability(p,o.id,state):'',enabled=!r.claimed&&!reason,c=enabled?0xe9cf92:0x9baba3;this.item(g,o.art,o.x,o.y,81,enabled?1:.45);
    g.lineStyle(1.7,c,.65).strokeEllipse(o.x,o.y+7,80,27);label(o.x,o.y+32,o.label,'#f1e1be','15px');label(o.x,o.y+50,r.claimed?'本次已選擇':reason||o.detail,enabled?'#ddc99b':'#aebdb4',o.id==='curseTrial'?'11px':'13px');
