@@ -1,3 +1,4 @@
+import {STAR_PATTERNS} from './star-crown.mjs';
 import {WARDEN_PATTERNS} from './moon-warden.mjs';
 import {FOX_BOSS_PATTERNS} from './shrine-fox.mjs';
 import {KING_PATTERNS,kingHidden,kingDescent} from './phantom-king.mjs';
@@ -33,6 +34,7 @@ export function loadVisuals(scene:Phaser.Scene){
  for(const key of ACTORS)scene.load.image('actor-'+key,'/art/battle/'+key+'.webp');
  for(const key of MAPS){if(key==='forest')scene.load.image('floor-forest','/art/battle/floor-forest.webp');else scene.load.image(inkFloorKey(key),'/art/battle/'+inkFloorFile(key));}
  for(const job of WORLD_HEROES)scene.load.spritesheet('world-hero-'+job,'/art/battle/world-hero-'+job+'.webp',{frameWidth:WORLD_HERO_CELL,frameHeight:WORLD_HERO_CELL});
+ scene.load.spritesheet('world-boss-astral-special','/art/battle/world-boss-astral-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  scene.load.spritesheet('world-boss-moonprison-special','/art/battle/world-boss-moonprison-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  scene.load.spritesheet('world-boss-shrine-special','/art/battle/world-boss-shrine-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  scene.load.spritesheet('world-boss-castle-special','/art/battle/world-boss-castle-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
@@ -121,6 +123,10 @@ export class BattleVisuals {
    if(stage==='shrine'&&type==='boss'&&this.scene.textures.exists('world-boss-shrine-special')){
     const special=o.foxBossOpening?3:o.telegraph?.pattern===FOX_BOSS_PATTERNS[0]?0:o.telegraph?.pattern===FOX_BOSS_PATTERNS[1]?1:o.telegraph?.pattern===FOX_BOSS_PATTERNS[2]?2:-1;
     if(special>=0){key='world-boss-shrine-special';frame=special;}
+   }
+   if(stage==='astral'&&type==='boss'&&this.scene.textures.exists('world-boss-astral-special')){
+    const a=o.telegraph?.pattern||o.starActive,special=o.starOpening?3:a===STAR_PATTERNS[0]?0:a===STAR_PATTERNS[1]?1:STAR_PATTERNS.includes(a)?2:-1;
+    if(special>=0){key='world-boss-astral-special';frame=special;}
    }
    if(stage==='moonprison'&&type==='boss'&&this.scene.textures.exists('world-boss-moonprison-special')){
     const special=o.wardenOpening?3:o.telegraph?.pattern===WARDEN_PATTERNS[0]?0:o.telegraph?.pattern===WARDEN_PATTERNS[1]?1:o.telegraph?.pattern===WARDEN_PATTERNS[2]?2:-1;
