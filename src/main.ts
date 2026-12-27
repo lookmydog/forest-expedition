@@ -891,7 +891,7 @@ class Arena extends Phaser.Scene{
  if(!this.visuals.gate(g,gate,c,t)){g.fillStyle(c,.10+pulse*.10).fillCircle(gate.x,gate.y,r+12);g.fillStyle(0x182b2d,.98).fillRoundedRect(gate.x-r,gate.y-r-16,r*2,r*2+18,18);g.lineStyle(8,0x77786c,.95).strokeRoundedRect(gate.x-r,gate.y-r-16,r*2,r*2+18,18);g.fillStyle(c,.14+pulse*.18).fillRoundedRect(gate.x-r+8,gate.y-r-8,r*2-16,r*2,14);g.lineStyle(3,c,.9).strokeRoundedRect(gate.x-r+7,gate.y-r-9,r*2-14,r*2,14);g.lineStyle(3,c,.65).strokeEllipse(gate.x,gate.y+10,2*r,32);
  for(let i=0;i<(quality.cheap?3:7);i++){const a=t/600+i*Math.PI/3.5;g.fillStyle(c,.85).fillCircle(gate.x+Math.cos(a)*r*.7,gate.y-10+Math.sin(a)*r*.78,2.5);}}
  if(gate.locked&&!this.visuals.hasSealedGateArt(gate)){this.over.fillStyle(0x302a21,.94).fillRoundedRect(gate.x-18,gate.y-41,36,28,5);this.over.lineStyle(4,0xe4c389,.9).strokeRoundedRect(gate.x-10,gate.y-57,20,24,9);this.over.fillStyle(0xe1bd78).fillCircle(gate.x,gate.y-27,4);}
- objectLabel(gate.x,gate.y+35,gate.to&&gate.to===escortNext?'護送路線 → '+(state.graph.nodes[gate.to]?.name||'下一房間'):gate.label??opt?.name??(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'回廊入口':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口'),'#'+c.toString(16).padStart(6,'0'),'20px',2);if(opt)objectLabel(gate.x,gate.y+68,opt.desc+(gate.training?'＋'+RUN_PERKS[gate.training]?.name:''),'#fff0cb','13px');if(gate.waitForExit?.length)objectLabel(gate.x,Math.min(620,gate.y+55),'離開後再靠近','#ffd392','13px');
+ objectLabel(gate.x,gate.y,gate.to&&gate.to===escortNext?'護送路線 → '+(state.graph.nodes[gate.to]?.name||'下一房間'):gate.label??opt?.name??(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'回廊入口':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口'),'#'+c.toString(16).padStart(6,'0'),'20px',2);if(opt)objectLabel(gate.x,gate.y,opt.desc+(gate.training?'＋'+RUN_PERKS[gate.training]?.name:''),'#fff0cb','13px');if(gate.waitForExit?.length)objectLabel(gate.x,gate.y,'離開後再靠近','#ffd392','13px');
  }
  updateRuneButton(this.cameras.main,this.game.canvas);this.discoveryArt.render(g,state,self,t,objectLabel);if(state.graph&&!state.detour)this.discoveryArt.renderGraph(g,state.graph,self,t,objectLabel);this.discoveryArt.end();
  const room=state.room;
@@ -900,29 +900,29 @@ class Arena extends Phaser.Scene{
   for(const o of rest.options){
    const claimed=!!rest.choice,chosen=rest.choice===o.id,color=o.color;
    if(!this.visuals.shrine(g,o,o.id,claimed,t)){g.fillStyle(color,claimed?.25:.50).fillEllipse(o.x,o.y-5,55,30);g.lineStyle(2,color,.78).strokeEllipse(o.x,o.y+6,80,26);}
-   objectLabel(o.x,o.y-55,(chosen?'✓ ':'')+o.name,'#'+color.toString(16).padStart(6,'0'),'16px');
-   objectLabel(o.x,o.y+29,chosen?rest.receipt:claimed?'已領取':o.detail,claimed?'#afbeb4':'#e4efdb','12px');
+   objectLabel(o.x,o.y,(chosen?'✓ ':'')+o.name,'#'+color.toString(16).padStart(6,'0'),'16px');
+   objectLabel(o.x,o.y,chosen?rest.receipt:claimed?'已領取':o.detail,claimed?'#afbeb4':'#e4efdb','12px');
    if(rest.selected===o.id&&!claimed){g.fillStyle(0x142621,.9).fillRoundedRect(o.x-30,o.y+42,60,6,3);g.fillStyle(color,.95).fillRoundedRect(o.x-29,o.y+43,58*Math.min(1,rest.hold/CORRIDOR_HOLD),4,2);}
   }
  }
  if(state.phase==='explore'&&room&&!['corridor','discovery'].includes(room.type)){
   if(room.type==='trap'){
    for(const trap of room.traps||[]){const tr=room.claimed?{...trap,active:false,warning:false}:trap;drawMechanism(g,tr,t,this.paint,this.mechanisms);if(tr.warning||tr.active)label(tr.x,tr.y-(tr.kind==='beam'?22:tr.radius+9),tr.name,tr.active?'#ff9c89':'#ffd392','13px');}
-   for(const seal of room.seals||[]){drawSeal(g,seal,t,this.paint,this.mechanisms);objectLabel(seal.x,seal.y+38,seal.lit?'✓ 已解除':'靠近解除封印',seal.lit?'#b3e7cb':'#ffe0a7','15px');}
+   for(const seal of room.seals||[]){drawSeal(g,seal,t,this.paint,this.mechanisms);objectLabel(seal.x,seal.y,seal.lit?'✓ 已解除':'靠近解除封印',seal.lit?'#b3e7cb':'#ffe0a7','15px');}
   }
   const o=room.object;if(room.type==='sanctuary'){
    if(!this.visuals.shrine(g,o,room.route,room.claimed,t)&&!room.claimed){g.fillStyle(0x566d65).fillRoundedRect(o.x-28,o.y-10,56,23,6);g.fillStyle(0xbedfd8).fillEllipse(o.x,o.y-11,45,15);g.fillStyle(0xafeee2,.9).fillCircle(o.x,o.y-28,10);}
-   objectLabel(o.x,o.y-75,room.name+(room.claimed?'・已領取':''),room.claimed?'#b5c6ba':'#f3e8be','18px');
-   if(!room.claimed)objectLabel(o.x,o.y+40,(dungeonRoutes[room.route]?.desc||'靠近取得祝福')+(room.training?'＋'+RUN_PERKS[room.training]?.name:''),'#d4f1da','14px');
+   objectLabel(o.x,o.y,room.name+(room.claimed?'・已領取':''),room.claimed?'#b5c6ba':'#f3e8be','18px');
+   if(!room.claimed)objectLabel(o.x,o.y,(dungeonRoutes[room.route]?.desc||'靠近取得祝福')+(room.training?'＋'+RUN_PERKS[room.training]?.name:''),'#d4f1da','14px');
   }else{
    if(!room.claimed){g.fillStyle(0xf4d58e,.16+.07*Math.sin(t/280)).fillCircle(o.x,o.y,45);g.lineStyle(2,0xf4d58e,.8).strokeCircle(o.x,o.y,40);}
    if(!this.visuals.chest(g,o,true,t,!!room.claimed)){g.fillStyle(room.claimed?0x4f4840:0x6a4129).fillRoundedRect(o.x-24,o.y-17,48,33,5);g.fillStyle(room.claimed?0x8a8170:0xe7ba62).fillRect(o.x-24,o.y-6,48,5).fillRect(o.x-4,o.y-6,8,15);}
-   objectLabel(o.x,o.y-83,room.claimed?'✓ 秘藏已領取':mechanismReady(room)?'靠近開啟秘藏':'封印未解除 '+mechanismSealCount(room)+'/2',room.claimed?'#c7d5b6':mechanismReady(room)?'#fff0cb':'#d7bbff');
-   if(room.claimed&&room.rewardText)objectLabel(o.x,o.y+30,room.rewardText,'#e0dfbf','14px');
+   objectLabel(o.x,o.y,room.claimed?'✓ 秘藏已領取':mechanismReady(room)?'靠近開啟秘藏':'封印未解除 '+mechanismSealCount(room)+'/2',room.claimed?'#c7d5b6':mechanismReady(room)?'#fff0cb':'#d7bbff');
+   if(room.claimed&&room.rewardText)objectLabel(o.x,o.y,room.rewardText,'#e0dfbf','14px');
   }
 
  }
-  const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}objectLabel(chest.x,chest.y-64,'寶箱・秘藏','#ffe1a3','17px');}
+  const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}objectLabel(chest.x,chest.y,'寶箱・秘藏','#ffe1a3','17px');}
  const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=self?skillAtSlot(self,skillActions.indexOf(aiming?.action||''))?.kind:skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||(controlPrefs.attackMode==='direction'?rawAim:snapRitualAim(state.enemies,self,state.walls||[],rawAim));if(ap&&self&&aiming){const check=kitAim(state,self,aimKind,ap,Math.max(0,kitRank(self.profile,self.job,kitIds(self.job).indexOf(aimKind))),skillRuntime(state,self,skillActions.indexOf(aiming.action))?.m||{});const aimPoint=check.loc||check.pet||check.enemy||ap;const aimColor=check.valid?(supportAim?0xbbedb1:0xffefad):0xf47d7d;g.lineStyle(3,aimColor,.85).lineBetween(self.x,self.y,aimPoint.x,aimPoint.y);if(check.pet||check.enemy){g.lineStyle(3,aimColor,.92).strokeCircle(aimPoint.x,aimPoint.y,28);}const index=skillActions.indexOf(aiming.action),base=skillAtSlot(self,index),mods=skillRuntime(state,self,index)?.m||{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='warriorRally'?base.r+(mods.r||0)+talentValue(self,'w_kit_rallytime'):kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,aimColor,.75).strokeCircle(aimPoint.x,aimPoint.y,Math.min(140,radius));}
  const persistent=persistentFx(state.players,state.enemies,battleTime,id);
  const drawPersistent=(layer:string)=>{for(const e of persistent)if(e.layer===layer){
@@ -965,13 +965,13 @@ class Arena extends Phaser.Scene{
   g.fillStyle(c,.12).fillEllipse(rescue.x,rescue.y+6,82,34);g.lineStyle(2,c,.8).strokeEllipse(rescue.x,rescue.y+6,78,30);
   this.visuals.actor(g,{job:flower?'flower':'cat',x:rescue.x,y:rescue.y,hp:1,facing:0},t,state.stage);
   if(!rescue.freed){this.over.lineStyle(3,0xc3b6e8,.8).strokeRoundedRect(rescue.x-40,rescue.y-58,80,67,12);for(let k=-2;k<=2;k++)this.over.lineStyle(2,0xb4a4e1,.78).lineBetween(rescue.x+k*15,rescue.y-57,rescue.x+k*15,rescue.y+7);this.over.fillStyle(0xf1cd8d,.95).fillRoundedRect(rescue.x-6,rescue.y-25,12,16,3);}
-  objectLabel(rescue.x,rescue.y-126,flower?(rescue.freed?'森羅花神・故鄉甦醒':'森羅花神・被荊棘封印'):(rescue.freed?'月影貓靈・已救出':'月影貓靈・封印中'),rescue.freed?'#e0ffce':'#e6d2ff','16px');
+  objectLabel(rescue.x,rescue.y,flower?(rescue.freed?'森羅花神・故鄉甦醒':'森羅花神・被荊棘封印'):(rescue.freed?'月影貓靈・已救出':'月影貓靈・封印中'),rescue.freed?'#e0ffce':'#e6d2ff','16px');
  }
  if(state.phase==='playing')for(const p of state.players)for(const f of (p.relicEffects||[])){
   if(f.shadow)this.visuals.actor(g,{job:'cat',x:f.x,y:f.y,hp:1,facing:f.facing,decoy:true},t,state.stage);
   sustainedMotion(g,f.field?'frost':f.shadow?'moon':f.kind==='foxClone'?'fox':f.kind==='trap'?'trap':'guard',f.x,f.y,f.r,f.field?(f.ticks-1)+f.delay:f.delay,battleTime,quality.cheap);
  }
- const all=[...state.enemies,...state.players,...state.players.flatMap((p:any)=>summonActors(p))].map((a:any)=>mode==='multi'&&state.partyKit?partyInterpolation.sample(a,performance.now(),a.id===id):a).sort((a,b)=>a.y-b.y);for(const o of all){const painted=(o.hp>0||!!o.job)&&this.visuals.actor(g,o,t,state.stage);creature(painted?this.over:g,o,o.id===id,t,painted);if(o.hp>0&&o.objectiveKind)objectLabel(o.x,o.y-94,o.objectiveKind==='summoningNest'?'召喚巢穴':'首領力量封印',o.objectiveKind==='summoningNest'?'#ffcca4':'#dfc5ff','15px');}
+ const all=[...state.enemies,...state.players,...state.players.flatMap((p:any)=>summonActors(p))].map((a:any)=>mode==='multi'&&state.partyKit?partyInterpolation.sample(a,performance.now(),a.id===id):a).sort((a,b)=>a.y-b.y);for(const o of all){const painted=(o.hp>0||!!o.job)&&this.visuals.actor(g,o,t,state.stage);creature(painted?this.over:g,o,o.id===id,t,painted);if(o.hp>0&&o.objectiveKind)objectLabel(o.x,o.y,o.objectiveKind==='summoningNest'?'召喚巢穴':'首領力量封印',o.objectiveKind==='summoningNest'?'#ffcca4':'#dfc5ff','15px');}
  if(state.party&&state.phase==='playing'&&!state.partyLobby){
   const boss=state.enemies.find((e:any)=>e.kind==='boss'),target=boss&&state.players.find((p:any)=>p.id===(boss.telegraph?.targetId||boss.targetId));
   for(const p of state.players){if(p.hp<=0){const exhausted=(p.rescues||0)>=RESCUE_LIMIT;this.over.lineStyle(2,exhausted?0x9b8a80:0xffc582,.85).strokeEllipse(p.x,p.y,40,22);label(p.x,p.y-23,exhausted?'倒地・不可救援':'✚ 倒地','#ffd09b','14px');}else if(p.rescueCast){this.over.lineStyle(3,0xaff2ad,.85).beginPath().arc(p.x,p.y+3,22,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-p.rescueCast.remaining/RESCUE_SECONDS)).strokePath();label(p.x,p.y-62,'救援 '+p.rescueCast.remaining.toFixed(1)+'s','#c1fac1','14px');}}

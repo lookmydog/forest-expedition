@@ -1,4 +1,4 @@
-import {placeObjectLabels,propRect,resolvePropScales} from './world-prop-layout.mjs';
+import {placeObjectLabels,propRect,resolvePropScales,anchorLabelsBelow} from './world-prop-layout.mjs';
 type Entry={x:number,y:number,text:string,color:string,priority:number};
 type Rect={x:number,y:number,w:number,h:number};
 // Native text at CSS pixel sizes remains crisp on high-density phones even
@@ -16,12 +16,12 @@ export class WorldPropLabels{
   if(!this.entries.some(e=>e.x===x&&e.y===y&&e.text===text))this.entries.push({x,y,text,color,priority});
  }
  private measure(text:string,priority:number,width:number){
-  const narrow=width<220,font=priority>=2?(narrow?12:14):12,line=priority>=2?(narrow?16:19):17,max=Math.max(70,Math.min(priority>=2?208:190,Math.floor(width*(narrow?.81:.62)))),key=[text,priority,max,font].join('|');
+  const narrow=width<220,font=priority>=2?(narrow?10:11):10,line=font+3,max=Math.max(54,Math.min(priority>=2?160:148,Math.floor(width*(narrow?.81:.56)))),key=[text,priority,max,font].join('|');
   let size=this.cache.get(key);if(size)return size;
   this.metrics.font=(priority>=2?'700 ':'500 ')+font+'px system-ui, sans-serif';
   const lines:string[]=[];let part='';
-  for(const char of Array.from(text)){if(part&&this.metrics.measureText(part+char).width>max-16){lines.push(part);part=char;}else part+=char;}if(part)lines.push(part);
-  const w=Math.min(max,Math.ceil(Math.max(...lines.map(l=>this.metrics.measureText(l).width)))+16),h=lines.length*line+6;
+  for(const char of Array.from(text)){if(part&&this.metrics.measureText(part+char).width>max-8){lines.push(part);part=char;}else part+=char;}if(part)lines.push(part);
+  const w=Math.min(max,Math.ceil(Math.max(...lines.map(l=>this.metrics.measureText(l).width)))+8),h=lines.length*line+4;
   size={lines:lines.join('\n'),w,h,font,line};if(this.cache.size>400)this.cache.clear();this.cache.set(key,size);return size;
  }
  render(camera:any,canvas:HTMLCanvasElement,sprites:any[],extra:Rect[]=[],runeButton?:HTMLElement){
@@ -34,7 +34,8 @@ export class WorldPropLabels{
   const info=visible.map(s=>({x:s.x,y:s.y,w:s.displayWidth,h:s.displayHeight,ox:s.originX,oy:s.originY,key:s.texture.key,frame:s.frame.name,fixed:['traveler-npc','rune-book','rune-tablet','rune-console','forest-showcase-mobs'].includes(s.texture.key)||s.texture.key.startsWith('world-')||s.texture.key.startsWith('patrol-')||s.texture.key.startsWith('actor-')||s.texture.key==='trap-props'||s.texture.key==='trap-beam'}));
   const scales=resolvePropScales(info);
   visible.forEach((s,i)=>{if(scales[i]<.999)s.setDisplaySize(info[i].w*scales[i],info[i].h*scales[i]);});
-  const obstacles=[...info.map((o,i)=>project(propRect(o,scales[i]))),...extra.map(project)];
+  const propBounds=info.map((o,i)=>({...project(propRect(o,scales[i])),anchor:xy(o.x,o.y)}));
+  const obstacles=[...propBounds,...extra.map(project)];
   // The interaction control stays fully usable and outside prop art; reserve
   // it first so title/detail plates cannot cover it.
   if(runeButton&&!runeButton.hidden){
@@ -54,7 +55,7 @@ export class WorldPropLabels{
    }
   }
   const compact=(s:string)=>width<220?s.replace(/^返回\s*魔物廳\s*(\d+)/,'回魔物廳$1').replace(/^前往\s*魔物廳\s*(\d+)/,'往魔物廳$1').replace(/\s*·\s*停留閱讀$/,'').replace(/・可調查$|・封印中$/,'').replace(/^寶箱・秘藏$/,'寶箱').replace(/^古文封印寶箱$/,'封印寶箱').replace(/・可跳過$/,''):s;
-  const labels=this.entries.map(e=>({...e,text:compact(e.text),...xy(e.x,e.y),...this.measure(compact(e.text),e.priority,width)}));
+  const labels=anchorLabelsBelow(this.entries.map(e=>({...e,text:compact(e.text),...xy(e.x,e.y),...this.measure(compact(e.text),e.priority,width)})),propBounds,30*height/camera.height,12*height/camera.height);
   // Reuse the placement between tiny camera/actor movements. Four-pixel
   // separation remains safe with at most one pixel of rounded drift.
   const round=(n:number)=>Math.round(n),key=JSON.stringify([round(left),round(top),round(width),round(height),labels.map(l=>[round(l.x),round(l.y),l.text,l.color,l.priority,l.w,l.h]),obstacles.map(o=>[round(o.x),round(o.y),round(o.w),round(o.h)])]);

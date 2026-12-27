@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PROP_DISPLAY,gateHeight,propRect,rectOverlap,resolvePropScales,placeObjectLabels} from './src/world-prop-layout.mjs';
+import {PROP_DISPLAY,gateHeight,propRect,rectOverlap,resolvePropScales,placeObjectLabels,anchorLabelsBelow} from './src/world-prop-layout.mjs';
 const spr=(key,x,y,w,h=w,ox=.5,oy=.83,extra={})=>({key,x,y,w,h,ox,oy,...extra});
 test('authored chest and shrine sizes are calibrated to V3 110 world-unit hero, gates preserve top margin',()=>{
  assert(PROP_DISPLAY.chest>=70&&PROP_DISPLAY.chest<=85);
@@ -25,4 +25,20 @@ test('dense portrait and landscape label layout prioritizes titles, avoids props
 });
 test('a packed area suppresses labels rather than drawing on objects; offscreen anchors are not pinned to edge',()=>{
  assert.deepEqual(placeObjectLabels([{x:60,y:60,w:60,h:25,priority:2},{x:-50,y:50,w:60,h:25,priority:1}],[{x:0,y:0,w:120,h:120}],120,120),[null,null]);
+});
+
+test('compact names and details use the visible object bottom and stay centered when clear',()=>{
+ const prop={x:75,y:40,w:50,h:50,anchor:{x:100,y:82}};
+ const entries=[{x:100,y:80,w:52,h:18,priority:4},{x:100,y:80,w:62,h:17,priority:1}];
+ const anchors=anchorLabelsBelow(entries,[prop]);
+ const placed=placeObjectLabels(anchors,[prop],240,200);
+ assert.deepEqual(placed,[{x:74,y:94,w:52,h:18},{x:69,y:116,w:62,h:17}]);
+});
+test('collision moves a name only the minimum distance and does not move a clear neighbor',()=>{
+ const input=[{x:100,y:100,w:40,h:18,priority:4},{x:180,y:100,w:40,h:18,priority:3}];
+ const obstacle={x:119,y:95,w:12,h:10};
+ const placed=placeObjectLabels(input,[obstacle],260,200);
+ assert.deepEqual(placed,[{x:75,y:91,w:40,h:18},{x:160,y:91,w:40,h:18}]);
+ const packed={x:0,y:0,w:200,h:200};
+ assert.equal(placeObjectLabels([input[0]],[packed],300,300)[0],null);
 });

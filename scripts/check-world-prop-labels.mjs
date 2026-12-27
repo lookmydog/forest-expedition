@@ -15,7 +15,7 @@ function fixture(kind){
  if(corridor){g.corridorReward=kind;for(const e of g.enemies)e.hp=0;step(g,.05);const q=g.graph.gates.find(q=>q.to==='hall');assert(q);Object.assign(p,{x:q.x,y:q.y});step(g,.05);assert.equal(g.graph.current,'hall');assert.equal(g.room.rest.reward,kind);Object.assign(p,{x:465,y:300,hp:Math.round(p.maxHp*.7),mp:Math.round(p.maxMp*.65)});}
  else {g.phase='explore';g.enemies=[];g.walls=[];g.terrain=null;g.hazards=[];g.projectiles=[];g.chest=null;g.portals=[];g.portal={x:480,y:550,radius:43,kind:'return'};g.discovery=null;
   g.room=kind==='altar'?{type:'sanctuary',route:'altar',name:'古森祭壇',claimed:false,clock:0,variant:0,object:{x:480,y:310}}:kind==='shop'?graphEventRoom('shop'):discoveryRoom('secret');
-  Object.assign(p,{x:kind==='secret'?417:480,y:kind==='secret'?330:440,inv:20});
+  Object.assign(p,{x:kind==='secret'?417:kind==='altar'?380:480,y:kind==='secret'?330:440,inv:20});
  }
  const checkpoint=makeRunCheckpoint(g,p.profile,'world-prop-'+kind);assert(checkpoint);return{checkpoint,profile:p.profile,state:g};
 }
@@ -46,8 +46,9 @@ try{
   assert(Math.abs(a.layer.x)<1.1&&Math.abs(a.layer.y)<1.1);assert(a.labels.length>=1,kind+' expected visible texts');
   const expected={chest:'寶箱',spring:'療癒泉',ward:'守護祝福',altar:'古森祭壇',shop:'隱密旅商',secret:'封印寶箱'}[kind];assert(a.labels.some(l=>l.text.replace(/\n/g,'').includes(expected)),kind+' '+JSON.stringify(a.labels));
   const player=p.state.players[0],scroll=Math.max(0,Math.min(480,player.x-240)),sx=a.width/480,sy=a.height/640,rects=expectedProps(p.state,kind).map(r=>({x:(r.x-scroll)*sx,y:r.y*sy,w:r.w*sx,h:r.h*sy}));
-  for(let l=0;l<a.labels.length;l++){const b=a.labels[l];assert(b.font>=(b.priority>=2&&a.width>=220?14:12));assert(b.pointer==='none');assert(b.x>=-1&&b.y>=-1&&b.x+b.w<=a.width+1&&b.y+b.h<=a.height+1,JSON.stringify(b));for(let j=l+1;j<a.labels.length;j++)assert(!rectOverlap(b,a.labels[j],1),kind+' overlapping labels');for(const r of rects)assert(!rectOverlap(b,r,-1.5),kind+' '+b.text+' overlaps object '+JSON.stringify(r));}
+  for(let l=0;l<a.labels.length;l++){const b=a.labels[l];assert.equal(b.font,b.priority>=2&&a.width>=220?11:10);assert(b.pointer==='none');assert(b.x>=-1&&b.y>=-1&&b.x+b.w<=a.width+1&&b.y+b.h<=a.height+1,JSON.stringify(b));for(let j=l+1;j<a.labels.length;j++)assert(!rectOverlap(b,a.labels[j],1),kind+' overlapping labels');for(const r of rects)assert(!rectOverlap(b,r,-1.5),kind+' '+b.text+' overlaps object '+JSON.stringify(r));}
   if(a.interaction){assert(!rects.some(r=>rectOverlap(a.interaction,r,-1.5)),'rune button covers prop');assert(!a.labels.some(l=>rectOverlap(a.interaction,l,1)),'rune button covers label');}
+  if(kind==="altar"&&view.width===390){const b=a.labels.find(l=>l.text.includes("古森祭壇")),r=rects.at(-1);assert(Math.abs(b.x+b.w/2-(r.x+r.w/2))<=1.5&&b.y>=r.y+r.h+3&&b.y<=r.y+r.h+6,JSON.stringify({b,r}));}
   await page.screenshot({path:dir+'/'+kind+'-'+view.width+'.png'});results.push({kind,view,labels:a.labels.map(l=>l.text),canvas:[a.width,a.height]});console.log(JSON.stringify(results.at(-1)));
   await ctx.close();
  }
