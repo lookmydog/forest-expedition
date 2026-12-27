@@ -113,9 +113,15 @@ export class BattleVisuals {
   const flight=mushroomAirborne(o)?mushroomFlight(o.telegraph):vanish?(q.strike===1?{alpha:Math.max(0,1-p/.18),height:0}:kingDescent(q)):null;
   if(flight&&flight.alpha<=0)return true;
   const patrol=this.inkWorld&&o.patrolGuard?worldPatrolArt(o,stage,travelled,reduced()):null;
+  if(o.bloomOwner&&o.hp>0&&this.scene.textures.exists('bloom-ink-effects')){
+   let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,'bloom-ink-effects',0).setDepth(2+this.used*.001);this.sprites.push(s);}
+   const age=Math.min(1,(o.plantAge??1)/.5),pulse=o.attackPose>0?1.12:1,size=66*(.4+.6*age);
+   s.setTexture('bloom-ink-effects',0).setOrigin(.5,.96).setPosition(o.x,o.y+7).setDisplaySize(size*pulse,size/pulse).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
+   if(o.hit>0)s.setTint(0xffbcbb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();g.fillStyle(0x27352b,.38).fillEllipse(o.x,o.y+4,30,11);return true;
+  }
   const art=this.inkWorld?(patrol||worldActorArt(o,stage,travelled,reduced())):null;
   if(o.hp>0&&art&&this.scene.textures.exists(art.key)){
-   let {key,frame}=art;const {size,type}=art;
+   let {key,frame}=art;const {size,type}=art;if(stage==='bloom'&&type==='boss'&&o.bloomOpening)frame=2;
    if(stage==='castle'&&type==='boss'&&this.scene.textures.exists('world-boss-castle-special')){
     const special=o.kingOpening?(o.attackPose>0?2:3):o.telegraph?.pattern===KING_PATTERNS[1]?0:vanish&&q.strike===2?1:-1;
     if(special>=0){key='world-boss-castle-special';frame=special;}
