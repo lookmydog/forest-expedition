@@ -1,3 +1,4 @@
+import {VENOM_PATTERNS,VENOM_BOLT,VENOM_GEYSER} from './venom-serpent.mjs';
 import {BLOOM_PATTERNS,BLOOM_SEED} from './bloom-boss.mjs';
 import {STAR_PATTERNS,STAR_METEOR,STAR_BURST} from './star-crown.mjs';
 import {WARDEN_PATTERNS,WARDEN_ORB} from './moon-warden.mjs';
@@ -16,7 +17,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='hurt')return 'hurt';
  if(f.kind==='enemy'){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
-  if(f.pattern===BLOOM_PATTERNS[2])return 'heavy';if(f.pattern===BLOOM_PATTERNS[1]||f.pattern===BLOOM_SEED)return 'enemyStrike';if(f.pattern===STAR_PATTERNS[3])return 'heavy';if(f.pattern===STAR_METEOR||f.pattern===STAR_BURST)return 'enemyStrike';
+  if(f.pattern===VENOM_PATTERNS[1]||f.pattern===VENOM_PATTERNS[2])return 'heavy';if(f.pattern===VENOM_GEYSER||f.pattern===VENOM_BOLT||f.pattern===VENOM_PATTERNS[0])return 'enemyStrike';if(f.pattern===BLOOM_PATTERNS[2])return 'heavy';if(f.pattern===BLOOM_PATTERNS[1]||f.pattern===BLOOM_SEED)return 'enemyStrike';if(f.pattern===STAR_PATTERNS[3])return 'heavy';if(f.pattern===STAR_METEOR||f.pattern===STAR_BURST)return 'enemyStrike';
   if(f.pattern===WARDEN_PATTERNS[0])return 'enemyStrike';if(f.pattern===WARDEN_PATTERNS[1])return 'moonField';if(f.pattern===WARDEN_ORB)return 'ice';if(f.pattern===WARDEN_PATTERNS[2])return 'heavy';
   if(f.pattern===FOX_BOSS_PATTERNS[0])return 'foxOrbit';if(f.pattern===FOX_BOSS_PATTERNS[1])return 'foxCharm';if(f.pattern===FOX_PILLAR||f.pattern===FOX_GHOST)return 'fire';if(f.pattern===FOX_BOSS_PATTERNS[2])return 'heavy';
   if(frostBearPattern(f.pattern))return 'ice';

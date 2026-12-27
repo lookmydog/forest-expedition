@@ -1,3 +1,4 @@
+import {venomHidden} from './venom-serpent.mjs';
 import {variantActive} from './gear-variants.mjs';
 import {interruptWindup} from './combat-depth.mjs';
 import {refundMp,balanced,growth,LIMITS} from './combat-balance.mjs';
@@ -55,11 +56,11 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   const def=SUMMONS[s.summonKind];if(!def)continue;
   const wolf=s.summonKind==='summonWolf',bird=s.summonKind==='summonBird',golem=s.summonKind==='summonGolem';
   s.attackPose=Math.max(0,s.attackPose-dt);s.inv=Math.max(0,s.inv-dt);s.cd=Math.max(0,s.cd-dt);s.boost=Math.max(0,s.boost-dt);s.tauntRange=170+tv(p,'s_golemtaunt')+(s.mods.taunt||0);s.walk=0;
-  const speed=def.speed*(wolf?1+tv(p,'s_wolfspeed')/100:1),range=def.range+(bird?tv(p,'s_birdreach')+(s.classCommand&&variantActive(p,'dream_vigil')?35:0):0),marked=g.enemies.find(e=>e.id===p.summonTarget&&e.hp>0&&!e.ritual);
+  const speed=def.speed*(wolf?1+tv(p,'s_wolfspeed')/100:1),range=def.range+(bird?tv(p,'s_birdreach')+(s.classCommand&&variantActive(p,'dream_vigil')?35:0):0),marked=g.enemies.find(e=>e.id===p.summonTarget&&e.hp>0&&!venomHidden(e)&&!e.ritual);
   if(s.classDeploy){const z=s.classDeploy;if(z.arriveBy<g.time&&!z.until||distance(p,z)>460||z.until&&z.until<g.time){delete s.classDeploy;}else if(distance(s,z)>35&&!z.until){const ox=s.x,oy=s.y;chase(s,z.x,z.y,speed*dt,g.walls,def.body);s.walk=distance(s,{x:ox,y:oy})>.1?1:0;s.facing=Math.atan2(z.y-s.y,z.x-s.x);continue;}else if(!z.until){z.until=g.time+z.hold;p.kitDeployedUntil=z.until;}}
   if(s.classCommand&&s.classCommand.until<g.time)delete s.classCommand;
   // Keep the pack near its master; use authoritative navigation, not teleport attacks.
-  const commanded=s.classCommand&&g.enemies.find(e=>e.id===s.classCommand.target&&e.hp>0&&!e.ritual);
+  const commanded=s.classCommand&&g.enemies.find(e=>e.id===s.classCommand.target&&e.hp>0&&!venomHidden(e)&&!e.ritual);
   let target=combat?(commanded|| (marked&&distance(p,marked)<590?marked:chooseCombatTarget(g.enemies,s,g.walls))):null;
   if(s.classDeploy?.until&&target&&distance(s.classDeploy,target)>s.classDeploy.r+range&&!commanded)target=null;
   if(!target&&s.classDeploy?.until)continue;
