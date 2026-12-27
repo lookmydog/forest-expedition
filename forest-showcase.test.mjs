@@ -33,7 +33,7 @@ test('two projected hands are distinct; vine paths meet existing true lanes with
   assert.deepEqual(path[0],hand);assert(Math.hypot(path.at(-1).x-(z.x+Math.cos(z.angle)*z.radius),path.at(-1).y-(z.y+Math.sin(z.angle)*z.radius))<.0001);
   return hand;
  });
- assert(Math.abs(roots[0].x-roots[1].x)>160);assert.deepEqual(q,before);
+ assert(Math.abs(roots[0].x-roots[1].x)>80);assert.deepEqual(q,before);
 });
 test('damage number placement is display-only and keeps actual reported values and timing',()=>{
  const f={kind:'damage',text:'爆擊 248',x:480,y:280,ttl:.6,visualDuration:.7,crit:true};

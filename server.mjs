@@ -28,7 +28,7 @@ process.on('SIGINT',()=>{for(const r of rooms.values())for(const id of r.users.k
 const validStage=s=>stages.some(q=>q.id===s),validDifficulty=d=>DIFFICULTY_IDS.includes(d);
 function makeParty(version,stage='forest',difficulty='normal',sync=false){
  const modern=version===LAN_PROTOCOL;
- const g=createGame(modern&&validStage(stage)?stage:'forest',false,modern,Math.random,modern?{party:true,partyKit:true,partyLinks:true,advanced:true,difficulty:validDifficulty(difficulty)?difficulty:'normal',graph:true}:{party:true});
+ const g=createGame(modern&&validStage(stage)?stage:'forest',false,modern,Math.random,modern?{party:true,partyKit:true,partyLinks:true,advanced:true,difficulty:validDifficulty(difficulty)?difficulty:'normal',graph:true,combatFocus:true}:{party:true});
  g.partyLobby=true;g.camp=modern;g.runId=randomUUID();g.protocol=version;g.sync=!!sync;return g;
 }
 function newRoom(host,version,m){const game=makeParty(version,m.stage,m.difficulty,m.sync);game.hostId=host;return {game,version,users:new Map(),host,autoStart:version===1&&m.lobby!==true?Date.now()+850:0,stateSeq:0,lastPhase:'playing',lastWave:0};}

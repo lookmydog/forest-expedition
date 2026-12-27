@@ -1,3 +1,4 @@
+import {actorVisualScale} from './actor-visual-size.mjs';
 import {propWidth,gateHeight} from './world-prop-layout.mjs';
 import {WORLD_STAGES,WORLD_HEROES,WORLD_MOBS,WORLD_HERO_CELL,WORLD_BOSS_CELL,WORLD_MOB_CELL,worldInkStage,inkFloorKey,inkFloorFile,worldActorArt,worldPatrolArt,WORLD_MOB_ORIGIN_Y,WORLD_MOB_FOOT_OFFSET} from './world-ink.mjs';
 import {FOREST_BOSS_CELL,FOREST_HERO_CELL,FOREST_MOB_CELL,FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestShowcase,forestActorScale,isPaintedTreant,forestBossFrame,forestHeroFrame,forestMobFrame} from './forest-showcase.mjs';
@@ -99,7 +100,7 @@ export class BattleVisuals {
   if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
  }
  actor(g:G,o:any,t:number,stage:string){
-  const travelled=this.motion.observe(o),forestScale=forestActorScale(o,this.inkWorld);
+  const travelled=this.motion.observe(o),forestScale=forestActorScale(o,this.inkWorld),bodyScale=actorVisualScale(stage,o);
   const flight=mushroomAirborne(o)?mushroomFlight(o.telegraph):null;
   if(flight&&flight.alpha<=0)return true;
   const patrol=this.inkWorld&&o.patrolGuard?worldPatrolArt(o,stage,travelled,reduced()):null;
@@ -115,20 +116,20 @@ export class BattleVisuals {
    const alpha=flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.inv>0&&customHero ? .86 : 1;
    s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
    if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
-   if(!flight){const shadow=customBoss?size*.39:customHero?70:52;
-    g.fillStyle(0x27352b,.25).fillEllipse(o.x+6,o.y+7,shadow,customBoss?size*.10:18);
-    g.fillStyle(0x202a22,.31).fillEllipse(o.x,o.y+4,shadow*.62,customBoss?size*.06:12);}
-   if(o.foxRelease>0){g.fillStyle(0xffc386,.12).fillEllipse(o.x,o.y-48,102,125);g.lineStyle(3,0xffdba5,.8).strokeEllipse(o.x,o.y+8,64,24);}
-   if(customHero&&o.profile){const w=(o.profile.inventory||[]).find((i:any)=>i.id===o.profile.equipped?.weapon),rarity=w?.rarity||0;if(rarity>=1){const c=rarity===3?0xffc67c:rarity===2?0xd6b1ff:0x97e5b1;g.lineStyle(2,c,.65).strokeEllipse(o.x,o.y+8,39,14);}}
-   if(o.phase2||o.elite)g.lineStyle(2,o.phase2?0xd46f58:0xffcb7a,.85).strokeEllipse(o.x,o.y+7,customBoss?72*moonKnightScale(stage,o):45,18*moonKnightScale(stage,o));
+   if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
+    g.fillStyle(0x27352b,.25).fillEllipse(o.x+6*bodyScale,o.y+7,shadow,customBoss?size*.10:18*bodyScale);
+    g.fillStyle(0x202a22,.31).fillEllipse(o.x,o.y+4,shadow*.62,customBoss?size*.06:12*bodyScale);}
+   if(o.foxRelease>0){g.fillStyle(0xffc386,.12).fillEllipse(o.x,o.y-48*bodyScale,102*bodyScale,125*bodyScale);g.lineStyle(3,0xffdba5,.8).strokeEllipse(o.x,o.y+8,64*bodyScale,24*bodyScale);}
+   if(customHero&&o.profile){const w=(o.profile.inventory||[]).find((i:any)=>i.id===o.profile.equipped?.weapon),rarity=w?.rarity||0;if(rarity>=1){const c=rarity===3?0xffc67c:rarity===2?0xd6b1ff:0x97e5b1;g.lineStyle(2,c,.65).strokeEllipse(o.x,o.y+8,39*bodyScale,14*bodyScale);}}
+   if(o.phase2||o.elite)g.lineStyle(2,o.phase2?0xd46f58:0xffcb7a,.85).strokeEllipse(o.x,o.y+7,(customBoss?72*moonKnightScale(stage,o):45)*bodyScale,18*moonKnightScale(stage,o)*bodyScale);
    return true;
   }
   if(o.kind==='treantFlower'&&o.hp>0&&this.scene.textures.exists('treant-flower-motion')){
    const frame=o.hit>0?3:o.attackPose>0?2:o.telegraph?1:0,key='treant-flower-motion',age=Math.min(1,(o.plantAge??1)/.42);
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
-   s.setTexture(key,frame).setOrigin(.5,.96).setPosition(o.x,o.y+8).setDisplaySize(74*(.55+.45*age)*forestScale,74*(.55+.45*age)*forestScale).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
+   s.setTexture(key,frame).setOrigin(.5,.96).setPosition(o.x,o.y+8).setDisplaySize(74*(.55+.45*age)*forestScale*bodyScale,74*(.55+.45*age)*forestScale*bodyScale).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
    if(o.hit>0)s.setTint(0xffc4ae);else s.clearTint();
-   g.fillStyle(0x0a171b,.45).fillEllipse(o.x,o.y+7,43,13);return true;
+   g.fillStyle(0x0a171b,.45).fillEllipse(o.x,o.y+7,43*bodyScale,13*bodyScale);return true;
   }
   // Patrol guards keep their actual movement art after engagement. Use the
   // original attack art during telegraphs, strikes and leaps.
@@ -137,9 +138,9 @@ export class BattleVisuals {
    if(pose.animated&&this.scene.textures.exists(pose.key)){
     let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,pose.key,pose.frame).setDepth(2+this.used*.001);this.sprites.push(s);}
     if(s.texture.key!==pose.key)s.setTexture(pose.key,pose.frame);else s.setFrame(pose.frame);
-    s.setVisible(true).setOrigin(.5,.90).setPosition(o.x,o.y+10+pose.bob).setDisplaySize(70*forestScale,70*forestScale).setFlipX(pose.flip).setAngle(pose.angle).setAlpha(1);
+    s.setVisible(true).setOrigin(.5,.90).setPosition(o.x,o.y+10+pose.bob).setDisplaySize(70*forestScale*bodyScale,70*forestScale*bodyScale).setFlipX(pose.flip).setAngle(pose.angle).setAlpha(1);
     if(o.hit>0)s.setTint(0xffc4ae);else if(o.objectiveKind)s.setTint(o.objectiveKind==='summoningNest'?0xffb18e:0xdac6ff);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
-    g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,38*pose.shadow,12);
+    g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,38*pose.shadow*bodyScale,12*bodyScale);
     if(o.elite)g.lineStyle(3,0xffcb7a,.85).strokeEllipse(o.x,o.y+8,45,18);
     return true;
    }
@@ -163,17 +164,17 @@ export class BattleVisuals {
   const lean=motion||move||runningWarrior?0:attack.lean,idle=motion?{width:1,height:1,tilt:0}:idlePose(o,t,reduced()),squash=motion||runningWarrior?0:attack.squash;
   const mb=motion?(MOTION_BOUNDS[motion.key]?.[motion.frame]||[.86,.86]):null,maxW=o.objectiveKind?100:player?(o.job==='fox'?83:o.job==='lancer'?105:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54;
   const motionSize=mb?Math.min(maxW/mb[0],h/mb[1]):0;
-  const scale=mushroomScale(o)*moonKnightScale(stage,o)*forestScale;const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
+  const scale=mushroomScale(o)*moonKnightScale(stage,o)*forestScale*bodyScale;const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);
   if(!flight)g.fillStyle(0x0a171b,.48).fillEllipse(o.x,o.y+8,(dragon?145:boss?68:38)*(1-hop/150)*scale,(dragon?38:boss?20:12)*scale);
-  if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23,91,94);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64,24);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74,29);}
+  if(o.foxRelease>0){const pulse=reduced()?.7:.65+.2*Math.sin(t*.005);g.fillStyle(0xffc386,.15).fillEllipse(o.x,o.y-23*bodyScale,91*bodyScale,94*bodyScale);g.lineStyle(3,0xffdba5,pulse).strokeEllipse(o.x,o.y+8,64*bodyScale,24*bodyScale);g.lineStyle(1,0xfff2cf,.68).strokeEllipse(o.x,o.y+8,74*bodyScale,29*bodyScale);}
   s.setVisible(true).setPosition((flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12?o.telegraph.x:o.x)+Math.cos(face)*lean,(flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12?o.telegraph.y:o.y)+10+(motion?motion.bob:bob)-hop-(flight?.height||0)+Math.sin(face)*lean).setDisplaySize((motion?motionSize:visH*fw*(1+.08*crouch+squash*.65)*(m?m.fw/m.width:1)*idle.width)*scale,(motion?motionSize:visH*(1-.18*crouch-squash)*(m?m.fh/m.height:1)*idle.height)*scale).setFlipX(motion?motion.flip:flip).setAngle(reduced()?0:motion?motion.angle:tilt+idle.tilt*(flip?-1:1)).setAlpha(flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.hp<=0?.8:o.inv>0&&player?.85:1);
   if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffc4ae);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
   if(player&&o.profile){
    const inv=o.profile.inventory||[],w=inv.find((i:any)=>i.id===o.profile.equipped?.weapon),rarity=w?.rarity||0;
-   if(rarity>=1){const c=rarity===3?0xffc67c:rarity===2?0xd6b1ff:0x97e5b1;g.lineStyle(2,c,.65).strokeEllipse(o.x,o.y+8,39,14)}
+   if(rarity>=1){const c=rarity===3?0xffc67c:rarity===2?0xd6b1ff:0x97e5b1;g.lineStyle(2,c,.65).strokeEllipse(o.x,o.y+8,39*bodyScale,14*bodyScale)}
    const specColor=({guardian:0x8bd3ea,vanguard:0xffa16e,pyromancer:0xff8c4d,storm:0xbbbbff,marksman:0xe5d79a,ranger:0x97db91,foxfire:0xffa66c,moonveil:0xffd8c4} as Record<string,number>)[o.profile.specialty];if(specColor){g.fillStyle(specColor,.13).fillEllipse(o.x,o.y+7,42,16);for(let i=0;i<(this.quality.cheap?1:3);i++){const a=(this.quality.cheap?0:t*.002)+i*Math.PI*2/3;g.fillStyle(specColor,.85).fillCircle(o.x+Math.cos(a)*21,o.y+8+Math.sin(a)*7,2)}}
   }
-  if(!flight&&(o.elite||o.phase2)){g.lineStyle(3,o.phase2?0xff7367:0xffcb7a,.85).strokeEllipse(o.x,o.y+8,dragon?146:boss?72*moonKnightScale(stage,o):45,dragon?36:18*moonKnightScale(stage,o))}
+  if(!flight&&(o.elite||o.phase2)){g.lineStyle(3,o.phase2?0xff7367:0xffcb7a,.85).strokeEllipse(o.x,o.y+8,(dragon?146:boss?72*moonKnightScale(stage,o):45)*bodyScale,(dragon?36:18*moonKnightScale(stage,o))*bodyScale)}
   return true
  }
  defeated(g:G,stage:string){
@@ -185,7 +186,7 @@ export class BattleVisuals {
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(s);}
    const frame=custom?(boss?3:custom.frame):o.secretGuardian?6:undefined;
    if(s.texture.key!==key||frame!==undefined&&String(s.frame.name)!==String(frame))s.setTexture(key,frame);
-   const scale=moonKnightScale(stage,o)*forestActorScale(o,this.inkWorld),h=custom?custom.size:dragon?ROSE_DRAGON.height:boss?91*scale:50,w=custom?custom.size:Math.min(dragon?ROSE_DRAGON.width:boss?91*scale:54*scale,h*s.width/s.height),height=custom?w:w*s.height/s.width,a=1-o.progress;
+   const scale=moonKnightScale(stage,o)*forestActorScale(o,this.inkWorld)*actorVisualScale(stage,o),h=custom?custom.size:dragon?ROSE_DRAGON.height:boss?91*scale:50*actorVisualScale(stage,o),w=custom?custom.size:Math.min(dragon?ROSE_DRAGON.width:boss?91*scale:54*scale,h*s.width/s.height),height=custom?w:w*s.height/s.width,a=1-o.progress;
    s.setVisible(true).setOrigin(.5,.94).setPosition(o.x,o.y+8).setDisplaySize(w*(1+.08*o.progress),height*(1-.38*o.progress)).setFlipX(boss&&stage==='forest'?false:o.flip).setAngle((o.flip?-1:1)*24*o.progress).setAlpha(a*.72).clearTint();
   }
  }

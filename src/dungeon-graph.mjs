@@ -33,6 +33,20 @@ export function createDungeonGraph(waves,doorCounts,random=Math.random){
  nodes.battle1.visited=true;
  return {nodes,edges,current:'battle1',states:{},runeVault:runeQuest(),runeEvent:null,runeLexicon:false,runeObjects:[],runeHold:{},vaultUnlocked:false,secretHold:0,notice:'',gates:[],crack:null,waves};
 }
+// Temporary combat-focused story route. Preserve the old graph generator
+// and rune schemas so earlier suspended runs can finish without losing loot.
+export function createCombatFocusGraph(waves){
+ const nodes={},edges=[],sequence=[];
+ const add=(id,type,wave,name,route)=>{nodes[id]={id,type,wave,x:sequence.length*2,y:1,name,route,visited:false,cleared:false};sequence.push(id);};
+ for(let n=1;n<=waves;n++){
+  if(n===waves)add('bossRest','corridor',n-1,'首領前回血池','spring');
+  add('battle'+n,n===waves?'boss':'battle',n,n===waves?'首領殿':'魔物廳 '+n);
+  if(n===1)add('hall','corridor',1,'寶箱回廊','chest');
+ }
+ for(let i=1;i<sequence.length;i++){const a=sequence[i-1],b=sequence[i];edges.push({id:a+'>'+b,a,b,aDoor:'east',bDoor:'west'});}
+ nodes.battle1.visited=true;
+ return {combatFocus:true,nodes,edges,current:'battle1',states:{},runeVault:runeQuest(),runeEvent:null,runeLexicon:false,runeObjects:[],runeHold:{},vaultUnlocked:false,secretHold:0,notice:'',gates:[],crack:null,waves};
+}
 export function linksFor(graph,id=graph.current,includeHidden=false){
  return graph.edges.filter(e=>(e.a===id||e.b===id)&&(includeHidden||!e.secret||e.revealed)).map(e=>({edge:e,to:e.a===id?e.b:e.a,door:e.a===id?e.aDoor:e.bDoor,locked:!!e.lock&&!graph.vaultUnlocked}));
 }

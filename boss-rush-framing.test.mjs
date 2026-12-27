@@ -13,7 +13,7 @@ function end(mode,wave){const g=createGame('forest',false,true,()=>.15,{advanced
 test('actual ten-king fourth round and abyss floor 24 use the latest Moon Knight without doubling challenge HP',()=>{
  for(const [mode,wave] of [['rush',4],['abyss',24]]){
   const {g,p,boss}=end(mode,wave);assert.equal(g.stage,'temple');assert.equal(g.room.type,'endgameBoss');assert(boss?.moonKnightEnhanced);assert.equal(moonKnightScale(g.stage,boss),2);assert.equal(moonKnightHpScale(boss),1);
-  assert.equal(worldActorArt(boss,g.stage,null).size,348);assert.equal(boss.maxHp,Math.round(760*endgameFactor(endgameRound(mode,wave).factor,mode,wave)*1.4));assert.equal(boss.hp,boss.maxHp);assert(boss.y>=bossEntryTop(g.stage,boss));
+  assert.equal(worldActorArt(boss,g.stage,null).size,348*.7);assert.equal(boss.maxHp,Math.round(760*endgameFactor(endgameRound(mode,wave).factor,mode,wave)*1.4));assert.equal(boss.hp,boss.maxHp);assert(boss.y>=bossEntryTop(g.stage,boss));
   for(let k=0;k<4;k++){
    g.enemies=[boss];g.hazards=[];g.terrain=null;g.fx=[];Object.assign(boss,{x:480,y:285,pattern:k,cd:.01,recovery:0,frozen:0,stagger:0,phase2:false,telegraph:undefined});Object.assign(p,{x:480,y:445,inv:99});step(g,.05);
    assert.equal(boss.telegraph.pattern,MOON_PATTERNS[k]);
