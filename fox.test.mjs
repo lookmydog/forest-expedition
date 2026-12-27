@@ -15,12 +15,12 @@ test('shrine requires temple clear, and fox unlock is earned on shrine victory, 
  assert.equal(g.wave,3);assert(g.enemies.some(e=>e.kind==='boss'));
  forceClear(g);assert(foxIsUnlocked({warrior:p.profile,fox:freshProfile()}));assert.equal(p.profile.clears.shrine,1);assert(p.profile.foxUnlocked);assert(p.newUnlocks.fox);assert.equal(g.portal.kind,'victory');enter(g,p,g.portal);assert.equal(g.phase,'won');
 });
-test('fox boss warns with foxfire before damage, ring and phase-two summons',()=>{
+test('fox boss announces spiral and charm, then phase-two summons after current attack',()=>{
  const g=createGame('shrine',false,true,()=>.1),p=addPlayer(g,'p','warrior',{level:20});g.wave=2; // advance via normal fights
  g.wave=0;tick(g);for(let room=1;room<=2;room++){forceClear(g);enter(g,p,g.portal);if(g.room.type==='corridor')enter(g,p,g.portal)}
- const b=g.enemies.find(e=>e.kind==='boss');g.enemies=[b];g.walls=[];b.x=480;b.y=245;p.x=480;p.y=370;b.cd=0;tick(g);assert.equal(b.telegraph.pattern,'狐火追魂');assert(b.telegraph.extra.length>=1);assert(b.telegraph.remaining>0);
- delete b.telegraph;b.cd=0; b.pattern=1;tick(g);assert.equal(b.telegraph.pattern,'九尾狐火環');assert(b.telegraph.inner>0);
- b.hp=Math.ceil(b.maxHp*.46);tick(g);assert(b.phase2);assert(g.enemies.some(e=>e.id.includes('reinforce')));
+ const b=g.enemies.find(e=>e.kind==='boss');g.enemies=[b];g.walls=[];b.x=480;b.y=245;p.x=480;p.y=370;b.cd=0;tick(g);assert.equal(b.telegraph.pattern,'狐火亂舞');assert(b.telegraph.shots.length>=6);assert(b.telegraph.remaining>0);
+ delete b.telegraph;b.cd=0; b.pattern=1;tick(g);assert.equal(b.telegraph.pattern,'楓影魅惑');assert.equal(b.telegraph.extra.length,2);
+ b.hp=Math.ceil(b.maxHp*.46);p.inv=9;tick(g);assert(!b.phase2);for(let i=0;i<100&&!b.phase2;i++)tick(g);assert(b.phase2);assert(g.enemies.some(e=>e.id.includes('reinforce')));
 });
 test('unlocked fox supports distinct skills, builds, card and talent setup',()=>{
  assert.equal(skills.fox.length,4);assert.equal(evolutions.fox.flat().length,16);assert.equal(specialties.fox.length,2);assert.equal(talentTrees.fox.flatMap(b=>b.nodes).length,30);assert(classSets.fox);assert(monsterCards.shrine_boss&&cardPowers.shrine_boss);

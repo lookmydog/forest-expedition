@@ -1,3 +1,4 @@
+import {FOX_BOSS_PATTERNS,FOX_PILLAR} from './shrine-fox.mjs';
 import {KING_PATTERNS} from './phantom-king.mjs';
 import {DRAGON_PATTERNS} from './volcano-dragon.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
@@ -12,6 +13,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='hurt')return 'hurt';
  if(f.kind==='enemy'){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
+  if(f.pattern===FOX_BOSS_PATTERNS[0])return 'foxOrbit';if(f.pattern===FOX_BOSS_PATTERNS[1])return 'foxCharm';if(f.pattern===FOX_PILLAR)return 'fire';if(f.pattern===FOX_BOSS_PATTERNS[2])return 'heavy';
   if(frostBearPattern(f.pattern))return 'ice';
   if(f.pattern===KING_PATTERNS[2])return 'heavy';if(f.pattern===KING_PATTERNS[0])return 'moonSlash';if(f.pattern===KING_PATTERNS[1])return 'moonField';
   if(f.pattern===DRAGON_PATTERNS[2])return 'dragonStrike';if(DRAGON_PATTERNS.includes(f.pattern))return 'fire';
