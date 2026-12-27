@@ -58,3 +58,70 @@ export function moonCollapseBladePath(z,progress,steps=32){
  const end=cap(progress),r=z.radius-29;
  return Array.from({length:steps+1},(_,i)=>polar(z,z.angle+theta+span*end*i/steps,r));
 }
+
+// Pure display choreography using the original attack clock. Ground reveals
+// are intersections with the authoritative footprint, not additional attacks.
+export function meteorImpactMotion(progress){
+ const p=cap(progress),spread=cap(p/.49),pulse2=cap((p-.42)/.58);
+ return {
+  fracture:cap(.13+.94*(1-(1-spread)**2)),
+  firstWave:{size:.14+1.07*spread,alpha:cap((1-spread)*1.65)},
+  secondWave:{size:.12+1.05*pulse2,alpha:p<.42?0:.73*(1-pulse2)},
+  smoke:cap((p-.04)*1.19),
+  moonAlpha:1-cap((p-.43)/.34),
+  moonPulse:1+.047*Math.sin(p*48)*Math.sin(p*Math.PI),
+  burst:Math.sin(Math.PI*cap((p-.44)/.56)),
+ };
+}
+// Clip a convex lens by an expanding regular disk. This is display geometry
+// only, and is identical for solo and snapshot-driven multiplayer rendering.
+export function moonLensReveal(z,progress,steps=48){
+ const c=moonCollapseCenter(z),radius=z.radius*Math.min(1.12,Math.max(0,progress)*1.12);
+ if(radius<1)return [];
+ let pts=moonOutlineForLens(z,steps);
+ const q=Array.from({length:steps},(_,i)=>polar(c,2*Math.PI*i/steps,radius));
+ for(let i=0;i<q.length&&pts.length;i++){
+  const a=q[i],b=q[(i+1)%q.length],side=p=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x),next=[];
+  for(let j=0;j<pts.length;j++){
+   const x=pts[j],y=pts[(j+1)%pts.length],u=side(x),v=side(y);
+   if(u>=-1e-7)next.push(x);
+   if((u>=0)!==(v>=0)){const t=u/(u-v);next.push({x:x.x+(y.x-x.x)*t,y:x.y+(y.y-x.y)*t});}
+  }pts=next;
+ }return pts;
+}
+function moonOutlineForLens(z,steps){
+ const theta=Math.acos(z.shift/(2*z.radius)),inner=polar(z,z.angle,z.shift);
+ const arc=(c,lo,hi)=>Array.from({length:steps+1},(_,i)=>polar(c,z.angle+lo+(hi-lo)*i/steps,z.radius));
+ return [...arc(z,-theta,theta),...arc(inner,Math.PI-theta,Math.PI+theta)];
+}
+// A swept crescent reveal: each radial line begins at the actual inner circle
+// and ends on the outer circle. No interpolated corner crosses the safe lens.
+export function moonCrescentReveal(z,progress,steps=64){
+ const theta=Math.acos(z.shift/(2*z.radius)),span=(2*Math.PI-2*theta)*cap(progress);
+ const n=Math.max(2,Math.ceil(steps*cap(progress))),outer=[],inner=[];
+ for(let i=0;i<=n;i++){
+  const a=theta+span*i/n,d=z.shift*Math.cos(a)+Math.sqrt(z.radius*z.radius-z.shift*z.shift*Math.sin(a)**2);
+  outer.push(polar(z,z.angle+a,z.radius));inner.push(polar(z,z.angle+a,d));
+ }
+ return [...outer,...inner.reverse()];
+}
+export function moonLightning(z,progress,cheap=false,impact=false){
+ const p=cap(progress),c=moonCollapseCenter(z),rng=randomize(8451+Math.floor(p*19)*941+Math.round(z.angle*1000)),paths=[];
+ const moon=moonMeteorPose(z,impact?1:p),anchor={x:moon.x,y:moon.y+moon.height*.23};
+ for(let i=0;i<(cheap?3:5);i++){
+  const sign=i%2?1:-1,end={x:anchor.x+sign*z.radius*(.38+rng()*.45),y:anchor.y-z.radius*(.42+rng()*.38)};
+  const pts=Array.from({length:7},(_,j)=>{
+   const t=j/6;return {x:anchor.x+(end.x-anchor.x)*t+(j>0&&j<6?(rng()-.5)*z.radius*.14:0),y:anchor.y+(end.y-anchor.y)*t+(j>0&&j<6?(rng()-.5)*z.radius*.12:0)};
+  });paths.push(pts);
+  const at=pts[3],tip={x:at.x+sign*z.radius*(.12+rng()*.18),y:at.y-z.radius*.14};
+  paths.push([at,{x:(at.x+tip.x)/2+(rng()-.5)*12,y:(at.y+tip.y)/2},tip]);
+ }return {paths,anchor,center:c};
+}
+export function moonDust(z,progress,cheap=false){
+ const p=cap(progress),c=moonCollapseCenter(z),rng=randomize(4181+Math.round(z.angle*930)),out=[];
+ for(let i=0;i<(cheap?7:13);i++){
+  const a=i/(cheap?7:13)*Math.PI*2+rng()*.22,d=z.radius*(.12+p*(.67+rng()*.14));
+  const q=polar(c,a,d);if(!moonContains(q,z,-8))continue;
+  out.push({...q,size:z.radius*(.20+.22*p+rng()*.09),rotation:a+2*p,alpha:Math.sin(Math.PI*p)*(.47+rng()*.23)});
+ }return out;
+}
