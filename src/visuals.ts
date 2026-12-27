@@ -186,7 +186,7 @@ export class BattleVisuals {
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(s);}
    const frame=custom?(boss?3:custom.frame):o.secretGuardian?6:undefined;
    if(s.texture.key!==key||frame!==undefined&&String(s.frame.name)!==String(frame))s.setTexture(key,frame);
-   const scale=moonKnightScale(stage,o)*forestActorScale(o,this.inkWorld)*actorVisualScale(stage,o),h=custom?custom.size:dragon?ROSE_DRAGON.height:boss?91*scale:50*actorVisualScale(stage,o),w=custom?custom.size:Math.min(dragon?ROSE_DRAGON.width:boss?91*scale:54*scale,h*s.width/s.height),height=custom?w:w*s.height/s.width,a=1-o.progress;
+   const scale=moonKnightScale(stage,o)*forestActorScale(o,this.inkWorld)*actorVisualScale(stage,o),h=custom?custom.size:dragon?ROSE_DRAGON.height*scale:boss?91*scale:50*actorVisualScale(stage,o),w=custom?custom.size:Math.min(dragon?ROSE_DRAGON.width*scale:boss?91*scale:54*scale,h*s.width/s.height),height=custom?w:w*s.height/s.width,a=1-o.progress;
    s.setVisible(true).setOrigin(.5,.94).setPosition(o.x,o.y+8).setDisplaySize(w*(1+.08*o.progress),height*(1-.38*o.progress)).setFlipX(boss&&stage==='forest'?false:o.flip).setAngle((o.flip?-1:1)*24*o.progress).setAlpha(a*.72).clearTint();
   }
  }

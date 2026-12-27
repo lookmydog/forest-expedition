@@ -29,7 +29,8 @@ function fixture(kind,stage='forest'){
 }
 const errors=[],bad=[],results=[];
 try{
- for(const [kind,stage] of [['mob','forest'],['chest','forest'],['pool','forest'],['boss','forest'],['boss','marsh'],['boss','ruins'],['boss','temple']]){
+ const rooms=process.env.LATE_BOSSES==='1'?stages.slice(4).map(s=>['boss',s.id]):[['mob','forest'],['chest','forest'],['pool','forest'],['boss','forest'],['boss','marsh'],['boss','ruins'],['boss','temple']];
+ for(const [kind,stage] of rooms){
   const f=fixture(kind,stage);assert(f.checkpoint);
   const ctx=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,serviceWorkers:'block'}),page=await ctx.newPage();page.setDefaultTimeout(90000);
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&r.url().includes('/art/'))bad.push(r.url());});
@@ -45,5 +46,5 @@ try{
   results.push({...f.expected,file:name+'.png',canvas:await page.locator('#canvas canvas').boundingBox(),labels:await page.locator('.worldPropLabel:visible').allTextContents()});console.log(JSON.stringify(results.at(-1)));
   await ctx.close();
  }
- assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);writeFileSync(out+'/trace.json',JSON.stringify({results,errors,bad},null,2));console.log('Captured seven actual story room screenshots.');
+ assert.deepEqual(errors,[]);assert.deepEqual(bad,[]);writeFileSync(out+'/trace.json',JSON.stringify({results,errors,bad},null,2));console.log('Captured '+results.length+' actual story room screenshots.');
 }finally{await browser.close();}

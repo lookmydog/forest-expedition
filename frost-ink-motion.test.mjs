@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {frostMouth,frostInkWarningZone,frostIciclePose,frostMistPose,frostPillarPoses,frostShatterPose,frostBreathPose,FROST_INK_FRAMES} from './src/frost-ink-motion.mjs';
+import {worldBossBaseSize,worldBossSize} from './src/world-ink.mjs';
 import {frostBearTelegraph} from './src/frost-bear.mjs';
 import {attackContains,attackZones,attackOutline} from './src/attack-geometry.mjs';
 const bear={x:480,y:240,hp:100,maxHp:100,pattern:1};
 test('frost ink mouth mirrored with actual atlas frame, stationary floor geometry untouched',()=>{
  for(let frame=0;frame<4;frame++){
-  const l=frostMouth(bear,frame,true),r=frostMouth(bear,frame,false);assert.equal(l.y,r.y);assert.ok(Math.abs(l.x+r.x-960)<1e-8);assert.ok(r.y<bear.y-100);assert.ok(r.x>bear.x+50);
+  const l=frostMouth(bear,frame,true),r=frostMouth(bear,frame,false);assert.equal(l.y,r.y);assert.ok(Math.abs(l.x+r.x-960)<1e-8);const base=frostMouth(bear,frame,false,worldBossBaseSize('frost',bear));assert.equal(worldBossSize('frost',bear),172.5);assert.ok(Math.abs((r.x-bear.x)-(base.x-bear.x)*.5)<1e-8);assert.ok(Math.abs((r.y-bear.y-8)-(base.y-bear.y-8)*.5)<1e-8);
  }
 });
 test('frost warning progress remains in authoritative sectors, strips and circles',()=>{

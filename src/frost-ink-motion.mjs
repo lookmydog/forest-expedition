@@ -1,10 +1,11 @@
 // Visual-only poses driven by authoritative frost attack zone and event progress.
 // Never adjusts the telegraph, radius, timing, damage or actor coordinates.
+import {worldBossSize} from './world-ink.mjs';
 export const FROST_INK_ATLAS='frost-ink-effects',FROST_INK_CELL=256;
 export const FROST_INK_FRAMES=Object.freeze({mist:0,pillar:1,icicle:2,shatter:3,crack:4,breath:5});
 const clamp=(n)=>Math.max(0,Math.min(1,n));
 const ease=n=>1-Math.pow(1-clamp(n),3);
-export function frostMouth(o,frame=2,flip=false,size=345){
+export function frostMouth(o,frame=2,flip=false,size=worldBossSize('frost',o)){
  // Measured mouth centers of the packed 320px atlas, not the ground pivot.
  const [x,y]=[[232,161],[229,124],[226,150],[233,161]][frame]||[226,150];
  return {x:o.x+(flip?-1:1)*(x/320-.5)*size,y:o.y+8+(y/320-.94)*size};
