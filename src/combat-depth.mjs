@@ -1,3 +1,4 @@
+import {DRAGON_PATTERNS,DRAGON_OPENING} from './volcano-dragon.mjs';
 import {CRYSTAL_PATTERNS} from './crystal-boss.mjs';
 import {MUSHROOM_JUMP,MUSHROOM_POISON} from './mushroom-boss.mjs';
 import {attackContains} from './attack-geometry.mjs';
@@ -32,6 +33,7 @@ export function nextMeleeChain(p,time,landed){
 }
 export function bossOpening(e,pattern){
  if(e.kind!=='boss'||e.ritual||pattern==='封印崩裂')return 0;
+ if(pattern===DRAGON_PATTERNS[2])return DRAGON_OPENING;if(pattern===DRAGON_PATTERNS[1])return .95;
  if(pattern===CRYSTAL_PATTERNS[1])return 1.08;
  if(pattern===MUSHROOM_JUMP)return 1.2;if(pattern===MUSHROOM_POISON)return .9;
  if(frostBearPattern(pattern))return pattern==='冰錐亂降'?1.05:.92;

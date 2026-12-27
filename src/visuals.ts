@@ -114,7 +114,7 @@ export class BattleVisuals {
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
    const alpha=flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.inv>0&&customHero ? .86 : 1;
-   s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
+   s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon||customBoss&&stage==='volcano'?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
    if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
     g.fillStyle(0x27352b,.25).fillEllipse(o.x+6*bodyScale,o.y+7,shadow,customBoss?size*.10:18*bodyScale);

@@ -4,7 +4,7 @@ export function combatHudStatus(player,state){
  const result=[],now=state?.time||0;
  function timed(short,full,seconds){if(Number.isFinite(seconds)&&seconds>0){const t=seconds.toFixed(1)+'s';result.push({short:short+' '+t,full:full+' '+t});}}
  function value(short,full){result.push({short,full});}
- timed('中毒','中毒剩餘',player.cleansePoison);timed('緩速','地形緩速剩餘',player.terrainSlow);
+ timed('中毒','中毒剩餘',player.cleansePoison);timed('燃燒','燃燒剩餘',player.dragonBurn);timed('緩速','地形緩速剩餘',player.terrainSlow);
  timed('護盾','魔法護盾剩餘',player.shield);timed('護盾恢復','護盾恢復剩餘',player.shieldRecovery);
  timed('反擊','強化反擊斬可用',player.warriorCounterUntil-now);
  timed('戰意','戰意連攜剩餘',player.warriorRallyComboUntil-now);
