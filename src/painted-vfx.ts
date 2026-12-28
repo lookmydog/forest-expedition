@@ -1,3 +1,4 @@
+import {AMBER_INK_ATLAS,AMBER_INK_CELL} from './amber-beetle-view';
 import {VENOM_INK_ATLAS,VENOM_INK_CELL} from './venom-serpent-view';
 import {BLOOM_INK_ATLAS,BLOOM_INK_CELL} from './bloom-boss-view';
 import {STAR_INK_ATLAS,STAR_INK_CELL} from './star-crown-view';
@@ -19,6 +20,7 @@ import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,cla
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
+ scene.load.spritesheet(AMBER_INK_ATLAS,'/art/battle/amber-ink-effects.webp',{frameWidth:AMBER_INK_CELL,frameHeight:AMBER_INK_CELL});
  scene.load.spritesheet(VENOM_INK_ATLAS,'/art/battle/venom-ink-effects.webp',{frameWidth:VENOM_INK_CELL,frameHeight:VENOM_INK_CELL});
  scene.load.spritesheet(BLOOM_INK_ATLAS,'/art/battle/bloom-ink-effects.webp',{frameWidth:BLOOM_INK_CELL,frameHeight:BLOOM_INK_CELL});
  scene.load.spritesheet(STAR_INK_ATLAS,'/art/battle/star-ink-effects.webp',{frameWidth:STAR_INK_CELL,frameHeight:STAR_INK_CELL});
@@ -84,6 +86,14 @@ export class PaintedVfx {
  persistent(e:any,t:number){return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
+ }
+ amberSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
+  const layer:Layer=ground?'ground':'impact';
+  if(alpha<=.01)return true;
+  if(!this.scene.textures.exists(AMBER_INK_ATLAS)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,AMBER_INK_ATLAS,frame).setDepth(ground?1.12:3.6);this.pool[layer].push(obj);}
+  if(obj.texture.key!==AMBER_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(AMBER_INK_ATLAS,frame);
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setOrigin(.5).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint().setFlipX(false);return true;
  }
  venomSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
   const layer:Layer=ground?'ground':'impact';

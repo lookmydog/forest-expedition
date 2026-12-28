@@ -123,7 +123,7 @@ export class BattleVisuals {
   }
   const art=this.inkWorld?(patrol||worldActorArt(o,stage,travelled,reduced())):null;
   if(o.hp>0&&art&&this.scene.textures.exists(art.key)){
-   let {key,frame}=art;const {size,type}=art;if(stage==='bloom'&&type==='boss'&&o.bloomOpening)frame=2;if(stage==='toxin'&&type==='boss'){if(o.venomOpening)frame=3;else if(o.telegraph?.pattern===VENOM_PATTERNS[0]||o.telegraph?.pattern===VENOM_PATTERNS[2]||o.attackPose>0)frame=2;}
+   let {key,frame}=art;const {size,type}=art;if(stage==='pollen'&&type==='boss'){if(o.amberOpening)frame=3;else if(o.amberCharge||o.amberCocoon||o.telegraph)frame=2;}if(stage==='bloom'&&type==='boss'&&o.bloomOpening)frame=2;if(stage==='toxin'&&type==='boss'){if(o.venomOpening)frame=3;else if(o.telegraph?.pattern===VENOM_PATTERNS[0]||o.telegraph?.pattern===VENOM_PATTERNS[2]||o.attackPose>0)frame=2;}
    if(stage==='castle'&&type==='boss'&&this.scene.textures.exists('world-boss-castle-special')){
     const special=o.kingOpening?(o.attackPose>0?2:3):o.telegraph?.pattern===KING_PATTERNS[1]?0:vanish&&q.strike===2?1:-1;
     if(special>=0){key='world-boss-castle-special';frame=special;}
