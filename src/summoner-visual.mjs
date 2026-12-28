@@ -9,6 +9,10 @@ export function summonVisual(f,progress=0){
  const a=f.facing||0,r=f.radius||0;
  const brush=(frame,x,y,width,height=width,angle=0,opacity=.9)=>({brush:frame,x,y,width,height,angle,opacity,layer:'ground'});
  const sprite=(art,x,y,width,height=width,angle=0,layer='impact',alpha=.96,tint)=>({art,x,y,width,height,angle,layer,opacity:alpha,tint});
+ if(f.kind==='batChargeSpawn')return [sprite('dreamSwapA',f.x,f.y-6,60,56,0,'ground',.92,0xc3f4e4)];
+ if(f.kind==='batChargeFire')return [sprite('dreamMarkA',f.x,f.y-12,36,34,a,'impact',.88,0xdec8ff)];
+ if(f.kind==='batChargeImpact')return [sprite('dreamBurstA',f.x,f.y-9,43,43,a,'impact',.84,f.tier===2?0xb7f3ef:0xd8bdff)];
+ if(f.kind==='batChargeBeam'&&f.length>0)return [brush(BRUSH.starBeam,f.x+Math.cos(a)*f.length/2,f.y+Math.sin(a)*f.length/2-9,f.length,48,a,.99)];
  if(f.kind==='summonEvade')return [sprite('dreamSwapA',f.x,f.y-3,55,34,a,'ground',.83,0xc2e9f1)];
  if(f.kind==='summonBite'){
   if(!f.command)return [sprite('clawA',f.x,f.y-11,48,37,a,'impact',.9,0xd8c5ff)];
@@ -44,6 +48,7 @@ export function summonVisual(f,progress=0){
 // Projectile tail never extends beyond actual contact point. Ordinary feathers
 // remain short. Command feathers are a different painted feather, not a second shot.
 export function summonShot(q){
+ if(q.type==='batChargeBolt')return {art:'foxSoulPearlA',x:q.x-(q.dx||0)*9,y:q.y-12-(q.dy||0)*9,width:40,height:35,angle:Math.atan2(q.dy||0,q.dx||0),tint:0xe0bfff};
  if(q.type!=='summonFeather'||q.delay>0)return null;
  const command=q.kind==='summonCommandBird',angle=Math.atan2(q.dy||0,q.dx||0);
  return {art:command?'dreamStarA':'enemyWing',x:q.x-(q.dx||0)*(command?31:10),y:q.y-12-(q.dy||0)*(command?31:10),width:command?34:44,height:command?100:34,angle:command?angle-Math.PI/2:angle,tint:command?0xd9f6ff:0xe8dfff,vertical:command};
