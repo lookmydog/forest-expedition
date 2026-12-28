@@ -1079,7 +1079,8 @@ class Arena extends Phaser.Scene{
   const z=archerImpactGeometry(f,'archer'),l=archerPaintLayout(f,'archer');
   if(l){const fade=Math.min(1,(1-effectProgress(f))*2.6);if(z)archerGround(this.g,z,fade);
    const painted=this.paint.archerCast(f);
-   if(!painted&&!z&&['snipe','windPierce'].includes(f.kind)){const a=l.angle;g.lineStyle(3,0xf7e6a8,fade*.8).lineBetween(f.x,f.y,l.x+Math.cos(a)*l.width*.48,l.y+Math.sin(a)*l.width*.48);}
+   if(!painted&&!z&&['snipe','windPierce'].includes(f.kind)){const a=l.angle;g.lineStyle(f.starLinked?5:3,f.starLinked?0xffce54:0xf7e6a8,fade*.8).lineBetween(f.x,f.y,l.x+Math.cos(a)*l.width*.48,l.y+Math.sin(a)*l.width*.48);}
+   if(!painted&&f.kind==='archerStar'){for(let i=0;i<8;i++){const a=i*Math.PI/4;g.lineStyle(i%2?2:4,0xffdc78,fade*.9).lineBetween(l.x+Math.cos(a)*6,l.y+Math.sin(a)*6,l.x+Math.cos(a)*38,l.y+Math.sin(a)*38);}}
    if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;
   }
  }

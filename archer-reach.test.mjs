@@ -10,7 +10,7 @@ import {comboTalentProfile,OTHER_COMBO_PREVIEWS} from './src/combo-guide.mjs';
 import {comboPreviewArena,tickSkillPreview} from './src/skill-guide.mjs';
 import {archerAimGeometry,archerImpactGeometry,archerPaintLayout,archerBackPoint,windGeometry,ARCHER_REACH} from './src/archer-reach.mjs';
 import {blocked} from './src/dungeon.mjs';
-import {persistentFx,fxFrame,sustainPose} from './src/vfx.mjs';
+import {persistentFx,fxFrame,sustainPose,effectArt,effectPose} from './src/vfx.mjs';
 const catalog=skillCatalog('archer');
 const base=()=>({...freshProfile(),level:60,points:59,clears:{forest:1,marsh:1,ruins:1,temple:1},evolutions:Array(8).fill('')});
 function arena(kind,branch,offset,{aim=[330,0],profile=base(),walls=[]}={}){
@@ -72,7 +72,8 @@ test('three archer linked skills emit only per-target effects; the actual demo t
   const demo=comboPreviewArena('archer',c.id),events=[],seen=new Set();
   for(let i=0;i<300;i++){const more=tickSkillPreview(demo,.025);for(const f of demo.g.fx)if(!seen.has(f)){seen.add(f);events.push({...f});}if(!more)break;}
   assert(demo.triggered,c.id);
-  const f=events.find(f=>['archerStar','archerChase','archerBriar'].includes(f.kind));assert(f&&f.target);assert(!archerImpactGeometry(f,'archer'));assert.equal(archerPaintLayout(f,'archer').width,76);
+  const f=events.find(f=>['archerStar','archerChase','archerBriar'].includes(f.kind));assert(f&&f.target);assert(!archerImpactGeometry(f,'archer'));assert.equal(archerPaintLayout(f,'archer').width,f.kind==='archerStar'?112:76);
+  if(c.id==='star'){const shot=events.find(f=>f.kind==='snipe');assert(shot.starLinked);assert.equal(effectArt(shot,'archer'),'archerStarShotA');assert.equal(shot.toX,f.x);assert.equal(shot.toY,f.y+15);}
  }
 });
 test('all seven redrawn animations keep their four existing atlas IDs and mobile texture budget',()=>{
@@ -81,4 +82,16 @@ test('all seven redrawn animations keep their four existing atlas IDs and mobile
   const path='public/art/battle/vfx-'+refs[0].atlas+'.webp',img=readFileSync(path);assert(img.length<180000);assert.equal(img.toString('ascii',8,12),'WEBP');
  }
  assert.notEqual(sustainPose('eagleFocusA',0,5).key,sustainPose('eagleFocusA',400,5).key);
+});
+
+test('star shot uses special gold art only after legitimate same-cast star trigger',()=>{
+ const ordinary=arena('snipe',null,[320,0]),normal=ordinary.fx.find(f=>f.kind==='snipe');
+ assert(ordinary.hit);assert(!normal.starLinked);assert.equal(effectArt(normal,'archer'),'snipeA');
+ const p=comboTalentProfile('archer','a_kit_star'),notFocused=arena('snipe',null,[320,0],{profile:p});
+ assert(notFocused.hit&&!notFocused.fx.some(f=>f.kind==='archerStar'));assert(!notFocused.fx.find(f=>f.kind==='snipe').starLinked);
+ const demo=comboPreviewArena('archer','star');const seen=[];for(let i=0;i<300;i++){const more=tickSkillPreview(demo,.025);seen.push(...demo.g.fx);if(!more)break;}
+ const shot=seen.find(f=>f.kind==='snipe'&&f.starLinked);assert(shot);assert.equal(effectArt(shot,'archer'),'archerStarShotA');
+ assert.equal(new Set([.05,.3,.55,.8].map(x=>effectPose('archerStarShotA',x).frame.frame)).size,4);
+ assert.equal(effectArt({...shot,starLinked:false},'archer'),'snipeA');
+ const impact=seen.find(f=>f.kind==='archerStar');assert(impact&&impact.target);assert.equal(archerImpactGeometry(impact,'archer'),null);
 });

@@ -39,9 +39,10 @@ export function archerPaintLayout(f,job){
   const a=f.facing||0,hit=Number.isFinite(f.toX)&&Number.isFinite(f.toY),dx=hit?f.toX-f.x:Math.cos(a)*(f.pathRange||f.radius),dy=hit?f.toY-f.y:Math.sin(a)*(f.pathRange||f.radius),range=Math.hypot(dx,dy),ang=range?Math.atan2(dy,dx):a;
   // The painted streak's full length follows the actual endpoint. The narrow
   // snipe visual is a single arrow, not an area hit.
-  return {x:f.x+dx/2,y:f.y+dy/2,width:Math.max(1,range)/.96,height:f.kind==='snipe'?64:(f.halfWidth||42)*2/.96,angle:ang,area:false};
+  return {x:f.x+dx/2,y:f.y+dy/2,width:Math.max(1,range)/.96,height:f.kind==='snipe'?(f.starLinked?72:64):(f.halfWidth||42)*2/.96,angle:ang,area:false};
  }
- if(linked.has(f.kind))return {x:f.x-(f.kind==='archerStar'?18:f.kind==='archerChase'?20:0),y:f.y-(f.kind==='archerBriar'?7:0),width:76,height:76,angle:0,area:false};
+ if(f.kind==='archerStar')return {x:f.x,y:f.y,width:112,height:112,angle:0,area:false};
+ if(linked.has(f.kind))return {x:f.x-(f.kind==='archerChase'?20:0),y:f.y-(f.kind==='archerBriar'?7:0),width:76,height:76,angle:0,area:false};
  if(f.kind==='arrowLaunch'&&f.skillKind==='backshot')return {x:f.x+Math.cos(f.facing||0)*16,y:f.y+Math.sin(f.facing||0)*16,width:38,height:17,angle:f.facing||0,area:false};
  if(f.kind==='eagleFocus')return {x:f.x,y:f.y,width:82,height:82,angle:0,area:false};
  return null;
