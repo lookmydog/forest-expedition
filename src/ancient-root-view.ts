@@ -10,7 +10,7 @@ function sector(g:G,z:any,p:number){
 }
 function spores(g:G,x:number,y:number,r:number,p:number){for(let i=0;i<9;i++){const theta=i*2.39996,d=r*(.4+.6*((i*19%41)/41));g.fillStyle(i%2?0xbff57f:0xf1ffc0,.83).fillCircle(x+Math.cos(theta)*d,y+Math.sin(theta)*d-20-p*35,2+i%3);}}
 export function rootWarning(g:G,e:any,q:any,p:number,paint:Paint){
- if(q.pattern===ROOT_PATTERNS[0]){for(const z of q.sectors||[]){sector(g,z,p);if(q.rotation){const r=z.radius*.91,a=z.angle+z.halfAngle*.65,b=a+q.rotation*.65;g.lineStyle(2.5,0xffd9a1,.88).beginPath().arc(z.x,z.y,r,a,b,false).strokePath();const x=z.x+Math.cos(b)*r,y=z.y+Math.sin(b)*r,t=b+Math.PI/2;g.lineBetween(x,y,x-Math.cos(t-.55)*14,y-Math.sin(t-.55)*14);g.lineBetween(x,y,x-Math.cos(t+.55)*14,y-Math.sin(t+.55)*14);}}g.fillStyle(0xdb7948,.55).fillEllipse(e.x,e.y+6,68,26);return;}
+ if(q.pattern===ROOT_PATTERNS[0]){for(const z of q.sectors||[])sector(g,z,p);g.fillStyle(0xdb7948,.55).fillEllipse(e.x,e.y+6,68,26);return;}
  if(q.pattern===ROOT_PATTERNS[1]){paint(1,e.x,e.y-60,150,145,.9);for(const s of q.spots||[]){g.fillStyle(0x94ca66,.18).fillCircle(s.x,s.y,s.radius);g.lineStyle(2,0xc3f99a,.9).strokeCircle(s.x,s.y,s.radius);g.lineStyle(1,0xd8f5b2,.8).strokeCircle(s.x,s.y,s.radius*.75);for(let i=0;i<6;i++){const a=i*TAU/6;g.lineBetween(s.x+Math.cos(a)*s.radius*.72,s.y+Math.sin(a)*s.radius*.72,s.x+Math.cos(a)*s.radius,s.y+Math.sin(a)*s.radius);}spores(g,s.x,s.y,s.radius,p);}return;}
  const r=q.radius;g.fillStyle(0xb4a35f,.10).fillCircle(q.x,q.y,r);g.lineStyle(2.5,0xffcb7b,.88).strokeCircle(q.x,q.y,r);g.lineStyle(2,0xff9a65,.65).strokeCircle(q.x,q.y,r*cap(p));
  paint(4,q.x,q.y,r*1.9,r*1.9,.48+p*.20,-p*4,true);paint(4,e.x,e.y-44,125,125,.98,-p*7);

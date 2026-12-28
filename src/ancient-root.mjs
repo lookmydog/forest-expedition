@@ -7,12 +7,12 @@ export const rootDamageScale=p=>({[ROOT_PATTERNS[0]]:.72,[ROOT_PATTERNS[2]]:.73,
 export const rootHazard=h=>['rootFissure','rootWave','rootSpore'].includes(h.kind);
 export const rootCasting=h=>h.kind==='rootFissure'||h.kind==='rootWave';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-export function rootTelegraph(e,target,hard,free,enemies){
+export function rootTelegraph(e,target,hard,free,enemies,rng=Math.random){
  const i=(Math.max(1,e.pattern||1)-1)%3,a=Math.atan2(target.y-e.y,target.x-e.x);
  if(i===0){
   // Four 43-degree wedges, equally spaced, with readable gaps.
   const sectors=Array.from({length:4},(_,j)=>({x:e.x,y:e.y,radius:270,shape:'sector',angle:a+j*Math.PI/2,halfAngle:Math.PI*.12}));
-  return {...sectors[0],extra:sectors.slice(1),sectors,rotation:ROOT_FISSURE_TURN,pattern:ROOT_PATTERNS[0],remaining:1.12,total:1.12};
+  return {...sectors[0],extra:sectors.slice(1),sectors,rotation:ROOT_FISSURE_TURN*(rng()<.5?1:-1),pattern:ROOT_PATTERNS[0],remaining:1.12,total:1.12};
  }
  if(i===1){
   const live=enemies.filter(s=>s.rootOwner===e.id&&s.hp>0),count=(hard||e.phase2?3:2)-live.length,spots=[];
@@ -43,7 +43,7 @@ export function rootFissurePose(h,age){
 export function rootZones(h,lo,hi){
  if(h.kind==='rootFissure'){
   const a=rootFissurePose(h,lo),b=rootFissurePose(h,hi),sweep=b.turn-a.turn;
-  return h.sectors.map(s=>({...s,radius:b.radius,angle:s.angle+(a.turn+b.turn)/2,halfAngle:s.halfAngle+sweep/2}));
+  return h.sectors.map(s=>({...s,radius:b.radius,angle:s.angle+(a.turn+b.turn)/2,halfAngle:s.halfAngle+Math.abs(sweep)/2}));
  }
  const r=h.radius*clamp(hi/h.life,0,1);
  return [{x:h.x,y:h.y,radius:r,inner:h.radius*clamp(lo/h.life,0,1)}];
