@@ -49,6 +49,12 @@ export function moonCollapseRim(z,progress=1,steps=44){
  const n=Math.max(2,Math.ceil(steps*end));
  return Array.from({length:n+1},(_,i)=>polar(z,z.angle+theta+span*end*i/n,z.radius-4));
 }
+// Start the same painted moon at the beginning of the 1.45-second warning.
+// It travels continuously into the existing impact pose; opacity only is cosmetic.
+export function moonCollapseWindup(progress){
+ const p=cap(progress);
+ return {progress:p,alpha:.26+.62*cap(p/.65),boltAlpha:(.26+.62*cap(p/.65))*.82*cap(p*2.2),pulse:1+.018*Math.sin(p*42)*Math.sin(Math.PI*p)};
+}
 export function moonMeteorPose(z,progress){
  const p=cap(progress),center=moonCollapseCenter(z),width=z.radius*(1.07+.13*p),height=width*4/3;
  return {x:center.x,y:center.y-height*.44-z.radius*.75*(1-p)**2,width,height};

@@ -26,8 +26,9 @@ function sweep(pts:P[],z:any,p:number):P[]{
 }
 function blade(g:G,z:any,alpha:number,cheap:boolean,progress=1,paint?:WorldPaint){
  const pts=moonOutline(z,cheap?24:44),p=sweep(pts,z,progress);
- const frame=crescentBrush(progress);
- if(frame!==null&&z.shape==='moonCrescent'&&Math.abs(z.shift/z.radius-.87)<.025&&paint?.(frame,z.x,z.y,z.radius*2,z.radius*2,alpha,z.angle,true)){
+ const frame=crescentBrush(progress),inkShape=z.shape==='moonCrescent'&&Math.abs(z.shift/z.radius-.87)<.025;
+ if(inkShape&&paint&&frame===null){fill(g,p,0x7552a0,.10*alpha);edge(g,p,0xdcc5ff,.76*alpha,1.5);return;}
+ if(frame!==null&&inkShape&&paint?.(frame,z.x,z.y,z.radius*2,z.radius*2,alpha,z.angle,true)){
   // A delicate edge preserves exact damage silhouette and the brush is masked to its crescent.
   fill(g,p,0x7552a0,.16*alpha);edge(g,p,0xb7a4e9,.65*alpha,1.5);return;
  }
@@ -49,17 +50,18 @@ function blade(g:G,z:any,alpha:number,cheap:boolean,progress=1,paint?:WorldPaint
   g.fillStyle(i%2?0xf8dcab:0xe8d9ff,.85*alpha).fillCircle(x,y,1.4+i%2);
  }
 }
-export function moonWarning(g:G,over:G,e:any,q:any,p:number,cheap:boolean,art?:MoonCollapseArt){
+export function moonWarning(g:G,over:G,e:any,q:any,p:number,cheap:boolean,art?:MoonCollapseArt,paint?:WorldPaint){
  p=clamp(p);
  if(!moonShape(q)){
   const pts=attackOutline(q);fill(g,pts,0xc43231,.13+.12*p);edge(over,pts,0xff7560,.96,2.5);
   const count=q.pattern===MOON_PATTERNS[0]?3:2;
   for(let i=0;i<count;i++){
    const angle=q.angle+(i-(count-1)/2)*.46,dist=65+60*p;
-   blade(over,{x:q.x+Math.cos(angle)*dist,y:q.y+Math.sin(angle)*dist,angle:angle+Math.PI,shape:'moonCrescent',radius:24+9*p,shift:(24+9*p)*.88},.35+.5*p,cheap);
+   blade(over,{x:q.x+Math.cos(angle)*dist,y:q.y+Math.sin(angle)*dist,angle:angle+Math.PI,shape:'moonCrescent',radius:24+9*p,shift:(24+9*p)*.88},.35+.5*p,cheap,1,paint);
   }return;
  }
  const pts=moonOutline(q,64),collapse=q.pattern===MOON_PATTERNS[3]||q.pattern===MOON_COLLAPSE_RETURN;
+ if(collapse)collapseWarningArt(over,q,p,art);
  if(q.pattern===MOON_PATTERNS[3]&&p<.19){
   g.fillStyle(0xe94b53,.22+.45*p).fillCircle(q.x,q.y,q.radius);over.lineStyle(3,0xff625f,.99).strokeCircle(q.x,q.y,q.radius);return;
  }
@@ -71,7 +73,7 @@ export function moonWarning(g:G,over:G,e:any,q:any,p:number,cheap:boolean,art?:M
  }
  fill(g,pts,0xbb303d,.16);fill(g,sweep(pts,q,p),0xfb555e,.44);
  edge(over,pts,0xff7972,.97,3);
- if(collapse){over.lineStyle(2.5,0xff625f,.99).strokeCircle(q.x,q.y,q.radius);collapseWarningArt(over,q,p,art);}
+ if(collapse){over.lineStyle(2.5,0xff625f,.99).strokeCircle(q.x,q.y,q.radius);}
 }
 export function moonHazardView(g:G,h:any,cheap:boolean,paint?:WorldPaint){
  if(h.delay>0)return;
