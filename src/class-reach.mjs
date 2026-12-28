@@ -10,7 +10,7 @@ export function classImpactGeometry(f,job){
  if(!POLISHED_JOBS.includes(job)||!(f.radius>0))return null;
  if(job==='cat'&&f.kind==='slash'&&!f.text)return warriorMelee(f.x,f.y,f.facing||0,f.radius);
  if(stripKinds.has(f.kind)&&Number.isFinite(f.halfWidth))return warriorStrip(f.x,f.y,f.facing||0,f.radius,f.halfWidth,f.back||0);
- if(f.kind==='foxClone'&&!f.impact)return null;
+ if(f.kind==='foxClone'&&!f.impact||f.kind==='foxCharm'&&Number.isFinite(f.fromX)&&Number.isFinite(f.fromY))return null;
  if(f.kind==='foxClone'||circles.has(f.kind)||f.kind==='pureDew'&&f.healRadius)return warriorCircle(f.x,f.y,f.healRadius||f.radius,support.has(f.kind)?'field':'damage');
  return null;
 }
