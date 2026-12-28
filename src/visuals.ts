@@ -115,6 +115,12 @@ export class BattleVisuals {
   const flight=burrow?{alpha:Math.max(0,1-burrowP/.13),height:-28*burrowP}:mushroomAirborne(o)?mushroomFlight(o.telegraph):vanish?(q.strike===1?{alpha:Math.max(0,1-p/.18),height:0}:kingDescent(q)):null;
   if(flight&&flight.alpha<=0)return true;
   const patrol=this.inkWorld&&o.patrolGuard?worldPatrolArt(o,stage,travelled,reduced()):null;
+  if(o.rootOwner&&o.hp>0&&this.scene.textures.exists('root-ink-effects')){
+   let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,'root-ink-effects',2).setDepth(2+this.used*.001);this.sprites.push(s);}
+   const age=Math.min(1,(o.plantAge??1)/.4),pulse=o.attackPose>0?1.12:1,bob=o.walk?Math.sin((o.plantAge||0)*12)*2.6:0,size=60*(.4+.6*age);
+   s.setTexture('root-ink-effects',o.rootSupport?3:2).setOrigin(.5,.91).setPosition(o.x,o.y+6+bob).setDisplaySize(size*pulse,size/pulse).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
+   if(o.hit>0)s.setTint(0xffbcbb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();g.fillStyle(0x27352b,.38).fillEllipse(o.x,o.y+4,26,10);return true;
+  }
   if(o.bloomOwner&&o.hp>0&&this.scene.textures.exists('bloom-ink-effects')){
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,'bloom-ink-effects',0).setDepth(2+this.used*.001);this.sprites.push(s);}
    const age=Math.min(1,(o.plantAge??1)/.5),pulse=o.attackPose>0?1.12:1,size=66*(.4+.6*age);
@@ -123,7 +129,7 @@ export class BattleVisuals {
   }
   const art=this.inkWorld?(patrol||worldActorArt(o,stage,travelled,reduced())):null;
   if(o.hp>0&&art&&this.scene.textures.exists(art.key)){
-   let {key,frame}=art;const {size,type}=art;if(stage==='pollen'&&type==='boss'){if(o.amberOpening)frame=3;else if(o.amberCharge||o.amberCocoon||o.telegraph)frame=2;}if(stage==='bloom'&&type==='boss'&&o.bloomOpening)frame=2;if(stage==='toxin'&&type==='boss'){if(o.venomOpening)frame=3;else if(o.telegraph?.pattern===VENOM_PATTERNS[0]||o.telegraph?.pattern===VENOM_PATTERNS[2]||o.attackPose>0)frame=2;}
+   let {key,frame}=art;const {size,type}=art;if(stage==='roots'&&type==='boss'){if(o.rootOpening)frame=3;else if(o.telegraph||o.rootActive)frame=2;}if(stage==='pollen'&&type==='boss'){if(o.amberOpening)frame=3;else if(o.amberCharge||o.amberCocoon||o.telegraph)frame=2;}if(stage==='bloom'&&type==='boss'&&o.bloomOpening)frame=2;if(stage==='toxin'&&type==='boss'){if(o.venomOpening)frame=3;else if(o.telegraph?.pattern===VENOM_PATTERNS[0]||o.telegraph?.pattern===VENOM_PATTERNS[2]||o.attackPose>0)frame=2;}
    if(stage==='castle'&&type==='boss'&&this.scene.textures.exists('world-boss-castle-special')){
     const special=o.kingOpening?(o.attackPose>0?2:3):o.telegraph?.pattern===KING_PATTERNS[1]?0:vanish&&q.strike===2?1:-1;
     if(special>=0){key='world-boss-castle-special';frame=special;}
@@ -149,7 +155,7 @@ export class BattleVisuals {
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
    const alpha=flight?flight.alpha:o.shadowDouble?.83:o.decoy?.43:o.inv>0&&customHero ? .86 : 1;
    s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon||customBoss&&['volcano','shrine'].includes(stage)?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size*(stage==='toxin'&&o.venomOpening?.78:1)).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
-   if(o.venomOpening)s.setTint(0xd5c0c0);else if(o.wardenGlow)s.setTint(0x9deaff);else if(o.kind==='wisp'&&stage==='shrine'&&o.foxResonance)s.setTint(0x9de8ff);else if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
+   if(o.rootOpening)s.setTint(0xc3c0a6);else if(o.venomOpening)s.setTint(0xd5c0c0);else if(o.wardenGlow)s.setTint(0x9deaff);else if(o.kind==='wisp'&&stage==='shrine'&&o.foxResonance)s.setTint(0x9de8ff);else if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0xb6dfff);else if(o.decoy)s.setTint(0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
     g.fillStyle(0x27352b,.25).fillEllipse(o.x+6*bodyScale,o.y+7,shadow,customBoss?size*.10:18*bodyScale);
     g.fillStyle(0x202a22,.31).fillEllipse(o.x,o.y+4,shadow*.62,customBoss?size*.06:12*bodyScale);}

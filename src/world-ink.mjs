@@ -30,7 +30,7 @@ export function worldActorHeight(o,stage){
  if(o.job)return 110*actorVisualScale(stage,o);
  if(isPaintedTreant(o))return worldBossSize(stage,o)*.74;
  if(o.kind==='treantFlower')return 95*actorVisualScale(stage,o);
- if(o.bloomOwner)return 58;
+ if(o.rootOwner)return 55;if(o.bloomOwner)return 58;
  if(o.summonKind)return worldMobSize(o.summonKind)*.57;
  if(o.objectiveKind||o.ritualAnchor)return 76;
  if(o.secretGuardian)return 76*actorVisualScale(stage,o);
