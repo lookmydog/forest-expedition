@@ -1,3 +1,5 @@
+import {BRUSH,GROUND} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {CRYSTAL_PATTERNS,CRYSTAL_MINE,CRYSTAL_SHARD,crystalShardPosition,crystalBeamProgress} from './crystal-boss.mjs';
 import {attackOutline} from './attack-geometry.mjs';
@@ -62,12 +64,13 @@ export function crystalWarning(ground:G,over:G,e:any,q:any,p:number,cheap:boolea
  for(let i=0;i<(cheap?4:8);i++){const u=q.radius*(i+.5)/(cheap?4:8);prism(ground,beamPoint(q,u,0).x,beamPoint(q,u,0).y,2.5+2*p,q.angle+Math.PI/2,.24+.48*p);}
  prism(over,q.x,q.y-22,10+5*p,q.angle+Math.PI/2,.8);
 }
-export function crystalGroundHazard(g:G,h:any,t:number,cheap:boolean){
+export function crystalGroundHazard(g:G,h:any,t:number,cheap:boolean,paint?:WorldPaint){
  if(h.kind==='crystalMine'){
   const p=clamp(1-h.remaining),r=h.radius;
   g.fillStyle(0x8e7afe,.11).fillCircle(h.x,h.y,r);g.fillStyle(0xe06b66,.23).fillCircle(h.x,h.y,r*p);
   g.lineStyle(2.8,0xff7560,.96).strokeCircle(h.x,h.y,r);
   g.lineStyle(2,0xffe3a4,.82).beginPath().arc(h.x,h.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*p).strokePath();
+  if(paint?.(BRUSH.mine,h.x,h.y-9,52,55,.98,0,true))return;
   g.fillStyle(0x18264b,.66).fillEllipse(h.x,h.y+3,37,12);
   prism(g,h.x-12,h.y-9,7,-.35,.9);prism(g,h.x+12,h.y-11,8,.32,.94);prism(g,h.x,h.y-15,11,.02,1);return;
  }
@@ -76,24 +79,29 @@ export function crystalGroundHazard(g:G,h:any,t:number,cheap:boolean){
  g.fillStyle(0x99b4ff,.15*alpha).fillCircle(h.x,h.y,h.radius);
  g.lineStyle(1.2,0xc1e8ff,.52*alpha).strokeCircle(h.x,h.y,h.radius);
  for(let i=1;i<=(cheap?2:4);i++){const old=crystalShardPosition(h,Math.max(0,h.age-i*.045));g.fillStyle(0x8f9cff,.16*alpha/i).fillCircle(old.x,old.y-4,14/i);}
- prism(g,h.x,h.y-8,20,angle,alpha);
+ if(!paint?.(BRUSH.crystal,h.x,h.y-4,h.radius*1.42,h.radius*1.92,alpha,angle,true))prism(g,h.x,h.y-8,20,angle,alpha);
 }
-export function crystalChargeMotion(g:G,e:any,cheap:boolean){
+export function crystalChargeMotion(g:G,e:any,cheap:boolean,paint?:WorldPaint){
  const c=e.crystalCharge,angle=c.angle,r=Math.min(c.travelled,100);
  for(let i=0;i<(cheap?3:5);i++){const d=r*(i+1)/(cheap?3:5),x=e.x-Math.cos(angle)*d,y=e.y-Math.sin(angle)*d,a=1-(i+1)/(cheap?4:6);
   g.fillStyle(0x867cfa,.15*a).fillEllipse(x,y+5,38*(1-i*.1),16);
-  prism(g,x,y-10,6*a,angle+Math.PI/2,a*.56);
+  if(!paint?.(BRUSH.crystal,x,y-6,15,22,a*.68,angle+Math.PI/2,true))prism(g,x,y-10,6*a,angle+Math.PI/2,a*.56);
  }
  line(g,beamPoint({x:e.x,y:e.y,angle},-r,0),{x:e.x,y:e.y},4,0xa9d8ff,.48);
 }
-export function crystalImpact(g:G,f:any,cheap:boolean){
+export function crystalImpact(g:G,f:any,cheap:boolean,paint?:WorldPaint){
  const p=clamp(1-f.ttl/(f.visualDuration||.9)),a=1-p;
- if(f.pattern===CRYSTAL_MINE||f.pattern===CRYSTAL_SHARD){crystalBurst(g,f.x,f.y,f.radius,p,a,cheap);return;}
+ if(f.pattern===CRYSTAL_MINE||f.pattern===CRYSTAL_SHARD){if(paint?.(GROUND.frost,f.x,f.y,f.radius*2,f.radius*2,Math.min(1,a*1.5),0,true)){g.lineStyle(2,0xcceeff,a*.8).strokeCircle(f.x,f.y,f.radius);return true;}crystalBurst(g,f.x,f.y,f.radius,p,a,cheap);return false;}
  if(f.pattern===CRYSTAL_PATTERNS[1]){
   const full=f.halfWidth,active=clamp(1-p*1.8)*full;
   // Layered transparent aura then brilliant thin core; authoritative
   // damage already resolved at the exact fixed-strip impact.
   polygon(g,attackOutline(f),0xa78fff,.18*a);
+  const dx=Math.cos(f.angle),dy=Math.sin(f.angle);
+  if(paint?.(BRUSH.crystalBeam,f.x+dx*f.radius*.5,f.y+dy*f.radius*.5,f.radius,Math.max(2,active*2),Math.min(1,a*1.8),f.angle,true)){
+   line(g,{x:f.x,y:f.y},{x:f.x+dx*f.radius,y:f.y+dy*f.radius},Math.max(1,active*.12),0xf0faff,.82*a);
+   return true;
+  }
   for(const [w,c,o] of [[active*2,0x6f64df,.35],[active*1.4,0x85c9ff,.65],[Math.max(2,active*.62),0xd9eaff,.9],[Math.max(1,active*.23),0xffffff,1]] as const)
    line(g,{x:f.x,y:f.y},{x:f.x+Math.cos(f.angle)*f.radius,y:f.y+Math.sin(f.angle)*f.radius},w,c,o*a);
   for(let i=0;i<(cheap?5:9);i++){const u=f.radius*(i+.5)/(cheap?5:9),v=(i%2?1:-1)*full*(.25+.65*p),q=beamPoint(f,u,v);prism(g,q.x,q.y,3+3*a,f.angle+p*2,a*.9);}

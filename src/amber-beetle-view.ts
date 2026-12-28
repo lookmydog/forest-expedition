@@ -1,3 +1,5 @@
+import {BRUSH} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
 import {AMBER_PATTERNS,AMBER_BREAK,AMBER_BURST} from './amber-beetle.mjs';
@@ -12,10 +14,10 @@ export function amberWarning(g:G,e:any,q:any,p:number,paint:Paint){
  if(q.pattern===AMBER_PATTERNS[1]){for(const z of q.spots||[])circle(g,z.x,z.y,z.radius,p);paint(4,e.x,e.y-12,104,104,.55+p*.3,0,true);return;}
  circle(g,q.x,q.y,150,p);paint(4,q.x,q.y,300,300,.55,0,true);
 }
-export function amberMotion(g:G,e:any,paint:Paint){const c=e.amberCharge;if(c){const dx=Math.cos(c.angle),dy=Math.sin(c.angle);paint(0,e.x-dx*64,e.y-dy*64-12,205,175,1,c.angle);g.lineStyle(4,0xffcf73,.8).lineBetween(e.x,e.y,e.x-dx*105,e.y-dy*105);}
+export function amberMotion(g:G,e:any,paint:Paint,brush?:WorldPaint){const c=e.amberCharge;if(c){const dx=Math.cos(c.angle),dy=Math.sin(c.angle);paint(0,e.x-dx*64,e.y-dy*64-12,205,175,1,c.angle);g.lineStyle(4,0xffcf73,.8).lineBetween(e.x,e.y,e.x-dx*105,e.y-dy*105);}
  const s=e.amberCocoon;if(!s)return;
  const frac=cap(s.hp/s.maxHp);paint(3,e.x,e.y-32,155,175,.97);g.lineStyle(2,0xffd26a,.9).strokeEllipse(e.x,e.y,105,56);
- for(const h of s.absorbed||[]){const p=cap(s.age/.75),x=h.x+(e.x-h.x)*p,y=h.y+(e.y-h.y)*p; if(p<1){paint(2,h.x,h.y,86,86,.9*(1-p),0,true);const dx=e.x-h.x,dy=e.y-h.y;g.lineStyle(5,0xffb947,.75);g.beginPath().moveTo(h.x,h.y);for(let i=1;i<=12;i++){const t=i/12,curve=Math.sin(Math.PI*t)*.14;g.lineTo(h.x+dx*t-dy*curve,h.y+dy*t+dx*curve);}g.strokePath();g.fillStyle(0xffefaa,.95).fillCircle(x,y,7);}}
+ for(const h of s.absorbed||[]){const p=cap(s.age/.75),x=h.x+(e.x-h.x)*p,y=h.y+(e.y-h.y)*p; if(p<1){paint(2,h.x,h.y,86,86,.9*(1-p),0,true);const dx=e.x-h.x,dy=e.y-h.y;brush?.(BRUSH.amberStream,(e.x+h.x)/2,(e.y+h.y)/2,Math.hypot(dx,dy),21,.72*(1-p),Math.atan2(dy,dx),true);g.lineStyle(2,0xffb947,.55);g.beginPath().moveTo(h.x,h.y);for(let i=1;i<=12;i++){const t=i/12,curve=Math.sin(Math.PI*t)*.14;g.lineTo(h.x+dx*t-dy*curve,h.y+dy*t+dx*curve);}g.strokePath();g.fillStyle(0xffefaa,.95).fillCircle(x,y,7);}}
  g.fillStyle(0x352318,.95).fillRect(e.x-48,e.y-103,96,7);g.fillStyle(0xffc64b,1).fillRect(e.x-47,e.y-102,94*frac,5);g.lineStyle(1,0xffebbc,.9).strokeRect(e.x-48,e.y-103,96,7);
  if(s.remaining<.65){g.fillStyle(0xf04c35,.08+(.65-s.remaining)*.16).fillRect(38,38,884,564);g.lineStyle(3,0xff8b63,.8).strokeRect(38,38,884,564);g.lineStyle(4,0xff7454,.8).strokeCircle(e.x,e.y,145+35*Math.sin(s.remaining*16));}
 }

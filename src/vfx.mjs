@@ -157,9 +157,9 @@ export function persistentFx(players,enemies,time,preferredId){
  const put=(layer,art,x,y,size,ttl,opacity,angle=0,range=0)=>{if(ttl>0)out.push({layer,art,x,y,size,ttl,opacity,angle,range});};
  for(const p of ordered){
   if(p.hp<=0)continue;
-  for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,magePersistentSize(z.kind,z.r),z.ttl,.75,0,z.r);
-  if(p.gearRally){const f=p.gearRally;put('ground','warriorRallyA',f.x,f.y,f.r*1.95,f.ttl,.52,0,f.r);}
-  if(p.warriorRally){const f=p.warriorRally;put('ground','warriorRallyA',f.x,f.y,f.r*2.02,f.ttl,.56,0,f.r);}
+  for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,magePersistentSize(z.kind,z.r),z.ttl,z.kind==='iceWall'?.75:.90,0,z.r);
+  if(p.gearRally){const f=p.gearRally;put('ground','warriorRallyA',f.x,f.y,f.r*1.95,f.ttl,.72,0,f.r);}
+  if(p.warriorRally){const f=p.warriorRally;put('ground','warriorRallyA',f.x,f.y,f.r*2.02,f.ttl,.76,0,f.r);}
   if(p.moonField){const f=p.moonField;put('ground','moonDomainA',f.x,f.y,f.r*2.06,f.ttl,.82,0,f.r);}
   if(p.bloomField){const f=p.bloomField;put('ground','bloomFieldA',f.x,f.y,f.r*2.12,f.ttl,.85,0,f.r);}
   if(p.foxRelease>0)put('ground','foxAuraA',p.x,p.y-30,132,p.foxRelease,.9);

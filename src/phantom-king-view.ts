@@ -1,3 +1,5 @@
+import {BRUSH} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {attackOutline,attackZones} from './attack-geometry.mjs';
 import {KING_PATTERNS,KING_CHARGE,kingStrip} from './phantom-king.mjs';
@@ -62,10 +64,10 @@ export function kingWaveView(g:G,h:any,paint:Paint){
  if(!paint(0,x-dx*14,y-dy*14,112,90,.98,a)){g.lineStyle(8,0xa76aff,.9).beginPath().arc(x-dx*22,y-dy*22,35,a-1.2,a+1.2).strokePath();}
  lightning(g,x-dx*46,y-dy*46,x,y,h.age,2+h.lane);
 }
-export function kingFogView(g:G,h:any,paint:Paint,t:number){
+export function kingFogView(g:G,h:any,paint:Paint,t:number,brush?:WorldPaint){
  const a=clamp(h.ttl/.35),pulse=.85+.15*Math.sin(t*.007+h.x);
  g.fillStyle(0x604083,.19*a).fillCircle(h.x,h.y,h.radius);
- paint(1,h.x,h.y-3,h.radius*2.4,h.radius*2.2,.26*a*pulse,h.x*.07,true);
+ if(!brush?.(BRUSH.fog,h.x,h.y,h.radius*1.9,h.radius*1.35,.72*a*pulse,h.x*.07,true))paint(1,h.x,h.y-3,h.radius*2.4,h.radius*2.2,.26*a*pulse,h.x*.07,true);
  g.lineStyle(1.5,0x9376c9,.52*a).strokeCircle(h.x,h.y,h.radius);
 }
 export function kingImpact(g:G,f:any,paint:Paint,shade:Shade,size:number){
