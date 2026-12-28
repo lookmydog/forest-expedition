@@ -17,7 +17,7 @@ test('exact authoritative tiers, capped charge, no hit before release and duplic
   assert.equal(d.e.hp<1e6,tier>0);assert.equal(d.g.fx.filter(f=>f.kind==='warriorWaveLaunch').length,0);
  }
 });
-test('charge is warrior-only; tap near target retains original attack; forged release cannot execute',()=>{
+test('warrior and archer charge is restricted to supported jobs; tap near target retains original attack; forged release cannot execute',()=>{
  const a=make('warrior',475);event(a,'basicRelease');tick(a.g,.1);assert.equal(a.e.hp,1e6);
  hold(a,.1);release(a);assert(a.e.hp<1e6);assert(!a.g.projectiles.some(q=>q.type==='warriorWave'));
  const b=make('mage');hold(b,2);release(b);assert(!b.p.basicCharge);assert(!b.g.projectiles.some(q=>q.type==='warriorWave'));
