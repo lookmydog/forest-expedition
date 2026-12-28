@@ -116,7 +116,7 @@ export function effectPose(art,progress,reduced=false){
  const angle=reduced?0:art==='spin'?p*2.5:art==='slash'?(p-.4)*.7:art==='foxRelease'?p*.8:art==='enemyClaw'?(p-.5)*.16:0;
  return {frame:fxFrame(key),key,size,alpha,angle};
 }
-const groundLoops={eagleFocusA:['eagleFocusA','eagleFocusB','eagleFocusC','eagleFocusD'],iceWallA:['iceWallB','iceWallC'],mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:newSequences.archerTrapA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
+const groundLoops={moonVeilA:newSequences.moonVeilA,springWardA:newSequences.springWardA,dreamProtectA:newSequences.dreamProtectA,dreamDeployA:newSequences.dreamDeployA,eagleFocusA:['eagleFocusA','eagleFocusB','eagleFocusC','eagleFocusD'],iceWallA:['iceWallB','iceWallC'],mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:newSequences.archerTrapA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
 export function sustainPose(art,t,ttl=Infinity,reduced=false){
  const seconds=Math.max(0,safe(t))/1000,cycle=seconds*(art==='moonField'||art==='moonDomainA'?5:art==='bloomFieldA'?3.5:art==='foxFire'?8:3),p=cycle%1,seq=groundLoops[art];
  const fade=Number.isFinite(ttl)?clamp(ttl/.45,0,1):1;
@@ -158,6 +158,9 @@ export function persistentFx(players,enemies,time,preferredId){
  const put=(layer,art,x,y,size,ttl,opacity,angle=0,range=0)=>{if(ttl>0)out.push({layer,art,x,y,size,ttl,opacity,angle,range});};
  for(const p of ordered){
   if(p.hp<=0)continue;
+  if(p.job==='cat'&&p.procs?.moonVeil>0)put('ground','moonVeilA',p.x,p.y,88,p.procs.moonVeil,.68);
+  if(p.procs?.springWard>0)put('ground','springWardA',p.x,p.y,75,p.procs.springWard,.68);
+  if(p.kitProtect?.until>time/1000){const pet=(p.summons||[]).find(s=>s.id===p.kitProtect.id&&s.hp>0);if(pet)put('ground','dreamProtectA',pet.x,pet.y,68,p.kitProtect.until-time/1000,.74);}
   if(p.job==='archer'&&p.procs?.eagleFocus>0)put('ground','eagleFocusA',p.x,p.y,105,p.procs.eagleFocus,.96);
   for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,magePersistentSize(z.kind,z.r),z.ttl,z.kind==='iceWall'?.75:.90,0,z.r);
   if(p.gearRally){const f=p.gearRally;put('ground','warriorRallyA',f.x,f.y,f.r*1.95,f.ttl,.72,0,f.r);}
@@ -168,14 +171,21 @@ export function persistentFx(players,enemies,time,preferredId){
   if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))put('windup',p.job==='mage'?'mageWardA':p.job==='lancer'?'lanceParryA':'warriorWardA',p.x+(p.job==='warrior'?Math.cos(p.facing||0)*22:0),p.y-21+(p.job==='warrior'?Math.sin(p.facing||0)*12:0),99,p.shield,p.job==='mage'?.58:.76);
   for(const tr of p.traps||[])put('ground','archerTrapA',tr.x,tr.y,Math.max(62,tr.r*1.12),tr.ttl,.94,0,tr.r);
   if(p.foxDouble?.hp>0)put('ground','foxDoubleA',p.foxDouble.x,p.foxDouble.y-12,65,p.foxDouble.ttl,.38);
-  if(p.foxClone){const c=p.foxClone;put('ground','foxClone',c.x,c.y-13,86,c.ttl,.70);}
+  if(p.foxClone){const c=p.foxClone;put('ground','foxClone',c.x,c.y-13,86,c.ttl,.70,0,0);put('ground','foxCharm',c.x,c.y,c.r*2,c.ttl,.24,0,c.r);}
   const o=p.foxOrbs;if(o)for(let j=0;j<o.count;j++){const a=time*.003+j*Math.PI*2/o.initial;put('shot','foxFire',p.x+Math.cos(a)*35,p.y-16+Math.sin(a)*21,38,o.ttl,.97,a-Math.PI/2);}
-  for(const s of p.summons||[])if(s.hp>0&&s.boost>0)put('ground','dreamResonanceA',s.x,s.y-5,78,s.boost,.70);
+  const deployments=new Set();for(const s of p.summons||[])if(s.hp>0){if(s.boost>0)put('ground','dreamResonanceA',s.x,s.y-5,78,s.boost,.70);const z=s.classDeploy,k=z&&z.x+':'+z.y;if(z&&!deployments.has(k)){deployments.add(k);put('ground','dreamDeployA',z.x,z.y,z.r*2.02,(z.until||z.arriveBy)-time/1000,.58,0,z.r);}}
  }
  for(const e of enemies||[])if(e.hp>0){
   const timeS=time/1000,own=e.kitMarks?.[preferredId]?.magma||0,until=own>timeS?own:Math.max(0,...ordered.map(p=>e.kitMarks?.[p.id]?.magma||0));
   if(until>timeS)put('windup','mageMagmaSigilA',e.x+19,e.y-(e.kind==='boss'?48:32),32,until-timeS,.98);
   if(e.foxCharm>0)put('windup','foxCharm',e.x,e.y-28,65,e.foxCharm,.90);
+  // Only the local player's live mark: one small painted indicator, never a
+  // second large target circle or a mark belonging to another party member.
+  const local=ordered.find(p=>p.id===preferredId),marks=e.kitMarks?.[preferredId]||{};
+  const mark=local?.job==='fox'&&marks.foxTail>timeS?['foxIgniteA',marks.foxTail-timeS]:
+    local?.job==='flower'&&marks.seed>timeS?['flowerSeedA',marks.seed-timeS]:
+    local?.job==='summoner'&&local.summonTarget===e.id&&local.summonMark>0?['dreamMarkA',local.summonMark]:null;
+  if(mark)put('windup',mark[0],e.x+19,e.y-(e.kind==='boss'?45:30),31,mark[1],.90);
  }
  return out;
 }
@@ -186,7 +196,14 @@ export function playerFxLayout(f,job){
   const travel=Math.min(1,.18+effectProgress(f)*1.65);
   return {x:f.fromX+(f.x-f.fromX)*travel,y:f.fromY+(f.y-f.fromY)*travel-22,size:76,angle:a,opacity:.97};
  }
- if(isClassComboArt(f.kind))return {x:f.x,y:f.y-18,size:Math.min(180,Math.max(94,r*1.95)),angle:0,opacity:.95};
+ if(CLASS_COMBO_ART[0].includes(f.kind))return {x:f.x,y:f.y-18,size:Math.min(180,Math.max(94,r*1.95)),angle:0,opacity:.95};
+ if(isClassComboArt(f.kind)){
+  // Per-target linked contacts are not new areas of damage. Keep them close to
+  // the target, without covering the boss's entire silhouette or duplicating
+  // the underlying skill footprint. Real area combos use classPaintLayout.
+  const support=['foxAwaken','catWard','flowerLife','dreamForest','dreamPack'].includes(f.kind);
+  return {x:f.x,y:f.y+(support?2:5),size:Math.min(support?92:124,Math.max(72,r*1.8)),angle:0,opacity:support?.78:.91};
+ }
  if(MAGE_COMBO_ART.includes(f.kind))return {x:f.x,y:f.y-(f.kind==='mageStarGate'?14:20),size:f.kind==='magePhoenixFlare'?166:f.kind==='mageFrostFlame'?168:f.kind==='mageFrostStorm'?155:f.kind==='mageMagmaIgnition'?115:f.kind==='mageIceLightning'?104:88,angle:0,opacity:.94};
  if(f.kind==='foxDoubleImpact')return {x:f.x,y:f.y-19,size:64,angle:a,opacity:.94};
  if(['snipe','windPierce','foxTail','moonTwin','moonReturn','moonReap'].includes(f.kind))return forward(Math.min(300,r*1.65),.48);

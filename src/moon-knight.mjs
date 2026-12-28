@@ -1,3 +1,4 @@
+import {bossCadenceIndex} from './boss-rhythm.mjs';
 // Chapter I's Moon Eclipse Knight. Gameplay geometry is also rendered verbatim.
 export const MOON_PATTERNS=Object.freeze(['半月斬','迴旋月牙','弦月地伏斬','崩月']);
 export const MOON_COLLAPSE_RETURN='崩月・弦月追斬';
@@ -64,7 +65,7 @@ export function collapseMoon(target){
 }
 export const collapseReturn=q=>({...q,shape:'moonCrescent',remaining:.95,total:.95,pattern:MOON_COLLAPSE_RETURN,strike:2});
 export function moonTelegraph(e,target){
- const index=(Math.max(1,e.pattern||1)-1)%4,angle=Math.atan2(target.y-e.y,target.x-e.x);
+ const index=bossCadenceIndex('temple',e,4),angle=Math.atan2(target.y-e.y,target.x-e.x);
  if(index===2)return groundCrescent(target);
  if(index===3)return collapseMoon(target);
  return {x:e.x,y:e.y,shape:'sector',angle,halfAngle:index===0?Math.PI/3:Math.PI/4,radius:index===0?410:350,remaining:index===0?1.05:1.10,pattern:MOON_PATTERNS[index]};

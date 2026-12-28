@@ -1,3 +1,4 @@
+import {classPaintLayout} from './class-reach.mjs';
 import {archerPaintLayout} from './archer-reach.mjs';
 import {WORLD_BRUSH_CELL,WORLD_BRUSH_GROUND,WORLD_BRUSH_ATTACK,brushBudget,persistentBrush} from './world-ink-brush.mjs';
 import {MAGE_SPIRIT_ORB,isMageSpiritOrb,magePaintLayout,magePoseProgress,mageImpactGeometry,mageContactKind} from './mage-reach.mjs';
@@ -136,6 +137,11 @@ export class PaintedVfx {
   // don't apply the generic capped square or raised impact offset.
   const ground=f.kind==='iceWall'||f.kind==='blindMist';
   return this.draw(ground?'ground':'impact',art,l.x,l.y,l.size,ground?.78:.90,l.angle,undefined,undefined,{...pose,size:1,angle:0},undefined,inkFrame(art,f.kind,f)??undefined);
+ }
+ classCast(f:any,job:string){
+  const l=classPaintLayout(f,job),art=effectArt(f,job);if(!l||!art)return false;
+  const pose=effectPose(art,effectProgress(f),this.reduced.matches);
+  return this.draw('ground',art,l.x,l.y,1,.86,l.angle,undefined,undefined,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
  archerCast(f:any){
   const l=archerPaintLayout(f,'archer'),art=effectArt(f,'archer');if(!l||!art)return false;

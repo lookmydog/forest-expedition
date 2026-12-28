@@ -1,3 +1,4 @@
+import {CLASS_COMBO_ART} from './class-combo-art.mjs';
 import {ROSE_PATTERNS,ROSE_RETURN,ROSE_FEATHER} from './black-rose.mjs';
 import {ROOT_PATTERNS,ROOT_SPORE} from './ancient-root.mjs';
 import {AMBER_PATTERNS,AMBER_BURST,AMBER_BREAK,AMBER_PULSE} from './amber-beetle.mjs';
@@ -12,7 +13,13 @@ import {frostBearPattern} from './frost-bear.mjs';
 // Convert actual simulation events into audio cues, independently of the renderer.
 const basic={lancer:'sword',warrior:'sword',mage:'magic',archer:'bow',fox:'foxBolt',cat:'moonSlash',flower:'vine',summoner:'dreamBolt',fenrir:'fenrirSwipe'};
 const direct={flowerMuzzle:'bow',lanceThrust:'sword',lanceSweep:'spin',lanceRetreat:'break',lanceParry:'guard',dodgeStart:'dodge',chargeStart:'charge',dash:'dodge',spin:'spin',charge:'heavy',break:'break',guard:'guard',warriorCounterHit:'guard',fireLaunch:'fireLaunch',fire:'fire',mageMagmaIgnition:'fire',magePhoenixFlare:'heavy',mageIceLightning:'lightning',mageFrostStorm:'lightning',mageFrostFlame:'ice',mageStarGate:'guard',ice:'ice',lightning:'lightning',rainMark:'bow',rain:'rain',trap:'trap',foxDoubleStrike:'foxBolt',foxOrbit:'foxOrbit',foxfire:'foxBolt',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',moonBlade:'moonSlash',moonStep:'moonSlash',moonField:'moonField',moonBurst:'moonBurst',heal:'heal',healBloom:'heal',blessing:'heal',bloomField:'bloomField',bloomBurst:'bloomBurst',vineBolt:'vine',summonResonance:'summonResonance',summonBite:'bite',summonFeather:'feather',summonSmash:'summonGolem',summonFade:'summonFade',combo:'combo',level:'level',fenrirClaw:'fenrirClaw',fenrirPounce:'fenrirPounce',fenrirBite:'fenrirBite',fenrirTransform:'fenrirTransform',fenrirRevert:'fenrirRevert'};
+const advanced={magmaMark:'fireLaunch',iceWall:'ice',blindMist:'moonField',starShift:'dodge',snipe:'bow',eagleFocus:'guard',windPierce:'bow',thornVolley:'rain',foxTail:'foxBolt',foxBind:'foxCharm',foxSoul:'foxClone',foxDouble:'foxClone',moonTwin:'moonSlash',moonReturn:'moonSlash',moonReap:'moonBurst',moonVeil:'moonField',thornSeed:'vine',springWard:'heal',pureDew:'heal',spiritBloom:'bloomBurst',dreamDeploy:'summonResonance',dreamSwap:'dodge',dreamProtect:'guard',dreamBurst:'summonGolem',warriorRend:'break',warriorBash:'heavy',warriorRiposte:'sword',warriorRally:'guard',warriorCleave:'heavy',warriorCounter:'guard'};
+const comboCues=Object.fromEntries(CLASS_COMBO_ART.flatMap((row,i)=>row.map(k=>[k,['combo','foxCombo','catCombo','flowerCombo','dreamCombo'][i]])));
 export function cueForFx(f,job,stage){
+ if(f.kind==='combo'&&f.text?.includes('完美閃避'))return 'perfectDodge';
+ if(f.kind==='combo'&&f.text?.includes('精準格擋'))return 'perfectGuard';
+ if(comboCues[f.kind])return comboCues[f.kind];
+ if(advanced[f.kind])return advanced[f.kind];
  if(f.kind==='slash'&&f.chain===3)return 'heavy';
  if(f.kind==='hitSpark')return f.crit?'crit':f.heavy?'heavy':'hit';
  // 'damage' is floating text for the same strike (also poison DoT), not another hit.
@@ -32,7 +39,7 @@ export function cueForFx(f,job,stage){
  if(['attack','slash','boltLaunch','arrowLaunch'].includes(f.kind))return basic[f.job||job]||(f.kind==='arrowLaunch'?'bow':'sword');
  return direct[f.kind]||null;
 }
-const priority={dragonWarn:5,bossWarn:5,bossEnter:5,bossPhase:5,ritual:5,victory:5,defeat:5,rare:4,level:4,hurt:4,dragonStrike:4,crit:3,enemyWarn:3,enemyStrike:3,gate:3};
+const priority={bossOpen:4,perfectDodge:4,perfectGuard:4,foxCombo:3,catCombo:3,flowerCombo:3,dreamCombo:3,dragonWarn:5,bossWarn:5,bossEnter:5,bossPhase:5,ritual:5,victory:5,defeat:5,rare:4,level:4,hurt:4,dragonStrike:4,crit:3,enemyWarn:3,enemyStrike:3,gate:3};
 export const cuePriority=cue=>priority[cue]||1;
 export function createAudioDirector(){
  let seen=new WeakSet(),networkSeen=new Set(),room=null,phase=null,bosses=new Map(),warnings=new Map(),terrainWarning=false,run=null;
@@ -52,7 +59,9 @@ export function createAudioDirector(){
     const previous=bosses.get(e.id);const p=e.phase3?3:e.phase2?2:1;
     if(!previous)add('bossEnter');else if(p>previous.phase)add('bossPhase');
     if(e.ritual&&!previous?.ritual)add('ritual');
-    nextBosses.set(e.id,{phase:p,ritual:!!e.ritual});
+    const opening=!!(e.recovery>0&&!e.ritual&&!e.awakenTime&&(e.dragonOpening||e.kingOpening||e.foxBossOpening||e.wardenOpening||e.starOpening||e.bloomOpening||e.venomOpening||e.amberOpening||e.rootOpening||e.roseOpening));
+    if(opening&&!previous?.opening)add('bossOpen');
+    nextBosses.set(e.id,{phase:p,ritual:!!e.ritual,opening});
    }
    if(e.telegraph){
     const remaining=e.telegraph.remaining??0,old=warnings.get(e.id);
@@ -78,7 +87,10 @@ export function createAudioDirector(){
   }
   if(network)networkSeen=currentIds;
   if(phase!==state.phase){if(state.phase==='won')add('victory');else if(state.phase==='lost')add('defeat');phase=state.phase;}
-  return cues.sort((a,b)=>cuePriority(b.cue)-cuePriority(a.cue));
+  // A multi-hit or simultaneous area impact can emit dozens of identical FX.
+  // Pass only the strongest cue of each type to the mixer in this snapshot.
+  const unique=new Map();for(const c of cues)if(!unique.has(c.cue)||unique.get(c.cue).level<c.level)unique.set(c.cue,c);
+  return [...unique.values()].sort((a,b)=>cuePriority(b.cue)-cuePriority(a.cue));
  }
  return {reset,collect};
 }

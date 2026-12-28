@@ -81,7 +81,7 @@ function sample(kind,bus,set,cap,priority,level=1){
  if(['sword','bow','hit','heavy','enemyStrike'].includes(kind))source.playbackRate.value=.96+.08*Math.random();
  source.start();return true;
 }
-const cooldown={hit:90,heavy:110,crit:150,hurt:180,enemyWarn:340,bossWarn:200,dragonWarn:250,enemyStrike:180,dragonStrike:220,heal:230,loot:150,rare:300,combo:170};
+const cooldown={perfectDodge:300,perfectGuard:300,bossOpen:600,foxCombo:240,catCombo:240,flowerCombo:240,dreamCombo:240,hit:90,heavy:110,crit:150,hurt:180,enemyWarn:340,bossWarn:200,dragonWarn:250,enemyStrike:180,dragonStrike:220,heal:230,loot:150,rare:300,combo:170};
 export function audioEffect(kind,level=1){
  if(!running()||!sfxVolume||!CUES[kind])return;
  const now=ctx.currentTime*1000;if(now-(lastCue.get(kind)??-Infinity)<(cooldown[kind]||95))return;

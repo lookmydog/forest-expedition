@@ -74,3 +74,18 @@ test('Web Audio mixer respects gesture, priority cap, mute, background and saved
   document.hidden=false;listeners.get('visibilitychange')();a.audioEffect('dragonWarn');assert.equal(started.length,count+1);
  }finally{globalThis.setInterval=oldTimer;delete globalThis.localStorage;delete globalThis.window;delete globalThis.document;}
 });
+test('advanced active skills, combo identities and precise defense have distinct real-event cues',()=>{
+ for(const kind of ['magmaMark','iceWall','starShift','snipe','foxDouble','moonReturn','pureDew','dreamBurst','warriorRend'])assert(CUES[cueForFx({kind},'warrior','forest')],kind);
+ const cues=['foxIgnite','catChase','flowerThorn','dreamMark'].map(kind=>cueForFx({kind},'warrior','forest'));
+ assert.equal(new Set(cues).size,4);
+ assert.equal(cueForFx({kind:'combo',text:'完美閃避 · CD−0.25s'}),'perfectDodge');
+ assert.equal(cueForFx({kind:'combo',text:'精準格擋'}),'perfectGuard');
+});
+test('boss opening plays once and identical simultaneous impact sounds retain maximum level',()=>{
+ const d=createAudioDirector(),s=base();
+ s.enemies=[{id:'b',kind:'boss',hp:100,recovery:1,roseOpening:true}];
+ s.fx=[{kind:'hitSpark',owner:'p',x:900,y:400},{kind:'hitSpark',owner:'p',x:400,y:400}];
+ assert.deepEqual(d.collect(s,'p').map(c=>c.cue),['bossEnter','bossOpen','hit']);
+ assert.deepEqual(d.collect(s,'p'),[]);
+ s.enemies[0].recovery=0;d.collect(s,'p');s.enemies[0].recovery=1;assert.deepEqual(d.collect(s,'p').map(c=>c.cue),['bossOpen']);
+});

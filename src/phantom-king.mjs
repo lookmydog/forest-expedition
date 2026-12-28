@@ -1,3 +1,4 @@
+import {bossCadenceIndex} from './boss-rhythm.mjs';
 // Stage 7 authoritative boss attacks. Independent of presentation, game modes
 // and network snapshot frequency.
 export const KING_PATTERNS=Object.freeze(['幽影裂空斬','幻影敕令','王權瞬獄斬']);
@@ -21,7 +22,7 @@ export function kingCross(target,strike=1,a=0,free=(x,y)=>({x,y})){
  return {...line(base),extra:[line(base+Math.PI/2),...(strike===2?[{x:cx,y:cy,radius:100}]:[])],centerX:cx,centerY:cy,baseAngle:a,strike,remaining:total,total,pattern:KING_PATTERNS[2],targetId:target.id};
 }
 export function kingTelegraph(e,target,free){
- const n=(Math.max(1,e.pattern||1)-1)%3,a=angle(e,target);
+ const n=bossCadenceIndex('castle',e,3),a=angle(e,target);
  if(n===0){
   const zones=[0,-.48,.48].map(offset=>kingStrip(e.x,e.y,a+offset,kingRayLength(e,a+offset),23));
   return {...zones[0],extra:zones.slice(1),remaining:1.28,total:1.28,pattern:KING_PATTERNS[0]};
