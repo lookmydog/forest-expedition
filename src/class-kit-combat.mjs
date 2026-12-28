@@ -1,3 +1,4 @@
+import {SUMMON_COMMAND_COST} from './summoner-command.mjs';
 import {ARCHER_REACH as AR,windGeometry,briarRadius,rainLanding,archerVisualTint} from './archer-reach.mjs';
 import {MAGE_REACH as MR} from './mage-reach.mjs';
 import {venomHidden} from './venom-serpent.mjs';
@@ -43,7 +44,7 @@ export function kitActionReady(p,kind){
  if(['dreamDeploy','dreamSwap','dreamProtect'].includes(kind))return summonActors(p).length>0;
  return true;
 }
-export const commandCost=(p,kind,cost)=>kitEnabled(p)&&p.job==='summoner'&&summonActors(p).some(s=>s.summonKind===kind)?({summonWolf:8,summonBird:10,summonGolem:12})[kind]||cost:cost;
+export const commandCost=(p,kind,cost)=>kitEnabled(p)&&p.job==='summoner'&&summonActors(p).some(s=>s.summonKind===kind)?SUMMON_COMMAND_COST[kind]||cost:cost;
 export function kitAim(g,p,kind,q,rank,m={}){
  if(!kitEnabled(p)||p.job==='warrior')return {valid:true};
  if(kind==='starShift'){const loc=ground(g,p,q,155+rank*8+10*per(p,'m_kit_shift')+(m.reach||0));return {valid:!!loc,loc};}
@@ -150,11 +151,11 @@ export function kitCast(g,p,runtime,aim,ctx){
   if(seed)p.kitZones=p.kitZones.filter(z=>z!==seed);const held=timed(p,'springField',g),synergy=held&&per(p,'b_kit_garden');if(held)clear(p,'springField');const r=runtime.r+(held?8*per(p,'b_kit_field'):0)+(enhanced&&variantActive(p,'flower_seed')?20:0);
   for(const e of livingTargets(point.x,point.y,r).slice(0,4)){let n=damage+(enhanced?14:0);if(enhanced&&seen(e,p,'vine',g)&&consume(e,p,'seed',g)){n+=3*per(p,'b_kit_thorn')+10*per(p,'b_kit_boom');note(flash,p,e,per(p,'b_kit_boom')?'森羅花爆':per(p,'b_kit_thorn')?'棘刺共鳴':'種子綻放','flowerThorn');}attack(e,n);}
   zone(p,kind,{...point,r,ttl:(enhanced?3:2)+(synergy?1:0),pulses:(enhanced?3:2)+(synergy?1:0),heal:.04*up.damageMultiplier*(m.heal||1)});if(synergy||enhanced)flash(synergy?'flowerGarden':'flowerSeed',point.x,point.y,r,p.id,{ttl:.8,text:synergy?'四季花庭':'種子綻放'});show(point,r);return true;}
- if(SUMMONS[kind]&&aim.pet){aim.pet.classCommand={target:aim.enemy.id,until:g.time+3,damage:({summonWolf:32,summonBird:27,summonGolem:24})[kind]*up.damageMultiplier};show(aim.pet,58);return true;}
+ if(SUMMONS[kind]&&aim.pet){aim.pet.classCommand={target:aim.enemy.id,until:g.time+3,damage:({summonWolf:32,summonBird:27,summonGolem:24})[kind]*up.damageMultiplier};show(aim.pet,58,{command:true,target:aim.enemy.id,source:aim.pet.id});return true;}
  if(kind==='dreamDeploy'){for(const pet of summonActors(p))pet.classDeploy={...point,r:72+8*rank+(m.r||0),arriveBy:g.time+4,hold:3+.3*per(p,'s_kit_deploy')+(m.duration||0)+(variantActive(p,'dream_command')?1:0)};show(point,72+8*rank+(m.r||0),{deployment:true});return true;}
- if(kind==='dreamSwap'){const pet=aim.pet;if(pet){const here={x:p.x,y:p.y};Object.assign(p,{x:pet.x,y:pet.y});Object.assign(pet,here);stamp(p,'dreamSwap',g);show(p,55,{fromX:here.x,fromY:here.y});}return true;}
+ if(kind==='dreamSwap'){const pet=aim.pet;if(pet){const here={x:p.x,y:p.y};Object.assign(p,{x:pet.x,y:pet.y});Object.assign(pet,here);delete pet.evade;delete pet.path;delete pet.pathTarget;delete pet.pathTicks;stamp(p,'dreamSwap',g);show(p,55,{fromX:here.x,fromY:here.y});}return true;}
  if(kind==='dreamProtect'){p.kitProtect={id:aim.pet.id,until:g.time+3+.15*rank+.2*per(p,'s_kit_protect')+(m.duration||0)};show(aim.pet,55);return true;}
- if(kind==='dreamBurst'){const e=single(430,140);const marked=e&&p.summonTarget===e.id&&p.summonMark>0,focus=marked&&seen(e,p,'petHit',g);let starHit=false;for(const a of livingTargets(point.x,point.y,runtime.r).slice(0,4)){const bonus=a===e&&focus?12+3*per(p,'s_kit_fang'):0;const star=timed(p,'birdCommand',g)&&per(p,'s_kit_star'),landed=attack(a,damage+bonus+(star?8:0));if(landed&&bonus)note(flash,p,a,'夢印引爆','dreamMark');if(landed&&star)starHit=true;}if(starHit)flash('dreamStar',point.x,point.y,runtime.r,p.id,{ttl:.8,text:'星羽流光'});if(marked){p.summonMark=0;p.summonTarget='';if(timed(p,'wolfCommand',g)&&per(p,'s_kit_pack')){const wolf=summonActors(p).find(p=>p.summonKind==='summonWolf');if(wolf){wolf.classNextBonus=10;note(flash,p,wolf,'雙影圍獵','dreamPack');}clear(p,'wolfCommand');}clear(p,'birdCommand');}show(point,runtime.r);return true;}
+ if(kind==='dreamBurst'){const e=single(430,140);const marked=e&&p.summonTarget===e.id&&p.summonMark>0,focus=marked&&seen(e,p,'petHit',g);let starHit=false,markLanded=false;for(const a of livingTargets(point.x,point.y,runtime.r).slice(0,4)){const bonus=a===e&&focus?12+3*per(p,'s_kit_fang'):0;const star=timed(p,'birdCommand',g)&&per(p,'s_kit_star'),landed=attack(a,damage+bonus+(star?8:0));if(landed&&a===e&&marked)markLanded=true;if(landed&&bonus)note(flash,p,a,'夢印引爆','dreamMark');if(landed&&star)starHit=true;}if(starHit)flash('dreamStar',point.x,point.y,runtime.r,p.id,{ttl:.8,text:'星羽流光'});if(markLanded){p.summonMark=0;p.summonTarget='';if(timed(p,'wolfCommand',g)&&per(p,'s_kit_pack')){const wolf=summonActors(p).find(p=>p.summonKind==='summonWolf');if(wolf){wolf.classNextBonus=10;note(flash,p,wolf,'雙影圍獵','dreamPack');}clear(p,'wolfCommand');}clear(p,'birdCommand');}show(point,runtime.r);return true;}
  return false;
 }
 export function kitTick(g,p,dt,{hit,flash,livingTargets,healTeam}){
@@ -188,6 +189,6 @@ export function kitRedirect(g,p,rawDamage,finalDamage,eligible,flash){
  const pet=summonActors(p).find(s=>s.id===a.id&&s.inv<=0);if(!pet)return finalDamage;
  p.kitProtect=null;const hp=pet.hp,value=hurtSummon(g,pet,rawDamage*(variantActive(p,'dream_guard')?.9:1),v,flash);if(!value)return finalDamage;
  if(timed(p,'golemCommand',g)&&per(p,'s_kit_forest')){stamp(p,'forestWard',g,3);clear(p,'golemCommand');note(flash,p,p,'古森守陣','dreamForest');}
- note(flash,p,p,'靈契護主');return Math.round(finalDamage*Math.max(0,value-hp)/Math.max(1,value));
+ flash('dreamProtectHit',pet.x,pet.y,55,p.id,{ttl:.48,fromX:p.x,fromY:p.y,source:pet.id,text:'靈契護主'});return Math.round(finalDamage*Math.max(0,value-hp)/Math.max(1,value));
 }
 export function kitGuardAfterRedirect(g,p,damage){if(timed(p,'forestWard',g)){clear(p,'forestWard');return Math.round(damage*.9)}return damage;}
