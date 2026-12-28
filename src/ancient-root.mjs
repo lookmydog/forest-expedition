@@ -1,6 +1,6 @@
 // Stage 14: radial root fissures, bounded mobile nature spirits, gravity collapse.
 export const ROOT_PATTERNS=Object.freeze(['地脈絞殺','孢子喚靈','樹心坍縮']);
-export const ROOT_SPORE='孢子靈彈',ROOT_OPENING=2,ROOT_PULL=1.5;
+export const ROOT_SPORE='孢子靈彈',ROOT_OPENING=2,ROOT_PULL=1.5,ROOT_FISSURE_GROW=.58,ROOT_FISSURE_TURN=Math.PI/3,ROOT_FISSURE_SWEEP=1.0;
 export const isAncientRoot=(stage,e)=>stage==='roots'&&e?.kind==='boss'&&!e.secretGuardian&&!e.ritualAnchor;
 export const rootPattern=p=>ROOT_PATTERNS.includes(p)||p===ROOT_SPORE;
 export const rootDamageScale=p=>({[ROOT_PATTERNS[0]]:.72,[ROOT_PATTERNS[2]]:.73,[ROOT_SPORE]:.34}[p]??1);
@@ -12,7 +12,7 @@ export function rootTelegraph(e,target,hard,free,enemies){
  if(i===0){
   // Four 43-degree wedges, equally spaced, with readable gaps.
   const sectors=Array.from({length:4},(_,j)=>({x:e.x,y:e.y,radius:270,shape:'sector',angle:a+j*Math.PI/2,halfAngle:Math.PI*.12}));
-  return {...sectors[0],extra:sectors.slice(1),sectors,pattern:ROOT_PATTERNS[0],remaining:1.12,total:1.12};
+  return {...sectors[0],extra:sectors.slice(1),sectors,rotation:ROOT_FISSURE_TURN,pattern:ROOT_PATTERNS[0],remaining:1.12,total:1.12};
  }
  if(i===1){
   const live=enemies.filter(s=>s.rootOwner===e.id&&s.hp>0),count=(hard||e.phase2?3:2)-live.length,spots=[];
@@ -29,11 +29,24 @@ export function rootSpirits(e,q){
  return q.spots.map((s,i)=>{const hp=Math.max(24,Math.min(88,Math.round(e.maxHp*.019)));return {id:e.id+'-nature-'+e.pattern+'-'+i,kind:'seed_wisp',rootOwner:e.id,rootSupport:s.support,summoned:true,x:s.x,y:s.y,hp,maxHp:hp,cd:1.15+i*.3,slow:0,armor:0,frozen:0,pattern:0,walk:0,plantAge:0,rootHealCd:2.5,rootHealBudget:Math.max(1,Math.round(e.maxHp*.012))};});
 }
 export function rootBegin(e,q){
- return {...q,kind:q.pattern===ROOT_PATTERNS[0]?'rootFissure':'rootWave',owner:e.id,age:0,life:q.pattern===ROOT_PATTERNS[0]?.58:.58,ttl:.58,hitIds:[]};
+ const fissure=q.pattern===ROOT_PATTERNS[0],rotation=fissure?(q.rotation||0):0,life=fissure&&rotation?ROOT_FISSURE_GROW+ROOT_FISSURE_SWEEP:.58;
+ return {...q,rotation,kind:fissure?'rootFissure':'rootWave',owner:e.id,age:0,life,ttl:life,hitIds:[]};
+}
+// Positive angles rotate clockwise on the game's y-down coordinate plane.
+// Old in-flight checkpoints without rotation finish their original attack.
+export function rootFissurePose(h,age){
+ const grow=h.rotation?ROOT_FISSURE_GROW:h.life;
+ const r=h.radius*clamp(age/grow,0,1);
+ const turn=(h.rotation||0)*clamp((age-grow)/Math.max(.001,h.life-grow),0,1);
+ return {radius:r,turn};
 }
 export function rootZones(h,lo,hi){
+ if(h.kind==='rootFissure'){
+  const a=rootFissurePose(h,lo),b=rootFissurePose(h,hi),sweep=b.turn-a.turn;
+  return h.sectors.map(s=>({...s,radius:b.radius,angle:s.angle+(a.turn+b.turn)/2,halfAngle:s.halfAngle+sweep/2}));
+ }
  const r=h.radius*clamp(hi/h.life,0,1);
- return h.kind==='rootFissure'?h.sectors.map(s=>({...s,radius:r})):[{x:h.x,y:h.y,radius:r,inner:h.radius*clamp(lo/h.life,0,1)}];
+ return [{x:h.x,y:h.y,radius:r,inner:h.radius*clamp(lo/h.life,0,1)}];
 }
 export function rootSpore(e,target){const angle=Math.atan2(target.y-e.y,target.x-e.x);return {kind:'rootSpore',owner:e.id,bossOwner:e.rootOwner,x:e.x,y:e.y,angle,dx:Math.cos(angle),dy:Math.sin(angle),radius:11,ttl:1.45,hitIds:[],pattern:ROOT_SPORE};}
 export function rootPull(p,e,dt,move){
