@@ -15,6 +15,22 @@ export function manualAim(p,heading,kind='',explicit=null){
  const distance=explicit?.direction&&Number.isFinite(explicit.distance)?Math.max(24,Math.min(440,explicit.distance)):ranges[kind]||150;
  return {x:p.x+chosen.x*distance,y:p.y+chosen.y*distance,dirX:chosen.x,dirY:chosen.y,dirDistance:distance};
 }
+// Mouse drags use absolute client coordinates, never the mobile joystick gain.
+export function clientWorldPoint(point,rect,size,toWorld){
+ if(!point||!rect||!size||![point.x,point.y,rect.left,rect.top,rect.width,rect.height,size.width,size.height].every(Number.isFinite)||rect.width<=0||rect.height<=0||size.width<=0||size.height<=0)return null;
+ const x=(point.x-rect.left)/rect.width,y=(point.y-rect.top)/rect.height;
+ if(x<0||x>1||y<0||y>1)return null;
+ const world=toWorld(x*size.width,y*size.height);
+ return world&&Number.isFinite(world.x)&&Number.isFinite(world.y)?{x:world.x,y:world.y,absolute:true}:null;
+}
+export function skillDragPoint(p,delta,mouse,toWorld){
+ if(!p||!delta)return undefined;
+ if(!mouse)return dragAim(p,delta);
+ const d=Math.hypot(delta.x,delta.y);
+ if(!Number.isFinite(d)||d<5)return undefined;
+ // null means an actual drag released outside the battle canvas: cancel.
+ return toWorld(mouse);
+}
 export function dragAim(p,delta){
  if(!p||!delta)return undefined;
  const d=Math.hypot(delta.x,delta.y);if(!Number.isFinite(d)||d<14)return undefined;
@@ -31,5 +47,5 @@ export function movementStartAllowed(rect,point,pointerType){
 // Dodging follows movement even in auto-lock mode, never the enemy-facing aim.
 export function combatDirection(p,heading,kind,action,directional,explicit){
  if(action==='dash')return manualAim(p,heading);
- return directional?manualAim(p,heading,kind,explicit):null;
+ return directional&&!explicit?.absolute?manualAim(p,heading,kind,explicit):null;
 }

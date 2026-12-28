@@ -11,13 +11,13 @@ export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled
   if(c.action==='attack')hold();
   if(isSkill(c.action)){
    if(![...active.values()].some(t=>t.button===c.button))c.button.classList.remove('aiming');
-   if(commit&&enabled(c.action))onAction(c.action,{x:(point?.clientX??c.x)-c.x,y:(point?.clientY??c.y)-c.y});
+   if(commit&&enabled(c.action)){const x=point?.clientX??c.currentX,y=point?.clientY??c.currentY;onAction(c.action,{x:x-c.x,y:y-c.y},c.mouse?{x,y}:undefined);}
   }
  }
  function begin(button,kind,id,point){
   const action=button.dataset.action,k=key(kind,id);
   if(!enabled(action)||active.has(k)||[...active.values()].some(c=>c.button===button))return;
-  active.set(k,{button,action,x:point.clientX,y:point.clientY,currentX:point.clientX,currentY:point.clientY,kind,id});
+  active.set(k,{button,action,x:point.clientX,y:point.clientY,currentX:point.clientX,currentY:point.clientY,kind,id,mouse:kind==='pointer'&&point.pointerType==='mouse'});
   if(action==='attack'){hold();onAction(action);}
   else if(isSkill(action))button.classList.add('aiming');
   else onAction(action);
@@ -44,7 +44,7 @@ export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled
  win.addEventListener('pointermove',e=>{const k=key('pointer',e.pointerId),c=active.get(k);if(e.pointerType==='mouse'&&e.buttons===0){finish(k,null);return;}if(c){c.currentX=e.clientX;c.currentY=e.clientY;}},true);
  for(const t of ['blur','pagehide','orientationchange'])win.addEventListener(t,reset);
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)reset()});
- return {reset,get aim(){const c=[...active.values()].find(c=>isSkill(c.action));return c?{action:c.action,delta:{x:c.currentX-c.x,y:c.currentY-c.y}}:null;}};
+ return {reset,get aim(){const c=[...active.values()].find(c=>isSkill(c.action));return c?{action:c.action,delta:{x:c.currentX-c.x,y:c.currentY-c.y},...(c.mouse?{mouse:{x:c.currentX,y:c.currentY}}:{})}:null;}};
 }
 
 
