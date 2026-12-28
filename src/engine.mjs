@@ -1,4 +1,4 @@
-import {ROSE_PATTERNS,ROSE_RETURN,ROSE_FEATHER,ROSE_OPENING,isBlackRose,rosePattern,roseDamageScale,roseHazard,roseCasting,roseTelegraph,roseSweepWarning,roseTrack,roseSweep,roseSweepZone,roseRain,roseFeathers} from './black-rose.mjs';
+import {ROSE_PATTERNS,ROSE_RETURN,ROSE_FEATHER,ROSE_OPENING,isBlackRose,rosePattern,roseDamageScale,roseHazard,roseCasting,roseTelegraph,roseSweepWarning,roseTrack,roseSweep,roseSweepZone,roseRain,roseFeathers,roseMark,roseMarkContact} from './black-rose.mjs';
 import {ROOT_PATTERNS,ROOT_SPORE,ROOT_OPENING,isAncientRoot,rootPattern,rootDamageScale,rootHazard,rootCasting,rootTelegraph,rootSpirits,rootBegin,rootZones,rootSpore,rootPull} from './ancient-root.mjs';
 import {AMBER_PATTERNS,AMBER_PULSE,AMBER_BURST,AMBER_BREAK,AMBER_OPENING,isAmberBeetle,amberPattern,amberDamageScale,amberHazard,amberTelegraph,amberChargeWarning,amberFalls,amberPool,amberCocoon,amberShieldHit,amberPulse,amberRing} from './amber-beetle.mjs';
 import {VENOM_PATTERNS,VENOM_BOLT,VENOM_GEYSER,VENOM_RUSH,VENOM_OPENING,isVenomSerpent,venomPattern,venomHidden,venomDamageScale,venomHazard,venomCasting,venomTelegraph,venomTrack,venomBolts,venomBoltPos,venomPool,venomWave,venomRing,applyVenomPoison} from './venom-serpent.mjs';
@@ -1397,7 +1397,7 @@ if(kind==='warriorRend'){
    if(isBlackRose(g.stage,e)&&rosePattern(pattern)){
     if(pattern===ROSE_PATTERNS[0]||pattern===ROSE_RETURN){g.hazards.push(roseSweep(e,q));e.roseActive=pattern;e.attackPose=.6;e.recovery=0;e.cd=1.2;flash('enemy',e.x,e.y,0,e.id,{pattern,ttl:.25,soundOnly:true});}
     else if(pattern===ROSE_PATTERNS[1]){e.hopHeight=0;g.hazards.push(...roseRain(e,q));e.roseActive=pattern;e.attackPose=.8;e.cd=1.05;}
-    else if(pattern===ROSE_PATTERNS[2]){enemyStrike(e,[{x:q.x,y:q.y,radius:q.radius}],pattern,{secondary:true,noFx:true});flash('enemy',q.x,q.y,q.radius,e.id,{pattern,ttl:.85});e.roseOpening=true;e.recovery=1.25;e.cd=1.25;}
+    else if(pattern===ROSE_PATTERNS[2]){const mark=roseMark(e,q);for(const p of living)if(roseMarkContact(mark,p))flash('combo',p.x,p.y-34,0,p.id,{ttl:.65,text:'薔薇印記・中毒'});g.hazards.push(mark);enemyStrike(e,[{x:q.x,y:q.y,radius:q.radius}],pattern,{secondary:true,noFx:true});flash('enemy',q.x,q.y,q.radius,e.id,{pattern,ttl:.85});e.roseOpening=true;e.recovery=1.25;e.cd=1.25;}
     else {e.roseEmpowered=true;e.roseStormHits=Array.from({length:q.waves},()=>[]);g.hazards.push(...roseFeathers(e,q));e.roseActive=pattern;e.attackPose=.9;e.cd=1.05;e.recovery=0;flash('enemy',e.x,e.y,0,e.id,{pattern,ttl:.4,soundOnly:true});}
     continue;
    }
@@ -1533,6 +1533,7 @@ if(kind==='warriorRend'){
   }
   if(roseHazard(h)){
    const owner=g.enemies.find(e=>e.id===h.owner&&e.hp>0);if(!owner){h.ttl=0;continue;}
+   if(h.kind==='roseMark'){for(const p of living)if(roseMarkContact(h,p))flash('combo',p.x,p.y-34,0,p.id,{ttl:.65,text:'薔薇印記・中毒'});h.ttl-=dt;continue;}
    if(h.kind==='roseSweep'){
     const before=h.age;h.age=Math.min(h.life,h.age+dt);h.ttl=Math.max(0,h.life-h.age);enemyStrike(owner,[roseSweepZone(h,before,h.age)],h.pattern,{secondary:true,noFx:true,hitIds:h.hitIds});
     if(h.ttl<=1e-8){delete owner.roseActive;if(h.strike===1){const target=living.find(p=>p.id===owner.targetId&&p.hp>0)||living.filter(p=>p.hp>0).sort((a,b)=>Math.hypot(a.x-owner.x,a.y-owner.y)-Math.hypot(b.x-owner.x,b.y-owner.y))[0];const a=target?Math.atan2(target.y-owner.y,target.x-owner.x):h.angle;owner.telegraph=roseSweepWarning(owner,a,true);owner.recovery=0;}else {owner.recovery=1.0;owner.cd=1.1;}}continue;

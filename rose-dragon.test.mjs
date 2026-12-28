@@ -24,9 +24,9 @@ test('dragon footprint and ring geometry are local to rose, with intact safe gap
  assert.equal(ritualZones(b,'rose')[0].radius,300);assert.equal(ritualZones(b,'temple')[0].radius,235);
 });
 test('new actual mark telegraph locks ground and damages player only inside',()=>{
- const {g,p,b}=scene();p.x=480;p.y=530;b.cd=0;b.pattern=2;tick(g);const q=b.telegraph;assert(q&&q.pattern==='薔薇印記・凋零');assert.equal(q.radius,90);tick(g,14);assert(b.telegraph.locked);
- const hp=p.hp;tick(g,35);assert(p.hp<hp);const fx=g.fx.find(f=>f.pattern==='薔薇印記・凋零');assert(fx);assert.equal(fx.radius,q.radius);
- const safe=scene();safe.p.x=480;safe.p.y=345;safe.b.cd=0;safe.b.pattern=2;tick(safe.g);tick(safe.g,14);safe.p.x=700;safe.p.y=510;const h=safe.p.hp;tick(safe.g,35);assert.equal(safe.p.hp,h);
+ const {g,p,b}=scene();p.x=480;p.y=530;b.cd=0;b.pattern=2;tick(g);const q=b.telegraph;assert(q&&q.pattern==='薔薇印記・凋零');assert.equal(q.radius,90);tick(g,11);assert(b.telegraph.locked);
+ const hp=p.hp;tick(g,28);assert(p.hp<hp);const fx=g.fx.find(f=>f.pattern==='薔薇印記・凋零');assert(fx);assert.equal(fx.radius,q.radius);
+ const safe=scene();safe.p.x=480;safe.p.y=345;safe.b.cd=0;safe.b.pattern=2;tick(safe.g);tick(safe.g,11);safe.p.x=700;safe.p.y=510;const h=safe.p.hp;tick(safe.g,28);assert.equal(safe.p.hp,h);
 });
 test('warrior can hit enlarged ground footprint without standing inside dragon',()=>{
  const wide=scene();Object.assign(wide.p,{x:480,y:400});const hp=wide.b.hp;setInput(wide.g,'p',{action:'attack',aimX:480,aimY:270});tick(wide.g,5);assert(wide.b.hp<hp);
