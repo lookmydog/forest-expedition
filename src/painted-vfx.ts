@@ -1,3 +1,5 @@
+import {MAGE_SPIRIT_ORB,isMageSpiritOrb,magePaintLayout,magePoseProgress,mageImpactGeometry,mageContactKind} from './mage-reach.mjs';
+import {warriorImpactGeometry,warriorPaintLayout} from './warrior-reach.mjs';
 import {ROSE_INK_ATLAS,ROSE_INK_CELL} from './black-rose-view';
 import {ROOT_INK_ATLAS,ROOT_INK_CELL} from './ancient-root-view';
 import {AMBER_INK_ATLAS,AMBER_INK_CELL} from './amber-beetle-view';
@@ -21,6 +23,7 @@ import {forestBossFrame} from './forest-showcase.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
+ scene.load.image(MAGE_SPIRIT_ORB,'/art/battle/mage-spirit-orb.webp');
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
  scene.load.spritesheet(ROSE_INK_ATLAS,'/art/battle/rose-ink-effects.webp',{frameWidth:ROSE_INK_CELL,frameHeight:ROSE_INK_CELL});
  scene.load.spritesheet(ROOT_INK_ATLAS,'/art/battle/root-ink-effects.webp',{frameWidth:ROOT_INK_CELL,frameHeight:ROOT_INK_CELL});
@@ -81,8 +84,40 @@ export class PaintedVfx {
   if(f.kind==='playerImpact')return this.forestEffect(1,f.x,f.y-33,62*(.75+.25*Math.sin(p*Math.PI)),a,.1,0xff9878);
   return false;
  }
+ // Shared warrior paint placement, driven by the authoritative hit event.
+ warriorCast(f:any){
+  const progress=effectProgress(f),l=warriorPaintLayout(f,'warrior'),z=warriorImpactGeometry(f,'warrior');
+  if(f.kind==='warriorCleave'||f.kind==='warriorCounterHit'||f.kind==='slash'&&f.text==='劍氣風暴'){
+   const art=f.kind==='warriorCleave'?'warriorCleaveA':'warriorRiposteA';
+   return this.draw('impact',art,f.x,f.y-12,49,.90,f.facing||0,progress);
+  }
+  if(!z)return false;
+  if(f.kind==='slash'||f.kind==='attack')return this.forestCast(f,'warrior');
+  if(!l)return false;
+  const art=l.art||effectArt(f,'warrior');if(!art)return false;
+  const pose=effectPose(art,progress,this.reduced.matches);
+  // Keep the exact calibrated envelope rather than applying another scale
+  // multiplier or offset from the generic skill renderer.
+  return this.draw('impact',art,l.x,l.y,1,.91,l.angle,undefined,undefined,{...pose,size:1,angle:z.shape==='circle'?pose.angle:0},{width:l.width,height:l.height},f.kind==='guard'?undefined:inkFrame(art,f.kind,f)??undefined);
+ }
+ spiritOrb(q:any,t:number){
+  if(!this.scene.textures.exists(MAGE_SPIRIT_ORB)||!claimFx(this.counts,this.limits,'shot'))return false;
+  const i=this.counts.shot-1;let obj=this.pool.shot[i];if(!obj){obj=this.scene.add.image(0,0,MAGE_SPIRIT_ORB).setDepth(3.6);this.pool.shot.push(obj);}
+  if(obj.texture.key!==MAGE_SPIRIT_ORB)obj.setTexture(MAGE_SPIRIT_ORB);
+  const size=51*(this.reduced.matches?1:.97+.03*Math.sin(t*.018));
+  obj.setOrigin(.62,.5).setPosition(q.x,q.y).setDisplaySize(size,size).setRotation(Math.atan2(q.dy||0,q.dx||0)).setAlpha(.98).setVisible(true).setFlipX(false).clearTint();return true;
+ }
+ mageCast(f:any){
+  const progress=effectProgress(f),l=magePaintLayout(f,'mage',progress,this.reduced.matches);if(!l||f.miss)return false;
+  const art=effectArt(f,'mage');if(!art)return false;
+  const pose=effectPose(art,magePoseProgress(f.kind,progress),this.reduced.matches);
+  // Actual ground extent is calibrated to the visible alpha envelope;
+  // don't apply the generic capped square or raised impact offset.
+  const ground=f.kind==='iceWall'||f.kind==='blindMist';
+  return this.draw(ground?'ground':'impact',art,l.x,l.y,l.size,ground?.78:.90,l.angle,undefined,undefined,{...pose,size:1,angle:0},undefined,inkFrame(art,f.kind,f)??undefined);
+ }
  shot(q:any,job:string,t:number){
-  if(q.delay>0)return false;const art=projectileArt(q,job);if(!art)return false;
+  if(q.delay>0)return false;if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
   if(q.type==='rain')return this.draw('shot','archerRainA',q.x,q.y-q.radius*.23,q.radius*2.05,.90,0,undefined,undefined,rainPose(q,this.reduced.matches));
   const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:q.type==='summonFeather'?68:q.kind==='backshot'?84:61,
     ang=Math.atan2(q.dy||0,q.dx||0),pulse=this.reduced.matches?1:.95+.06*Math.sin(t*.016);

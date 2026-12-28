@@ -1,3 +1,4 @@
+import {MAGE_REACH as MR} from './mage-reach.mjs';
 import {venomHidden} from './venom-serpent.mjs';
 import {extraEvolutionMods} from './builds.mjs';
 import {MAGE_FUSION} from './mage-fusion.mjs';
@@ -24,6 +25,7 @@ const consume=(e,p,key,g)=>{if(!seen(e,p,key,g))return false;delete e.kitMarks[p
 const note=(flash,p,e,text,art='combo')=>flash(art,e.x,e.y-15,art==='combo'?25:53,p.id,{text,ttl:.72,target:e.id});
 const hitList=(list,p,damage,kind,hit,source=p,scale=1)=>{let hits=[];for(const e of list){const hp=e.hp;hit(e,p,damage,kind,scale,source);if(e.hp<hp)hits.push(e);}return hits};
 const targets=(g,p,point,range,r=80)=>g.enemies.filter(e=>e.hp>0&&!venomHidden(e)&&!e.ritual&&distance(p,e)<=range&&distance(point,e)<=r&&canSee(g,p,e)).sort((a,b)=>distance(point,a)-distance(point,b));
+export const mageMarkTarget=(g,p,point,mods={})=>targets(g,p,point,MR.markRange+(mods.reach||0),MR.markSelect)[0]||null;
 const zone=(p,kind,opt)=>{p.kitZones??=[];p.kitZones=p.kitZones.filter(z=>z.kind!==kind);p.kitZones.push({kind,seen:[],tick:0,...opt});};
 const petAt=(p,q,r=Infinity)=>summonActors(p).filter(s=>distance(p,s)<=r).sort((a,b)=>distance(q,a)-distance(q,b))[0];
 const eligible=(g,p,e)=>!!e&&e.hp>0&&!venomHidden(e)&&!e.ritual&&canSee(g,p,e);
@@ -91,7 +93,7 @@ export function kitPreHit(g,p,e,kind,flash){
 }
 export function kitAfterHit(g,p,e,kind,flash,hit){
  if(!kitEnabled(p)||p.job==='warrior'||kind==='talent'||kind==='foxDoubleHit'||e.ritualAnchor)return;
- if(kind==='lightning'&&timed(p,'stormDamage',g)){clear(p,'stormDamage');for(const a of g.enemies.filter(a=>a.hp>0&&distance(a,e)<=120&&canSee(g,e,a)).slice(0,3))hit(a,p,8,'talent',0,e);flash('mageFrostStorm',e.x,e.y,85,p.id,{ttl:.8,target:e.id});note(flash,p,e,'霜雷風暴');}
+ if(kind==='lightning'&&timed(p,'stormDamage',g)){clear(p,'stormDamage');for(const a of g.enemies.filter(a=>a.hp>0&&distance(a,e)<=MR.frostStorm&&canSee(g,e,a)).slice(0,3))hit(a,p,8,'talent',0,e);flash('mageFrostStorm',e.x,e.y,MR.frostStorm,p.id,{ttl:.8,target:e.id});note(flash,p,e,'霜雷風暴');}
  if(kind==='magmaMark')mark(e,p,'magma',g,4+.5*per(p,'m_kit_mark')+(extraEvolutionMods(p,kind).markTime||0));
  if(p.job==='mage'&&kind==='ice'&&g.mageFusion!==false&&kitAction(p,'fire'))mark(e,p,'fusionIce',g,MAGE_FUSION.frostFlame.window);
  if(kind==='iceWall')mark(e,p,'iceWall',g,4);
@@ -115,7 +117,7 @@ export function kitCast(g,p,runtime,aim,ctx){
  const point=aim.loc||{x:tx,y:ty},single=(range,r=110)=>targets(g,p,point,range,r)[0];
  const show=(pos=p,r=base.r,extra={})=>flash(kind,pos.x,pos.y,r,p.id,{ttl:.64,facing:p.facing,...extra});
  const attack=(e,d=damage)=>e&&hitList([e],p,d,kind,hit).length;
- if(kind==='magmaMark'){attack(single(430+(m.reach||0),150));show(point,40);return true;}
+ if(kind==='magmaMark'){const e=mageMarkTarget(g,p,point,m);attack(e);if(e)show(e,40,{target:e.id});else show(point,20,{miss:true});return true;}
  if(kind==='iceWall'||kind==='thornSeed'||kind==='thornVolley'){
   const r=runtime.r+(kind==='iceWall'?10*per(p,'m_kit_wall'):kind==='thornVolley'?8*per(p,'a_kit_briar'):0);
   zone(p,kind,{...point,r,ttl:(kind==='iceWall'?4:kind==='thornSeed'?5+.3*per(p,'b_kit_seed'):3)+(m.duration||0),pulses:kind==='thornVolley'?3:0,slowBonus:variantZone(p)+(m.slow||0),damage});show(point,r);return true;

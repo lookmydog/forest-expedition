@@ -1,3 +1,4 @@
+import {WARRIOR_REACH as WR} from './warrior-reach.mjs';
 import {addMoonMarks} from './moon-marks.mjs';
 import {kitAction} from './class-kits.mjs';
 import {warriorAction,warriorKitEnabled,warriorRallyDefense} from './warrior-kit.mjs';
@@ -64,8 +65,8 @@ export function afterTalentDamage(g,p,e,wasShielded,hit,flash){
  if(wasShielded){
   if(v(p,'w_rebound')&&talentProc(p,'talentRebound',2))reduceCd(p,warriorAction(p,'charge'),v(p,'w_rebound'));
   const n=v(p,'w_guardnova');if(n&&talentProc(p,'talentGuardnova',4)){
-   for(const x of nearby(g,p.x,p.y,138,null).slice(0,4))hit(x,p,n,'talent',0,p);
-   flash('guard',p.x,p.y,138,p.id,{ttl:.55,text:'聖盾震波',impact:true});
+   for(const x of nearby(g,p.x,p.y,WR.guardNova,null).slice(0,4))hit(x,p,n,'talent',0,p);
+   flash('guard',p.x,p.y,WR.guardNova,p.id,{ttl:.55,text:'聖盾震波',impact:true,rangeEffect:'burst'});
   }
  }
  const shield=v(p,'w_aegis');if(shield&&p.hp<p.maxHp*.35&&talentProc(p,'talentAegis',12)){p.shield=Math.max(p.shield,shield);spark(flash,p,p,'絕境意志','guard')}

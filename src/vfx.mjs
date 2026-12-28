@@ -1,3 +1,4 @@
+import {magePersistentSize} from './mage-reach.mjs';
 import {FROST_BEAR_PATTERNS} from './frost-bear.mjs';
 import {CLASS_COMBO_ART,isClassComboArt} from './class-combo-art.mjs';
 import {MAGE_COMBO_ART} from './mage-fusion.mjs';
@@ -114,7 +115,7 @@ export function effectPose(art,progress,reduced=false){
  const angle=reduced?0:art==='spin'?p*2.5:art==='slash'?(p-.4)*.7:art==='foxRelease'?p*.8:art==='enemyClaw'?(p-.5)*.16:0;
  return {frame:fxFrame(key),key,size,alpha,angle};
 }
-const groundLoops={mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:newSequences.archerTrapA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
+const groundLoops={iceWallA:['iceWallB','iceWallC'],mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:newSequences.archerTrapA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
 export function sustainPose(art,t,ttl=Infinity,reduced=false){
  const seconds=Math.max(0,safe(t))/1000,cycle=seconds*(art==='moonField'||art==='moonDomainA'?5:art==='bloomFieldA'?3.5:art==='foxFire'?8:3),p=cycle%1,seq=groundLoops[art];
  const fade=Number.isFinite(ttl)?clamp(ttl/.45,0,1):1;
@@ -156,7 +157,7 @@ export function persistentFx(players,enemies,time,preferredId){
  const put=(layer,art,x,y,size,ttl,opacity,angle=0,range=0)=>{if(ttl>0)out.push({layer,art,x,y,size,ttl,opacity,angle,range});};
  for(const p of ordered){
   if(p.hp<=0)continue;
-  for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,z.r*1.95,z.ttl,.75,0,z.r);
+  for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,magePersistentSize(z.kind,z.r),z.ttl,.75,0,z.r);
   if(p.gearRally){const f=p.gearRally;put('ground','warriorRallyA',f.x,f.y,f.r*1.95,f.ttl,.52,0,f.r);}
   if(p.warriorRally){const f=p.warriorRally;put('ground','warriorRallyA',f.x,f.y,f.r*2.02,f.ttl,.56,0,f.r);}
   if(p.moonField){const f=p.moonField;put('ground','moonDomainA',f.x,f.y,f.r*2.06,f.ttl,.82,0,f.r);}

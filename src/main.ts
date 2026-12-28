@@ -1,3 +1,9 @@
+import {isMageSpiritOrb,mageImpactGeometry,mageContactKind,mageAimGeometry,mageFirePreview} from './mage-reach.mjs';
+import {mageGround,mageSpiritOrbFallback,mageShiftTrail} from './mage-reach-view';
+import {roseHitAssist} from './rose-dragon.mjs';
+import {warriorAimGeometry,warriorImpactGeometry} from './warrior-reach.mjs';
+import {warriorGround} from './warrior-reach-view';
+import {TAUNT_RANGE} from './party-coop.mjs';
 import {ROSE_PATTERNS,ROSE_RETURN,ROSE_OPENING,rosePattern,roseHazard} from './black-rose.mjs';
 import {roseWarning,roseHazardView,roseImpact,roseMotion} from './black-rose-view';
 import {ROOT_PATTERNS,ROOT_OPENING,rootPattern,rootHazard} from './ancient-root.mjs';
@@ -42,7 +48,7 @@ import {createPartyInterpolation} from './party-interpolation.mjs';
 import {LAN_PROTOCOL,RECONNECT_MS} from './party-transport.mjs';
 import {RELIC_VARIANTS,activeVariant,variantReason,VARIANT_COST,SET_VARIANTS,setVariant} from './gear-variants.mjs';
 import {classHasKit,kitEnabled,kitLoadout,kitRank,kitLearned,kitExtraSpent,kitStoredLoadout,sanitizeKitLoadout,kitTrial,kitUpgradeLabel,kitIds} from './class-kits.mjs';
-import {kitActionReady,kitAim} from './class-kit-combat.mjs';
+import {kitActionReady,kitAim,mageMarkTarget} from './class-kit-combat.mjs';
 import {renderWarriorSlots} from './warrior-kit-view';
 import {warriorKitEnabled,warriorLoadout,warriorRank,warriorSkillLearned,sanitizeWarriorLoadout,warriorExtraSpent,WARRIOR_DEFAULT} from './warrior-kit.mjs';
 import {isSuspendedJob,publicJobs} from './roster-availability.mjs';
@@ -103,7 +109,7 @@ import {BattleVisuals,loadVisuals,skillParticles,projectileParticles,blessingLig
 import {visualBudget,simulationSlices} from './performance.mjs';
 import {talentTrees,talentState,talentSpent,talentValue,MAX_LEVEL} from './talents.mjs';
 const quality=visualBudget({touch:matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches});
-import {chooseCombatTarget,snapRitualAim,sight} from './dungeon.mjs';
+import {chooseCombatTarget,snapRitualAim,sight,blocked,CORE_HIT_ASSIST} from './dungeon.mjs';
 import { createJoystick } from './joystick.mjs';
 import {createCombatContacts,createActionBuffer,bufferable} from './combat-input.mjs';
 type Action='attack'|'skill'|'skill1'|'skill2'|'skill3'|'dash'|'potion'|'revive';
@@ -946,7 +952,14 @@ class Arena extends Phaser.Scene{
 
  }
   const chest=state.chest;if(chest&&!chest.opened){if(!this.visuals.chest(g,chest,false,t)){g.fillStyle(0xffd58a,.14).fillCircle(chest.x,chest.y,38);g.lineStyle(2,0xffd58a,.65).strokeCircle(chest.x,chest.y,34);g.fillStyle(0x5b3823).fillRoundedRect(chest.x-17,chest.y-12,34,24,4);g.fillStyle(0xdbb462).fillRect(chest.x-17,chest.y-4,34,4) .fillRect(chest.x-3,chest.y-4,6,11);}objectLabel(chest.x,chest.y,'寶箱・秘藏','#ffe1a3','17px');}
- const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=self?skillAtSlot(self,skillActions.indexOf(aiming?.action||''))?.kind:skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||(controlPrefs.attackMode==='direction'?rawAim:snapRitualAim(state.enemies,self,state.walls||[],rawAim));if(ap&&self&&aiming){const check=kitAim(state,self,aimKind,ap,Math.max(0,kitRank(self.profile,self.job,kitIds(self.job).indexOf(aimKind))),skillRuntime(state,self,skillActions.indexOf(aiming.action))?.m||{});const aimPoint=check.loc||check.pet||check.enemy||ap;const aimColor=check.valid?(supportAim?0xbbedb1:0xffefad):0xf47d7d;g.lineStyle(3,aimColor,.85).lineBetween(self.x,self.y,aimPoint.x,aimPoint.y);if(check.pet||check.enemy){g.lineStyle(3,aimColor,.92).strokeCircle(aimPoint.x,aimPoint.y,28);}const index=skillActions.indexOf(aiming.action),base=skillAtSlot(self,index),mods=skillRuntime(state,self,index)?.m||{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='warriorRally'?base.r+(mods.r||0)+talentValue(self,'w_kit_rallytime'):kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);g.lineStyle(2,aimColor,.75).strokeCircle(aimPoint.x,aimPoint.y,Math.min(140,radius));}
+ const aiming=contacts.aim,rawAim=dragPoint(self,aiming?.delta),aimKind=self?skillAtSlot(self,skillActions.indexOf(aiming?.action||''))?.kind:skills[job]?.[skillActions.indexOf(aiming?.action||'')]?.kind,supportAim=self&&job==='flower'&&aiming?supportPoint(self,aimKind,rawAim):null,ap=supportAim||(controlPrefs.attackMode==='direction'?rawAim:snapRitualAim(state.enemies,self,state.walls||[],rawAim));if(ap&&self&&aiming){const check=kitAim(state,self,aimKind,ap,Math.max(0,kitRank(self.profile,self.job,kitIds(self.job).indexOf(aimKind))),skillRuntime(state,self,skillActions.indexOf(aiming.action))?.m||{});const aimPoint=check.loc||check.pet||check.enemy||ap;const aimColor=check.valid?(supportAim?0xbbedb1:0xffefad):0xf47d7d;if(!['warrior','mage'].includes(self.job))g.lineStyle(3,aimColor,.85).lineBetween(self.x,self.y,aimPoint.x,aimPoint.y);if(check.pet||check.enemy){g.lineStyle(3,aimColor,.92).strokeCircle(aimPoint.x,aimPoint.y,28);}const index=skillActions.indexOf(aiming.action),base=skillAtSlot(self,index),mods=skillRuntime(state,self,index)?.m||{},kind=base?.kind,spec=self.profile?.specialty;const radius=kind==='warriorRally'?base.r+(mods.r||0)+talentValue(self,'w_kit_rallytime'):kind==='healBloom'?base.r+talentValue(self,'b_reach'):kind==='bloomField'?base.r+talentValue(self,'b_fieldsize'):kind==='bloomBurst'?base.r:(base?.r||45)+(mods.r||0)+((spec==='pyromancer'&&kind==='fire')||(spec==='ranger'&&kind==='trap')?25:0)+(kind==='fire'?talentValue(self,'m_blast')+talentValue(self,'f_blast')+(spec==='foxfire'?20:0):kind==='trap'?talentValue(self,'a_trap'):0);if(self.job==='warrior'){const rt=skillRuntime(state,self,index);for(const z of warriorAimGeometry(self,rt,ap,{chargeTalent:talentValue(self,'w_charge'),rallyTalent:talentValue(self,'w_kit_rallytime'),counter:(self.warriorCounterUntil||0)>state.time&&talentValue(self,'w_kit_guardian')>0,party:!!state.party,tauntRadius:TAUNT_RANGE,blocked:(x:number,y:number,r:number)=>blocked(x,y,state.walls||[],r),visible:(x:number,y:number,a:number,b:number)=>sight(x,y,a,b,state.walls||[])})){if((kind==='charge'||kind==='break')&&z.shape==='circle')g.lineStyle(2,aimColor,.6).lineBetween(self.x,self.y,z.x,z.y);warriorGround(g,z,1,true);}}else if(self.job==='mage'){
+  const rt=skillRuntime(state,self,index),walls=state.walls||[];
+  const firePoint=kind==='fire'?mageFirePreview(self,ap,{blocked:(x:number,y:number,r:number)=>blocked(x,y,walls,r),contact:(x:number,y:number)=>state.enemies.some((e:any)=>e.hp>0&&!e.ritual&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)&&Math.hypot(e.x-x,e.y-y)<=(e.kind==='boss'?33:21)+roseHitAssist(state.stage,e)+(e.ritualAnchor?CORE_HIT_ASSIST:0)&&sight(x,y,e.x,e.y,walls))}):null;
+  const guide=mageAimGeometry(self,rt,ap,{resolved:check.loc,valid:check.valid,wallTalent:10*talentValue(self,'m_kit_wall'),visible:(x:number,y:number,a:number,b:number)=>sight(x,y,a,b,walls),firePoint,markTarget:kind==='magmaMark'?mageMarkTarget(state,self,ap,mods):null});
+  for(const z of guide.areas)mageGround(g,z,1,true);
+  if(guide.target){g.lineStyle(2,aimColor,.6).lineBetween(self.x,self.y,guide.target.x,guide.target.y);if(kind==='magmaMark'||guide.move)g.lineStyle(2.8,0x9de9da,.92).strokeCircle(guide.target.x,guide.target.y,guide.move?14:22);}
+  else if(kind==='magmaMark'||!check.valid)g.lineStyle(2,0xf47d7d,.8).strokeCircle(ap.x,ap.y,14);
+ }else g.lineStyle(2,aimColor,.75).strokeCircle(aimPoint.x,aimPoint.y,Math.min(140,radius));}
  const persistent=persistentFx(state.players,state.enemies,battleTime,id);
  const drawPersistent=(layer:string)=>{for(const e of persistent)if(e.layer===layer){
   const painted=this.paint.persistent(e,battleTime);
@@ -971,7 +984,7 @@ class Arena extends Phaser.Scene{
  // Moving projectiles reflect the actual engine coordinates. No impact before reaching their target.
  for(const q of state.projectiles||[]){if(q.delay>0)continue;
 
- const caster=state.players.find((p:any)=>p.id===q.owner);if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain')projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
+ const caster=state.players.find((p:any)=>p.id===q.owner);if(isMageSpiritOrb(q,caster?.job)){if(!this.paint.spiritOrb(q,battleTime))mageSpiritOrbFallback(g,q);continue;}if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain')projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
   if(q.type==='rain'){rainMotion(g,q,quality.cheap);continue;}
   const x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0;
   if(q.type==='moonBlade'){const ang=Math.atan2(dy,dx);g.lineStyle(7,0xb39bff,.60).beginPath().arc(x,y,18,ang-1.25,ang+1.25).strokePath();g.lineStyle(3,0xf3e5ff,.98).beginPath().arc(x,y,19,ang-1.25,ang+1.25).strokePath();g.lineStyle(2,0xbe9cf0,.55).lineBetween(x-dx*26,y-dy*26,x,y);}
@@ -1016,9 +1029,33 @@ class Arena extends Phaser.Scene{
  for(const f of [...(state.fx||[])].sort((a,b)=>effectPriority(a)-effectPriority(b))){
  if(f.kind==='dodgeStart')this.paint.dodgeBrush(f);
  const numeric=combatFloat(f);if(numeric&&(f.kind==='damage'||f.kind==='hurt'||f.text==='MISS'))continue;
- if(['slash','attack'].includes(f.kind)&&(f.job==='warrior'||state.players.some((p:any)=>p.id===f.owner&&p.job==='warrior'))){
-  if(!this.paint.forestCast(f,'warrior')){const p=effectProgress(f),a=f.facing||0,r=f.radius*.91,span=Math.asin(Math.min(1,65/Math.max(1,r))),alpha=Math.min(1,(1-p)*2.8);g.lineStyle(7,0xe1a44b,alpha).beginPath().arc(f.x,f.y,r,a-span,a+span).strokePath();g.lineStyle(2,0xffe8a1,alpha).beginPath().arc(f.x,f.y,r,a-span,a+span).strokePath();}
-  continue;
+ const warriorEffect=f.job==='warrior'||state.players.some((p:any)=>p.id===f.owner&&p.job==='warrior');
+ if(warriorEffect){
+  const z=warriorImpactGeometry(f,'warrior'),contact=f.kind==='warriorCleave'||f.kind==='warriorCounterHit'||f.kind==='slash'&&f.text==='劍氣風暴';
+  if(z||contact){
+   const fade=Math.min(1,(1-effectProgress(f))*2.6);
+   if(z)warriorGround(g,z,fade);
+   const painted=this.paint.warriorCast(f);
+   if(!painted&&contact){g.lineStyle(3,0xffe5b4,fade).lineBetween(f.x-10,f.y+5,f.x+10,f.y-14);}
+   if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#ffe6ba','18px');
+   continue;
+  }
+ }
+ const mageEffect=f.job==='mage'||state.players.some((p:any)=>p.id===f.owner&&p.job==='mage');
+ if(mageEffect){
+  const z=mageImpactGeometry(f,'mage'),contact=mageContactKind(f);
+  if(f.kind==='attack'&&Number.isFinite(f.toX)){const k=Math.min(1,effectProgress(f)*2.8),q={x:f.x+(f.toX-f.x)*k,y:f.y+(f.toY-f.y)*k,dx:Math.cos(f.facing||0),dy:Math.sin(f.facing||0)};if(!this.paint.spiritOrb(q,battleTime))mageSpiritOrbFallback(g,q);continue;}
+  if(z||contact){
+   const fade=Math.min(1,(1-effectProgress(f))*2.6);
+   if(z)mageGround(this.g,z,fade);
+   if(f.kind==='starShift')mageShiftTrail(this.g,f);
+   if(f.miss){label(f.x,f.y-15,'未鎖定目標','#d0c1ee','15px');continue;}
+   const painted=this.paint.mageCast(f);
+   if(f.kind==='lightning'&&z)animatedImpact(g,f,quality.cheap);
+   if(!painted&&contact){g.lineStyle(2,0xe2c9ff,fade).strokeCircle(f.x,f.y-7,13);}
+   if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#e5d6ff','18px');
+   continue;
+  }
  }
  if(showcase&&['slash','attack','hitSpark','playerImpact'].includes(f.kind)){const caster=state.players.find((a:any)=>a.id===f.owner),near=state.enemies.find((a:any)=>Math.hypot(a.x-f.x,a.y-9-f.y)<24);if(this.paint.forestCast(f,caster?.job||f.job,near)){if(f.kind==='hitSpark'&&f.heavy&&!this.impactSeen.has(f)){this.impactSeen.add(f);if(mode==='solo'&&quality.shake&&Math.hypot((self?.x||0)-f.x,(self?.y||0)-f.y)<320)this.cameras.main.shake(65,.0015);}continue;}}
  // Give profession-specific paintings first refusal, with the existing graphics as pool fallback.

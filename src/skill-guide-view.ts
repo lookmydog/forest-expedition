@@ -1,3 +1,6 @@
+import {MAGE_SPIRIT_ORB,isMageSpiritOrb,magePaintLayout,magePoseProgress,mageImpactGeometry,mageContactKind} from './mage-reach.mjs';
+import {warriorImpactGeometry,warriorOutline,warriorPaintLayout} from './warrior-reach.mjs';
+import {warriorBasicFxLayout} from './forest-showcase.mjs';
 import {actorVisualScale} from './actor-visual-size.mjs';
 import {talentNode} from './talents.mjs';
 import {skillCatalog} from './engine.mjs';
@@ -49,12 +52,39 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   ctx.drawImage(i,a.frame%cols*n,Math.floor(a.frame/cols)*n,n,n,-size/2,-size*.94,size,size);ctx.restore();return true;
  }
  function fx(pose:any,x:number,y:number,size:number,angle=0,alpha=1,art?:string,detail?:any){const r=pose?.frame;if(!r)return;const brush=inkFrame(art??pose.key,detail?.kind,detail),ink=brush===null?null:getImage(INK_FX_ATLAS),use=!!ink&&ready(ink),i=use?ink!:getImage('vfx-'+r.atlas);if(!ready(i))return;const n=use?INK_FX_CELL:atlasCellSize(r.atlas),idx=use?brush!:r.frame,cols=Math.floor(i.naturalWidth/n),s=size*(pose.size||1);ctx.save();ctx.translate(X(x),Y(y));ctx.rotate(angle+(pose.angle||0));ctx.globalAlpha=Math.min(1,alpha*(pose.alpha??1));ctx.drawImage(i,(idx%cols)*n,Math.floor(idx/cols)*n,n,n,-s/2,-s/2,s,s);ctx.restore();}
+ function warriorGuideFx(f:any,rm:boolean){
+  const z=warriorImpactGeometry(f,'warrior'),contact=f.kind==='warriorCleave'||f.kind==='warriorCounterHit'||f.kind==='slash'&&f.text==='劍氣風暴';
+  if(!z&&!contact)return false;
+  const progress=effectProgress(f),alpha=Math.min(1,(1-progress)*2.6);
+  if(z){const points=warriorOutline(z);ctx.save();ctx.beginPath();points.forEach((v:any,i:number)=>i?ctx.lineTo(X(v.x),Y(v.y)):ctx.moveTo(X(v.x),Y(v.y)));ctx.closePath();ctx.globalAlpha=alpha;ctx.strokeStyle=z.role==='field'?'#a4e3cf88':'#ffd49b88';ctx.fillStyle='#ffd49b0d';ctx.lineWidth=1.5;ctx.fill();ctx.stroke();ctx.restore();}
+  if(contact){const art=f.kind==='warriorCleave'?'warriorCleaveA':'warriorRiposteA';fx(effectPose(art,progress,rm),f.x,f.y-12,43,f.facing||0,.9,art);return true;}
+  if(f.kind==='slash'||f.kind==='attack'){
+   const l=warriorBasicFxLayout(f,progress),i=getImage('forest-showcase-effects');if(ready(i)){ctx.save();ctx.translate(X(l.x),Y(l.y));ctx.scale(.9,.72);ctx.rotate(l.angle);ctx.globalAlpha=l.opacity;ctx.drawImage(i,0,0,256,256,-l.size/2,-l.size/2,l.size,l.size);ctx.restore();}return true;
+  }
+  const l=warriorPaintLayout(f,'warrior');if(!l)return true;
+  const art=l.art||effectArt(f,'warrior'),pose=effectPose(art,progress,rm),brush=f.kind==='guard'?null:inkFrame(art,f.kind,f),i=getImage(brush===null?'vfx-'+pose.frame.atlas:INK_FX_ATLAS);
+  if(ready(i)){const n=brush===null?atlasCellSize(pose.frame.atlas):INK_FX_CELL,idx=brush??pose.frame.frame,cols=Math.floor(i.naturalWidth/n);
+   ctx.save();ctx.translate(X(l.x),Y(l.y));ctx.scale(.9,.72);ctx.rotate(l.angle+(z?.shape==='circle'?pose.angle:0));ctx.globalAlpha=.91*pose.alpha;ctx.drawImage(i,idx%cols*n,Math.floor(idx/cols)*n,n,n,-l.width/2,-l.height/2,l.width,l.height);ctx.restore();}
+  return true;
+ }
+ function spiritGuide(q:any){const i=getImage(MAGE_SPIRIT_ORB);if(ready(i)){ctx.save();ctx.translate(X(q.x),Y(q.y));ctx.scale(.9,.72);ctx.rotate(Math.atan2(q.dy||0,q.dx||0));ctx.drawImage(i,-51*.62,-25.5,51,51);ctx.restore();return;}ctx.fillStyle='#c8deff';ctx.beginPath();ctx.arc(X(q.x),Y(q.y),9,0,Math.PI*2);ctx.fill();}
+ function mageGuideFx(f:any,rm:boolean){
+  const z=mageImpactGeometry(f,'mage'),contact=mageContactKind(f);if(f.kind==='lightning'&&Number.isFinite(f.fromX)&&!Number.isFinite(f.toX)){ctx.save();ctx.globalAlpha=Math.min(1,(1-effectProgress(f))*2.6);ctx.strokeStyle='#e6d6ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(f.fromX),Y(f.fromY));ctx.lineTo(X(f.x),Y(f.y));ctx.stroke();ctx.restore();return true;}if(!z&&!contact)return false;
+  const progress=effectProgress(f),a=Math.min(1,(1-progress)*2.6),l=magePaintLayout(f,'mage',progress,rm);
+  if(z){ctx.save();ctx.globalAlpha=a;ctx.strokeStyle=z.role==='field'?'#9be7d5aa':z.element==='fire'?'#ffbc80aa':z.element==='ice'?'#a8e4ffaa':z.element==='ward'?'#a2efdfaa':'#cdbdffaa';ctx.fillStyle='#cdbdff0a';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(X(z.x),Y(z.y),z.radius*.9,z.radius*.72,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
+  if(f.kind==='starShift'&&Number.isFinite(f.fromX)){ctx.strokeStyle='#d2dbff80';ctx.beginPath();ctx.moveTo(X(f.fromX),Y(f.fromY));ctx.lineTo(X(f.x),Y(f.y));ctx.stroke();}
+  if(f.miss||!l)return true;
+  const art=effectArt(f,'mage'),pose=effectPose(art,magePoseProgress(f.kind,progress),rm),brush=inkFrame(art,f.kind,f),i=getImage(brush===null?'vfx-'+pose.frame.atlas:INK_FX_ATLAS);
+  if(ready(i)){const n=brush===null?atlasCellSize(pose.frame.atlas):INK_FX_CELL,idx=brush??pose.frame.frame,cols=Math.floor(i.naturalWidth/n);ctx.save();ctx.translate(X(l.x),Y(l.y));ctx.scale(.9,.72);ctx.globalAlpha=.90*pose.alpha;ctx.drawImage(i,idx%cols*n,Math.floor(idx/cols)*n,n,n,-l.size/2,-l.size/2,l.size,l.size);ctx.restore();}
+  return true;
+ }
  function paint(){
   if(!demo||!ctx)return;const {g,p}=demo,t=g.time*1000,rm=reduced();ctx.clearRect(0,0,canvas.width,canvas.height);const floor=getImage('forest-showcase-floor');if(ready(floor)){ctx.globalAlpha=.92;ctx.drawImage(floor,0,0,480,210);ctx.globalAlpha=1;}else{ctx.fillStyle='#294239';ctx.fillRect(0,0,480,210);}
   ctx.fillStyle='#10231b11';ctx.fillRect(0,0,480,210);
   const persistent=persistentFx([p],g.enemies,t,p.id);
-  const paintLayer=(layer:string)=>{for(const e of persistent.filter(e=>e.layer===layer)){if(e.range){ctx.strokeStyle='#c9e1aa60';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(X(e.x),Y(e.y),e.range*.9,e.range*.72,0,0,Math.PI*2);ctx.stroke();}fx(sustainPose(e.art,t,e.ttl,rm),e.x,e.y,Math.min(275,e.size*.88),e.angle,e.opacity,e.art);}};
+  const paintLayer=(layer:string)=>{for(const e of persistent.filter(e=>e.layer===layer)){if(e.range){ctx.strokeStyle='#c9e1aa60';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(X(e.x),Y(e.y),e.range*.9,e.range*.72,0,0,Math.PI*2);ctx.stroke();}if(job==='warrior'&&e.art==='warriorRallyA'||job==='mage'&&e.art==='iceWallA'){const p=sustainPose(e.art,t,e.ttl,rm),i=getImage('vfx-'+p.frame.atlas);if(ready(i)){const n=atlasCellSize(p.frame.atlas),cols=Math.floor(i.naturalWidth/n),size=e.size*(p.size||1);ctx.save();ctx.translate(X(e.x),Y(e.y));ctx.scale(.9,.72);ctx.globalAlpha=e.opacity*p.alpha;ctx.drawImage(i,p.frame.frame%cols*n,Math.floor(p.frame.frame/cols)*n,n,n,-size/2,-size/2,size,size);ctx.restore();}}else fx(sustainPose(e.art,t,e.ttl,rm),e.x,e.y,Math.min(275,e.size*.88),e.angle,e.opacity,e.art);}};
   paintLayer('ground');
+  if(job==='mage')for(const f of g.fx)if(f.kind==='iceWall'||f.kind==='blindMist')mageGuideFx(f,rm);
   // The actual sandbox telegraph for interrupted / guarded hits.
   if(demo.combo)for(const e of g.enemies){const w=e.telegraph;if(!w)continue;ctx.save();ctx.strokeStyle='#b6514c';ctx.fillStyle='#9d413c44';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(X(w.x),Y(w.y),w.radius*.9,w.radius*.72,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
 
@@ -67,8 +97,8 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   const pose=playerCastPose(p,rm);if(!painted(p,.72,rm)){const hero=job==='lancer'&&p.pose?(p.pose.kind==='lanceSweep'?'lancer-sweep':'lancer-attack'):job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);}
   for(const pet of p.summons||[]){if(pet.hp<=0)continue;const name=pet.summonKind+(pet.attackPose>0?'-attack':pet.walk?'-move':'');if(!painted(pet,.62,rm))sprite(name,pet.x,pet.y,pet.summonKind==='summonGolem'?75:53,Math.cos(pet.facing)<0);}
   paintLayer('windup');paintLayer('shot');
-  for(const q of g.projectiles){if(q.delay>0)continue;if(q.type==='rain'){fx(rainPose(q,rm),q.x,q.y-q.radius*.23,q.radius*1.8,0,.9);continue;}const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,a==='vineA'?(q.type==='vineBolt'?70:45):q.kind==='backshot'?68:q.type==='summonFeather'?55:40,Math.atan2(q.dy||0,q.dx||0),1,a);}
-  for(const f of g.fx){const art=effectArt(f,job);if(art&&f.kind!=='damage'){const layout=playerFxLayout(f,job)||lancerFxLayout(f)||flowerFxLayout(f);const size=layout?Math.min(job==='flower'?260:205,layout.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),layout?.x??f.x,layout?.y??f.y-14,size,layout?.angle??f.facing??0,layout?.opacity??1,art,f);}
+  for(const q of g.projectiles){if(q.delay>0)continue;if(isMageSpiritOrb(q,job)){spiritGuide(q);continue;}if(q.type==='rain'){fx(rainPose(q,rm),q.x,q.y-q.radius*.23,q.radius*1.8,0,.9);continue;}const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,a==='vineA'?(q.type==='vineBolt'?70:45):q.kind==='backshot'?68:q.type==='summonFeather'?55:40,Math.atan2(q.dy||0,q.dx||0),1,a);}
+  for(const f of g.fx){const art=effectArt(f,job);if(!(job==='warrior'&&warriorGuideFx(f,rm))&&!(job==='mage'&&(['iceWall','blindMist'].includes(f.kind)||mageGuideFx(f,rm)))&&art&&f.kind!=='damage'){const layout=playerFxLayout(f,job)||lancerFxLayout(f)||flowerFxLayout(f);const size=layout?Math.min(job==='flower'?260:205,layout.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),layout?.x??f.x,layout?.y??f.y-14,size,layout?.angle??f.facing??0,layout?.opacity??1,art,f);}
    if(f.text&&['damage','heal','combo','summonAppear','lanceThrust'].includes(f.kind)){const num=combatFloat(f,rm);if(num&&drawBrushNumber(ctx,num,X(f.x),Y(f.y)-17-num.rise*.56))continue;ctx.font=num?'italic bold '+Math.round(num.size*.75)+'px InkDamage, system-ui':'bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#211c1c';ctx.lineWidth=3;const y=Y(f.y)-35-(num?.rise??(1-f.ttl)*14)*.5;const txt=num?.text??String(f.text);ctx.strokeText(txt,X(f.x),y);ctx.fillStyle=num?.color??(f.kind==='heal'?'#b5edaf':'#ffe0a2');ctx.fillText(txt,X(f.x),y);ctx.textAlign='left';}}
   ctx.fillStyle='#111c19d9';ctx.fillRect(0,180,480,30);ctx.font='12px system-ui';ctx.fillStyle='#e9e2c9';ctx.fillText('HP '+Math.ceil(p.hp)+'/'+p.maxHp+'   MP '+Math.ceil(p.mp)+'/'+p.maxMp+(job==='fox'?'   妖力 '+Math.floor(p.foxPower||0):''),12,198);ctx.fillStyle='#f0d1a4';ctx.textAlign='right';ctx.fillText('累積傷害 '+Math.round(g.enemies.reduce((n:number,e:any)=>n+e.maxHp-e.hp,0)),468,198);ctx.textAlign='left';
  }
