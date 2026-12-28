@@ -1,3 +1,4 @@
+import {skillPointLedger} from './engine.mjs';
 import {isMageSpiritOrb,mageImpactGeometry,mageContactKind,mageAimGeometry,mageFirePreview} from './mage-reach.mjs';
 import {mageGround,mageSpiritOrbFallback,mageShiftTrail} from './mage-reach-view';
 import {roseHitAssist} from './rose-dragon.mjs';
@@ -309,7 +310,7 @@ function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButto
  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
 }
 const partyCamp=()=>mode==='multi'&&state?.partyKit&&state?.partyLobby&&state?.camp;
-function command(cmd:any){if(mode==='solo'||mode==='camp'){changeLoadout(state,id,cmd);saveProfile(state.players.find((p:any)=>p.id===id));}else send(cmd);lastLoadout='';renderLoadout();}
+function command(cmd:any){if(mode==='solo'||mode==='camp'){const p=state.players.find((p:any)=>p.id===id),before=p?.profile?.points||0,ok=changeLoadout(state,id,cmd);saveProfile(p);if(['talentReset','warriorSkillReset','classSkillReset'].includes(cmd.type)){if(ok)notice('已退還 '+Math.max(0,p.profile.points-before)+' 點，剩餘 '+p.profile.points+'／'+skillPointLedger(p.profile,p.job).earned+' 點');else notice('沒有可重置的點數，或目前不在出發前整備。');}}else send(cmd);lastLoadout='';renderLoadout();}
 let inventoryFilter='all',inventorySort='power',batchMode=false,batchConfirm=false,singleConfirm='',compareGear='';
 const selectedGear=new Set<string>(),manualPreciousGear=new Set<string>();
 function clearGearSelection(){selectedGear.clear();manualPreciousGear.clear();}
@@ -372,7 +373,9 @@ function renderBuildPresets(p:any){
  }
 }
 function renderLoadout(){const p=state?.players.find((p:any)=>p.id===id);if(!p?.profile)return;const pr=p.profile,signature=JSON.stringify(pr)+'|'+inventoryTab+'|'+state.wave+'|'+state.phase+'|'+JSON.stringify(p.boons)+'|'+mode;if(signature===lastLoadout)return;lastLoadout=signature;renderBuildPresets(p);
- $('loadoutStats').textContent='Lv. '+pr.level+'/'+MAX_LEVEL+' · '+(pr.level>=MAX_LEVEL?'已達等級上限':'經驗 '+pr.xp+'/'+xpNeed(pr.level))+' · 技能點 '+pr.points+' · 鍛造石 '+pr.materials;
+ const ledger=skillPointLedger(pr,p.job);
+ $('loadoutStats').textContent='Lv. '+pr.level+'/'+MAX_LEVEL+' · '+(pr.level>=MAX_LEVEL?'已達等級上限':'經驗 '+pr.xp+'/'+xpNeed(pr.level))+' · 鍛造石 '+pr.materials;
+ $('pointLedger').textContent='技能點：剩餘 '+pr.points+'／'+ledger.earned+'　（技能 '+ledger.skill+' · 天賦 '+ledger.talent+'）';
  $('heroPortrait').className='jobPortrait '+p.job;$('heroStyle').textContent=specName(p);const itemNames=['weapon','armor','accessory'].map(slot=>pr.inventory.find((i:any)=>i.id===pr.equipped[slot])?.name||'初始裝備');$('heroEquipment').textContent=itemNames.join(' · ');
  show('foxGuide',p.job==='fox');show('catGuide',p.job==='cat');show('flowerGuide',p.job==='flower');const specList=$('specialtyList');specList.replaceChildren();
  for(const s of [{id:'none',name:jobs[p.job].name,icon:'◇',desc:'基礎職業'},...allSpecialties(p.job)]){const b=document.createElement('button');b.className='specialtyChoice';b.setAttribute('aria-pressed',String(pr.specialty===s.id));const title=document.createElement('b');if(p.job==='fox'){const icon=document.createElement('img');icon.className='foxClassMark';icon.src='/art/battle/fox-class-icon.webp';icon.alt='';title.append(icon,document.createTextNode(' '+s.name+(pr.specialty===s.id?' ✓':'')));}else title.textContent=s.icon+' '+s.name+(pr.specialty===s.id?' ✓':'');const desc=document.createElement('small');desc.textContent=(s.hidden&&!hiddenSpecialtyUnlocked(pr)?'🔒 深淵第 8 層或完成十王連戰｜':'')+s.desc;b.append(title,desc);b.disabled=pr.level<4||state.wave!==0||pr.specialty===s.id||!specialtyAllowed(pr,p.job,s.id);b.onclick=()=>command({type:'specialty',specialty:s.id});specList.append(b)}

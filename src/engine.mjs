@@ -160,7 +160,17 @@ export const stages=[
 ];
 export const freshProfile=()=>({runeLetters:'',level:1,xp:0,points:0,upgrades:[0,0,0,0],evolutions:['','','',''],inventory:[],equipped:{},wins:0,kills:0,materials:0,clears:{},best:{},specialty:'none',bestRC:{},cards:{},cardPity:{},cardSlots:{},talents:{},relicBook:{},pendingRelics:{},relicPity:0,dungeonMarks:{},dungeonBook:{},endgame:emptyEndgame(),foxUnlocked:false,catUnlocked:false,flowerUnlocked:false,summonerUnlocked:false});
 export const xpNeed=l=>40+l*25+Math.max(0,l-30)*10;
-export function sanitizeProfile(v,job){
+// Skill points are earned exclusively by level. Free points are a derived
+// balance of that ledger, never an independent counter that can be lost.
+// A legacy mode is used ONLY for reading old checkpoint identity hashes.
+export function skillPointLedger(profile,job){
+ const earned=clamp(Math.floor(num(profile?.level)||1),1,MAX_LEVEL)-1;
+ const skill=(profile?.upgrades||[]).reduce((a,b)=>a+clamp(Math.floor(num(b)),0,3),0)+kitExtraSpent(profile);
+ const talent=job?talentSpent(profile,job):Object.values(profile?.talents||{}).reduce((a,b)=>a+Math.max(0,Math.floor(num(b))),0);
+ return {earned,skill,talent,free:Math.max(0,earned-skill-talent)};
+}
+export function reconcileSkillPoints(profile,job){profile.points=skillPointLedger(profile,job).free;return profile.points;}
+export function sanitizeProfile(v,job,{legacyPointLedger=false}={}){
  const p=freshProfile();if(!v||typeof v!=='object')return p;
  p.runeLetters=cleanLetters(v.runeLetters);p.level=clamp(Math.floor(num(v.level)||1),1,MAX_LEVEL);p.xp=clamp(Math.floor(num(v.xp)),0,xpNeed(p.level)-1);p.points=clamp(Math.floor(num(v.points)),0,MAX_LEVEL-1);p.wins=clamp(Math.floor(num(v.wins)),0,999999);p.kills=clamp(Math.floor(num(v.kills)),0,999999);
  p.foxUnlocked=v.foxUnlocked===true;p.catUnlocked=v.catUnlocked===true;p.flowerUnlocked=v.flowerUnlocked===true;p.summonerUnlocked=v.summonerUnlocked===true;
@@ -179,7 +189,11 @@ export function sanitizeProfile(v,job){
  const evoJobs=job?[job]:Object.keys(evolutions).concat(FENRIR_JOB);
  const evoCount=Array.isArray(v.evolutions)&&v.evolutions.length>4&&(!job||evolutionOptions(job).length===8)?8:4;
  p.evolutions=Array.from({length:evoCount},(_,i)=>evoJobs.some(j=>evolutionUnlocked(p,j,i)&&evolutionOptions(j)[i].some(o=>o.id===v.evolutions?.[i]))?v.evolutions[i]:'');
- p.upgrades=p.upgrades.map((_,i)=>clamp(Math.floor(num(v.upgrades?.[i])),0,3));
+ // Validate allocations before deriving free points. A stale free-point
+ // field must not cause valid ranks to be discarded (or grant extra ranks).
+ if(!legacyPointLedger)p.points=0;
+ let baseBudget=p.level-1;
+ p.upgrades=p.upgrades.map((_,i)=>{const r=clamp(Math.floor(num(v.upgrades?.[i])),0,3),n=legacyPointLedger?r:Math.min(baseBudget,r);baseBudget-=n;return n;});
  if(job==='warrior'||!job&&(v.warriorLoadout||v.warriorExtraRanks)){
   if(Array.isArray(v.warriorLoadout))p.warriorLoadout=sanitizeWarriorLoadout(v.warriorLoadout,p);
   if(Array.isArray(v.warriorExtraRanks)){let budget=Math.max(0,p.level-1-p.points-p.upgrades.reduce((a,b)=>a+b,0));p.warriorExtraRanks=WARRIOR_EXTRA.map((skill,i)=>{const n=warriorSkillLearned(p,skill.kind)?Math.min(budget,warriorRank(v,i+4)):0;budget-=n;return n;});}
@@ -187,9 +201,10 @@ export function sanitizeProfile(v,job){
  if((v.classLoadout||v.classExtraRanks)&&(job&&Object.hasOwn(CLASS_EXTRA,job)||!job&&Object.hasOwn(CLASS_EXTRA,v.classKitJob))){
   const k=job||v.classKitJob;p.classKitJob=k;
   if(Array.isArray(v.classLoadout))p.classLoadout=sanitizeKitLoadout(v.classLoadout,p,k);
-  if(Array.isArray(v.classExtraRanks)){let budget=Math.max(0,p.level-1-p.points-p.upgrades.reduce((a,b)=>a+b,0));p.classExtraRanks=CLASS_EXTRA[k].map((skill,i)=>{const n=kitLearned(p,k,skill.kind)?Math.min(budget,kitRank(v,k,i+4)):0;budget-=n;return n;});}
+  if(Array.isArray(v.classExtraRanks)){let budget=Math.max(0,p.level-1-p.points-p.upgrades.reduce((a,b)=>a+b,0)-(legacyPointLedger?0:warriorExtraSpent(p)));p.classExtraRanks=CLASS_EXTRA[k].map((skill,i)=>{const n=kitLearned(p,k,skill.kind)?Math.min(budget,kitRank(v,k,i+4)):0;budget-=n;return n;});}
  }
- p.talents=sanitizeTalents(v.talents,job,p.level,p.points,p.upgrades,p.warriorExtraRanks||p.classExtraRanks);
+ p.talents=sanitizeTalents(v.talents,job,p.level,p.points,p.upgrades,legacyPointLedger?(p.warriorExtraRanks||p.classExtraRanks):[...(p.warriorExtraRanks||[]),...(p.classExtraRanks||[])]);
+ if(!legacyPointLedger)reconcileSkillPoints(p,job);
 
  p.relicPity=clamp(Math.floor(num(v.relicPity)),0,5);
  for(const [key,r] of Object.entries(RELICS))if(!job||r.job===job){
@@ -354,7 +369,7 @@ export function changeLoadout(g,id,cmd){
  if(cmd.type==='craftRelic'){const key=cmd.relic;if(craftRelicReason(g,p,key))return false;const item=drop(p,g,3,p.x,p.y,true,key);if(!item)return false;p.profile.materials-=RELIC_COST;return true;}
  if(cmd.type==='claimReservedRelic'){const key=cmd.relic;if(claimRelicReason(g,p,key))return false;delete p.profile.pendingRelics[key];return !!drop(p,g,3,p.x,p.y,true,key);}
  if(cmd.type==='gearLock'||cmd.type==='gearFavorite'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item||typeof cmd.value!=='boolean')return false;const prop=cmd.type==='gearLock'?'locked':'favorite';if(cmd.value)item[prop]=true;else delete item[prop];return true;}
- if(cmd.type==='talent'||cmd.type==='talentReset'){if(g.party&&!g.partyKit||talentNode(cmd.id)?.kit&&!kitEnabled(p)||g.camp!==true||g.wave!==0||!g.expedition)return false;if(cmd.type==='talentReset'){const spent=talentSpent(p.profile,p.job);if(!spent)return false;p.profile.points+=spent;p.profile.talents={};return true;}const t=talentState(p.profile,p.job,cmd.id);if(!t.canBuy)return false;p.profile.points--;p.profile.talents[cmd.id]=t.rank+1;return true;}
+ if(cmd.type==='talent'||cmd.type==='talentReset'){if(g.party&&!g.partyKit||talentNode(cmd.id)?.kit&&!kitEnabled(p)||g.camp!==true||g.wave!==0||!g.expedition)return false;if(cmd.type==='talentReset'){const spent=talentSpent(p.profile,p.job);if(!spent)return false;p.profile.talents={};reconcileSkillPoints(p.profile,p.job);return true;}const t=talentState(p.profile,p.job,cmd.id);if(!t.canBuy)return false;p.profile.talents[cmd.id]=t.rank+1;reconcileSkillPoints(p.profile,p.job);return true;}
  if(cmd.type==='cardEquip'){const key=cmd.card,c=Object.hasOwn(monsterCards,key)?monsterCards[key]:null;if(!c||!Object.hasOwn(p.profile.cards,key)||!p.profile.inventory.some(i=>i.id===p.profile.equipped[c.slot]))return false;p.profile.cardSlots[c.slot]=key;return true}
  if(cmd.type==='cardRemove'){if(!slots.includes(cmd.slot))return false;delete p.profile.cardSlots[cmd.slot];return true}
  if(cmd.type==='cardUpgrade'){const entry=Object.hasOwn(monsterCards,cmd.card)&&Object.hasOwn(p.profile.cards,cmd.card)?p.profile.cards[cmd.card]:null;if(!entry||entry.rank>=3||entry.copies<cardCost(entry.rank))return false;entry.copies-=cardCost(entry.rank);entry.rank++;return true}
@@ -368,14 +383,14 @@ export function changeLoadout(g,id,cmd){
   const index=cmd.index;
   if(!kitEnabled(p)||g.camp!==true||g.wave!==0||!Number.isInteger(index)||index<4||index>7||!kitLearned(p.profile,p.job,kitIds(p.job)[index])||p.profile.points<1||kitRank(p.profile,p.job,index)>=3||
     p.profile.upgrades.reduce((a,b)=>a+b,0)+kitExtraSpent(p.profile)+talentSpent(p.profile,p.job)>=p.profile.level-1)return false;
-  const field=p.job==='warrior'?'warriorExtraRanks':'classExtraRanks';if(p.job!=='warrior')p.profile.classKitJob=p.job;p.profile[field]??=[0,0,0,0];p.profile[field][index-4]++;p.profile.points--;return true;
+  const field=p.job==='warrior'?'warriorExtraRanks':'classExtraRanks';if(p.job!=='warrior')p.profile.classKitJob=p.job;p.profile[field]??=[0,0,0,0];p.profile[field][index-4]++;reconcileSkillPoints(p.profile,p.job);return true;
  }
  if(cmd.type==='warriorSkillReset'||cmd.type==='classSkillReset'){
   if(!kitEnabled(p)||g.party&&!g.partyKit||g.camp!==true||g.wave!==0)return false;
   const spent=p.profile.upgrades.reduce((a,b)=>a+b,0)+kitExtraSpent(p.profile);
-  if(!spent)return false;p.profile.points+=spent;p.profile.upgrades=[0,0,0,0];if(p.job==='warrior')p.profile.warriorExtraRanks=[0,0,0,0];else {p.profile.classKitJob=p.job;p.profile.classExtraRanks=[0,0,0,0];}return true;
+  if(!spent)return false;p.profile.upgrades=[0,0,0,0];if(p.job==='warrior')p.profile.warriorExtraRanks=[0,0,0,0];else {p.profile.classKitJob=p.job;p.profile.classExtraRanks=[0,0,0,0];}reconcileSkillPoints(p.profile,p.job);return true;
  }
- if(cmd.type==='upgrade'&&Number.isInteger(cmd.index)&&cmd.index>=0&&cmd.index<4&&p.profile.points>0&&p.profile.upgrades[cmd.index]<3&&(!kitEnabled(p)||p.profile.upgrades.reduce((a,b)=>a+b,0)+kitExtraSpent(p.profile)+talentSpent(p.profile,p.job)<p.profile.level-1)){p.profile.points--;p.profile.upgrades[cmd.index]++;return true}
+ if(cmd.type==='upgrade'&&Number.isInteger(cmd.index)&&cmd.index>=0&&cmd.index<4&&p.profile.points>0&&p.profile.upgrades[cmd.index]<3&&(!kitEnabled(p)||p.profile.upgrades.reduce((a,b)=>a+b,0)+kitExtraSpent(p.profile)+talentSpent(p.profile,p.job)<p.profile.level-1)){p.profile.upgrades[cmd.index]++;reconcileSkillPoints(p.profile,p.job);return true}
  if(cmd.type==='salvage')return applySalvage(p.profile,[cmd.item]);
  if(cmd.type==='salvageBatch')return applySalvage(p.profile,cmd.items,true,cmd.valuableItems);
  if(cmd.type==='forge'){const item=p.profile.inventory.find(i=>i.id===cmd.item);if(!item||item.rank>=5||p.profile.materials<upgradeCost(item))return false;p.profile.materials-=upgradeCost(item);item.rank++;item.power+=3;const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+p.maxHp-old);return true}
@@ -414,7 +429,7 @@ function spawn(g,variant='normal'){
 function award(p,e,g){
  if(g.training||e.ritualAnchor||e.summoned)return;
  const profile=p.profile;if(g.expedition){const c=activeCard(p,'accessory');if(['spore','marsh_boss','ember','astrolabe','blight_sprite','venom_moth','seed_wisp'].includes(c))refundMp(p,(c==='spore'?8:c==='ember'?12:c==='astrolabe'?18:c==='blight_sprite'?20:c==='venom_moth'?22:c==='seed_wisp'?24:15));}profile.kills++;profile.xp+=Math.round(({slime:16,wolf:24,spore:25,wisp:30,sentry:42,phantom:38,lava_lizard:48,ember:48,haunted:55,mirror:55,shadowbat:60,locksentinel:65,frost_wolf:72,ice_sprite:74,astrolabe:80,star_knight:85,thornling:90,blight_sprite:92,...CHAPTER_THREE_XP,boss:100})[e.kind]*(g.tiered?difficultyInfo(g.difficulty).xp:g.hard?1.6:1)*(g.stage==='forest'?1:1.35));
- while(profile.level<MAX_LEVEL&&profile.xp>=xpNeed(profile.level)){profile.xp-=xpNeed(profile.level);profile.level++;profile.points++;const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-old)+Math.ceil(p.maxHp*.18));p.mp=p.maxMp;g.fx.push({kind:'level',x:p.x,y:p.y,radius:38,ttl:1.2,owner:p.id,text:'LEVEL UP!'})}
+ while(profile.level<MAX_LEVEL&&profile.xp>=xpNeed(profile.level)){profile.xp-=xpNeed(profile.level);profile.level++;reconcileSkillPoints(profile,p.job);const old=p.maxHp;stats(p);if(p.hp>0)p.hp=Math.min(p.maxHp,p.hp+Math.max(0,p.maxHp-old)+Math.ceil(p.maxHp*.18));p.mp=p.maxMp;g.fx.push({kind:'level',x:p.x,y:p.y,radius:38,ttl:1.2,owner:p.id,text:'LEVEL UP!'})}
  if(profile.level===MAX_LEVEL)profile.xp=Math.min(profile.xp,xpNeed(MAX_LEVEL)-1);
  if(e.secretGuardian)return;
  const cardKey=e.kind==='boss'?g.stage+'_boss':e.kind;
