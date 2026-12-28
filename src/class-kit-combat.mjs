@@ -1,4 +1,4 @@
-import {ARCHER_REACH as AR,windGeometry,briarRadius,rainLanding} from './archer-reach.mjs';
+import {ARCHER_REACH as AR,windGeometry,briarRadius,rainLanding,archerVisualTint} from './archer-reach.mjs';
 import {MAGE_REACH as MR} from './mage-reach.mjs';
 import {venomHidden} from './venom-serpent.mjs';
 import {extraEvolutionMods} from './builds.mjs';
@@ -23,7 +23,7 @@ const clear=(p,key)=>{if(p.kitTimes)delete p.kitTimes[key];};
 const seen=(e,p,key,g)=>e.kitMarks?.[p.id]?.[key]>g.time;
 const mark=(e,p,key,g,seconds=4)=>{if(!e.ritualAnchor)((e.kitMarks??={})[p.id]??={})[key]=g.time+seconds;};
 const consume=(e,p,key,g)=>{if(!seen(e,p,key,g))return false;delete e.kitMarks[p.id][key];return true;};
-const note=(flash,p,e,text,art='combo')=>flash(art,e.x,e.y-15,art==='combo'?25:53,p.id,{text,ttl:.72,target:e.id});
+const note=(flash,p,e,text,art='combo')=>flash(art,e.x,e.y-15,art==='combo'?25:53,p.id,{text,ttl:.72,target:e.id,...(art==='archerChase'?{facing:Math.atan2(e.y-p.y,e.x-p.x)}:{})});
 const hitList=(list,p,damage,kind,hit,source=p,scale=1)=>{let hits=[];for(const e of list){const hp=e.hp;hit(e,p,damage,kind,scale,source);if(e.hp<hp)hits.push(e);}return hits};
 const targets=(g,p,point,range,r=80)=>g.enemies.filter(e=>e.hp>0&&!venomHidden(e)&&!e.ritual&&distance(p,e)<=range&&distance(point,e)<=r&&canSee(g,p,e)).sort((a,b)=>distance(point,a)-distance(point,b));
 export const foxSoulTarget=(g,p,point,m={})=>targets(g,p,point,430+(m.reach||0),170)[0]||null;
@@ -117,12 +117,12 @@ export function kitCast(g,p,runtime,aim,ctx){
  if(!kitEnabled(p)||p.job==='warrior')return false;
  const {base,damage,up,m}=runtime,kind=base.kind,rank=up.level-1,{hit,flash,line,livingTargets,healTeam,lowestAlly,move,ax,ay,tx,ty,cloneDamage,cloneDefense}=ctx;
  const point=aim.loc||{x:tx,y:ty},single=(range,r=110)=>targets(g,p,point,range,r)[0];
- const show=(pos=p,r=base.r,extra={})=>flash(kind,pos.x,pos.y,r,p.id,{ttl:.64,facing:p.facing,...extra});
+ const show=(pos=p,r=base.r,extra={})=>flash(kind,pos.x,pos.y,r,p.id,{ttl:.64,facing:p.facing,...(p.job==='archer'?{archerTint:archerVisualTint(kind,m)}:{}),...extra});
  const attack=(e,d=damage)=>e&&hitList([e],p,d,kind,hit).length;
  if(kind==='magmaMark'){const e=mageMarkTarget(g,p,point,m);attack(e);if(e)show(e,40,{target:e.id});else show(point,20,{miss:true});return true;}
  if(kind==='iceWall'||kind==='thornSeed'||kind==='thornVolley'){
   const r=kind==='thornVolley'?briarRadius(runtime.r,per(p,'a_kit_briar')):runtime.r+(kind==='iceWall'?10*per(p,'m_kit_wall'):0);
-  zone(p,kind,{...point,r,ttl:(kind==='iceWall'?4:kind==='thornSeed'?5+.3*per(p,'b_kit_seed'):3)+(m.duration||0),pulses:kind==='thornVolley'?3:0,slowBonus:variantZone(p)+(m.slow||0),damage});show(point,r);return true;
+  zone(p,kind,{...point,r,ttl:(kind==='iceWall'?4:kind==='thornSeed'?5+.3*per(p,'b_kit_seed'):3)+(m.duration||0),pulses:kind==='thornVolley'?3:0,slowBonus:variantZone(p)+(m.slow||0),damage,...(kind==='thornVolley'?{archerTint:archerVisualTint(kind,m)}:{})});show(point,r);return true;
  }
  if(kind==='blindMist'||kind==='foxBind'){
   const r=runtime.r+(kind==='foxBind'?8*per(p,'f_kit_bind'):0);const hits=hitList(livingTargets(point.x,point.y,r).slice(0,4),p,damage,kind,hit);
@@ -135,7 +135,7 @@ export function kitCast(g,p,runtime,aim,ctx){
   // re-evaluating the talent's trigger. A miss or too-close snipe keeps standard art.
   const starLinked=!!e&&g.fx.slice(fxBefore).some(f=>f.kind==='archerStar'&&f.owner===p.id&&f.target===e.id);
   show(p,runtime.r,{toX:target.x,toY:target.y,pathRange:runtime.r,halfWidth:AR.snipeWidth,miss:!e,...(starLinked?{starLinked:true}:{})});return true;}
- if(kind==='eagleFocus'){p.procs.eagleFocus=5+.15*rank+.2*per(p,'a_kit_focus')+(m.duration||0);stamp(p,'focus',g,p.procs.eagleFocus);show(p,52);return true;}
+ if(kind==='eagleFocus'){p.procs.eagleFocus=5+.15*rank+.2*per(p,'a_kit_focus')+(m.duration||0);stamp(p,'focus',g,p.procs.eagleFocus);p.archerFocusTint=archerVisualTint(kind,m);show(p,52);return true;}
  if(kind==='windPierce'){const {range,halfWidth}=windGeometry(per(p,'a_kit_wind'),m),es=line(range,halfWidth).slice(0,3);es.forEach((e,i)=>attack(e,damage*[1,.7,.5][i]));show(p,range,{pathRange:range,halfWidth});return true;}
  if(kind==='foxTail'){const halfWidth=87+(m.width||0)+(variantActive(p,'fox_split')?20:0);hitList(line(165,halfWidth).slice(0,3),p,damage,kind,hit);show(p,165,{halfWidth});return true;}
  if(kind==='foxSoul'){const e=foxSoulTarget(g,p,point,m),loc=e?{x:e.x,y:e.y}:point;attack(e);if(e&&live(p)&&variantActive(p,'fox_echo'))p.foxDouble.target=e.id;show(loc,48,{target:e?.id,miss:!e});return true;}
@@ -167,7 +167,7 @@ export function kitTick(g,p,dt,{hit,flash,livingTargets,healTeam}){
    if(z.pulses>0&&z.tick<=0){z.pulses--;z.tick=1;
     if(z.kind==='spiritBloom')healTeam(p,z.x,z.y,z.r,z.heal,z.kind);
     else for(const e of livingTargets(z.x,z.y,z.r).slice(0,4)){const n=z.damage+(seen(e,p,'trap',g)?3*per(p,'a_kit_hunt'):0),hp=e.hp;hit(e,p,n,z.kind,.25,z);if(e.hp<hp&&normal(e))e.slow=Math.max(e.slow||0,1.3+(z.slowBonus||0));}
-    flash(z.kind,z.x,z.y,z.r,p.id,{ttl:.45});}
+    flash(z.kind,z.x,z.y,z.r,p.id,{ttl:.45,...(z.kind==='thornVolley'?{archerTint:z.archerTint}:{})});}
   }else if(z.seen.length<4)for(const e of livingTargets(z.x,z.y,z.r).filter(e=>!z.seen.includes(e.id)).slice(0,4-z.seen.length)){
     z.seen.push(e.id);const hp=e.hp;if(z.damage>0)hit(e,p,z.damage,z.kind,.25,z);
     if((e.hp<hp||z.kind==='foxBind')&&normal(e))e.slow=Math.max(e.slow||0,2+(z.slowBonus||0)+(z.kind==='iceWall'&&variantActive(p,'frost_domain')?.5:0)+(z.kind==='foxBind'&&variantActive(p,'fox_siren')?.5:0));

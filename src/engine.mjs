@@ -1,6 +1,6 @@
 import {bossSequenceBusy,advanceBossCadence} from './boss-rhythm.mjs';
 import {chapterMob,chapterMobLimit,chapterMobRest,chapterMobShot,chapterMobRetreat} from './chapter-one-mobs.mjs';
-import {rainLanding} from './archer-reach.mjs';
+import {rainLanding,archerVisualTint} from './archer-reach.mjs';
 import {WARRIOR_REACH as WR,warriorChargeDistance} from './warrior-reach.mjs';
 import {ROSE_PATTERNS,ROSE_RETURN,ROSE_FEATHER,ROSE_OPENING,isBlackRose,rosePattern,roseDamageScale,roseHazard,roseCasting,roseTelegraph,roseSweepWarning,roseTrack,roseSweep,roseSweepZone,roseRain,roseFeathers,roseMark,roseMarkContact} from './black-rose.mjs';
 import {ROOT_PATTERNS,ROOT_SPORE,ROOT_OPENING,isAncientRoot,rootPattern,rootDamageScale,rootHazard,rootCasting,rootTelegraph,rootSpirits,rootBegin,rootZones,rootSpore,rootPull} from './ancient-root.mjs';
@@ -879,7 +879,7 @@ function advanceDodge(g,p,dt){
  const distance=(roll.distance||DODGE_DISTANCE)*(dodgeCurve(after)-dodgeCurve(before)),x=p.x,y=p.y;
  moveOnFloor(p,roll.dx*distance,roll.dy*distance,g.walls,14);p.walk=0;roll.elapsed=elapsed;
  if(Math.hypot(p.x-x,p.y-y)>.5&&(elapsed-roll.trailAt>=.035||after===1)){
-  g.fx.push({kind:'dodgeTrail',x,y,fromX:x,fromY:y,toX:p.x,toY:p.y,dirX:roll.dx,dirY:roll.dy,ttl:.20,owner:p.id});roll.trailAt=elapsed;
+  g.fx.push({kind:'dodgeTrail',x,y,fromX:x,fromY:y,toX:p.x,toY:p.y,dirX:roll.dx,dirY:roll.dy,ttl:.20,owner:p.id,...(roll.style?{style:roll.style}:{})});roll.trailAt=elapsed;
  }
  if(after>=1-1e-8)p.dodge=null;
  return true;
@@ -1003,7 +1003,7 @@ export function step(g,seconds){
  function impactProjectile(q,p,x,y){
   if(['fire','rain','foxfire'].includes(q.type)){
    const targets=livingTargets(x,y,q.radius).filter(e=>!q.splitChild||!q.hitIds.includes(e.id));for(const e of targets){hit(e,p,q.damage,q.noProc?'talent':q.kind||q.type,q.statScale??1,{x,y,derived:!!(q.noProc||q.splitChild)});if(q.mods?.dot){e.dot=Math.max(e.dot||0,q.mods.dot);e.dotUntil=Math.max(e.dotUntil||0,q.mods.duration);e.dotTick=.8;}if(q.mods?.stun&&e.kind!=='boss'){e.frozen=Math.max(e.frozen,q.mods.stun);delete e.telegraph;}}
-   flash(q.type,x,y,q.radius,p.id,{ttl:.42,impact:true});if(!q.noProc)afterTalentImpact(p,q.type,x,y,q.radius,targets.length);
+   flash(q.type,x,y,q.radius,p.id,{ttl:.42,impact:true,...(p.job==='archer'&&q.type==='rain'?{archerTint:archerVisualTint('rain',q.mods)}:{})});if(!q.noProc)afterTalentImpact(p,q.type,x,y,q.radius,targets.length);
    if(q.type==='fire'&&targets.length&&activeRelic(p)==='ember_echo')echo(p,'fire',x,y,q.radius*.82,q.damage*.40,.40);
    if(q.type==='foxfire'&&!q.splitChild&&targets.length&&activeRelic(p)==='fox_split'){
     const target=g.enemies.filter(e=>e.hp>0&&!venomHidden(e)&&!targets.includes(e)&&Math.hypot(e.x-x,e.y-y)<=260&&sight(x,y,e.x,e.y,g.walls)).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];
@@ -1063,7 +1063,7 @@ export function step(g,seconds){
    const shieldCard=activeCard(p,'armor');if(g.expedition&&p.hp<p.maxHp*.35&&!p.procs.ward&&['slime','sentry','forest_boss','shrine_boss','haunted','moonprison_boss','frost_boss','star_knight','bloom_boss','amber_beetle','pollen_boss','roots_boss','rose_knight'].includes(shieldCard)){p.shield=Math.max(p.shield,shieldCard==='slime'?1.5:['pollen_boss','roots_boss'].includes(shieldCard)?3.4:['frost_boss','bloom_boss'].includes(shieldCard)?3.2:2.6);p.procs.ward=['forest_boss','shrine_boss','moonprison_boss','frost_boss','bloom_boss','pollen_boss','roots_boss'].includes(shieldCard)?12:16;flash('guard',p.x,p.y,35,p.id,{text:'卡片守護',ttl:.8});}
    refillRefund(p,dt);p.mp=Math.min(p.maxMp,p.mp+dt*manaRegen(p,bonuses));enforceSkillFloors(p,g.time);
    tickRelics(p);
-   for(const tr of p.traps){tr.ttl-=dt;const hits=livingTargets(tr.x,tr.y,tr.r);if(hits.length){for(const e of hits){hit(e,p,tr.damage,'trap');e.slow=3+talentValue(p,'a_snare');const freeze=p.job==='fox'&&e.kind==='boss'?0:(tr.mods?.freeze||0)+(e.kind==='boss'?0:talentValue(p,'a_bind')+(p.job==='fox'?.7:0));if(freeze)e.frozen=Math.max(e.frozen,freeze);if(tr.mods?.dot){e.dot=tr.mods.dot;e.dotUntil=tr.mods.duration;e.dotTick=.8;}}tr.ttl=0;afterTalentArea(p,'trap',tr.x,tr.y,tr.r,hits.length);flash('trap',tr.x,tr.y,tr.r,p.id,{impact:true});if(activeRelic(p)==='hunter_echo')echo(p,'trap',tr.x,tr.y,tr.r*.82,tr.damage*.45,.45)}}
+   for(const tr of p.traps){tr.ttl-=dt;const hits=livingTargets(tr.x,tr.y,tr.r);if(hits.length){for(const e of hits){hit(e,p,tr.damage,'trap');e.slow=3+talentValue(p,'a_snare');const freeze=p.job==='fox'&&e.kind==='boss'?0:(tr.mods?.freeze||0)+(e.kind==='boss'?0:talentValue(p,'a_bind')+(p.job==='fox'?.7:0));if(freeze)e.frozen=Math.max(e.frozen,freeze);if(tr.mods?.dot){e.dot=tr.mods.dot;e.dotUntil=tr.mods.duration;e.dotTick=.8;}}tr.ttl=0;afterTalentArea(p,'trap',tr.x,tr.y,tr.r,hits.length);flash('trap',tr.x,tr.y,tr.r,p.id,{impact:true,...(p.job==='archer'?{archerTint:archerVisualTint('trap',tr.mods)}:{})});if(activeRelic(p)==='hunter_echo')echo(p,'trap',tr.x,tr.y,tr.r*.82,tr.damage*.45,.45)}}
    p.traps=p.traps.filter(tr=>tr.ttl>0);
    if(p.moonField){const f=p.moonField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.moonField=null;else {if(Math.hypot(p.x-f.x,p.y-f.y)<f.r)p.shield=Math.max(p.shield,.18);if(f.tick<=0){f.tick=1;if(Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;talentFieldPulse(p);recordTrainingHealing(g,p.hp-before);}if(activeRelic(p)==='cat_ward'&&Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*.02)));recordTrainingHealing(g,p.hp-before);if(p.hp>before)flash('heal',p.x,p.y,22,p.id,{ttl:.4,text:'月華 +'+(p.hp-before)});}for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'moonField',.25,f);e.slow=Math.max(e.slow||0,1.3);if(e.kind!=='boss'&&f.freeze)e.frozen=Math.max(e.frozen||0,.4);}flash('moonField',f.x,f.y,f.r,p.id,{ttl:.45});}}}
        if(p.bloomField){const f=p.bloomField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.bloomField=null;else if(f.tick<=0){f.tick=1;healTeam(p,f.x,f.y,f.r,f.heal,'bloomField');for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'bloomField',.20,f);e.slow=Math.max(e.slow||0,1.3);}flash('bloomField',f.x,f.y,f.r,p.id,{ttl:.5});}}
@@ -1187,7 +1187,7 @@ if(kind==='warriorRend'){
       p.cast={type:kind==='triple'?'volley':kind,remaining:kind==='fire'?.18:kind==='triple'?.11:.13,ax,ay,range:kind==='triple'?460:Math.max(24,dist),radius:s.r,damage,kind,x,y,mods:m};continue;
      }
      if((g.expedition||g.party)&&kind==='backshot'){
-      launch(p,{type:p.job==='fox'?'bolt':'arrow',ax,ay,range:460,radius:0,damage,kind,mods:m});p.dodge={dx:-ax,dy:-ay,elapsed:0,duration:.28,trailAt:-1,distance:100+(m.back||0)+talentValue(p,'a_back')+talentValue(p,'f_back')};p.walk=0;p.inv=Math.max(p.inv,(spec==='ranger'?.7:.3)+(m.inv||0));continue;
+      launch(p,{type:p.job==='fox'?'bolt':'arrow',ax,ay,range:460,radius:0,damage,kind,mods:m});p.dodge={dx:-ax,dy:-ay,elapsed:0,duration:.28,trailAt:-1,distance:100+(m.back||0)+talentValue(p,'a_back')+talentValue(p,'f_back'),...(p.job==='archer'?{style:'archerBack'}:{})};p.walk=0;p.inv=Math.max(p.inv,(spec==='ranger'?.7:.3)+(m.inv||0));continue;
      }
      if(kind==='guard'){if(p.job==='warrior'&&(g.expedition||g.party))beginTimedGuard(p);if(g.party&&p.job==='warrior'){const foes=warriorTaunt(g,p);flash('warriorTaunt',p.x,p.y,TAUNT_RANGE,p.id,{ttl:.35,job:p.job});if(foes.length)flash('combo',p.x,p.y,0,p.id,{ttl:.8,text:'嘲諷 '+foes.length+' 隻'});}p.shield=2.6+runtime.up.guardBonus+(spec==='guardian'?1.2:spec==='moonveil'?1:0)+(m.guard||0)+talentValue(p,'w_guard')+talentValue(p,'m_guard')+talentValue(p,'f_guard');if(m.mp)refundMp(p,m.mp);if(m.burst)for(const e of livingTargets(p.x,p.y,s.r))hit(e,p,m.burst,kind);flash(kind,p.x,p.y,s.r,p.id,['warrior','mage'].includes(p.job)&&m.burst?{rangeEffect:'burst'}:{});continue}
      if(kind==='spin'){x=p.x;y=p.y;p.inv=.35}
@@ -1197,7 +1197,7 @@ if(kind==='warriorRend'){
       p.inv=Math.max(p.inv,duration+.035);flash('chargeStart',p.x,p.y,0,p.id,{ttl:.10});advanceCharge(p,dt);break;
      }
      if(kind==='break'){x=p.x+ax*Math.min(WR.breakOffset,dist);y=p.y+ay*Math.min(WR.breakOffset,dist)}
-     if(kind==='trap'){x=p.x;y=p.y;p.traps.push({x,y,r:s.r,damage,ttl:9,mods:m});flash(kind,x,y,s.r,p.id);continue}
+     if(kind==='trap'){x=p.x;y=p.y;p.traps.push({x,y,r:s.r,damage,ttl:9,mods:m});flash(kind,x,y,s.r,p.id,p.job==='archer'?{archerTint:archerVisualTint('trap',m)}:{});continue}
      const targets=kind==='triple'||kind==='backshot'?line(460,55).slice(0,m.pierce?3:1):sight(p.x,p.y,x,y,g.walls)?livingTargets(x,y,s.r):[];
      for(const e of targets){hit(e,p,damage,kind);if(kind==='ice'){e.frozen=(spec==='storm'?3.5:2.5)+(m.freeze||0)+talentValue(p,'m_ice')+talentValue(p,'m_chill');e.slow=e.frozen}if(kind==='break'){e.armor=(spec==='vanguard'?7:5)+(m.armor||0)+talentValue(p,'w_sunder');if(warriorKitEnabled(p)&&e.warriorWoundOwner===p.id&&e.warriorWoundUntil>g.time)e.warriorWoundBroken=true;}if(m.dot){e.dot=m.dot;e.dotUntil=m.duration;e.dotTick=.8;}if(m.stun&&e.kind!=='boss'){e.frozen=Math.max(e.frozen,m.stun);delete e.telegraph;}}
      const chain=Math.min(5,(m.chain||0)+(kind==='lightning'?talentValue(p,'m_chain'):0));if(chain){const first=targets[0];if(first)for(const e of g.enemies.filter(e=>e.hp>0&&!venomHidden(e)&&!targets.includes(e)&&Math.hypot(e.x-first.x,e.y-first.y)<180&&sight(first.x,first.y,e.x,e.y,g.walls)).slice(0,chain)){hit(e,p,damage*.65,kind);flash('lightning',e.x,e.y,30,p.id,{fromX:first.x,fromY:first.y});}}if(kind==='backshot'){move(p,-ax*(100+(m.back||0)),-ay*(100+(m.back||0)));p.inv=Math.max(p.inv,(spec==='ranger'?.7:.3)+(m.inv||0));}

@@ -1,5 +1,5 @@
 import {classPaintLayout} from './class-reach.mjs';
-import {archerPaintLayout} from './archer-reach.mjs';
+import {archerPaintLayout,archerShotLayout,archerRainVisible,archerVisualTint,archerGroundLayer} from './archer-reach.mjs';
 import {WORLD_BRUSH_CELL,WORLD_BRUSH_GROUND,WORLD_BRUSH_ATTACK,brushBudget,persistentBrush} from './world-ink-brush.mjs';
 import {MAGE_SPIRIT_ORB,isMageSpiritOrb,magePaintLayout,magePoseProgress,mageImpactGeometry,mageContactKind} from './mage-reach.mjs';
 import {warriorImpactGeometry,warriorPaintLayout} from './warrior-reach.mjs';
@@ -23,7 +23,7 @@ import {MOON_PATTERNS,MOON_COLLAPSE_RETURN} from './moon-knight.mjs';
 import {frostBearPattern} from './frost-bear.mjs';
 import {FROST_INK_ATLAS,FROST_INK_CELL,FROST_INK_FRAMES,frostMouth,frostIciclePose,frostMistPose,frostPillarPoses,frostShatterPose,frostBreathPose} from './frost-ink-motion.mjs';
 import {forestBossFrame} from './forest-showcase.mjs';
-import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose} from './vfx.mjs';
+import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose,archerFlashPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet(WORLD_BRUSH_GROUND,'/art/battle/world-ink-ground-v2.webp',{frameWidth:WORLD_BRUSH_CELL,frameHeight:WORLD_BRUSH_CELL});
@@ -67,7 +67,7 @@ export class PaintedVfx {
  };
  // In busy battles preserve a painted fallback for persistent fields even
  // if the ordinary GPU pool has reached its per-layer cap.
- persistentFallback(e:any){const frame=persistentBrush(e.art);if(frame===null)return false;const size=e.range>0?e.range*2:e.size;
+ persistentFallback(e:any){const frame=persistentBrush(e.art);if(frame===null)return false;const size=e.art==='archerTrapA'?e.size:e.range>0?e.range*2:e.size;
   return this.worldBrush(frame,e.x,e.y,size,size,e.opacity*Math.max(.2,Math.min(1,e.ttl/.45)),e.angle||0,true);
  }
  private draw(layer:Layer,art:string,x:number,y:number,size:number,alpha:number,angle=0,progress?:number,tint?:number,override?:any,aspect?:{width:number,height:number},inkOverride?:number){
@@ -145,19 +145,19 @@ export class PaintedVfx {
  }
  archerCast(f:any){
   const l=archerPaintLayout(f,'archer'),art=effectArt(f,'archer');if(!l||!art)return false;
-  const pose=effectPose(art,effectProgress(f),this.reduced.matches);
-  return this.draw(l.area?'ground':f.kind==='eagleFocus'?'ground':'impact',art,l.x,l.y,1,.91,l.angle,undefined,undefined,{...pose,size:1,angle:0},{width:l.width,height:l.height});
+  const pose=archerFlashPose(f,art,this.reduced.matches);
+  return this.draw(archerGroundLayer(f,l)?'ground':'impact',art,l.x,l.y,1,f.kind==='trap'?.84:.93,l.angle,undefined,f.starLinked?undefined:f.archerTint,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
  shot(q:any,job:string,t:number){
   if(q.delay>0)return false;if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
-  if(q.type==='rain')return this.draw('shot','archerRainA',q.x,q.y,q.radius/.487,.90,0,undefined,undefined,{...rainPose(q,this.reduced.matches),size:1,angle:0});
-  if(job==='archer'&&q.kind==='backshot'){const a=Math.atan2(q.dy||0,q.dx||0);return this.draw('shot',art,q.x-(q.dx||0)*25,q.y-(q.dy||0)*25,1,.97,a,undefined,undefined,{...projectilePose(art,t,this.reduced.matches),size:1,angle:0},{width:52,height:24});}
+  if(q.type==='rain'){if(!archerRainVisible(q))return true;return this.draw('shot','archerRainA',q.x,q.y,q.radius/.487,.94,0,undefined,archerVisualTint('rain',q.mods),{...rainPose(q,this.reduced.matches),size:1,angle:0});}
+  const aShot=archerShotLayout(q,job);if(aShot)return this.draw('shot',aShot.art,aShot.x,aShot.y,1,.97,aShot.angle,undefined,aShot.tint,{...projectilePose(aShot.art,t,this.reduced.matches),size:1,angle:0},{width:aShot.width,height:aShot.height});
   const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:q.type==='summonFeather'?68:q.kind==='backshot'?84:61,
     ang=Math.atan2(q.dy||0,q.dx||0),pulse=this.reduced.matches?1:.95+.06*Math.sin(t*.016);
   // The tip stays near the hit position; the brush trail extends behind it.
   return this.draw('shot',art,q.x-(q.dx||0)*size*.17,q.y-(this.inkWorld?29:14)-(q.dy||0)*size*.17,size*pulse,.96,ang,undefined,job==='summoner'?(q.type==='summonFeather'?0xe8dfff:0xdbb4ff):undefined,projectilePose(art,t,this.reduced.matches));
  }
- persistent(e:any,t:number){if(e.art==='eagleFocusA')return this.draw('ground',e.art,e.x,e.y,e.size,e.opacity,0,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
+ persistent(e:any,t:number){if(e.art==='eagleFocusA')return this.draw('ground',e.art,e.x,e.y,e.size,e.opacity,0,undefined,e.tint,sustainPose(e.art,t,e.ttl,this.reduced.matches));return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,e.tint,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
  }

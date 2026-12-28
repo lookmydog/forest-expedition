@@ -98,7 +98,17 @@ export function skillPreviewArena(job,index,profile=freshProfile()){
  if(kind==='pureDew')p.terrainSlow=3;
  if(kind==='summonResonance'){for(const a of ['skill','skill1']){setInput(g,p.id,{action:a,aimX:e.x,aimY:e.y});step(g,.05);}p.mp=p.maxMp;g.fx=[];}
  const action=index<0?'attack':index===0||classHasKit(job)&&index>=4?'skill':'skill'+index;
- return {g,p,e,action,kind,started:false,elapsed:0,duration:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
+ return {g,p,e,action,kind,started:false,elapsed:0,duration:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
+}
+// Read-only archer evolution demos. Use the unlock level and a disposable
+// profile; never equip or apply points to the player's real character.
+export function archerEvolutionPreview(index,id){
+ const option=evolutions.archer[index]?.find(o=>o.id===id);if(!option)return null;
+ const profile=freshProfile();profile.level=evolutionLevel(index);profile.points=profile.level-1;
+ profile.clears={forest:1,marsh:1,ruins:1,temple:1};profile.evolutions=Array(8).fill('');profile.evolutions[index]=option.id;
+ const demo=skillPreviewArena('archer',index,profile);demo.evolution=option.name;
+ if(index===0||index===2)demo.duration=Math.max(demo.duration,4.4);
+ return demo;
 }
 // Each guide combo executes actual active skills, using a disposable profile.
 // A maxed branch is supplied only for named Lv45 capstones (never player saves).
