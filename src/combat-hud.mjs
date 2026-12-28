@@ -24,3 +24,21 @@ export function combatHudStatus(player,state){
  if(b.regen>0)value('回魔↑','祝福 MP/秒 +'+b.regen);
  return result;
 }
+// Keep the important information at the beginning of the compact phone bar.
+// The details panel keeps the unabridged name, health, phase, and timers.
+export function bossHudSummary(e,name){
+ if(!e||!(e.hp>0))return null;
+ const hp=Math.max(0,Math.min(100,Math.ceil(e.hp/Math.max(1,e.maxHp)*100)));
+ const phase=e.phase3?3:e.phase2?2:1,parts=[hp+'%', 'P'+phase];
+ let action='';
+ if(e.ritual)parts.push(e.ritual.type==='channel'?'中斷儀式':'護盾核心');
+ else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
+ else if(e.awakenTime>0)parts.push('覺醒');
+ else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
+ if(e.telegraph&&!e.ritual){const q=e.telegraph;action=q.pattern+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
+ return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(action?' · '+action:''),action};
+}
+export function shortCombatStatus(status,max=2){
+ if(!status.length)return '無特殊狀態';
+ return status.slice(0,max).map(x=>x.short).join(' · ')+(status.length>max?' +'+(status.length-max):'');
+}

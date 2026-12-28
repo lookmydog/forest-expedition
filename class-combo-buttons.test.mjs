@@ -120,7 +120,7 @@ test('read-only and valid target gating for all jobs; no stale cross-room, dead,
 });
 test('all 19 dedicated derived effect rows contain four distinct addressable frames, proper assets and target-centered geometry',()=>{
  const keys=CLASS_COMBO_ART.flat();assert.equal(keys.length,19);
- for(const k of keys){const art=effectArt({kind:k});assert.equal(art,k+'A');const poses=[0,.26,.51,.76].map(t=>effectPose(art,t));assert.equal(new Set(poses.map(p=>p.key)).size,4);assert(poses.every(p=>p.frame?.atlas>=24));assert(fxFrame(art));const l=playerFxLayout({kind:k,x:100,y:200,radius:50});assert.equal(l.x,100);assert.equal(l.y,182);assert(l.size<=180);}
+ for(const k of keys){const art=effectArt({kind:k});assert.equal(art,k+'A');const poses=[0,.26,.51,.76].map(t=>effectPose(art,t));assert.equal(new Set(poses.map(p=>p.key)).size,4);assert(poses.every(p=>p.frame?.atlas>=24));assert(fxFrame(art));const l=playerFxLayout({kind:k,x:100,y:200,radius:50});assert.equal(l.x,100);if(CLASS_COMBO_ART[0].includes(k)){assert.equal(l.y,182);assert(l.size<=180);}else{assert(l.y>=200&&l.y<=205);assert(l.size<=124);}}
  for(let i=24;i<=28;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert(b.length<180000);assert.equal(b.toString('ascii',8,12),'WEBP');}
 });
 test('real mark expires and restores the skill; cast and cooldown are unaffected by a HUD read',()=>{

@@ -179,6 +179,13 @@ export function persistentFx(players,enemies,time,preferredId){
   const timeS=time/1000,own=e.kitMarks?.[preferredId]?.magma||0,until=own>timeS?own:Math.max(0,...ordered.map(p=>e.kitMarks?.[p.id]?.magma||0));
   if(until>timeS)put('windup','mageMagmaSigilA',e.x+19,e.y-(e.kind==='boss'?48:32),32,until-timeS,.98);
   if(e.foxCharm>0)put('windup','foxCharm',e.x,e.y-28,65,e.foxCharm,.90);
+  // Only the local player's live mark: one small painted indicator, never a
+  // second large target circle or a mark belonging to another party member.
+  const local=ordered.find(p=>p.id===preferredId),marks=e.kitMarks?.[preferredId]||{};
+  const mark=local?.job==='fox'&&marks.foxTail>timeS?['foxIgniteA',marks.foxTail-timeS]:
+    local?.job==='flower'&&marks.seed>timeS?['flowerSeedA',marks.seed-timeS]:
+    local?.job==='summoner'&&local.summonTarget===e.id&&local.summonMark>0?['dreamMarkA',local.summonMark]:null;
+  if(mark)put('windup',mark[0],e.x+19,e.y-(e.kind==='boss'?45:30),31,mark[1],.90);
  }
  return out;
 }
@@ -189,7 +196,14 @@ export function playerFxLayout(f,job){
   const travel=Math.min(1,.18+effectProgress(f)*1.65);
   return {x:f.fromX+(f.x-f.fromX)*travel,y:f.fromY+(f.y-f.fromY)*travel-22,size:76,angle:a,opacity:.97};
  }
- if(isClassComboArt(f.kind))return {x:f.x,y:f.y-18,size:Math.min(180,Math.max(94,r*1.95)),angle:0,opacity:.95};
+ if(CLASS_COMBO_ART[0].includes(f.kind))return {x:f.x,y:f.y-18,size:Math.min(180,Math.max(94,r*1.95)),angle:0,opacity:.95};
+ if(isClassComboArt(f.kind)){
+  // Per-target linked contacts are not new areas of damage. Keep them close to
+  // the target, without covering the boss's entire silhouette or duplicating
+  // the underlying skill footprint. Real area combos use classPaintLayout.
+  const support=['foxAwaken','catWard','flowerLife','dreamForest','dreamPack'].includes(f.kind);
+  return {x:f.x,y:f.y+(support?2:5),size:Math.min(support?92:124,Math.max(72,r*1.8)),angle:0,opacity:support?.78:.91};
+ }
  if(MAGE_COMBO_ART.includes(f.kind))return {x:f.x,y:f.y-(f.kind==='mageStarGate'?14:20),size:f.kind==='magePhoenixFlare'?166:f.kind==='mageFrostFlame'?168:f.kind==='mageFrostStorm'?155:f.kind==='mageMagmaIgnition'?115:f.kind==='mageIceLightning'?104:88,angle:0,opacity:.94};
  if(f.kind==='foxDoubleImpact')return {x:f.x,y:f.y-19,size:64,angle:a,opacity:.94};
  if(['snipe','windPierce','foxTail','moonTwin','moonReturn','moonReap'].includes(f.kind))return forward(Math.min(300,r*1.65),.48);

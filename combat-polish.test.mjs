@@ -54,5 +54,5 @@ test('moon step can cancel into dash, retaining already-paid MP cooldown and no 
 });
 test('chapter-one trial has bounded simultaneous threats and shot arrival, never changes bosses or other modes',()=>{
  const g={expedition:true,tiered:true,stage:'ruins',wave:1,totalWaves:3,hard:false,enemies:[]},e={id:'e1',kind:'wisp',x:200,y:240,hp:50},q={id:'e2',kind:'wolf',hp:50,x:400,y:260,telegraph:{x:440,y:320}},r={id:'e3',kind:'slime',hp:50,x:430,y:250,telegraph:{x:440,y:320}},target={x:440,y:320};g.enemies=[e,q,r];assert(!chapterMobLimit(g,e,target));g.hard=true;assert(chapterMobLimit(g,e,target));const a={x:440,y:320,remaining:1};a.mobShot=chapterMobShot(g,e,a);assert(!chapterMobShotPose(a));a.remaining=0;assert.deepEqual([chapterMobShotPose(a).x,chapterMobShotPose(a).y],[440,320]);chapterMobRest(g,e);assert(e.mobRest>0);
- for(const extra of [{wave:3},{training:true},{endgameMode:'rush'},{stage:'shrine'}])assert.equal(chapterMob({...g,...extra},e),null);assert.equal(chapterMob(g,{kind:'boss'}),null);
+ for(const extra of [{wave:3},{training:true},{endgameMode:'rush'},{stage:'training'}])assert.equal(chapterMob({...g,...extra},e),null);assert.equal(chapterMob(g,{kind:'boss'}),null);
 });

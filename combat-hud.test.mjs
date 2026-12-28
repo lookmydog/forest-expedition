@@ -30,3 +30,12 @@ test('mage HUD exposes real fusion timer and only valid currently frozen owned i
  e.kitMarks.p.magma=12;assert(!combatHudStatus(p,g).some(x=>x.short==='霜炎準備'));
  e.kitMarks.p.magma=0;e.frozen=0;assert(!combatHudStatus(p,g).some(x=>x.short==='霜炎準備'));
 });
+test('compact boss bar puts health, phase and punish timer before long names',async()=>{
+ const {bossHudSummary,shortCombatStatus}=await import('./src/combat-hud.mjs');
+ const e={hp:47,maxHp:100,phase2:true,recovery:1.55};
+ const x=bossHudSummary(e,'黑薔薇花龍');assert.equal(x.compact,'47% · P2 · 破綻 1.6s');assert.match(x.full,/黑薔薇花龍/);assert.match(x.action,/傷害 \+15%/);
+ assert.match(bossHudSummary({...e,ritual:{type:'channel'}},'王').compact,/中斷儀式/);
+ assert.match(bossHudSummary({...e,recovery:0,telegraph:{pattern:'崩月',remaining:.24}},'王').action,/崩月 · 0.2 秒/);
+ assert.equal(shortCombatStatus([{short:'毒'},{short:'盾'},{short:'急速'}]),'毒 · 盾 +1');
+ assert.equal(bossHudSummary({hp:0},'王'),null);
+});

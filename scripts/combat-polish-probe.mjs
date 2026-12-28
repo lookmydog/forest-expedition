@@ -1,4 +1,4 @@
-// Read-only disposable first-chapter combat probe, no user saves.
+// Read-only disposable full-story combat probe, no user saves.
 // Use the fixed evade controller and real walking into graph doors.
 // Run: node scripts/combat-polish-probe.mjs [output-path]
 import {writeFileSync} from 'node:fs';
@@ -6,7 +6,7 @@ import {createGame,addPlayer,step,setInput,stages} from '../src/engine.mjs';
 import {recommendedLevel,DIFFICULTY_IDS,difficultyKey} from '../src/difficulty.mjs';
 import {fixture,seeded,drive,JOBS} from './balance-harness.mjs';
 const rows=[];
-for(const job of JOBS)for(const stage of stages.slice(0,4))for(const diff of DIFFICULTY_IDS)for(const seed of [123,456])rows.push(seeded(seed,()=>{
+for(const job of JOBS)for(const stage of stages)for(const diff of DIFFICULTY_IDS)for(const seed of [123,456])rows.push(seeded(seed,()=>{
  const level=Math.min(60,recommendedLevel(stage,diff)),pr=fixture(job,level,'regular',0);for(const s of stages)for(const d of DIFFICULTY_IDS)pr.clears[difficultyKey(s.id,d)]=1;
  const g=createGame(stage.id,false,true,Math.random,{advanced:true,difficulty:diff,graph:true,combatFocus:true}),p=addPlayer(g,'probe',job,pr);step(g,.05);
  const counts={requests:{},manaLimitedTicks:0};let lost=0,minHP=1,combat=0,last=0,cleared=0,hp0=g.enemies.reduce((n,e)=>n+e.maxHp,0);
