@@ -14,17 +14,17 @@ export function mageImpactGeometry(f,job){
  if(!areas.has(f.kind))return null;
  return mageCircle(f.x,f.y,f.radius,f.kind==='mageFrostFlame'?'field':'damage',element(f.kind));
 }
-const envelope={fire:.459,ice:.538,lightning:.582,guard:.506,iceWall:.523,blindMist:.466,mageFrostStorm:.422,mageFrostFlame:.432};
+const envelope={fire:.459,ice:.538,lightning:.582,guard:.506,iceWall:.483,blindMist:.484,mageFrostStorm:.422,mageFrostFlame:.432};
 export const mageContactKind=f=>['magmaMark','mageMagmaIgnition','magePhoenixFlare','mageIceLightning','mageStarGate','starShift'].includes(f.kind)||f.kind==='ice'&&f.text==='冰晶連鎖';
 // The first old fire cell is a compact projectile-like fireball. The actual
 // damage already resolved at flash time, so display the expanded bloom first.
-export const magePoseProgress=(kind,p)=>kind==='fire'?.20+.80*p:p;
+export const magePoseProgress=(kind,p)=>kind==='fire'?.20+.80*p:kind==='blindMist'?.25+.75*p:p;
 export function magePaintLayout(f,job,progress=0,reduced=false){
  const z=mageImpactGeometry(f,job);
  if(z){
-  let bound=envelope[f.kind];const i=reduced?1:Math.min(3,Math.floor(progress*4));
-  if(f.kind==='iceWall')bound=[.395,.438,.483,.523][i];
-  if(f.kind==='blindMist')bound=[.354,.400,.442,.466][i];
+  let bound=envelope[f.kind];const i=reduced?1:Math.min(3,Math.floor(magePoseProgress(f.kind,progress)*4));
+  if(f.kind==='iceWall')bound=[.480,.482,.483,.481][i];
+  if(f.kind==='blindMist')bound=[.481,.484,.484,.481][i];
   if(f.kind==='fire'&&!reduced&&magePoseProgress('fire',progress)>=.76)bound=.424;
   return {x:z.x,y:z.y,size:z.radius/bound,angle:0,area:true};
  }

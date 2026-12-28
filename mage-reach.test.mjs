@@ -8,6 +8,7 @@ import {mageImpactGeometry,magePaintLayout,mageAimGeometry,isMageSpiritOrb,mageF
 import {mageMarkTarget} from './src/class-kit-combat.mjs';
 import {talentTrees,talentValue} from './src/talents.mjs';
 import {kitAim} from './src/class-kit-combat.mjs';
+import {sustainPose,fxFrame} from './src/vfx.mjs';
 import {sight,blocked} from './src/dungeon.mjs';
 const cat=skillCatalog('mage'),profile=()=>({...freshProfile(),level:60,points:59,clears:{forest:1,marsh:1,ruins:1,temple:1},evolutions:Array(8).fill('')});
 function arena(index,branch,rel,opts={}){
@@ -66,4 +67,17 @@ test('world foreground cannot cover interactive actors, props or skill effects',
  const src=readFileSync('src/visuals.ts','utf8');assert(!src.includes('edgeLayers'));assert(!src.includes('setCrop(x,y,width,height)'));
  assert.match(src,/forest-showcase-front'\)\.setDisplaySize\(960,640\)\.setDepth\(\.6\)/);
  assert.match(src,/setOrigin\(\.5,\.91\)\.setDepth\(1\.5\)/); // unchanged gate layer
+});
+test('the two repainted field spells preserve every real radius and stay beneath actors in game and guide',()=>{
+ const old=readFileSync('src/painted-vfx.ts','utf8'),guide=readFileSync('src/skill-guide-view.ts','utf8');
+ assert.match(old,/const ground=f.kind==='iceWall'\|\|f.kind==='blindMist'/);
+ assert.match(old,/this.draw\(ground\?'ground':'impact'/);
+ assert(guide.indexOf("if(job==='mage')for(const f of g.fx)if(f.kind==='iceWall'||f.kind==='blindMist')mageGuideFx")<guide.indexOf('for(const e of g.enemies){if(!painted'));
+ for(const kind of ['iceWall','blindMist'])for(const r of [70,90,96,120,145,170])for(let frame=0;frame<4;frame++){
+  const f={kind,radius:r,x:400,y:320},z=mageImpactGeometry(f,'mage'),l=magePaintLayout(f,'mage',frame/4);
+  assert.equal(z.radius,r);assert.equal(l.x,400);assert.equal(l.y,320);assert(l.size/r>2&&l.size/r<2.1);
+ }
+ const img=readFileSync('public/art/battle/vfx-15.webp');assert(img.length<180000);
+ assert.deepEqual([sustainPose('iceWallA',0,3).key,sustainPose('iceWallA',400,3).key],['iceWallB','iceWallC']);assert.equal(sustainPose('iceWallA',10,3,true).key,'iceWallC');
+ for(const k of ['iceWall','blindMist'])assert.equal(new Set(['A','B','C','D'].map(c=>fxFrame(k+c).frame)).size,4);
 });

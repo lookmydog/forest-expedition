@@ -39,7 +39,7 @@ try{
   const one=g.enemies[0];g.enemies=[{...one,id:'near',x:435,y:420-d,hp:10000,maxHp:10000,cd:999,frozen:999}];
   const {ctx,page,errors}=await open(g,p,process.env.TEST_URL,{width:390,height:844},'mage-range-'+kind);
   await page.keyboard.press(i<0?'Space':'q');
-  await page.clock.runFor(kind==='attack'?260:kind==='fire'?515:100);
+  await page.clock.runFor(Number(process.env.SCREEN_MS)||(kind==='attack'?260:kind==='fire'?515:100));
   await page.screenshot({path:out+'/'+String(i+1).padStart(2,'0')+'-'+kind+'.png'});
   if(kind==='attack'){await page.clock.runFor(100);await page.screenshot({path:out+'/00-attack-flight2.png'});}
   await page.clock.runFor(1250);

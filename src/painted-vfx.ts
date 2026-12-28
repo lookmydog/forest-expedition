@@ -113,7 +113,8 @@ export class PaintedVfx {
   const pose=effectPose(art,magePoseProgress(f.kind,progress),this.reduced.matches);
   // Actual ground extent is calibrated to the visible alpha envelope;
   // don't apply the generic capped square or raised impact offset.
-  return this.draw('impact',art,l.x,l.y,l.size,.90,l.angle,undefined,undefined,{...pose,size:1,angle:0},undefined,inkFrame(art,f.kind,f)??undefined);
+  const ground=f.kind==='iceWall'||f.kind==='blindMist';
+  return this.draw(ground?'ground':'impact',art,l.x,l.y,l.size,ground?.78:.90,l.angle,undefined,undefined,{...pose,size:1,angle:0},undefined,inkFrame(art,f.kind,f)??undefined);
  }
  shot(q:any,job:string,t:number){
   if(q.delay>0)return false;if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
