@@ -43,6 +43,7 @@ export function worldMobFrame(o,track,reduced=false){
  return track?.moving?1+Math.floor(track.distance/17)%2:0;
 }
 export function worldActorArt(o,stage,track,reduced=false){
+ if(o.chargeBatVisual)return {key:'world-mob-shadowbat',frame:reduced?0:o.attackPose>0?3:Math.floor((o.age||0)*7)%3,size:81,type:'mob'};
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;
  if(o.job){
   if(o.job==='warrior')return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};

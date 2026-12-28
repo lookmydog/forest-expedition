@@ -1,3 +1,4 @@
+import {BAT_CHARGE,batDamageFactor,batWeight,batShotCount,batInterval} from './summoner-basic-charge.mjs';
 import {ARCHER_CHARGE,basicChargeJob,archerChargeRange,archerChargeFactor,archerChargeWeight} from './archer-basic-charge.mjs';
 import {BASIC_CHARGE,chargeTier,chargeDamageFactor,chargePushAllowed,basicChargeEvent} from './warrior-basic-charge.mjs';
 import {bossSequenceBusy,advanceBossCadence} from './boss-rhythm.mjs';
@@ -425,7 +426,7 @@ function spawn(g,variant='normal'){
  if(g.tiered&&g.hard){const elites=g.enemies.filter(e=>e.kind!=='boss');if(elites.length){const e=elites[0];e.elite=true;if(['nightmare','abyss'].includes(g.difficulty)){e.difficultyAffix=affixFor();const factor=AFFIXES[e.difficultyAffix].hp||1;e.hp=e.maxHp=Math.round(e.maxHp*factor);}}}
  if(g.expedition)for(const e of g.enemies){if(g.stage==='rose'&&g.wave===g.totalWaves){const i=g.enemies.indexOf(e);Object.assign(e,isRoseDragon(g.stage,e)?{x:480,y:230}:{x:i%2?330:630,y:350});}Object.assign(e,freePosition(e.x,e.y,g.walls,isRoseDragon(g.stage,e)?ROSE_DRAGON.body:e.kind==='boss'?28:17));e.phase2=false;e.phase3=false;e.dot=0;e.dotTick=0;e.eliteSkill=e.elite?'charge':null;}
  spaceEntryEnemies(g);
- for(const p of g.players){p.summonTarget='';p.summonMark=0;repositionSummons(p,g.walls);}
+ for(const p of g.players){p.chargeBat=null;p.summonTarget='';p.summonMark=0;repositionSummons(p,g.walls);}
  assignEnemyTactics(g,idx);
  g.rescue=g.expedition&&!g.combatFocus&&g.wave===g.totalWaves?(g.stage==='moonprison'&&g.players.every(p=>p.job!=='cat'&&!p.profile.catUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'cat'}:g.stage==='bloom'&&g.players.every(p=>p.job!=='flower'&&!p.profile.flowerUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'flower'}:null):null;
  g.hazards=[];g.terrain=g.expedition&&(g.hard||g.stage!=='forest')?{next:g.hard?4.8:7.5,zones:[]}:null;
@@ -488,7 +489,7 @@ export const dungeonRoutes={
 };
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export function routeOptions(g){return (g.portals||[]).filter(o=>o.kind==='branch').map(o=>dungeonRoutes[o.route]);}
-function resetRoom(g,p){p.amberExposure=0;p.amberContact=null;p.amberLast=null;p.amberFrozen=0;p.bloomPollen=0;clearCombatDepth(p);kitReset(p);p.gearRally=null;p.warriorRally=null;p.warriorCounterUntil=0;p.warriorRallyComboUntil=0;g.discovery=null;g.walls=[];g.terrain=null;g.rescue=null;g.projectiles=[];g.fx=[];g.hazards=[];g.chest=null;g.portal=null;g.portals=[];p.x=435;p.y=470;p.facing=-Math.PI/2;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.walk=0;p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.foxDodgeOrigin=null;p.terrainSlow=0;p.wardenBind=0;p.wardenChill=0;p.bloomPollen=0;p.bloomPollenTick=0;p.summonTarget='';p.summonMark=0;repositionSummons(p,g.walls);inputMap(g).delete(p.id);}
+function resetRoom(g,p){p.chargeBat=null;p.basicCharge=null;p.amberExposure=0;p.amberContact=null;p.amberLast=null;p.amberFrozen=0;p.bloomPollen=0;clearCombatDepth(p);kitReset(p);p.gearRally=null;p.warriorRally=null;p.warriorCounterUntil=0;p.warriorRallyComboUntil=0;g.discovery=null;g.walls=[];g.terrain=null;g.rescue=null;g.projectiles=[];g.fx=[];g.hazards=[];g.chest=null;g.portal=null;g.portals=[];p.x=435;p.y=470;p.facing=-Math.PI/2;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.walk=0;p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.foxDodgeOrigin=null;p.terrainSlow=0;p.wardenBind=0;p.wardenChill=0;p.bloomPollen=0;p.bloomPollenTick=0;p.summonTarget='';p.summonMark=0;repositionSummons(p,g.walls);inputMap(g).delete(p.id);}
 function applyBlessing(p,choice){
  if(choice==='spring'){p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.45));p.potions=Math.min(3,p.potions+1)}
  if(choice==='altar')p.boons.damage+=.20;if(choice==='hunter')p.boons.crit+=.20;
@@ -582,7 +583,7 @@ function graphSaveRoom(g){
  m.states[n.id]={room:g.room,walls:g.walls,chest:g.chest,discovery:g.discovery,rescue:g.rescue,phase:g.phase};
 }
 const partyGateReady=(g,gate)=>!g.partyKit||g.players.filter(q=>q.hp>0&&!q.disconnected).every(q=>Math.hypot(q.x-gate.x,q.y-gate.y)<=92)&&!g.players.some(q=>q.disconnected&&q.hp>0);
-function relocateParty(g,lead){if(!g.partyKit)return;let i=0;for(const q of g.players){if(q===lead)continue;q.amberExposure=0;q.amberContact=null;q.amberLast=null;q.amberFrozen=0;q.bloomPollen=0;clearCombatDepth(q);kitReset(q);q.gearRally=null;q.warriorRally=null;q.warriorCounterUntil=0;q.warriorRallyComboUntil=0;q.cast=null;q.chargeMotion=null;q.dodge=null;q.pose=null;q.walk=0;q.traps=[];q.talentEffects=[];q.relicEffects=[];q.foxOrbs=null;q.foxClone=null;q.moonField=null;q.bloomField=null;q.terrainSlow=0;q.wardenBind=0;q.wardenChill=0;q.summonMark=0;q.summonTarget='';q.rescueCast=null;const a=i++*2.1,pos=freePosition(Math.max(50,Math.min(910,lead.x+Math.cos(a)*45)),Math.max(50,Math.min(590,lead.y+Math.sin(a)*45)),g.walls,16);Object.assign(q,{...pos,facing:lead.facing});inputMap(g).delete(q.id);repositionSummons(q,g.walls);if(g.phase==='playing'&&q.hp>0){q.hp=Math.min(q.maxHp,q.hp+Math.ceil(q.maxHp*.20));q.mp=q.maxMp;}}if(g.phase==='playing')spaceEntryEnemies(g);}
+function relocateParty(g,lead){if(!g.partyKit)return;let i=0;for(const q of g.players){if(q===lead)continue;q.chargeBat=null;q.basicCharge=null;q.amberExposure=0;q.amberContact=null;q.amberLast=null;q.amberFrozen=0;q.bloomPollen=0;clearCombatDepth(q);kitReset(q);q.gearRally=null;q.warriorRally=null;q.warriorCounterUntil=0;q.warriorRallyComboUntil=0;q.cast=null;q.chargeMotion=null;q.dodge=null;q.pose=null;q.walk=0;q.traps=[];q.talentEffects=[];q.relicEffects=[];q.foxOrbs=null;q.foxClone=null;q.moonField=null;q.bloomField=null;q.terrainSlow=0;q.wardenBind=0;q.wardenChill=0;q.summonMark=0;q.summonTarget='';q.rescueCast=null;const a=i++*2.1,pos=freePosition(Math.max(50,Math.min(910,lead.x+Math.cos(a)*45)),Math.max(50,Math.min(590,lead.y+Math.sin(a)*45)),g.walls,16);Object.assign(q,{...pos,facing:lead.facing});inputMap(g).delete(q.id);repositionSummons(q,g.walls);if(g.phase==='playing'&&q.hp>0){q.hp=Math.min(q.maxHp,q.hp+Math.ceil(q.maxHp*.20));q.mp=q.maxMp;}}if(g.phase==='playing')spaceEntryEnemies(g);}
 function graphEnter(g,p,gate){
  const m=g.graph,link=linksFor(m).find(l=>l.edge.id===gate.edgeId&&l.to===gate.to);
  if(!link||g.detour||!['passage','explore'].includes(g.phase)||!nearby(p,gate,gate.radius))return false;
@@ -617,7 +618,7 @@ function graphEnter(g,p,gate){
   startEntryGuard(m,incoming.edge.id,point,pos,moving);
  }else m.entryGuard=null;
  if(!saved&&g.phase==='playing')spaceEntryEnemies(g);
- repositionSummons(p,g.walls);p.summonTarget='';p.summonMark=0;
+ repositionSummons(p,g.walls);p.chargeBat=null;p.summonTarget='';p.summonMark=0;
  if(g.phase!=='playing')graphRefreshGates(g);
  placeEscort(g,p);prepareEscortSafe(g,p);relocateParty(g,p);
  return true;
@@ -923,7 +924,7 @@ function stepPassage(g,seconds){
  return g;
 }
 export function step(g,seconds){
- if(g.phase!=='playing'||g.partyLobby)for(const p of g.players)p.basicCharge=null;
+ if(g.phase!=='playing'||g.partyLobby)for(const p of g.players){p.basicCharge=null;p.chargeBat=null;}
  if(g.phase==='passage'||g.phase==='explore')return stepPassage(g,seconds);
  if(g.phase!=='playing'||!g.players.length||g.partyLobby)return g;
  let dt=clamp(num(seconds),0,.1);g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
@@ -939,7 +940,7 @@ export function step(g,seconds){
  const flash=(kind,x,y,radius,owner,extra={})=>{const ttl=Math.max(extra.ttl??.33,linger[kind]||0);g.fx.push({kind,x,y,radius,owner,...extra,ttl,visualDuration:ttl});};
  const move=(o,x,y)=>moveOnFloor(o,x,y,g.walls,isRoseDragon(g.stage,o)?ROSE_DRAGON.body:o.kind==='boss'?26:o.kind?16:14);
  function absorbAmber(e,amount){const absorbed=amberShieldHit(e,amount);if(absorbed===null)return false;if(absorbed>0){e.hit=.18;flash('damage',e.x,e.y-28,0,e.id,{ttl:.55,text:'護盾 −'+absorbed,target:e.id});}return true;}
- function hit(e,p,dmg,kind='attack',statScale=1,source=p){if(e.hp<=0||e.awakenTime>0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e))return;if(kind==='foxDoubleHit'){const before=e.hp,amount=Math.max(1,Math.round(dmg*guardMultiplier(g,e,kind)*openingMultiplier(e)));if(absorbAmber(e,amount))return;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-amount));e.hit=.18;recordTrainingDamage(g,kind,before-e.hp,false);damageThreat(g,e,p,before-e.hp);flash('damage',e.x,e.y-20,0,p.id,{ttl:.5,text:String(before-e.hp)});return;}const bonuses=combatBonuses(p),spec=p.profile.specialty;let boosted=dmg*(e.armor>0?1.25:1)*(e.kind==='boss'&&e.foxVulnerable>0?1.25:1)+(kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24):0);
+ function hit(e,p,dmg,kind='attack',statScale=1,source=p){if(e.hp<=0||e.awakenTime>0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e))return;if(kind==='foxDoubleHit'||kind==='batChargeHit'){const before=e.hp,amount=Math.max(1,Math.round(dmg*guardMultiplier(g,e,kind)*openingMultiplier(e)));if(absorbAmber(e,amount))return;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-amount));e.hit=.18;recordTrainingDamage(g,kind,before-e.hp,false);damageThreat(g,e,p,before-e.hp);flash('damage',e.x,e.y-20,0,p.id,{ttl:.5,text:String(before-e.hp)});return;}const bonuses=combatBonuses(p),spec=p.profile.specialty;let boosted=dmg*(e.armor>0?1.25:1)*(e.kind==='boss'&&e.foxVulnerable>0?1.25:1)+(kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24):0);
  if(spec==='vanguard'&&kind==='attack')boosted*=1.20;if(spec==='vanguard'&&kind==='charge')boosted*=1.30;if(spec==='seal_saint'&&kind==='charge')boosted*=1.15;if(spec==='pyromancer'&&kind==='fire')boosted*=1.40;if(spec==='foxfire'&&['fire','foxOrbit','foxClone'].includes(kind))boosted*=1.25;if(spec==='marksman'&&kind==='triple')boosted*=1.25;if(spec==='moonblade'&&['moonBlade','moonStep'].includes(kind))boosted*=1.25;if(spec==='thornwarden'&&['vineBolt','bloomBurst'].includes(kind))boosted*=1.25;if(spec==='fen_ravager'&&['fenrirClaw','fenrirPounce'].includes(kind))boosted*=1.15;
  const talentDamage=kind==='attack'?basicTalentPercent(p):kind==='vineBolt'?talentValue(p,'b_thorn'):kind==='bloomBurst'?talentValue(p,'b_burstdmg'):kind==='moonBlade'?talentValue(p,'c_blade'):kind==='moonBurst'?talentValue(p,'c_burst'):kind==='spin'?talentValue(p,'w_whirl'):['charge','break'].includes(kind)?talentValue(p,'w_breaker'):['fire','foxOrbit'].includes(kind)?talentValue(p,'m_fire')+talentValue(p,'f_fire'):kind==='rain'?talentValue(p,'a_rain'):kind==='fenrirClaw'?talentValue(p,'fn_claw'):kind==='fenrirPounce'?talentValue(p,'fn_pouncedmg'):kind==='fenrirBite'?talentValue(p,'fn_bite'):0;boosted*=1+talentDamage/100;if(kind==='lightning'&&e.frozen>0)boosted+=talentValue(p,'m_storm');
  const crit=bonuses.crit>0&&Math.random()<bonuses.crit;
@@ -1031,6 +1032,7 @@ export function step(g,seconds){
      const waveBefore=e.hp;
      const chargedArrow=q.type==='archerChargeArrow',secondary=chargedArrow&&q.hitIds.length>0,weight=chargedArrow?archerChargeWeight(q.chargeTier,q.hitIds.length):q.kind==='summonCommandBird'?[1,.7,.5][Math.min(2,q.hitIds.length)]:1;
      hit(e,p,q.damage*weight,q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10,...(secondary?{chargeSecondary:true}:{} )});
+     if(q.type==='batChargeBolt'&&e.hp<waveBefore)flash('batChargeImpact',e.x,e.y,0,p.id,{ttl:.30,tier:1,facing:q.angle});
      if(q.kind==='summonCommandBird'&&e.hp<waveBefore)flash('summonFeatherImpact',e.x,e.y,21,p.id,{ttl:.28,facing:q.angle});
      if(chargedArrow&&e.hp<waveBefore)flash('archerChargeContact',e.x,e.y,0,p.id,{ttl:.25,tier:q.chargeTier,facing:q.angle});
      if(q.type==='warriorWave'&&e.hp<waveBefore){
@@ -1065,7 +1067,7 @@ export function step(g,seconds){
   }
   return true;
  }
- for(const p of g.players){if(p.hp<=0){p.basicCharge=null;continue;}
+ for(const p of g.players){if(p.hp<=0){p.basicCharge=null;p.chargeBat=null;continue;}
    const beforeWarden={x:p.x,y:p.y};const cage=g.enemies.find(e=>isMoonWarden(g.stage,e)&&e.hp>0&&e.telegraph?.pattern===WARDEN_PATTERNS[2])?.telegraph;
    p.amberFrozen=Math.max(0,(p.amberFrozen||0)-dt);if(!(p.amberContact>g.time-.15))p.amberExposure=0;p.bloomPollen=Math.max(0,(p.bloomPollen||0)-dt);p.wardenBind=Math.max(0,(p.wardenBind||0)-dt);p.wardenChill=Math.max(0,(p.wardenChill||0)-dt);
    if(fenrirTick(p,dt))flash('fenrirRevert',p.x,p.y,55,p.id,{ttl:.35,text:'狼魂消退'});
@@ -1130,6 +1132,16 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
          pose(p,'slash',.24,0);
          g.projectiles.push({type:'warriorWave',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:BASIC_CHARGE.speed,left:BASIC_CHARGE.range,delay:0,radius:BASIC_CHARGE.halfWidth,damage:atk*chargeDamageFactor(charged,p.cooldowns.attack),statScale:1,kind:'attack',chargeTier:charged,pierce:1,hitIds:[],fromX:p.x,fromY:p.y});
          flash('warriorWaveLaunch',p.x,p.y,0,p.id,{ttl:.28,facing:p.facing,tier:charged});continue;
+        }
+        if(charged&&p.job==='summoner'){
+         pose(p,'cast',.30,0);
+         const pos=freePosition(clamp(p.x+ay*BAT_CHARGE.offset,38,922),clamp(p.y-ax*BAT_CHARGE.offset,38,602),g.walls,8);
+         // Replacing the spirit removes its remaining attacks. No pet-slot or
+         // summon-command state is created, and no damage proc can feed itself.
+         g.projectiles=g.projectiles.filter(q=>q.owner!==p.id||q.type!=='batChargeBolt');
+         const damage=atk*growth(effectiveLevel(p))*batDamageFactor(charged);
+         p.chargeBat={...pos,tier:charged,until:g.time+BAT_CHARGE.duration,shotAt:g.time+BAT_CHARGE.firstDelay,shots:batShotCount(charged),damage,facing:p.facing,age:0,attackPose:0};
+         flash('batChargeSpawn',pos.x,pos.y,0,p.id,{ttl:.4,tier:charged});continue;
         }
         if(charged&&p.job==='archer'){
          pose(p,'draw',.30,0);
@@ -1253,6 +1265,31 @@ if(kind==='warriorRend'){
      flash(kind,x,y,s.r,p.id,{job:p.job,facing:p.facing,fromX:p.x,fromY:p.y,toX:x,toY:y});
    }
    if(cage)Object.assign(p,wardenCageLimit(beforeWarden,p,cage));
+ }
+ for(const p of g.players){
+  const b=p.chargeBat;if(!b)continue;
+  if(p.hp<=0||p.disconnected||g.time>=b.until-1e-8){p.chargeBat=null;continue;}
+  b.age+=dt;b.attackPose=Math.max(0,b.attackPose-dt);
+  const fx=p.x+Math.sin(p.facing||0)*BAT_CHARGE.offset,fy=p.y-Math.cos(p.facing||0)*BAT_CHARGE.offset;
+  const delta=Math.hypot(fx-b.x,fy-b.y),[mx,my]=unit(fx-b.x,fy-b.y);
+  if(delta>6)moveOnFloor(b,mx*Math.min(delta,BAT_CHARGE.followSpeed*dt),my*Math.min(delta,BAT_CHARGE.followSpeed*dt),g.walls,8);
+  if(b.shots<=0||g.time+1e-8<b.shotAt)continue;
+  // Consume scheduled shots even with no eligible target. No banking or expiry extension.
+  b.shots--;b.shotAt+=batInterval(b.tier);
+  const target=g.enemies.filter(e=>e.hp>0&&!e.ritual&&!e.awakenTime&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)&&Math.hypot(e.x-b.x,e.y-b.y)<=BAT_CHARGE.range&&sight(b.x,b.y,e.x,e.y,g.walls)).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.y)-Math.hypot(c.x-b.x,c.y-b.y))[0];
+  if(!target)continue;
+  let [dx,dy]=unit(target.x-b.x,target.y-b.y);if(!dx&&!dy){dx=Math.cos(b.facing);dy=Math.sin(b.facing);}const a=Math.atan2(dy,dx);b.facing=a;b.attackPose=.24;
+  if(b.tier===1){
+   g.projectiles.push({type:'batChargeBolt',owner:p.id,x:b.x,y:b.y,dx,dy,angle:a,speed:760,left:BAT_CHARGE.range,delay:0,radius:0,damage:b.damage,statScale:0,kind:'batChargeHit',pierce:1,hitIds:[],fromX:b.x,fromY:b.y});
+   flash('batChargeFire',b.x,b.y,0,p.id,{ttl:.24,facing:a});
+  }else{
+   let end=0;
+   for(let d=4;d<=BAT_CHARGE.range;d+=4){const x=b.x+dx*d,y=b.y+dy*d;if(x<38||x>922||y<38||y>602||blocked(x,y,g.walls,4))break;end=d;}
+   const hits=g.enemies.filter(e=>{const x=e.x-b.x,y=e.y-b.y,along=x*dx+y*dy;return e.hp>0&&!e.ritual&&!e.awakenTime&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)&&along>=0&&along<=end&&Math.abs(x*dy-y*dx)<=BAT_CHARGE.beamHalfWidth+(e.kind==='boss'?33:21)&&sight(b.x,b.y,e.x,e.y,g.walls);}).sort((e,c)=>(e.x-c.x)*dx+(e.y-c.y)*dy).slice(0,3);
+   if(hits.length===3){const last=hits[2];end=Math.min(end,Math.max(4,(last.x-b.x)*dx+(last.y-b.y)*dy+10));}
+   for(const [i,e] of hits.entries()){const hp=e.hp;hit(e,p,b.damage*batWeight(i),'batChargeHit',0,b);if(e.hp<hp)flash('batChargeImpact',e.x,e.y,0,p.id,{ttl:.30,tier:2,facing:a});}
+   flash('batChargeBeam',b.x,b.y,0,p.id,{ttl:.36,facing:a,length:end,halfWidth:BAT_CHARGE.beamHalfWidth,toX:b.x+dx*end,toY:b.y+dy*end});
+  }
  }
  for(const p of g.players)if(p.job==='summoner')tickSummons(g,p,dt,{hit,flash,tv:talentValue,relic:activeRelic(p),shoot(owner,s,target,damage,pierce,slow,kind){
   const [dx,dy]=unit(target.x-s.x,target.y-s.y);g.projectiles.push({type:'summonFeather',owner:owner.id,x:s.x,y:s.y,dx,dy,speed:680,left:400,damage,statScale:.35,kind:kind||'summonFeather',mods:{slow},pierce,hitIds:[],fromX:s.x,fromY:s.y,angle:Math.atan2(dy,dx)});
