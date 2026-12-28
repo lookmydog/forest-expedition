@@ -27,7 +27,7 @@ for(const skills of Object.values(CLASS_EXTRA))FX_ATLASES.push(skills.flatMap(s=
 FX_ATLASES.push(['foxDoubleStrikeA','foxDoubleStrikeB','foxDoubleStrikeC','foxDoubleStrikeD','foxDoubleImpactA','foxDoubleImpactB','foxDoubleImpactC','foxDoubleImpactD']);
 FX_ATLASES.push(['mageMagmaSigil',...MAGE_COMBO_ART.slice(0,3)].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(MAGE_COMBO_ART.slice(3).flatMap(k=>['A','B','C','D'].map(c=>k+c)));
-for(const group of CLASS_COMBO_ART)FX_ATLASES.push(group.flatMap(k=>['A','B','C','D'].map(c=>k+c)));
+for(const group of CLASS_COMBO_ART)FX_ATLASES.push([...group,...(group[0]==='archerStar'?['archerStarShot']:[])].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['frostBearMist','frostBearPillar','frostBearIcicle'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 export const atlasCellSize=i=>i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
@@ -75,6 +75,7 @@ export function projectileArt(q,job){
 }
 const types={...Object.fromEntries(CLASS_COMBO_ART.flat().map(k=>[k,k+'A'])),...Object.fromEntries(MAGE_COMBO_ART.map(k=>[k,k+'A'])),...Object.fromEntries(classArt.map(s=>[s.kind,s.kind+'A'])),warriorRend:'warriorRendA',warriorBash:'warriorBashA',warriorRiposte:'warriorRiposteA',warriorRally:'warriorRallyA',warriorCleave:'warriorCleaveA',warriorCounter:'warriorCounterA',lanceThrust:'lanceThrustA',lanceSweep:'lanceSweepA',lanceRetreat:'lanceRetreatA',lanceParry:'lanceParryA',summonWolf:'dreamWolfA',summonBird:'dreamBirdA',summonGolem:'dreamGolemA',summonAppear:'dreamWolfA',summonFade:'dreamResonanceA',summonResonance:'dreamResonanceA',summonBite:'enemyClaw',summonSmash:'dreamGolemA',summonFeather:'enemyWing',vineBolt:'vineA',vineImpact:'bloomBurstA',healBloom:'healBloomA',bloomField:'bloomFieldA',bloomBurst:'bloomBurstA',spin:'spin',charge:'warriorRushA',break:'warriorBreakA',fire:'fireBlast',ice:'ice',lightning:'lightning',rain:'archerRainA',triple:'archerVolleyA',trap:'archerTrapA',backshot:'archerBackA',foxDoubleStrike:'foxDoubleStrikeA',foxDoubleImpact:'foxDoubleImpactA',foxOrbit:'foxFire',foxClone:'foxClone',foxCharm:'foxCharm',foxRelease:'foxRelease',foxfire:'foxFire',moonBlade:'moonBlade',moonStep:'moonDashA',moonField:'moonDomainA',moonBurst:'moonBurst',heal:'heal',level:'heal',combo:'hit',hitSpark:'hit',playerImpact:'hit'};
 export function effectArt(f,job){
+ if(job==='archer'&&f.kind==='snipe'&&f.starLinked)return 'archerStarShotA';
  if(f.kind==='enemy'&&!f.text)return enemyArt(f.pattern,f.monster,!!f.inner);
  if(f.kind==='guard')return job==='mage'?'mageWardA':'warriorWardA';
  if(f.kind==='summonAppear')return types[f.summonKind]||({'幻夢狼':'dreamWolfA','星羽靈鳥':'dreamBirdA','古森樹靈':'dreamGolemA'}[f.text])||'dreamWolfA';
@@ -86,7 +87,7 @@ export function effectArt(f,job){
 }
 const newSequences=Object.fromEntries(FX_ATLASES.slice(10).flatMap(row=>row.filter(k=>k.endsWith('A')).map(k=>[k,['A','B','C','D'].map(c=>k.slice(0,-1)+c)])));
 const animated={...newSequences,vineA:['vineA','vineB','vineC','vineD'],healBloomA:['healBloomA','healBloomB','healBloomC','healBloomD'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],bloomBurstA:['bloomBurstA','bloomBurstB','bloomBurstC','bloomBurstD'],lanceThrustA:['lanceThrustA','lanceThrustB','lanceThrustC','lanceThrustD'],lanceSweepA:['lanceSweepA','lanceSweepB','lanceSweepC','lanceSweepD'],lanceRetreatA:['lanceRetreatA','lanceRetreatB','lanceRetreatC','lanceRetreatD'],lanceParryA:['lanceParryA','lanceParryB','lanceParryC','lanceParryD'],slash:['sweepA','sweepB','sweepC','sweepD'],charge:['sweepA','sweepB','sweepC','sweepD'],enemyClaw:['clawA','clawB','clawC','clawD'],ice:['frostA','frostB','frostC','frostD'],enemyIce:['frostA','frostB','frostC','frostD'],moonField:['wardA','wardB','wardC','wardD'],foxFire:['foxFlameA','foxFlameB','foxFlameC','foxFlameD'],foxCharm:['charmA','charmB','charmC','charmD'],foxClone:['cloneA','cloneB','cloneC','cloneD'],moonBlade:['crescentA','crescentB','crescentC','crescentD'],moonStep:['crescentA','crescentB','crescentC','crescentD'],spin:['spin1','spin2','spin3'],fireBlast:['blast1','blast2','blast3'],moonBurst:['moon1','moon2','moon3'],rain:['rain1','rain2','rain3'],foxRelease:['release1','release2','release3'],enemyChain:['chain1','chain2','chain3']};
-const directional=new Set(['foxDoubleStrikeA','snipeA','windPierceA','foxTailA','moonTwinA','moonReturnA','moonReapA','warriorRendA','warriorBashA','warriorRiposteA','warriorCleaveA','warriorBreakA','warriorRushA','archerVolleyA','archerBackA','moonDashA','vineA','lanceThrustA','lanceRetreatA','slash','charge','arrow','backshot','fireShot','bolt','foxFire','moonBlade','moonStep','enemyClaw','enemyWing','enemyGhost']);
+const directional=new Set(['foxDoubleStrikeA','snipeA','archerStarShotA','windPierceA','foxTailA','moonTwinA','moonReturnA','moonReapA','warriorRendA','warriorBashA','warriorRiposteA','warriorCleaveA','warriorBreakA','warriorRushA','archerVolleyA','archerBackA','moonDashA','vineA','lanceThrustA','lanceRetreatA','slash','charge','arrow','backshot','fireShot','bolt','foxFire','moonBlade','moonStep','enemyClaw','enemyWing','enemyGhost']);
 export const directionAware=art=>directional.has(art);
 // Shared placement for the Phaser and skill guide canvas. Directional art
 // extends forward from the caster rather than a misleading centered AoE.
@@ -115,7 +116,7 @@ export function effectPose(art,progress,reduced=false){
  const angle=reduced?0:art==='spin'?p*2.5:art==='slash'?(p-.4)*.7:art==='foxRelease'?p*.8:art==='enemyClaw'?(p-.5)*.16:0;
  return {frame:fxFrame(key),key,size,alpha,angle};
 }
-const groundLoops={iceWallA:['iceWallB','iceWallC'],mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:newSequences.archerTrapA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
+const groundLoops={eagleFocusA:['eagleFocusA','eagleFocusB','eagleFocusC','eagleFocusD'],iceWallA:['iceWallB','iceWallC'],mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:newSequences.archerTrapA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
 export function sustainPose(art,t,ttl=Infinity,reduced=false){
  const seconds=Math.max(0,safe(t))/1000,cycle=seconds*(art==='moonField'||art==='moonDomainA'?5:art==='bloomFieldA'?3.5:art==='foxFire'?8:3),p=cycle%1,seq=groundLoops[art];
  const fade=Number.isFinite(ttl)?clamp(ttl/.45,0,1):1;
@@ -157,6 +158,7 @@ export function persistentFx(players,enemies,time,preferredId){
  const put=(layer,art,x,y,size,ttl,opacity,angle=0,range=0)=>{if(ttl>0)out.push({layer,art,x,y,size,ttl,opacity,angle,range});};
  for(const p of ordered){
   if(p.hp<=0)continue;
+  if(p.job==='archer'&&p.procs?.eagleFocus>0)put('ground','eagleFocusA',p.x,p.y,105,p.procs.eagleFocus,.96);
   for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,magePersistentSize(z.kind,z.r),z.ttl,z.kind==='iceWall'?.75:.90,0,z.r);
   if(p.gearRally){const f=p.gearRally;put('ground','warriorRallyA',f.x,f.y,f.r*1.95,f.ttl,.72,0,f.r);}
   if(p.warriorRally){const f=p.warriorRally;put('ground','warriorRallyA',f.x,f.y,f.r*2.02,f.ttl,.76,0,f.r);}
