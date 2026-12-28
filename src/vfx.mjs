@@ -35,6 +35,7 @@ FX_ATLASES.push(['archerTripleShot','archerPoisonShot','archerPierceShot'].flatM
 FX_ATLASES.push(['foxCloneBurst','foxCharmEye','foxReleaseRing','foxBindV2'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['foxSoulPearl','foxShadowStreak','foxShadowHit','foxCharmMark'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['warriorWaveSilverA','warriorWaveSilverB','warriorWaveGoldA','warriorWaveGoldB']);
+FX_ATLASES.push(['archerChargeSnipe','archerChargePierce'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 export const atlasCellSize=i=>i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;

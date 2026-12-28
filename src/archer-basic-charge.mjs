@@ -1,0 +1,19 @@
+// Archer's two releases are basic attacks, never the snipe or windPierce skill.
+// A bounded total damage budget includes all three possible piercing contacts.
+export const ARCHER_CHARGE=Object.freeze({minRange:445,rangeBonus:45,rangeCap:515,snipeSpeed:1160,pierceSpeed:1050,weights:Object.freeze([1,.40,.20])});
+export const basicChargeJob=job=>job==='warrior'||job==='archer';
+export const archerChargeRange=reach=>Math.min(ARCHER_CHARGE.rangeCap,Math.max(ARCHER_CHARGE.minRange,reach+ARCHER_CHARGE.rangeBonus));
+export function archerChargeFactor(tier,cd){
+ const interval=Math.max(.1,cd),hold=tier===2?2:1;
+ // Stage two accounts for every possible target, not just the primary.
+ return Math.min(tier===2?3.6:2.4,(hold+interval)/interval*(tier===2?.96/1.6:.74));
+}
+export const archerChargeWeight=(tier,hitIndex)=>tier===2?(ARCHER_CHARGE.weights[hitIndex]||0):hitIndex===0?1:0;
+export function archerChargeShot(q,time=0,reduced=false){
+ if(q.type!=='archerChargeArrow')return null;
+ const tier=q.chargeTier===2?2:1,a=Number.isFinite(q.angle)?q.angle:Math.atan2(q.dy||0,q.dx||0),width=tier===2?100:82,height=tier===2?30:23,
+  frame='ABCD'[reduced?1:Math.floor(Math.max(0,time)/68)%4];
+ // Head of the actual travelling arrow stays close to the contact point.
+ // Tapered ink tail extends behind it; it is never a second attack.
+ return {art:(tier===2?'archerChargePierce':'archerChargeSnipe')+frame,width,height,angle:a,x:q.x-Math.cos(a)*width*.42,y:q.y-Math.sin(a)*width*.42-15};
+}

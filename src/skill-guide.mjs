@@ -55,7 +55,7 @@ const desc={
  summonGolem:['高血量樹靈嘲諷附近普通魔物，揮臂攻擊。首領仍主要攻擊玩家。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
  summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、加速受攻速預算限制。']
 };
-const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
+const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP。設定啟用兩段蓄力時，長按滿 1 秒放開狙擊單一敵人，滿 2 秒放開貫穿最多三敵，傷害依序為蓄力傷害的 100%、40%、20%；不觸發主動狙擊或疾風穿透的專屬聯攜。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;

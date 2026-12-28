@@ -1,3 +1,4 @@
+import {ARCHER_CHARGE,basicChargeJob,archerChargeRange,archerChargeFactor,archerChargeWeight} from './archer-basic-charge.mjs';
 import {BASIC_CHARGE,chargeTier,chargeDamageFactor,chargePushAllowed,basicChargeEvent} from './warrior-basic-charge.mjs';
 import {bossSequenceBusy,advanceBossCadence} from './boss-rhythm.mjs';
 import {chapterMob,chapterMobLimit,chapterMobRest,chapterMobShot,chapterMobRetreat} from './chapter-one-mobs.mjs';
@@ -945,7 +946,7 @@ export function step(g,seconds){
  const specBonus=kind==='attack'&&spec==='vanguard'?.20:kind==='charge'&&spec==='vanguard'?.30:kind==='charge'&&spec==='seal_saint'?.15:kind==='fire'&&spec==='pyromancer'?.40:spec==='foxfire'&&['fire','foxOrbit','foxClone'].includes(kind)?.25:kind==='triple'&&spec==='marksman'?.25:spec==='moonblade'&&['moonBlade','moonStep'].includes(kind)?.25:spec==='thornwarden'&&['vineBolt','bloomBurst'].includes(kind)?.25:0;
  const flat=kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24)+talentValue(p,'m_storm'):0;
  const v2=(dmg+flat)*growth(effectiveLevel(p))*(1+weaponFactor(p)*Math.max(0,statScale))*attackMultiplier(g,p,e,kind,1+specBonus+talentDamage/100)*(e.armor>0||e.kind==='boss'&&e.foxVulnerable>0?1.15:1)*(crit?1.5:1);
- const value=Math.round(balanced(p)?v2:(boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*conditionalGearDamage(p,e,kind)*treasureDamage(p,e,kind)*(rule(g).damage||1)*(crit?1.5:1));const derived=!!(p.gearKit&&source?.derived),linkPlan=derived?null:evaluatePartyLink(g,p,e,kind,source);let extra=derived?0:talentFlatHit(p,e,kind,crit,g.time)+kitPreHit(g,p,e,kind,flash)+(linkPlan?.extra||0);if(warriorKitEnabled(p)&&kind==='spin'&&e.warriorWoundOwner===p.id&&e.warriorWoundUntil>g.time&&e.warriorWoundBroken&&e.armor>0){e.warriorWoundUntil=0;e.warriorWoundBroken=false;extra+=Math.min(18,6+talentValue(p,'w_kit_wound')+(talentValue(p,'w_kit_blade')?6:0));flash(talentValue(p,'w_kit_blade')?'warriorCleave':'combo',e.x,e.y,52,p.id,{ttl:.7,text:talentValue(p,'w_kit_blade')?'裂風斬':'裂傷連攜',facing:p.facing});}if(g.expedition){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf','thornling','poisoncap','root_wolf'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:c==='thornling'?20:c==='poisoncap'?24:c==='root_wolf'?26:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss','toxin_boss','rose_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:c==='toxin_boss'?85:c==='rose_boss'?105:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}if(balanced(p))extra=Math.min(extra,Math.max(8,value*.40));const hpBefore=e.hp,actual=Math.max(1,Math.round((value+extra)*guardMultiplier(g,e,kind)*openingMultiplier(e)));if(absorbAmber(e,actual))return;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-actual));e.hit=.18;recordTrainingDamage(g,kind,hpBefore-e.hp,crit);damageThreat(g,e,p,hpBefore-e.hp);if(p.job==='summoner'&&kind==='attack'&&e.hp<hpBefore)markDream(p,e,talentValue);if((g.expedition||g.party)&&e.hp<hpBefore){
+ const value=Math.round(balanced(p)?v2:(boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*conditionalGearDamage(p,e,kind)*treasureDamage(p,e,kind)*(rule(g).damage||1)*(crit?1.5:1));const derived=!!(p.gearKit&&source?.derived)||!!source?.chargeSecondary,linkPlan=derived?null:evaluatePartyLink(g,p,e,kind,source);let extra=derived?0:talentFlatHit(p,e,kind,crit,g.time)+kitPreHit(g,p,e,kind,flash)+(linkPlan?.extra||0);if(warriorKitEnabled(p)&&kind==='spin'&&e.warriorWoundOwner===p.id&&e.warriorWoundUntil>g.time&&e.warriorWoundBroken&&e.armor>0){e.warriorWoundUntil=0;e.warriorWoundBroken=false;extra+=Math.min(18,6+talentValue(p,'w_kit_wound')+(talentValue(p,'w_kit_blade')?6:0));flash(talentValue(p,'w_kit_blade')?'warriorCleave':'combo',e.x,e.y,52,p.id,{ttl:.7,text:talentValue(p,'w_kit_blade')?'裂風斬':'裂傷連攜',facing:p.facing});}if(g.expedition&&!source?.chargeSecondary){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf','thornling','poisoncap','root_wolf'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:c==='thornling'?20:c==='poisoncap'?24:c==='root_wolf'?26:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss','toxin_boss','rose_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:c==='toxin_boss'?85:c==='rose_boss'?105:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}if(balanced(p))extra=Math.min(extra,Math.max(8,value*.40));const hpBefore=e.hp,actual=Math.max(1,Math.round((value+extra)*guardMultiplier(g,e,kind)*openingMultiplier(e)));if(absorbAmber(e,actual))return;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-actual));e.hit=.18;recordTrainingDamage(g,kind,hpBefore-e.hp,crit);damageThreat(g,e,p,hpBefore-e.hp);if(p.job==='summoner'&&kind==='attack'&&e.hp<hpBefore)markDream(p,e,talentValue);if((g.expedition||g.party)&&e.hp<hpBefore){
   if(!derived)foxGain(p,kind==='attack'?7:4);const wolfHeal=fenrirDirectHit(p,g.time,kind,talentValue);if(wolfHeal>0)flash('heal',p.x,p.y-22,22,p.id,{ttl:.55,text:'獵狼回血 +'+wolfHeal});if(kind==='fenrirPounce'&&e.kind!=='boss'&&!e.ritualAnchor&&!e.awakenTime&&!e.interruptLock){e.stagger=Math.max(e.stagger||0,.22);interruptWindup(e,'fenrirPounce');}if(['break','charge','ice','moonStep','foxCharm','bloomBurst'].includes(kind))interruptEnemyTactic(g,e);if(interruptWindup(e,kind))flash('combo',e.x,e.y-35,0,p.id,{ttl:.65,text:'攻擊中斷'});
   if(p.job==='cat'&&['attack','moonBlade','moonStep','moonField'].includes(kind)){addMoonMarks(e,p,kind==='moonStep'?2+talentValue(p,'c_stepmark'):kind==='moonBlade'&&p.profile.evolutions[0]==='cat_double'?2:1,moonMarkCap(p),9);}const [kx,ky]=unit(e.x-source.x,e.y-source.y),heavy=crit||['spin','charge','break','fire','lightning','rain','moonStep','moonBurst','fenrirClaw','fenrirPounce','fenrirBite'].includes(kind),push=e.trainingDummy||e.kind==='boss'||(e.kind==='treantFlower'||e.bloomOwner||e.venomRush||e.venomOrder)?0:e.ritualAnchor?0:e.kind==='sentry'?3:kind==='attack'&&['warrior','cat','fenrir'].includes(p.job)?3:heavy?17:7;
   if(push){e.recoil={dx:kx,dy:ky,left:push,time:.12};e.stagger=Math.max(e.stagger||0,e.kind==='sentry'?.025:heavy?.10:.035);}
@@ -1019,15 +1020,18 @@ export function step(g,seconds){
    if(q.delay>0){q.delay-=dt;if(q.delay>0)continue;}
    if(q.type==='foxfire'){const target=g.enemies.find(e=>e.id===q.target&&e.hp>0&&!venomHidden(e)&&sight(q.x,q.y,e.x,e.y,g.walls));if(target){[q.dx,q.dy]=unit(target.x-q.x,target.y-q.y);}}
    const distance=Math.min(q.left,q.speed*dt),steps=Math.max(1,Math.ceil(distance/9)),inc=distance/steps;
+   const contactOrder=q.type==='archerChargeArrow'?[...g.enemies].sort((a,b)=>(a.x-b.x)*q.dx+(a.y-b.y)*q.dy):g.enemies;
    for(let j=0;j<steps&&!q.done;j++){
     const nx=q.x+q.dx*inc,ny=q.y+q.dy*inc;
     if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,g.walls,4)){impactProjectile(q,p,q.x,q.y);q.done=true;break;}
     q.x=nx;q.y=ny;q.left-=inc;
-    for(const e of g.enemies){
+    for(const e of contactOrder){
      if(e.hp<=0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e)||q.hitIds.includes(e.id)||Math.hypot(e.x-nx,e.y-ny)>(e.kind==='boss'?33:21)+roseHitAssist(g.stage,e)+(e.ritualAnchor?CORE_HIT_ASSIST:0)+(q.type==='moonBlade'?10:q.type==='warriorWave'?BASIC_CHARGE.halfWidth:0)||!sight(nx,ny,e.x,e.y,g.walls))continue;
      if(q.type==='fire'||q.type==='foxfire'){impactProjectile(q,p,nx,ny);q.done=true;break;}
      const waveBefore=e.hp;
-     hit(e,p,q.damage*(q.kind==='summonCommandBird'?[1,.7,.5][Math.min(2,q.hitIds.length)]:1),q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10});
+     const chargedArrow=q.type==='archerChargeArrow',secondary=chargedArrow&&q.hitIds.length>0,weight=chargedArrow?archerChargeWeight(q.chargeTier,q.hitIds.length):q.kind==='summonCommandBird'?[1,.7,.5][Math.min(2,q.hitIds.length)]:1;
+     hit(e,p,q.damage*weight,q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10,...(secondary?{chargeSecondary:true}:{} )});
+     if(chargedArrow&&e.hp<waveBefore)flash('archerChargeContact',e.x,e.y,0,p.id,{ttl:.25,tier:q.chargeTier,facing:q.angle});
      if(q.type==='warriorWave'&&e.hp<waveBefore){
       if(q.chargeTier===2&&chargePushAllowed(e)){e.recoil={dx:q.dx,dy:q.dy,left:BASIC_CHARGE.push,time:.18};}
       flash('warriorWaveHit',e.x,e.y,0,p.id,{ttl:.3,tier:q.chargeTier,facing:q.angle});
@@ -1100,7 +1104,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    for(const input of actions){
      let a=input.action,charged=0;
      if(basicChargeEvent(a)){
-      if(p.job!=='warrior')continue;
+      if(!basicChargeJob(p.job))continue;
       if(a==='basicCancel'){p.basicCharge=null;continue;}
       if(chargeInterrupted){p.basicCharge=null;continue;}
       if(a==='basicStart'){if(!p.basicCharge)p.basicCharge={elapsed:0};continue;}
@@ -1125,6 +1129,11 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
          pose(p,'slash',.24,0);
          g.projectiles.push({type:'warriorWave',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:BASIC_CHARGE.speed,left:BASIC_CHARGE.range,delay:0,radius:BASIC_CHARGE.halfWidth,damage:atk*chargeDamageFactor(charged,p.cooldowns.attack),statScale:1,kind:'attack',chargeTier:charged,pierce:1,hitIds:[],fromX:p.x,fromY:p.y});
          flash('warriorWaveLaunch',p.x,p.y,0,p.id,{ttl:.28,facing:p.facing,tier:charged});continue;
+        }
+        if(charged&&p.job==='archer'){
+         pose(p,'draw',.30,0);
+         g.projectiles.push({type:'archerChargeArrow',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:charged===2?ARCHER_CHARGE.pierceSpeed:ARCHER_CHARGE.snipeSpeed,left:archerChargeRange(reach),delay:0,radius:0,damage:atk*archerChargeFactor(charged,p.cooldowns.attack),statScale:1,kind:'attack',chargeTier:charged,pierce:charged===2?3:1,hitIds:[],fromX:p.x,fromY:p.y});
+         flash('archerChargeLaunch',p.x,p.y,0,p.id,{ttl:.28,facing:p.facing,tier:charged});continue;
         }
        if(p.job==='lancer'){
         pose(p,'lanceThrust',.24,0);const targets=line(reach+talentValue(p,'l_basicreach'),29).slice(0,3);

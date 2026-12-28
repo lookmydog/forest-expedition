@@ -18,6 +18,7 @@ const comboCues=Object.fromEntries(CLASS_COMBO_ART.flatMap((row,i)=>row.map(k=>[
 export function cueForFx(f,job,stage){
  if(f.kind==='basicChargeReady')return f.tier===2?'combo':'charge';
  if(f.kind==='warriorWaveLaunch')return f.tier===2?'heavy':'sword';
+ if(f.kind==='archerChargeLaunch')return f.tier===2?'break':'bow';
  if(f.kind==='combo'&&f.text?.includes('完美閃避'))return 'perfectDodge';
  if(f.kind==='combo'&&f.text?.includes('精準格擋'))return 'perfectGuard';
  if(comboCues[f.kind])return comboCues[f.kind];
