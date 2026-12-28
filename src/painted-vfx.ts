@@ -1,3 +1,4 @@
+import {warriorImpactGeometry,warriorPaintLayout} from './warrior-reach.mjs';
 import {ROSE_INK_ATLAS,ROSE_INK_CELL} from './black-rose-view';
 import {ROOT_INK_ATLAS,ROOT_INK_CELL} from './ancient-root-view';
 import {AMBER_INK_ATLAS,AMBER_INK_CELL} from './amber-beetle-view';
@@ -80,6 +81,22 @@ export class PaintedVfx {
   }
   if(f.kind==='playerImpact')return this.forestEffect(1,f.x,f.y-33,62*(.75+.25*Math.sin(p*Math.PI)),a,.1,0xff9878);
   return false;
+ }
+ // Shared warrior paint placement, driven by the authoritative hit event.
+ warriorCast(f:any){
+  const progress=effectProgress(f),l=warriorPaintLayout(f,'warrior'),z=warriorImpactGeometry(f,'warrior');
+  if(f.kind==='warriorCleave'||f.kind==='warriorCounterHit'||f.kind==='slash'&&f.text==='劍氣風暴'){
+   const art=f.kind==='warriorCleave'?'warriorCleaveA':'warriorRiposteA';
+   return this.draw('impact',art,f.x,f.y-12,49,.90,f.facing||0,progress);
+  }
+  if(!z)return false;
+  if(f.kind==='slash'||f.kind==='attack')return this.forestCast(f,'warrior');
+  if(!l)return false;
+  const art=l.art||effectArt(f,'warrior');if(!art)return false;
+  const pose=effectPose(art,progress,this.reduced.matches);
+  // Keep the exact calibrated envelope rather than applying another scale
+  // multiplier or offset from the generic skill renderer.
+  return this.draw('impact',art,l.x,l.y,1,.91,l.angle,undefined,undefined,{...pose,size:1,angle:z.shape==='circle'?pose.angle:0},{width:l.width,height:l.height},f.kind==='guard'?undefined:inkFrame(art,f.kind,f)??undefined);
  }
  shot(q:any,job:string,t:number){
   if(q.delay>0)return false;const art=projectileArt(q,job);if(!art)return false;
