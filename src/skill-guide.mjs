@@ -1,3 +1,4 @@
+import {SUMMON_COMMAND_COST} from './summoner-command.mjs';
 import {OTHER_COMBO_PREVIEWS,otherComboPreviewArena,tickOtherCombo,matchesComboEffect} from './combo-guide.mjs';
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 import {classHasKit,kitRank,kitLearned,kitUnlock,defaultKit,kitSetTrial,kitUpgradeLabel} from './class-kits.mjs';
@@ -16,7 +17,7 @@ export const JOB_GUIDES={
  cat:'普攻與前三招命中累積月印，基礎最多 3 層、維持 9 秒；破印消耗月印。',
  flower:'治癒自己及存活隊友；無法復活倒下的隊友。',
  lancer:'保持槍尖距離：普攻可穿刺最多三敵，100 距離外傷害 +20%。橫掃控場，退步回馬槍拉開距離，精準架槍反擊。',
- summoner:'最多同時兩隻夢靈；重複召同種不扣魔，第三種替換最早的夢靈。無持續耗魔；存活者跨房同行，死亡後可重召。'
+ summoner:'最多同時兩隻夢靈；首次召喚，存活時同鍵施放專屬指令（消耗 MP）；召第三種替換最早的夢靈。無持續耗魔，存活者可跨房同行。'
 };
 const desc={
  warriorRend:['前方最多三敵，附加流血及裂傷標記。先裂刃再破甲、旋風斬。','3 秒流血；裂傷基礎維持 4 秒，需實際命中。'],
@@ -50,9 +51,9 @@ const desc={
  healBloom:['優先找附近生命比例最低的存活隊友，在其周圍治癒隊友；單人自補。','單次治癒。'],
  bloomField:['花陣持續治癒圈內存活隊友，同時傷害並減速敵人。','基礎 5 秒，每秒脈衝一次。'],
  bloomBurst:['以自身為中心釋放花神脈衝，傷害敵人並治癒隊友。','單次脈衝。'],
- summonWolf:['幻夢狼獨立移動、追擊及近戰撕咬。','存活直到死亡或被替換。'],
- summonBird:['星羽靈鳥遠程發射羽刃，會被牆阻擋。','存活直到死亡或被替換。'],
- summonGolem:['高血量樹靈嘲諷附近普通魔物，揮臂攻擊。首領仍主要攻擊玩家。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
+ summonWolf:['幻夢狼獨立追擊及近戰撕咬；存活時同鍵消耗 8 MP 指令突襲指定敵人。','存活直到死亡或被替換。'],
+ summonBird:['星羽靈鳥遠程發射羽刃，會被牆阻擋；存活時同鍵消耗 10 MP 指令貫穿最多三敵，依序 100%／70%／50%。','存活直到死亡或被替換。'],
+ summonGolem:['高血量樹靈嘲諷附近普通魔物；存活時同鍵消耗 12 MP 指令震地，半徑 85、至多三個額外目標、可打斷普通敵人。首領不受打斷。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
  summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、加速受攻速預算限制。']
 };
 const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP。設定啟用兩段蓄力時，長按滿 1 秒放開狙擊單一敵人，滿 2 秒放開貫穿最多三敵，傷害依序為蓄力傷害的 100%、40%、20%；不觸發主動狙擊或疾風穿透的專屬聯攜。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
@@ -61,7 +62,11 @@ export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
  if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':job==='mage'?'靈力彈':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
  const s=skillCatalog(job)[index],rank=skillUpgradeStats(kitRank(profile,job,index)),evo=evolutionUnlocked(profile,job,index)?evolutionFor({job,profile},index):null,pet=SUMMONS[s.kind];
- let [description,duration]=desc[s.kind]||[s.description,'單次命中或有條件的持續效果'];if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.kind)+(kitLearned(profile,job,s.kind)?'（已習得）':'（未習得，可試看）');if(job==='warrior'&&s.kind==='guard'){description+=' 區網合作中同時嘲諷 260 距離內可視敵人（含首領）4 秒。';}let damage=s.damage?String(s.damage):'無基礎傷害';
+ let [description,duration]=desc[s.kind]||[s.description,'單次命中或有條件的持續效果'];
+ if(s.kind==='dreamDeploy'){description+=' 基礎部署距離 380，守陣半徑 '+(72+8*(rank.level-1)+(evo?.mods?.r||0))+'。';duration='到場後 3 秒（可由天賦延長）';}
+ if(s.kind==='dreamProtect'){description+=' 可選擇距本人 420 以內且視線可達的夢靈。';duration='基礎 3 秒／一次；超時失效';}
+ if(s.kind==='dreamBurst')description+=' 基礎半徑 115；由實際命中消耗夢印。';
+if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.kind)+(kitLearned(profile,job,s.kind)?'（已習得）':'（未習得，可試看）');if(job==='warrior'&&s.kind==='guard'){description+=' 區網合作中同時嘲諷 260 距離內可視敵人（含首領）4 秒。';}let damage=s.damage?String(s.damage):'無基礎傷害';
  if(s.kind==='triple')damage+='（三箭合計，皆命中時）';
  else if(s.kind==='summonResonance')damage=s.damage+'%（召喚獸傷害增益）';
  else if(pet)damage=pet.damage+'（每次攻擊基礎值）';
@@ -77,7 +82,7 @@ export function guideEntry(job,index,profile=freshProfile()){
  else if(pet)upgrade='目前 Lv.'+rank.level+'：新召喚傷害 +'+rank.damagePercent+'%、HP +'+round(rank.damagePercent/2)+'%';
  else if(s.kind==='summonResonance')upgrade='目前 Lv.'+rank.level+'：增傷 '+round(s.damage*rank.damageMultiplier)+'%（基礎＋強化）';
  else if(s.heal)upgrade='目前 Lv.'+rank.level+'：'+(s.damage?'傷害與':'')+'治癒量 +'+rank.damagePercent+'%';
- return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+' 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval}:null,evolutions:(evolutions[job][index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index),available:evolutionUnlocked(profile,job,index)}))};
+ return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+' 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval,commandCost:SUMMON_COMMAND_COST[s.kind]}:null,evolutions:(evolutions[job][index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index),available:evolutionUnlocked(profile,job,index)}))};
 }
 // Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
 export function skillPreviewArena(job,index,profile=freshProfile()){
@@ -98,7 +103,7 @@ export function skillPreviewArena(job,index,profile=freshProfile()){
  if(kind==='pureDew')p.terrainSlow=3;
  if(kind==='summonResonance'){for(const a of ['skill','skill1']){setInput(g,p.id,{action:a,aimX:e.x,aimY:e.y});step(g,.05);}p.mp=p.maxMp;g.fx=[];}
  const action=index<0?'attack':index===0||classHasKit(job)&&index>=4?'skill':'skill'+index;
- return {g,p,e,action,kind,started:false,elapsed:0,duration:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
+ return {g,p,e,action,kind,started:false,elapsed:0,duration:SUMMONS[kind]?10.6:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
 }
 // Read-only archer evolution demos. Use the unlock level and a disposable
 // profile; never equip or apply points to the player's real character.
@@ -139,6 +144,12 @@ export function tickSkillPreview(d,dt){
  if(d.sequence&&d.p.job!=='mage'){tickOtherCombo(d,delta);return d.elapsed<d.duration;}
  if(d.sequence){const action=d.sequence[d.nextCast];if(action&&d.elapsed>=action.at){d.started=true;d.nextCast++;setInput(d.g,d.p.id,{action:action.action,aimX:action.kind==='starShift'?d.p.x+80:d.e.x,aimY:action.kind==='starShift'?d.p.y-55:d.e.y});}step(d.g,delta);setInput(d.g,d.p.id,{});if(d.combo&&d.g.fx.some(f=>matchesComboEffect(d.combo,f)))d.triggered=true;return d.elapsed<d.duration;}
  if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}
+ if(SUMMONS[d.kind]&&d.started&&!d.commandShown&&d.elapsed>1&&d.p.summons?.some(s=>s.summonKind===d.kind&&s.hp>0)&&d.p.cooldowns[d.action]<=0&&!(d.p.skillFloorUntil?.[d.action]>d.g.time)){
+  d.commandShown=true;setInput(d.g,d.p.id,{action:d.action,aimX:d.e.x,aimY:d.e.y});
+ }
+ if(d.kind==='dreamProtect'&&d.p.kitProtect&&!d.protectShown&&d.elapsed>=1){
+  d.protectShown=true;Object.assign(d.e,{trainingDummy:false,frozen:0,cd:999,telegraph:{remaining:.5,total:.5,x:d.p.x,y:d.p.y,radius:55,pattern:'突襲'}});
+ }
  if(d.kind==='trap'&&d.elapsed>=1.2&&d.p.traps.length)d.e.x=d.p.x+52;
  step(d.g,delta);setInput(d.g,d.p.id,{});
  return d.elapsed<d.duration;

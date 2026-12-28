@@ -1020,7 +1020,7 @@ export function step(g,seconds){
    if(q.delay>0){q.delay-=dt;if(q.delay>0)continue;}
    if(q.type==='foxfire'){const target=g.enemies.find(e=>e.id===q.target&&e.hp>0&&!venomHidden(e)&&sight(q.x,q.y,e.x,e.y,g.walls));if(target){[q.dx,q.dy]=unit(target.x-q.x,target.y-q.y);}}
    const distance=Math.min(q.left,q.speed*dt),steps=Math.max(1,Math.ceil(distance/9)),inc=distance/steps;
-   const contactOrder=q.type==='archerChargeArrow'?[...g.enemies].sort((a,b)=>(a.x-b.x)*q.dx+(a.y-b.y)*q.dy):g.enemies;
+   const contactOrder=(q.type==='archerChargeArrow'||q.kind==='summonCommandBird')?[...g.enemies].sort((a,b)=>(a.x-b.x)*q.dx+(a.y-b.y)*q.dy):g.enemies;
    for(let j=0;j<steps&&!q.done;j++){
     const nx=q.x+q.dx*inc,ny=q.y+q.dy*inc;
     if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,g.walls,4)){impactProjectile(q,p,q.x,q.y);q.done=true;break;}
@@ -1031,6 +1031,7 @@ export function step(g,seconds){
      const waveBefore=e.hp;
      const chargedArrow=q.type==='archerChargeArrow',secondary=chargedArrow&&q.hitIds.length>0,weight=chargedArrow?archerChargeWeight(q.chargeTier,q.hitIds.length):q.kind==='summonCommandBird'?[1,.7,.5][Math.min(2,q.hitIds.length)]:1;
      hit(e,p,q.damage*weight,q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10,...(secondary?{chargeSecondary:true}:{} )});
+     if(q.kind==='summonCommandBird'&&e.hp<waveBefore)flash('summonFeatherImpact',e.x,e.y,21,p.id,{ttl:.28,facing:q.angle});
      if(chargedArrow&&e.hp<waveBefore)flash('archerChargeContact',e.x,e.y,0,p.id,{ttl:.25,tier:q.chargeTier,facing:q.angle});
      if(q.type==='warriorWave'&&e.hp<waveBefore){
       if(q.chargeTier===2&&chargePushAllowed(e)){e.recoil={dx:q.dx,dy:q.dy,left:BASIC_CHARGE.push,time:.18};}

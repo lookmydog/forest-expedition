@@ -300,7 +300,7 @@ export const CLASS_EXTRA=Object.freeze({
    "kind": "dreamDeploy",
    "stage": "forest",
    "unlock": "通關暮色森林",
-   "description": "命令現存夢靈移至指定安全落點，守陣 3 秒，範圍內攻擊；以正常移動速度到場、不瞬移、不跨牆、不超出主人牽引距離。"
+   "description": "命令現存夢靈移至指定安全落點，守陣 3 秒，範圍內攻擊；以正常移動速度到場，不跨牆。明確攻擊指令優先，結束後返回尚未逾時的夢陣，不重新計算守陣時間。"
   },
   {
    "name": "靈魂換位",

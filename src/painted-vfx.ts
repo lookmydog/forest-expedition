@@ -1,3 +1,4 @@
+import {summonVisual,summonShot} from './summoner-visual.mjs';
 import {archerChargeShot} from './archer-basic-charge.mjs';
 import {foxVisualLayout} from './fox-visual.mjs';
 import {classPaintLayout} from './class-reach.mjs';
@@ -153,8 +154,15 @@ export class PaintedVfx {
   const pose=archerFlashPose(f,art,this.reduced.matches);
   return this.draw(archerGroundLayer(f,l)?'ground':'impact',art,l.x,l.y,1,f.kind==='trap'?.84:.93,l.angle,undefined,f.starLinked?undefined:f.archerTint,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
+ summonCast(f:any){const art=summonVisual(f,effectProgress(f));if(!art)return false;let drawn=false;
+  for(const l of art){if(l.brush!==undefined){drawn=this.worldBrush(l.brush,l.x,l.y,l.width,l.height,l.opacity*Math.min(1,(1-effectProgress(f))*2.6),l.angle,true)||drawn;continue;}const pose=effectPose(l.art,effectProgress(f),this.reduced.matches);
+   drawn=this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,l.tint,{...pose,size:1,angle:0},{width:l.width,height:l.height})||drawn;}
+  return drawn;
+ }
  shot(q:any,job:string,t:number){
-  if(q.delay>0)return false;const charge=archerChargeShot(q,t,this.reduced.matches);if(charge)return this.draw('shot',charge.art,charge.x,charge.y,1,.99,charge.angle,undefined,undefined,undefined,{width:charge.width,height:charge.height});if(q.type==='warriorWave'){const art=(q.chargeTier===2?'warriorWaveGold':'warriorWaveSilver')+(this.reduced.matches||Math.floor(t/100)%2===0?'A':'B');return this.draw('shot',art,q.x,q.y-15,1,.97,q.angle||0,undefined,undefined,undefined,{width:48,height:54});}if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
+  if(q.delay>0)return false;const sShot=summonShot(q);if(sShot){const pose=sShot.vertical?effectPose(sShot.art,this.reduced.matches?.25:.25+(Math.floor(t/90)%2)*.25,this.reduced.matches):null;
+   return this.draw('shot',sShot.art,sShot.x,sShot.y,1,.97,sShot.angle,undefined,sShot.tint,pose?{...pose,size:1,angle:0,alpha:1}:undefined,{width:sShot.width,height:sShot.height});}
+  const charge=archerChargeShot(q,t,this.reduced.matches);if(charge)return this.draw('shot',charge.art,charge.x,charge.y,1,.99,charge.angle,undefined,undefined,undefined,{width:charge.width,height:charge.height});if(q.type==='warriorWave'){const art=(q.chargeTier===2?'warriorWaveGold':'warriorWaveSilver')+(this.reduced.matches||Math.floor(t/100)%2===0?'A':'B');return this.draw('shot',art,q.x,q.y-15,1,.97,q.angle||0,undefined,undefined,undefined,{width:48,height:54});}if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
   if(q.type==='rain'){if(!archerRainVisible(q))return true;return this.draw('shot','archerRainA',q.x,q.y,q.radius/.487,.94,0,undefined,archerVisualTint('rain',q.mods),{...rainPose(q,this.reduced.matches),size:1,angle:0});}
   const aShot=archerShotLayout(q,job);if(aShot)return this.draw('shot',aShot.art,aShot.x,aShot.y,1,.97,aShot.angle,undefined,aShot.tint,{...projectilePose(aShot.art,t,this.reduced.matches),size:1,angle:0},{width:aShot.width,height:aShot.height});
   const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:q.type==='summonFeather'?68:q.kind==='backshot'?84:61,
