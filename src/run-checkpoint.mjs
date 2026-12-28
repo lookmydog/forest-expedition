@@ -9,6 +9,8 @@ export const RUN_CHECKPOINT_KEY='forest-expedition-active-run-v1';
 const VERSION=1,MAX_BYTES=900000,activePhases=new Set(['playing','passage','explore','choice']);
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0')};
 const profileStamp=(profile,job)=>hash(JSON.stringify(sanitizeProfile(profile,job)));
+const legacyStamp=(profile,job)=>hash(JSON.stringify(sanitizeProfile(profile,job,{legacyPointLedger:true})));
+const matchesTarget=(p)=>[profileStamp(p.state.players[0].profile,p.job),legacyStamp(p.state.players[0].profile,p.job)].includes(p.target);
 const validNum=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export const isActiveRun=g=>!!(g?.expedition&&!g.camp&&!g.training&&!g.party&&!g.fenrirLab&&g.players?.length===1&&g.players[0].id==='solo'&&g.players[0].hp>0&&activePhases.has(g.phase));
@@ -36,15 +38,16 @@ export function parseRunCheckpoint(raw){
  const outer=JSON.parse(raw);
  if(typeof outer?.payload!=='string'||outer.payload.length>MAX_BYTES||outer.checksum!==hash(outer.payload))throw Error('遠征暫存校驗失敗');
  const p=JSON.parse(outer.payload);
- if(p?.version!==VERSION||!validNum(p.at,0,1e15)||typeof p.owner!=='string'||!p.owner||!validate(p.state)||p.state.players[0].job!==p.job||!/^\w{8}$/.test(p.base)||p.target!==profileStamp(p.state.players[0].profile,p.job))throw Error('遠征暫存不相容');
+ if(p?.version!==VERSION||!validNum(p.at,0,1e15)||typeof p.owner!=='string'||!p.owner||!validate(p.state)||p.state.players[0].job!==p.job||!/^\w{8}$/.test(p.base)||!matchesTarget(p))throw Error('遠征暫存不相容');
  return p;
 }
 export function readRunCheckpoint(storage){
  let raw;try{raw=storage.getItem(RUN_CHECKPOINT_KEY)}catch{return {status:'unavailable'}}
  try{
   if(raw===null)return {status:'empty'};
-  const record=parseRunCheckpoint(raw),stamp=profileStamp(storageProfile(storage,record.job),record.job);
-  return {status:stamp===record.target||stamp===record.base?'ready':'stale',record};
+  const record=parseRunCheckpoint(raw),stored=storageProfile(storage,record.job);
+  const stamp=profileStamp(stored,record.job),old=legacyStamp(stored,record.job),target=profileStamp(record.state.players[0].profile,record.job);
+  return {status:[record.base,record.target,target].includes(stamp)||[record.base,record.target].includes(old)?'ready':'stale',record};
  }catch{return {status:'invalid'};}
 }
 export function writeRunCheckpoint(storage,g,owner,{claim=false,requireOwned=false,now=Date.now()}={}){
@@ -71,6 +74,7 @@ export function restoreRunCheckpoint(record){
  // Re-associate all copies with the canonical graph rune event. The engine's
  // weak-map input queue is fresh on the restored game; held touch/keys aren't saved.
  const g=structuredClone(record.state),m=g.graph;
+ const p=g.players[0];p.profile=sanitizeProfile(p.profile,p.job);
  if(m?.runeEvent){
   for(const room of [g.room,g.detour?.room,...Object.values(m.states).map(s=>s.room)]){
    if(room?.graphEvent&&room.event==='puzzle')room.puzzle=m.runeEvent;

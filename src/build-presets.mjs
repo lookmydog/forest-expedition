@@ -1,6 +1,6 @@
 import {classHasKit,kitIds,kitRank,kitLearned,kitExtraSpent,validKitLoadout,sanitizeKitLoadout,kitStoredLoadout} from './class-kits.mjs';
 import {warriorExtraSpent,warriorRank,warriorSkillLearned,WARRIOR_IDS,validWarriorLoadout,sanitizeWarriorLoadout} from './warrior-kit.mjs';
-import {sanitizeProfile,specialtyAllowed,monsterCards} from './engine.mjs';
+import {sanitizeProfile,specialtyAllowed,monsterCards,skillPointLedger} from './engine.mjs';
 import {talentSpent,sanitizeTalents} from './talents.mjs';
 import {evolutions,evolutionUnlocked} from './builds.mjs';
 const slots=['weapon','armor','accessory'];
@@ -37,7 +37,7 @@ export function applyPreset(profile,job,preset){
   if(!Array.isArray(preset.warriorRanks)||preset.warriorRanks.length!==8||preset.warriorRanks.some((n,i)=>!Number.isInteger(n)||n<0||n>3||n>0&&!warriorSkillLearned(profile,WARRIOR_IDS[i])))return fail('配置中的技能強化無效或尚未習得');
   upgrades=preset.warriorRanks.slice(0,4);extraRanks=preset.warriorRanks.slice(4);
  }
- const totalBudget=Math.min(profile.level-1,profile.points+talentSpent(profile,job)+profile.upgrades.reduce((a,b)=>a+b,0)+kitExtraSpent(profile));
+ const totalBudget=skillPointLedger(profile,job).earned;
  const budget=totalBudget-upgrades.reduce((a,b)=>a+b,0)-warriorExtraSpent({warriorExtraRanks:extraRanks});
  const requested=Object.values(preset.talents);
  if(requested.some(n=>!Number.isInteger(n)||n<=0))return fail('天賦配置不正確');

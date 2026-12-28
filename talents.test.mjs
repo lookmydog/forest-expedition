@@ -48,7 +48,8 @@ test('migration, job isolation, prerequisites and backup roundtrip preserve vali
  const valid=build('mage',{m_ice:3,m_storm:2,m_chain:2});const malformed={...valid,talents:{...valid.talents,w_armor:3,a_aim:3,unknown:99,m_guard:2}};
  const cleaned=sanitizeProfile(malformed,'mage');assert.deepEqual(cleaned.talents,valid.talents);assert.equal(cleaned.points,valid.points);
  assert.deepEqual(sanitizeProfile({...valid,level:4},'mage').talents,{});
- assert.deepEqual(sanitizeProfile({...valid,points:29},'mage').talents,{});
+ // An inflated free-point field is discarded rather than deleting valid purchases.
+ const reconciled=sanitizeProfile({...valid,points:29},'mage');assert.deepEqual(reconciled.talents,valid.talents);assert.equal(reconciled.points,valid.points);
  assert.deepEqual(sanitizeProfile({...valid,talents:{m_chain:2}},'mage').talents,{});
  const profiles=Object.fromEntries(jobs.map(j=>[j,j==='mage'?valid:build(j,{})]));const raw=makeBackup(profiles,1234),decoded=parseBackup(raw);assert.deepEqual(decoded.profiles.mage.talents,valid.talents);assert.equal(decoded.profiles.mage.points,valid.points);
  const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
