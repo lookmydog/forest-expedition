@@ -1,3 +1,4 @@
+import {ROSE_PATTERNS,ROSE_RETURN,ROSE_FEATHER} from './black-rose.mjs';
 import {ROOT_PATTERNS,ROOT_SPORE} from './ancient-root.mjs';
 import {AMBER_PATTERNS,AMBER_BURST,AMBER_BREAK,AMBER_PULSE} from './amber-beetle.mjs';
 import {VENOM_PATTERNS,VENOM_BOLT,VENOM_GEYSER} from './venom-serpent.mjs';
@@ -19,7 +20,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='hurt')return 'hurt';
  if(f.kind==='enemy'){
   if(f.text?.includes('階段'))return null; // separately tracked boss transition
-  if(f.pattern===ROOT_PATTERNS[2])return 'heavy';if(f.pattern===ROOT_SPORE||ROOT_PATTERNS.includes(f.pattern))return 'enemyStrike';if(f.pattern===AMBER_BURST||f.pattern===AMBER_BREAK||f.pattern===AMBER_PATTERNS[2])return 'heavy';if(f.pattern===AMBER_PULSE||AMBER_PATTERNS.includes(f.pattern))return 'enemyStrike';if(f.pattern===VENOM_PATTERNS[1]||f.pattern===VENOM_PATTERNS[2])return 'heavy';if(f.pattern===VENOM_GEYSER||f.pattern===VENOM_BOLT||f.pattern===VENOM_PATTERNS[0])return 'enemyStrike';if(f.pattern===BLOOM_PATTERNS[2])return 'heavy';if(f.pattern===BLOOM_PATTERNS[1]||f.pattern===BLOOM_SEED)return 'enemyStrike';if(f.pattern===STAR_PATTERNS[3])return 'heavy';if(f.pattern===STAR_METEOR||f.pattern===STAR_BURST)return 'enemyStrike';
+  if(f.pattern===ROSE_PATTERNS[3]||f.pattern===ROSE_PATTERNS[2])return 'heavy';if(f.pattern===ROSE_RETURN||f.pattern===ROSE_FEATHER||ROSE_PATTERNS.includes(f.pattern))return 'enemyStrike';if(f.pattern===ROOT_PATTERNS[2])return 'heavy';if(f.pattern===ROOT_SPORE||ROOT_PATTERNS.includes(f.pattern))return 'enemyStrike';if(f.pattern===AMBER_BURST||f.pattern===AMBER_BREAK||f.pattern===AMBER_PATTERNS[2])return 'heavy';if(f.pattern===AMBER_PULSE||AMBER_PATTERNS.includes(f.pattern))return 'enemyStrike';if(f.pattern===VENOM_PATTERNS[1]||f.pattern===VENOM_PATTERNS[2])return 'heavy';if(f.pattern===VENOM_GEYSER||f.pattern===VENOM_BOLT||f.pattern===VENOM_PATTERNS[0])return 'enemyStrike';if(f.pattern===BLOOM_PATTERNS[2])return 'heavy';if(f.pattern===BLOOM_PATTERNS[1]||f.pattern===BLOOM_SEED)return 'enemyStrike';if(f.pattern===STAR_PATTERNS[3])return 'heavy';if(f.pattern===STAR_METEOR||f.pattern===STAR_BURST)return 'enemyStrike';
   if(f.pattern===WARDEN_PATTERNS[0])return 'enemyStrike';if(f.pattern===WARDEN_PATTERNS[1])return 'moonField';if(f.pattern===WARDEN_ORB)return 'ice';if(f.pattern===WARDEN_PATTERNS[2])return 'heavy';
   if(f.pattern===FOX_BOSS_PATTERNS[0])return 'foxOrbit';if(f.pattern===FOX_BOSS_PATTERNS[1])return 'foxCharm';if(f.pattern===FOX_PILLAR||f.pattern===FOX_GHOST)return 'fire';if(f.pattern===FOX_BOSS_PATTERNS[2])return 'heavy';
   if(frostBearPattern(f.pattern))return 'ice';

@@ -1,3 +1,4 @@
+import {ROSE_INK_ATLAS,ROSE_INK_CELL} from './black-rose-view';
 import {ROOT_INK_ATLAS,ROOT_INK_CELL} from './ancient-root-view';
 import {AMBER_INK_ATLAS,AMBER_INK_CELL} from './amber-beetle-view';
 import {VENOM_INK_ATLAS,VENOM_INK_CELL} from './venom-serpent-view';
@@ -21,6 +22,7 @@ import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,cla
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
+ scene.load.spritesheet(ROSE_INK_ATLAS,'/art/battle/rose-ink-effects.webp',{frameWidth:ROSE_INK_CELL,frameHeight:ROSE_INK_CELL});
  scene.load.spritesheet(ROOT_INK_ATLAS,'/art/battle/root-ink-effects.webp',{frameWidth:ROOT_INK_CELL,frameHeight:ROOT_INK_CELL});
  scene.load.spritesheet(AMBER_INK_ATLAS,'/art/battle/amber-ink-effects.webp',{frameWidth:AMBER_INK_CELL,frameHeight:AMBER_INK_CELL});
  scene.load.spritesheet(VENOM_INK_ATLAS,'/art/battle/venom-ink-effects.webp',{frameWidth:VENOM_INK_CELL,frameHeight:VENOM_INK_CELL});
@@ -38,11 +40,11 @@ export function loadPaintedVfx(scene:Phaser.Scene){
 export class PaintedVfx {
  private pool:Record<Layer,Phaser.GameObjects.Image[]>={shot:[],ground:[],impact:[],windup:[]};
  // Separate floor-only pool: never reuse an above-actor sprite with an altered depth.
- private rootFloor:Phaser.GameObjects.Image[]=[];private rootUsed=0;
+ private rootFloor:Phaser.GameObjects.Image[]=[];private rootUsed=0;private roseFloor:Phaser.GameObjects.Image[]=[];private roseUsed=0;
  inkWorld=false;private counts={shot:0,ground:0,impact:0,windup:0,total:0};private limits:any;private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  constructor(private scene:Phaser.Scene,quality:any){this.limits=fxLimits(quality)}
- begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0};this.rootUsed=0}
- end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false);for(let i=this.rootUsed;i<this.rootFloor.length;i++)this.rootFloor[i].setVisible(false)}
+ begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0};this.rootUsed=0;this.roseUsed=0}
+ end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false);for(let i=this.rootUsed;i<this.rootFloor.length;i++)this.rootFloor[i].setVisible(false);for(let i=this.roseUsed;i<this.roseFloor.length;i++)this.roseFloor[i].setVisible(false)}
  private draw(layer:Layer,art:string,x:number,y:number,size:number,alpha:number,angle=0,progress?:number,tint?:number,override?:any,aspect?:{width:number,height:number},inkOverride?:number){
   const a=override||(progress===undefined?null:effectPose(art,progress,this.reduced.matches)),ref=a?.frame||fxFrame(art);
   const brush=inkOverride??inkFrame(art,undefined,undefined),useInk=brush!==null&&this.scene.textures.exists(INK_FX_ATLAS);
@@ -90,6 +92,15 @@ export class PaintedVfx {
  persistent(e:any,t:number){return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,undefined,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
+ }
+ roseSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,_ground=false)=>{
+  // Rose skills and feathers sit between the floor and actors.
+  // The vector projectile core stays readable after the bitmap budget is exhausted.
+  if(alpha<=.01)return true;
+  if(!this.scene.textures.exists(ROSE_INK_ATLAS)||this.counts.total>=this.limits.total||this.roseUsed>=12)return false;
+  this.counts.total++;const i=this.roseUsed++;let obj=this.roseFloor[i];if(!obj){obj=this.scene.add.image(0,0,ROSE_INK_ATLAS,frame).setDepth(1.12);this.roseFloor.push(obj);}
+  if(obj.texture.key!==ROSE_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(ROSE_INK_ATLAS,frame);
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint();return true;
  }
  rootSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,_ground=false)=>{
   // Root fissures, core spirals and spores sit between the floor and actors.
