@@ -150,7 +150,7 @@ export const CLASS_EXTRA=Object.freeze({
    "kind": "foxTail",
    "stage": "forest",
    "unlock": "通關暮色森林",
-   "description": "扇形狐火最多 3 敵，附 4 秒狐焰印記。每敵僅一個本人印記。"
+   "description": "前方帶狀狐火最多 3 敵，附 4 秒狐焰印記。每敵僅一個本人印記。"
   },
   {
    "name": "楓葉妖縛",

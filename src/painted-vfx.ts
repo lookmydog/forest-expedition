@@ -1,3 +1,4 @@
+import {foxVisualLayout} from './fox-visual.mjs';
 import {classPaintLayout} from './class-reach.mjs';
 import {archerPaintLayout,archerShotLayout,archerRainVisible,archerVisualTint,archerGroundLayer} from './archer-reach.mjs';
 import {WORLD_BRUSH_CELL,WORLD_BRUSH_GROUND,WORLD_BRUSH_ATTACK,brushBudget,persistentBrush} from './world-ink-brush.mjs';
@@ -143,6 +144,9 @@ export class PaintedVfx {
   const pose=effectPose(art,effectProgress(f),this.reduced.matches);
   return this.draw('ground',art,l.x,l.y,1,.86,l.angle,undefined,undefined,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
+ foxCast(f:any){const l=foxVisualLayout(f,'fox');if(!l)return false;
+  const pose=effectPose(l.art,effectProgress(f),this.reduced.matches);
+  return this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,l.tint,{...pose,size:1,angle:0},{width:l.width,height:l.height});}
  archerCast(f:any){
   const l=archerPaintLayout(f,'archer'),art=effectArt(f,'archer');if(!l||!art)return false;
   const pose=archerFlashPose(f,art,this.reduced.matches);
