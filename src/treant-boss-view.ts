@@ -1,3 +1,5 @@
+import {BRUSH} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import {forestHand,forestBossFrame} from './forest-showcase.mjs';
 import type Phaser from 'phaser';
 import {attackOutline,attackZones} from './attack-geometry.mjs';
@@ -144,4 +146,4 @@ export function treantFlower(g:G,e:any,t:number){
  if(e.hit>0)g.fillStyle(0xffe0ac,.25).fillEllipse(headX,cy,48,35);
 }
 
-export function treantPelletView(g:G,h:any){const x=h.x,y=h.y-12;line(g,[{x:x-h.dx*19,y:y-h.dy*19},{x,y}],0xf9c77d,3,.78);seed(g,x,y,7,h.angle,.98);}
+export function treantPelletView(g:G,h:any,paint?:WorldPaint){const x=h.x,y=h.y-12;if(paint?.(BRUSH.seed,x-h.dx*12,y-h.dy*12,44,20,.98,h.angle,true))return;line(g,[{x:x-h.dx*19,y:y-h.dy*19},{x,y}],0xf9c77d,3,.78);seed(g,x,y,7,h.angle,.98);}

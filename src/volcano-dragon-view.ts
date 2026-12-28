@@ -1,3 +1,5 @@
+import {fireRingBrush} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
 import {DRAGON_PATTERNS,dragonHazardZone} from './volcano-dragon.mjs';
@@ -23,7 +25,7 @@ function sparks(g:G,x:number,y:number,r:number,p:number,n=15){
 function fireball(g:G,draw:Paint,x:number,y:number,a:number,size:number){
  if(!draw(0,x-Math.cos(a)*size*.22,y-Math.sin(a)*size*.22,size,size*.76,1,a)){g.fillStyle(0xff6419,.94).fillCircle(x,y,size*.18);g.fillStyle(0xffd359,1).fillCircle(x,y,size*.12);}
 }
-export function dragonWarning(g:G,over:G,e:any,q:any,p:number,draw:Paint,cheap:boolean){
+export function dragonWarning(g:G,over:G,e:any,q:any,p:number,draw:Paint,cheap:boolean,brush?:WorldPaint){
  warning(g,over,q,p);
  const mouth=dragonMouth(e,q.angle??0);
  if(q.pattern===DRAGON_PATTERNS[0]){
@@ -53,6 +55,8 @@ export function dragonHazardView(g:G,h:any,e:any,draw:Paint,cheap:boolean){
   sparks(g,ex,ey,60,p,cheap?5:11);
  }else{
   edge(g,h,0xff8a46,.6,2);const r=(z.radius+z.inner)/2;zone(g,z,0xff5b20,.40);
+  const frame=fireRingBrush(z.inner,z.radius);
+  if(frame!==null&&brush?.(frame,z.x,z.y,z.radius*2,z.radius*2,.98,p*.12,true)){edge(g,z,0xffbd76,.80,2);sparks(g,z.x,z.y,r,p,cheap?4:8);return;}
   for(let i=0;i<(cheap?14:24);i++){
    const a=i*TAU/(cheap?14:24),b=a+TAU/(cheap?14:24)*.97,j=3*Math.sin(i*3.1+p*9);
    g.lineStyle(18,0xf5521a,.85).beginPath().arc(z.x,z.y,r+j,a,b).strokePath();

@@ -1,3 +1,5 @@
+import {BRUSH} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
 import {VENOM_PATTERNS,VENOM_BOLT,VENOM_GEYSER,VENOM_RUSH} from './venom-serpent.mjs';
@@ -28,7 +30,7 @@ export function venomHazardView(g:G,h:any,paint:Paint){
  const p=clamp(h.age/h.life),r=h.radius*p;
  paint(3,h.x,h.y,r*2.25,r*2.25,.8,0,true);g.lineStyle(14,0x9d45c5,.38).strokeCircle(h.x,h.y,r);g.lineStyle(3,0xe6b2fc,.9).strokeCircle(h.x,h.y,r);mist(g,h.x,h.y,r,p);
 }
-export function venomRushView(g:G,e:any){const c=e.venomRush;if(!c)return;g.fillStyle(0xac49d3,.18).fillEllipse(e.x,e.y-12,55,48);g.lineStyle(3,0xe9a2ff,.78).strokeEllipse(e.x,e.y+3,40,22);g.lineStyle(4,0xbd7ee3,.8).lineBetween(e.x,e.y,e.x-Math.cos(c.angle)*36,e.y-Math.sin(c.angle)*36);}
+export function venomRushView(g:G,e:any,brush?:WorldPaint){const c=e.venomRush;if(!c)return;const dx=Math.cos(c.angle),dy=Math.sin(c.angle);brush?.(BRUSH.fog,e.x-dx*32,e.y-dy*32,86,34,.80,c.angle,true);g.fillStyle(0xac49d3,.18).fillEllipse(e.x,e.y-12,55,48);g.lineStyle(3,0xe9a2ff,.78).strokeEllipse(e.x,e.y+3,40,22);g.lineStyle(4,0xbd7ee3,.8).lineBetween(e.x,e.y,e.x-Math.cos(c.angle)*36,e.y-Math.sin(c.angle)*36);}
 export function venomImpact(g:G,f:any,paint:Paint){if(f.soundOnly)return;const p=effectProgress(f),a=clamp(1-p);
  if(f.pattern===VENOM_GEYSER){const r=f.radius;paint(2,f.x,f.y-r*.58,r*2.2,r*2.8,Math.min(1,a*1.5),0,false);g.lineStyle(2,0xf7a1cd,.7*a).strokeCircle(f.x,f.y,r);mist(g,f.x,f.y,r,p);}
  else if(f.pattern===VENOM_PATTERNS[1]){paint(1,f.x,f.y,f.radius*2.2,f.radius*2.2,a,0,true);paint(2,f.x,f.y-18,100,135,a*.75);for(let i=0;i<18;i++){const t=i*TAU/18,d=f.radius*(.30+p*.72);g.fillStyle(i%3?0x77523a:0xb775c7,a*.85).fillEllipse(f.x+Math.cos(t)*d,f.y+Math.sin(t)*d-12*Math.sin(p*Math.PI),6+i%6,4+i%3);}mist(g,f.x,f.y,f.radius,p);}

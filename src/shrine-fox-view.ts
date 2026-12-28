@@ -1,3 +1,5 @@
+import {fireRingBrush} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {attackOutline,attackZones} from './attack-geometry.mjs';
 import {FOX_BOSS_PATTERNS,FOX_PILLAR,FOX_GHOST,FOX_RING_RADII,foxShotPoint} from './shrine-fox.mjs';
@@ -15,18 +17,18 @@ function trail(g:G,h:any,start:number,end:number,alpha:number){const c=palette[h
 function leaves(g:G,x:number,y:number,r:number,p:number,n=10){for(let j=0;j<n;j++){const a=j*2.4+p*2.1,d=r*(.35+.65*((j*17%11)/10))*clamp(.45+p),xx=x+Math.cos(a)*d,yy=y+Math.sin(a)*d-15*p;g.fillStyle(j%2?0xffc064:0xc95b37,.82*clamp(1-p));g.fillTriangle(xx-3,yy,xx+3,yy-5,xx+6,yy+3);}}
 const ringColors=[0xff6657,0xffc451,0xea80ff];
 function annulus(g:G,x:number,y:number,r:number,inner:number,color:number,alpha:number){if(inner>0)g.lineStyle(r-inner,color,alpha).strokeCircle(x,y,(r+inner)/2);else g.fillStyle(color,alpha).fillCircle(x,y,r);}
-function fireRing(g:G,q:any,p:number,impact=false,paint?:Paint){
+function fireRing(g:G,q:any,p:number,impact=false,paint?:Paint,brush?:WorldPaint){
  const i=q.ringIndex??0,r=q.radius,inner=q.inner||0,c=ringColors[i]||ringColors[0],a=impact?clamp(1-p):1;
  annulus(g,q.x,q.y,r,inner,c,(impact?.34:.12)*a);
  if(!impact){const fillR=r-(r-inner)*clamp(p);annulus(g,q.x,q.y,r,fillR, c,.20);for(const [j,rr] of FOX_RING_RADII.entries())g.lineStyle(j===i?3.5:1.7,ringColors[j],j===i?.98:.50).strokeCircle(q.x,q.y,rr);}
  else{
-  const m=(r+inner)*.5,width=r-inner,rr=inner?m:r*.48,count=i===0?16:i===1?13:8,swell=clamp(p*6),height=.48+.52*swell;
-  g.lineStyle(Math.max(4,width*.24),c,.64*a).strokeCircle(q.x,q.y,m);
+  const m=(r+inner)*.5,width=r-inner,rr=inner?m:r*.48,frame=fireRingBrush(inner,r),painted=frame!==null&&brush?.(frame,q.x,q.y,r*2,r*2,Math.min(1,a*1.65),p*.13,true),count=painted?(i===0?8:i===1?7:5):i===0?16:i===1?13:8,swell=clamp(p*6),height=.48+.52*swell;
+  if(!painted)g.lineStyle(Math.max(4,width*.24),c,.64*a).strokeCircle(q.x,q.y,m);
   for(const rad of [r,inner].filter(x=>x>0)){g.lineStyle(6,c,.87*a).strokeCircle(q.x,q.y,rad);g.lineStyle(2.5,0xffefd1,.88*a).strokeCircle(q.x,q.y,rad);}
   for(let j=0;j<count;j++){const theta=j*TAU/count,x=q.x+Math.cos(theta)*rr,y=q.y+Math.sin(theta)*rr;
-   paint?.(3,x,y-width*.27,width*1.52,width*1.82*height,clamp(a*2.2),0);
+   paint?.(3,x,painted?y:y-width*.27,width*(painted?.84:1.52),width*(painted?.95:1.82)*height,clamp(a*2.2),0);
    // ink sparks remain on the actual annulus and don't obscure other layers.
-   g.fillStyle(c,.8*a).fillTriangle(x-8,y,x,y-22*height,x+8,y);
+   if(!painted)g.fillStyle(c,.8*a).fillTriangle(x-8,y,x,y-22*height,x+8,y);
   }
   leaves(g,q.x,q.y,r,p,18);
  }
@@ -51,9 +53,9 @@ export function foxHazardView(g:G,h:any,paint:Paint,t:number,clone?:Clone,ghostP
  if(h.kind==='foxBossPillar'){ring(g,h,clamp(1-h.remaining/.8));return;}
  const a=clamp(h.ttl/.3);g.fillStyle(h.color?0x65bbff:0xff763c,.13*a).fillCircle(h.x,h.y,h.radius);paint(h.color,h.x,h.y-10,58,48,.72*a,Math.sin(t*.002+h.x)*.4-.9,true);g.lineStyle(1.2,palette[h.color],.58*a).strokeCircle(h.x,h.y,h.radius);
 }
-export function foxImpact(g:G,f:any,paint:Paint,clone:Clone,ghostPaint:Paint=paint){const p=effectProgress(f),a=clamp(1-p);
+export function foxImpact(g:G,f:any,paint:Paint,clone:Clone,ghostPaint:Paint=paint,brush?:WorldPaint){const p=effectProgress(f),a=clamp(1-p);
  if(f.pattern===FOX_GHOST){ghostPaint(1,f.x,f.y-12,52*(.7+.35*p),48,clamp(a*2),0);return;}
- if(f.pattern===FOX_BOSS_PATTERNS[2]&&f.ringIndex!=null){fireRing(g,f,p,true,paint);return;}
+ if(f.pattern===FOX_BOSS_PATTERNS[2]&&f.ringIndex!=null){fireRing(g,f,p,true,paint,brush);return;}
  if(f.pattern===FOX_BOSS_PATTERNS[1]){for(const [i,z] of (f.zones||[]).entries()){const d=z.radius*clamp(.22+p*2.5),dx=Math.cos(z.angle),dy=Math.sin(z.angle);if(i!==f.slot&&p<.6)clone(z.x,z.y,160,.6*a,dx<0);paint(2,z.x+dx*d,z.y+dy*d-12,132,105,.95*a,z.angle);leaves(g,z.x+dx*d,z.y+dy*d,66,p,7);}return;}
  if(f.pattern===FOX_PILLAR||f.pattern===FOX_BOSS_PATTERNS[2]){const big=f.pattern===FOX_BOSS_PATTERNS[2],r=f.radius;const swell=clamp(p*5);paint(3,f.x,f.y-r*.74,r*(big?2.5:2.3)*(.6+.4*swell),r*(big?2.8:3.5)*(.35+.65*swell),clamp(a*2.3));g.lineStyle(big?9:4,0xf95a32,.45*a).strokeCircle(f.x,f.y,r*clamp(.12+2*p));g.lineStyle(2.7,0xffdfab,.92*a).strokeCircle(f.x,f.y,r*clamp(.12+2*p));leaves(g,f.x,f.y,r,p,big?20:6);}
 }

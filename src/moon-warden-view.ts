@@ -1,3 +1,5 @@
+import {BRUSH} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {attackOutline,attackZones} from './attack-geometry.mjs';
 import {WARDEN_PATTERNS,WARDEN_ORB,wardenChainReach} from './moon-warden.mjs';
@@ -30,14 +32,14 @@ export function wardenWarning(g:G,over:G,e:any,q:any,p:number,paint:Paint){
  if(q.pattern===WARDEN_PATTERNS[1]){sigil(g,e.x,e.y,80,p);for(const [i,z] of (q.spots||[]).entries()){sigil(g,z.x,z.y,32,p);paint(1,z.x,z.y-24,55,55,.46+.5*p,-Math.PI/2);}return;}
  moonCage(g,q,p);
 }
-export function wardenHazard(g:G,h:any,paint:Paint,t:number){
+export function wardenHazard(g:G,h:any,paint:Paint,t:number,brush?:WorldPaint){
  if(h.kind==='wardenChain'){const a=h.angle,r=wardenChainReach(h,h.age),dx=Math.cos(a),dy=Math.sin(a),tx=h.x+dx*r,ty=h.y+dy*r;
-  g.lineStyle(7,0x7654b7,.25).lineBetween(h.x,h.y,tx,ty);chain(g,h.x,h.y,tx,ty);paint(0,tx-dx*17,ty-dy*17,75,47,.94,a);return;}
+  g.lineStyle(7,0x7654b7,.25).lineBetween(h.x,h.y,tx,ty);const n=Math.max(1,Math.min(6,Math.ceil(r/78)));let all=true;for(let i=0;i<n;i++){const d=(i+.5)*r/n;all=!!brush?.(BRUSH.chain,h.x+dx*d,h.y+dy*d,r/n,22,.95,a,true)&&all;}if(!all)chain(g,h.x,h.y,tx,ty);paint(0,tx-dx*17,ty-dy*17,75,47,.94,a);return;}
  if(h.kind==='wardenOrb'){if(h.delay>0){sigil(g,h.x,h.y,27,.6);return;}const a=h.angle;paint(1,h.x-Math.cos(a)*13,h.y-10-Math.sin(a)*13,73,60,.99,a);g.lineStyle(1.4,0x7ed9fa,.56).strokeCircle(h.x,h.y,h.radius);return;}
  const a=clamp(h.ttl/.35);g.fillStyle(0x6bb6f5,.22*a).fillCircle(h.x,h.y,h.radius);paint(2,h.x,h.y-9,h.radius*2.2,h.radius*1.7,.66*a,0,true);g.lineStyle(2,0x9bedff,.66*a).strokeCircle(h.x,h.y,h.radius);
 }
-export function wardenImpact(g:G,f:any,paint:Paint){const p=effectProgress(f),a=clamp(1-p);
- if(f.kind==='wardenTether'){chain(g,f.fromX,f.fromY,f.x,f.y,false,a);return;}
+export function wardenImpact(g:G,f:any,paint:Paint,brush?:WorldPaint){const p=effectProgress(f),a=clamp(1-p);
+ if(f.kind==='wardenTether'){const dx=f.x-f.fromX,dy=f.y-f.fromY,r=Math.hypot(dx,dy),angle=Math.atan2(dy,dx),n=Math.max(1,Math.min(5,Math.ceil(r/70)));let all=true;for(let i=0;i<n;i++){const t=(i+.5)/n;all=!!brush?.(BRUSH.chain,f.fromX+dx*t,f.fromY+dy*t,r/n,20,a,angle,true)&&all;}if(!all)chain(g,f.fromX,f.fromY,f.x,f.y,false,a);return;}
  if(f.pattern===WARDEN_PATTERNS[1]){sigil(g,f.x,f.y,80,a);return;}
  if(f.pattern===WARDEN_ORB){paint(2,f.x,f.y-14,105*(.7+.3*p),90*(.6+.4*p),clamp(a*2));g.lineStyle(3,0xa2e9ff,.87*a).strokeCircle(f.x,f.y,f.radius*clamp(p*2));return;}
  if(f.pattern===WARDEN_PATTERNS[2]){

@@ -1,3 +1,4 @@
+import {WORLD_BRUSH_CELL,WORLD_BRUSH_GROUND,WORLD_BRUSH_ATTACK,brushBudget,persistentBrush} from './world-ink-brush.mjs';
 import {MAGE_SPIRIT_ORB,isMageSpiritOrb,magePaintLayout,magePoseProgress,mageImpactGeometry,mageContactKind} from './mage-reach.mjs';
 import {warriorImpactGeometry,warriorPaintLayout} from './warrior-reach.mjs';
 import {ROSE_INK_ATLAS,ROSE_INK_CELL} from './black-rose-view';
@@ -23,6 +24,8 @@ import {forestBossFrame} from './forest-showcase.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
+ scene.load.spritesheet(WORLD_BRUSH_GROUND,'/art/battle/world-ink-ground-v2.webp',{frameWidth:WORLD_BRUSH_CELL,frameHeight:WORLD_BRUSH_CELL});
+ scene.load.spritesheet(WORLD_BRUSH_ATTACK,'/art/battle/world-ink-attack-v2.webp',{frameWidth:WORLD_BRUSH_CELL,frameHeight:WORLD_BRUSH_CELL});
  scene.load.image(MAGE_SPIRIT_ORB,'/art/battle/mage-spirit-orb.webp');
  scene.load.spritesheet('forest-showcase-effects','/art/battle/forest-showcase-effects.webp',{frameWidth:FOREST_EFFECT_CELL,frameHeight:FOREST_EFFECT_CELL});
  scene.load.spritesheet(ROSE_INK_ATLAS,'/art/battle/rose-ink-effects.webp',{frameWidth:ROSE_INK_CELL,frameHeight:ROSE_INK_CELL});
@@ -44,10 +47,27 @@ export class PaintedVfx {
  private pool:Record<Layer,Phaser.GameObjects.Image[]>={shot:[],ground:[],impact:[],windup:[]};
  // Separate floor-only pool: never reuse an above-actor sprite with an altered depth.
  private rootFloor:Phaser.GameObjects.Image[]=[];private rootUsed=0;private roseFloor:Phaser.GameObjects.Image[]=[];private roseUsed=0;
+ private worldInkPool:Phaser.GameObjects.Image[]=[];private worldInkUsed=0;private worldInkLimit:number;
  inkWorld=false;private counts={shot:0,ground:0,impact:0,windup:0,total:0};private limits:any;private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
- constructor(private scene:Phaser.Scene,quality:any){this.limits=fxLimits(quality)}
- begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0};this.rootUsed=0;this.roseUsed=0}
- end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false);for(let i=this.rootUsed;i<this.rootFloor.length;i++)this.rootFloor[i].setVisible(false);for(let i=this.roseUsed;i<this.roseFloor.length;i++)this.roseFloor[i].setVisible(false)}
+ constructor(private scene:Phaser.Scene,quality:any){this.limits=fxLimits(quality);this.worldInkLimit=brushBudget(quality.cheap)}
+ begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0};this.rootUsed=0;this.roseUsed=0;this.worldInkUsed=0}
+ end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false);for(let i=this.rootUsed;i<this.rootFloor.length;i++)this.rootFloor[i].setVisible(false);for(let i=this.roseUsed;i<this.roseFloor.length;i++)this.roseFloor[i].setVisible(false);for(let i=this.worldInkUsed;i<this.worldInkPool.length;i++)this.worldInkPool[i].setVisible(false)}
+ // Dedicated bounded pool for critical world effects. All artwork is below
+ // the actor layer (including large boss waves); exact warning lines remain
+ // in Graphics, and the previous cheap path remains the last-resort fallback.
+ worldBrush=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle=0,_ground=true)=>{
+  if(![frame,x,y,w,h,alpha,angle].every(Number.isFinite)||!(w>0&&h>0&&alpha>.01)||this.worldInkUsed>=this.worldInkLimit)return false;
+  const key=frame<32?WORLD_BRUSH_GROUND:WORLD_BRUSH_ATTACK,cell=frame<32?frame:frame-32;
+  if(!Number.isInteger(cell)||cell<0||!this.scene.textures.exists(key)||!this.scene.textures.get(key).has(cell))return false;
+  const i=this.worldInkUsed++;let obj=this.worldInkPool[i];if(!obj){obj=this.scene.add.image(0,0,key,cell).setDepth(1.13);this.worldInkPool.push(obj);}
+  if(obj.texture.key!==key||String(obj.frame.name)!==String(cell))obj.setTexture(key,cell);
+  obj.setOrigin(.5).setPosition(x,y).setDisplaySize(w,h).setRotation(angle).setAlpha(Math.min(1,alpha)).setFlipX(false).clearTint().setVisible(true);return true;
+ };
+ // In busy battles preserve a painted fallback for persistent fields even
+ // if the ordinary GPU pool has reached its per-layer cap.
+ persistentFallback(e:any){const frame=persistentBrush(e.art);if(frame===null)return false;const size=e.range>0?e.range*2:e.size;
+  return this.worldBrush(frame,e.x,e.y,size,size,e.opacity*Math.max(.2,Math.min(1,e.ttl/.45)),e.angle||0,true);
+ }
  private draw(layer:Layer,art:string,x:number,y:number,size:number,alpha:number,angle=0,progress?:number,tint?:number,override?:any,aspect?:{width:number,height:number},inkOverride?:number){
   const a=override||(progress===undefined?null:effectPose(art,progress,this.reduced.matches)),ref=a?.frame||fxFrame(art);
   const brush=inkOverride??inkFrame(art,undefined,undefined),useInk=brush!==null&&this.scene.textures.exists(INK_FX_ATLAS);

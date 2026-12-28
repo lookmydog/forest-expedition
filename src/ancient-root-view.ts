@@ -1,3 +1,5 @@
+import {BRUSH} from './world-ink-brush.mjs';
+type WorldPaint=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean;
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
 import {ROOT_PATTERNS,ROOT_SPORE,rootFissurePose} from './ancient-root.mjs';
@@ -16,11 +18,11 @@ export function rootWarning(g:G,e:any,q:any,p:number,paint:Paint){
  paint(4,q.x,q.y,r*1.9,r*1.9,.48+p*.20,-p*4,true);paint(4,e.x,e.y-8,145,145,.82,-p*7,true);
  for(let i=0;i<10;i++){const a=i*2.39996+p*3,d=r*(1-p*.86)*(.65+i%3*.12);g.fillStyle(i%3?0xb1c86b:0xffd084,.8).fillEllipse(q.x+Math.cos(a)*d,q.y+Math.sin(a)*d,10,5);}
 }
-export function rootHazardView(g:G,h:any,paint:Paint){
- if(h.kind==='rootSpore'){g.fillStyle(0x9cf55a,.34).fillCircle(h.x,h.y,17);g.fillStyle(0xf1ffc1,.97).fillCircle(h.x,h.y,6);g.lineStyle(3,0x8bba55,.8).lineBetween(h.x,h.y,h.x-h.dx*22,h.y-h.dy*22);return;}
+export function rootHazardView(g:G,h:any,paint:Paint,brush?:WorldPaint){
+ if(h.kind==='rootSpore'){if(brush?.(BRUSH.spore,h.x-h.dx*10,h.y-h.dy*10,48,23,.98,h.angle+Math.PI,true))return;g.fillStyle(0x9cf55a,.34).fillCircle(h.x,h.y,17);g.fillStyle(0xf1ffc1,.97).fillCircle(h.x,h.y,6);g.lineStyle(3,0x8bba55,.8).lineBetween(h.x,h.y,h.x-h.dx*22,h.y-h.dy*22);return;}
  const p=cap(h.age/h.life),r=h.radius*p;
  if(h.kind==='rootFissure'){const pose=rootFissurePose(h,h.age),r=pose.radius;for(const base of h.sectors||[]){const z={...base,angle:base.angle+pose.turn};sector(g,{...z,radius:r},1);const d=r*.51;for(const off of [-.63,.63]){const a=z.angle+z.halfAngle*off,x=z.x+Math.cos(a)*d,y=z.y+Math.sin(a)*d;paint(0,x,y-8,Math.max(55,r*1.2),Math.max(50,r*.82),.99,a,true);g.lineStyle(3,0xe77d48,.82).lineBetween(z.x,z.y,x,y);}}return;}
  paint(5,h.x,h.y,r*2.23,r*2.23,1,0,true);g.lineStyle(7,0xd4a75b,.65).strokeCircle(h.x,h.y,r);g.lineStyle(2,0xffe0a0,.96).strokeCircle(h.x,h.y,r);
 }
 export function rootImpact(g:G,f:any,paint:Paint){if(f.soundOnly)return;const p=effectProgress(f),alpha=cap(1-p);if(f.pattern===ROOT_PATTERNS[1]){paint(1,f.x,f.y-40,95,95,alpha,0,true);spores(g,f.x,f.y,32,p);}else if(f.pattern===ROOT_SPORE){paint(1,f.x,f.y-12,52,52,alpha,0,true);}}
-export function rootHealView(g:G,f:any,paint:Paint){const p=effectProgress(f);g.lineStyle(4,0xace57a,.85*(1-p)).lineBetween(f.fromX,f.fromY,f.x,f.y);paint(1,f.x,f.y-10,80,80,1-p,0,true);spores(g,f.x,f.y,35,p);}
+export function rootHealView(g:G,f:any,paint:Paint,brush?:WorldPaint){const p=effectProgress(f),dx=f.x-f.fromX,dy=f.y-f.fromY;if(!brush?.(BRUSH.healStream,(f.x+f.fromX)/2,(f.y+f.fromY)/2,Math.hypot(dx,dy),20,.85*(1-p),Math.atan2(dy,dx),true))g.lineStyle(4,0xace57a,.85*(1-p)).lineBetween(f.fromX,f.fromY,f.x,f.y);paint(1,f.x,f.y-10,80,80,1-p,0,true);spores(g,f.x,f.y,35,p);}
