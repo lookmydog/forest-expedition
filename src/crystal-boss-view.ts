@@ -64,12 +64,12 @@ export function crystalWarning(ground:G,over:G,e:any,q:any,p:number,cheap:boolea
  for(let i=0;i<(cheap?4:8);i++){const u=q.radius*(i+.5)/(cheap?4:8);prism(ground,beamPoint(q,u,0).x,beamPoint(q,u,0).y,2.5+2*p,q.angle+Math.PI/2,.24+.48*p);}
  prism(over,q.x,q.y-22,10+5*p,q.angle+Math.PI/2,.8);
 }
-export function crystalGroundHazard(g:G,h:any,t:number,cheap:boolean,paint?:WorldPaint){
+export function crystalGroundHazard(g:G,h:any,t:number,cheap:boolean,paint?:WorldPaint,showWarning=true){
  if(h.kind==='crystalMine'){
   const p=clamp(1-h.remaining),r=h.radius;
-  g.fillStyle(0x8e7afe,.11).fillCircle(h.x,h.y,r);g.fillStyle(0xe06b66,.23).fillCircle(h.x,h.y,r*p);
+  if(showWarning){g.fillStyle(0x8e7afe,.11).fillCircle(h.x,h.y,r);g.fillStyle(0xe06b66,.23).fillCircle(h.x,h.y,r*p);
   g.lineStyle(2.8,0xff7560,.96).strokeCircle(h.x,h.y,r);
-  g.lineStyle(2,0xffe3a4,.82).beginPath().arc(h.x,h.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*p).strokePath();
+  g.lineStyle(2,0xffe3a4,.82).beginPath().arc(h.x,h.y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*p).strokePath();}
   if(paint?.(BRUSH.mine,h.x,h.y-9,52,55,.98,0,true))return;
   g.fillStyle(0x18264b,.66).fillEllipse(h.x,h.y+3,37,12);
   prism(g,h.x-12,h.y-9,7,-.35,.9);prism(g,h.x+12,h.y-11,8,.32,.94);prism(g,h.x,h.y-15,11,.02,1);return;

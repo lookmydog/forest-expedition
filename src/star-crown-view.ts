@@ -26,11 +26,11 @@ export function starWarning(g:G,e:any,q:any,p:number,paint:Paint){
  if(q.stage==='rain'){for(const z of q.spots||[])stars(g,z.x,z.y,z.radius,p,true);return;}
  stars(g,q.x,q.y,q.radius,p,true);if(p>.70){const n=clamp((p-.70)/.30);paint(2,q.x+(1-n)*135,q.y-(1-n)*190-45,220,220,.84+n*.15);}
 }
-export function starHazardView(g:G,h:any,actors:any[],paint:Paint,t:number,brush?:WorldPaint){
+export function starHazardView(g:G,h:any,actors:any[],paint:Paint,t:number,brush?:WorldPaint,showWarning=true){
  if(h.kind==='starRay'){for(const z of starRays(h,h.age))beam(g,z,true,t,brush);stars(g,h.x,h.y,40,.6);g.lineStyle(4,0xfacb91,.6).strokeCircle(h.x,h.y,65);return;}
  if(h.kind==='starGravity'){stars(g,h.x,h.y,h.radius,0);paint(1,h.x,h.y,h.radius*2.2,h.radius*2.2,.82,h.age*.95,true);for(const r of [103,137])g.lineStyle(2,0xedd3ff,.65).strokeCircle(h.x,h.y,r);for(const s of starSatellites(h))paint(0,s.x,s.y-12,61,61,.97,s.angle*.25);return;}
  if(h.kind==='starLinks'){const owner=actors.find(e=>e.id===h.owner);if(!owner)return;const linked=actors.filter(e=>e.hp>0&&e.starLink===h.owner);for(const z of starLinks(owner,linked))beam(g,z,true,t,brush);for(const s of linked)stars(g,s.x,s.y,35,.6);return;}
- const p=clamp(1-h.ttl/.72);stars(g,h.x,h.y,h.radius,p,true);if(h.ttl<=.72)paint(2,h.x+(1-p)*32,h.y-12-(1-p)*63,76,76,.94);
+ const p=clamp(1-h.ttl/.72);if(showWarning)stars(g,h.x,h.y,h.radius,p,true);if(h.ttl<=.72)paint(2,h.x+(1-p)*32,h.y-12-(1-p)*63,76,76,.94);
 }
 export function starImpact(g:G,f:any,paint:Paint){const p=effectProgress(f),a=clamp(1-p),r=f.radius;
  paint(3,f.x,f.y-12,r*2.15*(.7+p*.3),r*1.85*(.7+p*.3),clamp(a*1.8),0,true);

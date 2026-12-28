@@ -42,11 +42,11 @@ export function dragonWarning(g:G,over:G,e:any,q:any,p:number,draw:Paint,cheap:b
   g.lineStyle(1.3,0xff9c59,.54).lineBetween(q.fromX,q.fromY,q.x,q.y);
  }
 }
-export function dragonHazardView(g:G,h:any,e:any,draw:Paint,cheap:boolean){
+export function dragonHazardView(g:G,h:any,e:any,draw:Paint,cheap:boolean,brush?:WorldPaint,showWarning=true){
  const z=dragonHazardZone(h,h.age),p=clamp(h.age/h.life);
  if(h.kind==='dragonSweep'){
   const outer={shape:'sector',x:h.x,y:h.y,radius:h.radius,angle:h.angle,halfAngle:h.halfAngle};
-  edge(g,outer,0xff8751,.65,2);zone(g,z,0xff702d,.27);edge(g,z,0xffc477,.83,2);
+  if(showWarning)edge(g,outer,0xff8751,.65,2);zone(g,z,0xff702d,.27);edge(g,z,0xffc477,.83,2);
   const m=e?dragonMouth(e,z.angle,2):{x:h.x,y:h.y-62};const ex=h.x+Math.cos(z.angle)*h.radius*.96,ey=h.y+Math.sin(z.angle)*h.radius*.96;
   const a=Math.atan2(ey-m.y,ex-m.x),len=Math.hypot(ex-m.x,ey-m.y);
   if(!draw(1,(m.x+ex)/2,(m.y+ey)/2,len*1.1,Math.min(156,z.radius*Math.sin(z.halfAngle)*3.8),.96,a)){

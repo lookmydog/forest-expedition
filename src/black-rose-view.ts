@@ -16,14 +16,14 @@ export function roseWarning(g:G,e:any,q:any,p:number,paint:Paint){
  if(q.pattern===ROSE_PATTERNS[2]){circle(g,q.x,q.y,q.radius,q.locked?cap(1-q.remaining/(q.lockDuration||1.7)):.20);const r=60+65*p;paint(2,q.x,q.y-r*.18,r,r,.95,0,true);petals(g,q.x,q.y,q.radius*.77,p);return;}
  paint(4,e.x,e.y,460,460,.36+p*.30,p*2,true);g.lineStyle(2.5,0xffcf8a,.84).strokeCircle(e.x,e.y,108+70*p);petals(g,e.x,e.y,210,p);crownGlow(g,e.x,e.y,237,p*2,.9);
 }
-export function roseHazardView(g:G,h:any,paint:Paint){
- if(h.kind==='roseMark'){const p=cap(h.ttl/(h.total||3));g.fillStyle(0x751c39,.25*p).fillCircle(h.x,h.y,h.radius);g.lineStyle(2,0xdd6387,.8).strokeCircle(h.x,h.y,h.radius);paint(3,h.x,h.y,h.radius*1.8,h.radius*1.8,.32+.22*p,0,true);petals(g,h.x,h.y,h.radius*.85,(1-p)*2);return;}
+export function roseHazardView(g:G,h:any,paint:Paint,showWarning=true){
+ if(h.kind==='roseMark'){const p=cap(h.ttl/(h.total||3));if(showWarning){g.fillStyle(0x751c39,.25*p).fillCircle(h.x,h.y,h.radius);g.lineStyle(2,0xdd6387,.8).strokeCircle(h.x,h.y,h.radius);}paint(3,h.x,h.y,h.radius*1.8,h.radius*1.8,.32+.22*p,0,true);petals(g,h.x,h.y,h.radius*.85,(1-p)*2);return;}
  if(h.kind==='roseSweep'){
   const p=cap(h.age/h.life),z=roseSweepZone(h,Math.max(0,h.age-.13),h.age),a=z.angle,d=h.radius*.68;
   sector(g,{...z,halfAngle:Math.max(z.halfAngle,.06)},1);
   paint(0,h.x+Math.cos(a)*d,h.y+Math.sin(a)*d-8,155,155,1,a+Math.PI,true);petals(g,h.x+Math.cos(a)*d,h.y+Math.sin(a)*d,72,p);return;
  }
- if(h.kind==='roseRain'){const p=1-cap(h.ttl/h.total);circle(g,h.x,h.y,h.radius,p);paint(1,h.x,h.y-105*(1-p)-15,94,108,1,0,true);return;}
+ if(h.kind==='roseRain'){const p=1-cap(h.ttl/h.total);if(showWarning)circle(g,h.x,h.y,h.radius,p);paint(1,h.x,h.y-105*(1-p)-15,94,108,1,0,true);return;}
  if(h.delay>0)return;
  // Each projectile has an always-visible vector core; painted feather budget is bounded.
  const a=h.angle,dx=h.dx,dy=h.dy,x=h.x,y=h.y;

@@ -10,18 +10,18 @@ const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motion.matches;
 // Bounded curves only: there are no extra textures, emitters or draw objects per tick.
 // The underlying circle always describes the real simulation radius.
-export function sustainedMotion(g:G,kind:Sustain,x:number,y:number,r:number,ttl:number,t:number,cheap:boolean,animate=true,paint?:(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean){
+export function sustainedMotion(g:G,kind:Sustain,x:number,y:number,r:number,ttl:number,t:number,cheap:boolean,animate=true,paint?:(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle?:number,ground?:boolean)=>boolean,showRange=true){
  const [base,light]=palette[kind],quiet=reduced(),fade=clamp(ttl/.5),time=quiet?0:t*.001,phase=time*(kind==='lava'?2.1:1.2);
  const pool=kind==='poison'||kind==='lava',a=fade*(pool?.24:.085);
  const n=cheap?3:5;
  const pulse=quiet?1:.95+.05*Math.sin(time*3.2+x*.018);
  if(paint?.(groundBrushKind(kind),x,y,r*2*pulse,r*2*pulse,fade*(pool?.94:.75)*pulse,quiet?0:.035*Math.sin(time*1.4+x*.01),true)){
   // Accurate boundary and timer still use the original radius, not the sprite edges.
-  g.lineStyle(1.6,light,pool?.78:kind==='trap'?.72:.55*fade).strokeCircle(x,y,r);
+  if(showRange)g.lineStyle(1.6,light,pool?.78:kind==='trap'?.72:.55*fade).strokeCircle(x,y,r);
   return;
  }
  g.fillStyle(base,a).fillCircle(x,y,r);
- g.lineStyle(1.6,light,pool?.65:(kind==='trap'?.62:.48*fade)).strokeCircle(x,y,r);
+ if(showRange)g.lineStyle(1.6,light,pool?.65:(kind==='trap'?.62:.48*fade)).strokeCircle(x,y,r);
  if(!animate)return;
  for(let j=0;j<n;j++){
   const angle=phase+j*tau/n,rr=r*(.85+.10*Math.sin(time*2+j));
