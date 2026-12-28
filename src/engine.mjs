@@ -1,3 +1,4 @@
+import {BASIC_CHARGE,chargeTier,chargeDamageFactor,chargePushAllowed,basicChargeEvent} from './warrior-basic-charge.mjs';
 import {bossSequenceBusy,advanceBossCadence} from './boss-rhythm.mjs';
 import {chapterMob,chapterMobLimit,chapterMobRest,chapterMobShot,chapterMobRetreat} from './chapter-one-mobs.mjs';
 import {rainLanding,archerVisualTint} from './archer-reach.mjs';
@@ -401,11 +402,11 @@ export function changeLoadout(g,id,cmd){
  return false;
 }
 export function configurePartyCombat(g,levelCap=60){g.partySize=g.players.length;for(const p of g.players){p.syncCap=Math.max(1,Math.min(60,levelCap));stats(p);p.hp=p.maxHp;p.mp=p.maxMp;}return g;}
-export function clearPlayerInput(g,id){inputMap(g).delete(id);}
+export function clearPlayerInput(g,id){inputMap(g).delete(id);const p=g.players.find(p=>p.id===id);if(p)p.basicCharge=null;}
 export function removePlayer(g,id){g.players=g.players.filter(p=>p.id!==id);inputMap(g).delete(id)}
 export function setInput(g,id,v){if(!g.players.some(p=>p.id===id&&!p.disconnected)||!v)return;
  const m=inputMap(g),old=m.get(id)||{actions:[]};const dx=clamp(num(v.dx),-1,1),dy=clamp(num(v.dy),-1,1);
- if(['attack','skill','skill1','skill2','skill3','dash','potion',...(g.party?['revive']:[])].includes(v.action)&&old.actions.length<4){
+ if(['attack','skill','skill1','skill2','skill3','dash','potion',...(g.party?['revive']:[]),'basicStart','basicRelease','basicCancel'].includes(v.action)&&old.actions.length<4){
   const [dirX,dirY]=unit(clamp(num(v.dirX),-1,1),clamp(num(v.dirY),-1,1));
   const directed=!!(dirX||dirY)&&Number.isFinite(v.dirDistance)&&v.dirDistance>0;
   old.actions.push({action:v.action,aimX:num(v.aimX),aimY:num(v.aimY),...(directed?{dirX,dirY,dirDistance:clamp(v.dirDistance,24,440)}:{})});
@@ -921,6 +922,7 @@ function stepPassage(g,seconds){
  return g;
 }
 export function step(g,seconds){
+ if(g.phase!=='playing'||g.partyLobby)for(const p of g.players)p.basicCharge=null;
  if(g.phase==='passage'||g.phase==='explore')return stepPassage(g,seconds);
  if(g.phase!=='playing'||!g.players.length||g.partyLobby)return g;
  let dt=clamp(num(seconds),0,.1);g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
@@ -1022,9 +1024,14 @@ export function step(g,seconds){
     if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,g.walls,4)){impactProjectile(q,p,q.x,q.y);q.done=true;break;}
     q.x=nx;q.y=ny;q.left-=inc;
     for(const e of g.enemies){
-     if(e.hp<=0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e)||q.hitIds.includes(e.id)||Math.hypot(e.x-nx,e.y-ny)>(e.kind==='boss'?33:21)+roseHitAssist(g.stage,e)+(e.ritualAnchor?CORE_HIT_ASSIST:0)+(q.type==='moonBlade'?10:0)||!sight(nx,ny,e.x,e.y,g.walls))continue;
+     if(e.hp<=0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e)||q.hitIds.includes(e.id)||Math.hypot(e.x-nx,e.y-ny)>(e.kind==='boss'?33:21)+roseHitAssist(g.stage,e)+(e.ritualAnchor?CORE_HIT_ASSIST:0)+(q.type==='moonBlade'?10:q.type==='warriorWave'?BASIC_CHARGE.halfWidth:0)||!sight(nx,ny,e.x,e.y,g.walls))continue;
      if(q.type==='fire'||q.type==='foxfire'){impactProjectile(q,p,nx,ny);q.done=true;break;}
+     const waveBefore=e.hp;
      hit(e,p,q.damage*(q.kind==='summonCommandBird'?[1,.7,.5][Math.min(2,q.hitIds.length)]:1),q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10});
+     if(q.type==='warriorWave'&&e.hp<waveBefore){
+      if(q.chargeTier===2&&chargePushAllowed(e)){e.recoil={dx:q.dx,dy:q.dy,left:BASIC_CHARGE.push,time:.18};}
+      flash('warriorWaveHit',e.x,e.y,0,p.id,{ttl:.3,tier:q.chargeTier,facing:q.angle});
+     }
      if(q.type==='vineBolt')flash('vineImpact',e.x,e.y,30,p.id,{ttl:.36,facing:Math.atan2(q.dy,q.dx)});
      if(q.mods?.dot){e.dot=Math.max(e.dot||0,q.mods.dot);e.dotUntil=Math.max(e.dotUntil||0,q.mods.duration);e.dotTick=.8;}if(q.mods?.slow&&!e.ritualAnchor)e.slow=Math.max(e.slow||0,q.mods.slow);
      q.hitIds.push(e.id);if(q.hitIds.length>=q.pierce){q.done=true;break;}
@@ -1053,7 +1060,7 @@ export function step(g,seconds){
   }
   return true;
  }
- for(const p of g.players){if(p.hp<=0)continue;
+ for(const p of g.players){if(p.hp<=0){p.basicCharge=null;continue;}
    const beforeWarden={x:p.x,y:p.y};const cage=g.enemies.find(e=>isMoonWarden(g.stage,e)&&e.hp>0&&e.telegraph?.pattern===WARDEN_PATTERNS[2])?.telegraph;
    p.amberFrozen=Math.max(0,(p.amberFrozen||0)-dt);if(!(p.amberContact>g.time-.15))p.amberExposure=0;p.bloomPollen=Math.max(0,(p.bloomPollen||0)-dt);p.wardenBind=Math.max(0,(p.wardenBind||0)-dt);p.wardenChill=Math.max(0,(p.wardenChill||0)-dt);
    if(fenrirTick(p,dt))flash('fenrirRevert',p.x,p.y,55,p.id,{ttl:.35,text:'狼魂消退'});
@@ -1072,6 +1079,16 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    kitTick(g,p,dt,{hit,flash,livingTargets,healTeam});
    const i=p.disconnected?{dx:0,dy:0,actions:[]}:inputMap(g).get(p.id)||{dx:0,dy:0,actions:[]};
    const mag=Math.min(1,Math.hypot(i.dx,i.dy));const [dx,dy]=unit(i.dx,i.dy),actions=i.actions.splice(0);
+   // External actions override the held basic charge. Even if a skill is on
+   // cooldown, a canceled hold can never fire on a later pointer release.
+   const chargeInterrupted=p.disconnected||!inputMap(g).has(p.id)||p.amberFrozen>0||p.wardenBind>0||!!p.rescueCast||!!p.dodge||!!p.cast||!!p.chargeMotion||actions.some(a=>a.action==='basicCancel'||!basicChargeEvent(a.action)&&a.action!=='attack');
+   if(chargeInterrupted)p.basicCharge=null;
+   if(p.basicCharge&&!p.basicCharge.release&&actionWait(g,p,'attack')===0){
+     const before=chargeTier(p.basicCharge.elapsed);p.basicCharge.elapsed=Math.min(2,p.basicCharge.elapsed+dt);
+     const tier=chargeTier(p.basicCharge.elapsed);if(tier>before)flash('basicChargeReady',p.x,p.y,0,p.id,{ttl:.28,tier});
+   }
+   if(p.basicCharge?.release){if(g.time<=p.basicCharge.until)actions.unshift(p.basicCharge.release);else p.basicCharge=null;}
+
    if(rescueInput(g,p,actions,mag,flash))continue;
    const dodgeInput=actions.find(a=>a.action==='dash');if(dodgeInput&&!p.amberFrozen)beginDodge(g,p,dx||dy?dx:dodgeInput.dirX||0,dx||dy?dy:dodgeInput.dirY||0,bonuses);
    const charging=advanceCharge(p,dt),rolling=advanceDodge(g,p,dt);
@@ -1081,7 +1098,20 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    if(cage)Object.assign(p,wardenCageLimit(beforeWarden,p,cage));
    collectChest(g,p);tickEscort(g,p,dt);
    for(const input of actions){
-     const a=input.action;
+     let a=input.action,charged=0;
+     if(basicChargeEvent(a)){
+      if(p.job!=='warrior')continue;
+      if(a==='basicCancel'){p.basicCharge=null;continue;}
+      if(chargeInterrupted){p.basicCharge=null;continue;}
+      if(a==='basicStart'){if(!p.basicCharge)p.basicCharge={elapsed:0};continue;}
+      const c=p.basicCharge;if(!c)continue;
+      if(actionWait(g,p,'attack')!==0){
+       if(!c.release&&actionWait(g,p,'attack')<=BASIC_CHARGE.tapWindow){c.release=input;c.until=g.time+BASIC_CHARGE.tapWindow+.04;}
+       else if(!c.release)p.basicCharge=null;
+       continue;
+      }
+      charged=chargeTier(c.elapsed);p.basicCharge=null;a='attack';
+     }else if(a==='attack'&&p.basicCharge)continue;
      if(a==='potion'){if(p.potions>0&&p.hp>0&&p.hp<p.maxHp){p.potions--;const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));recordTrainingHealing(g,p.hp-before,'potion');flash('heal',p.x,p.y,42,p.id,{ttl:.9,text:'回復生命 +'+(p.hp-before)})}continue}
      if(p.amberFrozen||a==='dash'||rolling||charging||casting||p.cast||p.chargeMotion||Math.max(p.cooldowns[a]||0,skillFloor(p,a,g.time))>1e-9)continue;
      let tx=input.aimX,ty=input.aimY;const directed=Number.isFinite(input.dirDistance);if(directed){tx=p.x+input.dirX*input.dirDistance;ty=p.y+input.dirY*input.dirDistance;}
@@ -1091,6 +1121,11 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      const line=(range,width)=>g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y,along=x*ax+y*ay;return e.hp>0&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)&&along>=0&&along<range+roseHitAssist(g.stage,e)+(p.job==='lancer'&&e.ritualAnchor?CORE_HIT_ASSIST:0)&&Math.abs(x*ay-y*ax)<width+roseHitAssist(g.stage,e)+(p.job==='lancer'&&e.ritualAnchor?CORE_HIT_ASSIST:0)&&sight(p.x,p.y,e.x,e.y,g.walls)}).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
      if(a==='attack'){
        p.cooldowns.attack=basicCd(p,bonuses);
+        if(charged&&p.job==='warrior'){
+         pose(p,'slash',.24,0);
+         g.projectiles.push({type:'warriorWave',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:BASIC_CHARGE.speed,left:BASIC_CHARGE.range,delay:0,radius:BASIC_CHARGE.halfWidth,damage:atk*chargeDamageFactor(charged,p.cooldowns.attack),statScale:1,kind:'attack',chargeTier:charged,pierce:1,hitIds:[],fromX:p.x,fromY:p.y});
+         flash('warriorWaveLaunch',p.x,p.y,0,p.id,{ttl:.28,facing:p.facing,tier:charged});continue;
+        }
        if(p.job==='lancer'){
         pose(p,'lanceThrust',.24,0);const targets=line(reach+talentValue(p,'l_basicreach'),29).slice(0,3);
         for(const e of targets){const tip=Math.hypot(e.x-p.x,e.y-p.y)>=100;hit(e,p,atk*(tip?1.2+talentValue(p,'l_tip')/100:1),'attack');}

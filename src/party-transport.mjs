@@ -6,7 +6,7 @@ const PUBLIC_ACTOR=new Set(['id','job','x','y','hp','maxHp','mp','maxMp','facing
 export function partyPublicState(g,viewerId){
  const {graph,...game}=g;
  return {...game,graph:graph?{...graph,states:{}}:null,players:g.players.map(p=>{
-  const {profile, ...actor}=p,publicActor=viewerId&&p.id!==viewerId?Object.fromEntries(Object.entries(actor).filter(([k])=>PUBLIC_ACTOR.has(k))):actor;return {...publicActor,profile:{level:profile.level,specialty:profile.specialty}};
+  const {profile, ...actor}=p,publicActor=viewerId&&p.id!==viewerId?Object.fromEntries(Object.entries(actor).filter(([k])=>PUBLIC_ACTOR.has(k))):actor;return {...publicActor,...(viewerId&&p.id!==viewerId&&p.basicCharge&&!p.basicCharge.release?{basicCharge:{elapsed:p.basicCharge.elapsed}}:{}),profile:{level:profile.level,specialty:profile.specialty}};
  }),fx:(g.fx||[]).slice(-45)};
 }
 export function acceptInputSequence(u,seq){if(!Number.isSafeInteger(seq)||seq<1||seq<=(u.lastInput||0))return false;u.lastInput=seq;return true;}

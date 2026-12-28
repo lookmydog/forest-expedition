@@ -153,7 +153,7 @@ export class PaintedVfx {
   return this.draw(archerGroundLayer(f,l)?'ground':'impact',art,l.x,l.y,1,f.kind==='trap'?.84:.93,l.angle,undefined,f.starLinked?undefined:f.archerTint,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
  shot(q:any,job:string,t:number){
-  if(q.delay>0)return false;if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
+  if(q.delay>0)return false;if(q.type==='warriorWave'){const art=(q.chargeTier===2?'warriorWaveGold':'warriorWaveSilver')+(this.reduced.matches||Math.floor(t/100)%2===0?'A':'B');return this.draw('shot',art,q.x,q.y-15,1,.97,q.angle||0,undefined,undefined,undefined,{width:48,height:54});}if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
   if(q.type==='rain'){if(!archerRainVisible(q))return true;return this.draw('shot','archerRainA',q.x,q.y,q.radius/.487,.94,0,undefined,archerVisualTint('rain',q.mods),{...rainPose(q,this.reduced.matches),size:1,angle:0});}
   const aShot=archerShotLayout(q,job);if(aShot)return this.draw('shot',aShot.art,aShot.x,aShot.y,1,.97,aShot.angle,undefined,aShot.tint,{...projectilePose(aShot.art,t,this.reduced.matches),size:1,angle:0},{width:aShot.width,height:aShot.height});
   const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:q.type==='summonFeather'?68:q.kind==='backshot'?84:61,

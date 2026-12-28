@@ -1,6 +1,6 @@
 // Keep physical contacts separate from cooldown/animation state. iOS touch IDs
 // are authoritative; mouse/pen use pointer IDs with global release fallback.
-export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled=()=>true,onAttack=()=>{},onAction=()=>{}}={}){
+export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled=()=>true,onAttack=()=>{},onAction=()=>{},chargeAttack=()=>false,onCharge=()=>{}}={}){
  const active=new Map();
  const key=(kind,id)=>kind+':'+id;
  const isSkill=a=>a.startsWith('skill');
@@ -8,7 +8,7 @@ export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled
  function finish(k,point,commit=false){
   const c=active.get(k);if(!c)return;
   active.delete(k);
-  if(c.action==='attack')hold();
+  if(c.action==='attack'){hold();if(c.charge)onCharge(commit&&enabled(c.action)?'basicRelease':'basicCancel');}
   if(isSkill(c.action)){
    if(![...active.values()].some(t=>t.button===c.button))c.button.classList.remove('aiming');
    if(commit&&enabled(c.action)){const x=point?.clientX??c.currentX,y=point?.clientY??c.currentY;onAction(c.action,{x:x-c.x,y:y-c.y},c.mouse?{x,y}:undefined);}
@@ -17,8 +17,8 @@ export function createCombatContacts(buttons,win,doc,{touchCapable=false,enabled
  function begin(button,kind,id,point){
   const action=button.dataset.action,k=key(kind,id);
   if(!enabled(action)||active.has(k)||[...active.values()].some(c=>c.button===button))return;
-  active.set(k,{button,action,x:point.clientX,y:point.clientY,currentX:point.clientX,currentY:point.clientY,kind,id,mouse:kind==='pointer'&&point.pointerType==='mouse'});
-  if(action==='attack'){hold();onAction(action);}
+  active.set(k,{button,action,x:point.clientX,y:point.clientY,currentX:point.clientX,currentY:point.clientY,kind,id,mouse:kind==='pointer'&&point.pointerType==='mouse',charge:action==='attack'&&chargeAttack()});
+  if(action==='attack'){hold();if(active.get(k).charge)onCharge('basicStart');else onAction(action);}
   else if(isSkill(action))button.classList.add('aiming');
   else onAction(action);
  }

@@ -21,7 +21,7 @@ test('all seven repainted legacy fields preserve four animation IDs and have an 
   for(const c of 'ABCD')assert(fxFrame(k+c));
   assert(persistentBrush(k+'A')!==null);
  }
- assert.equal(FX_ATLASES.length,33);
+ assert.equal(FX_ATLASES.length,34);
 });
 test('common impact and low-budget paths select appropriate painted families; no false ring centre',()=>{
  assert.equal(enemyImpactBrush({owner:'terrain',inner:37,radius:100},'temple').frame,GROUND.moon+16);

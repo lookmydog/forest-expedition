@@ -10,8 +10,8 @@ function setup(job='warrior',party=false){
 test('manual default and settings persisted independently of direction and joystick',()=>{
  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
  assert.equal(readControls(storage).autoAttack,false);
- saveControls(storage,{attackMode:'direction',joystick:'fixed',autoAttack:true});
- assert.deepEqual(readControls(storage),{attackMode:'direction',joystick:'fixed',autoAttack:true});
+ saveControls(storage,{attackMode:'direction',joystick:'fixed',autoAttack:true,warriorHold:'charge'});
+ assert.deepEqual(readControls(storage),{attackMode:'direction',joystick:'fixed',autoAttack:true,warriorHold:'charge'});
  data.set(CONTROL_KEY,JSON.stringify({autoAttack:'yes'}));assert.equal(readControls(storage).autoAttack,false);
 });
 test('auto basic attacks select within actual class range, respect direction, bosses and hidden walls',()=>{

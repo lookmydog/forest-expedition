@@ -1,0 +1,9 @@
+# Warrior two-stage basic charge (first class only)
+
+Settings retain long-press repeat as an alternative. Default warrior long-press is charge, normal attack is released on tap. Normal attacks, movement and skill slots are not changed for any other role. Auto attack is suppressed while the charge contact is held, and resumes after release/recovery. A dodge, other manual action, aim drag, canceled touch, losing focus, room transition, death, bind/freeze or disconnect clears the charge. Release decides the current aim. A short tap near the end of cooldown uses the bounded 220 ms buffer.
+
+The authoritative simulation measures the hold only when attack is available. It caps elapsed at two seconds; no client-provided duration or tier is trusted. After 1 s a silver warrior sword wave travels up to 245 world units; after 2 s it becomes gold and knocks an eligible small target back 34 units. Both hit at most one target, collide with terrain and retain the normal attack cooldown. Bosses, cores, rooted turret summons and training targets cannot receive the added recoil. No forced interruption of Boss attacks, added immunity, MP spending, extra skill slot or changes to existing talents. Normal basic hit processing occurs once after a real contact.
+
+Charge damage factor is capped at 2.4 / 4.2 and also limited by the actual basic cooldown and 74% / 78% continuous basic attack budget (holding time plus recovery). Fixed-seed 60-second single stationary dummy results at Lv 1/30/60: stage 1 ≈75–76% and stage 2 ≈79–80% of uninterrupted normal basic DPS. These are engine measurements, not a full human dungeon run. Actual burst and positioning will differ.
+
+Reused the established warrior watercolor slash bitmap, not the cat's violet blade. New silver/gold derivative frames are bounded and use the authoritative projectile position. Readout and ready sound mirror simulation stage.
