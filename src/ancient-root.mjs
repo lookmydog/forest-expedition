@@ -37,7 +37,8 @@ export function rootBegin(e,q){
 export function rootFissurePose(h,age){
  const grow=h.rotation?ROOT_FISSURE_GROW:h.life;
  const r=h.radius*clamp(age/grow,0,1);
- const turn=(h.rotation||0)*clamp((age-grow)/Math.max(.001,h.life-grow),0,1);
+ const progress=clamp((age-grow)/Math.max(.001,h.life-grow),0,1);
+ const turn=progress===0?0:(h.rotation||0)*progress;
  return {radius:r,turn};
 }
 export function rootZones(h,lo,hi){

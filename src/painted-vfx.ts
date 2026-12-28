@@ -37,10 +37,12 @@ export function loadPaintedVfx(scene:Phaser.Scene){
 }
 export class PaintedVfx {
  private pool:Record<Layer,Phaser.GameObjects.Image[]>={shot:[],ground:[],impact:[],windup:[]};
+ // Separate floor-only pool: never reuse an above-actor sprite with an altered depth.
+ private rootFloor:Phaser.GameObjects.Image[]=[];private rootUsed=0;
  inkWorld=false;private counts={shot:0,ground:0,impact:0,windup:0,total:0};private limits:any;private reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
  constructor(private scene:Phaser.Scene,quality:any){this.limits=fxLimits(quality)}
- begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0}}
- end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false)}
+ begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0};this.rootUsed=0}
+ end(){for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false);for(let i=this.rootUsed;i<this.rootFloor.length;i++)this.rootFloor[i].setVisible(false)}
  private draw(layer:Layer,art:string,x:number,y:number,size:number,alpha:number,angle=0,progress?:number,tint?:number,override?:any,aspect?:{width:number,height:number},inkOverride?:number){
   const a=override||(progress===undefined?null:effectPose(art,progress,this.reduced.matches)),ref=a?.frame||fxFrame(art);
   const brush=inkOverride??inkFrame(art,undefined,undefined),useInk=brush!==null&&this.scene.textures.exists(INK_FX_ATLAS);
@@ -89,13 +91,14 @@ export class PaintedVfx {
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
   return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
  }
- rootSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
-  const layer:Layer=ground?'ground':'impact';
+ rootSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,_ground=false)=>{
+  // Root fissures, core spirals and spores sit between the floor and actors.
+  // Eight fissure branches fit even in cheap mode; honor the global FX cap.
   if(alpha<=.01)return true;
-  if(!this.scene.textures.exists(ROOT_INK_ATLAS)||!claimFx(this.counts,this.limits,layer))return false;
-  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,ROOT_INK_ATLAS,frame).setDepth(ground?1.12:3.6);this.pool[layer].push(obj);}
+  if(!this.scene.textures.exists(ROOT_INK_ATLAS)||this.counts.total>=this.limits.total||this.rootUsed>=8)return false;
+  this.counts.total++;const i=this.rootUsed++;let obj=this.rootFloor[i];if(!obj){obj=this.scene.add.image(0,0,ROOT_INK_ATLAS,frame).setDepth(1.12);this.rootFloor.push(obj);}
   if(obj.texture.key!==ROOT_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(ROOT_INK_ATLAS,frame);
-  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setOrigin(.5).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint().setFlipX(false);return true;
+  obj.setOrigin(.5).setFlipX(false).setPosition(x,y).setDisplaySize(width,height).setRotation(angle).setAlpha(alpha).setVisible(true).clearTint();return true;
  }
  amberSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,ground=false)=>{
   const layer:Layer=ground?'ground':'impact';
