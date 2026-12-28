@@ -1,3 +1,4 @@
+import {chargeTier} from './warrior-basic-charge.mjs';
 import {foxVisualLayout,foxPostCastOutline,foxCaption} from './fox-visual.mjs';
 import {chapterMobShotPose} from './chapter-one-mobs.mjs';
 import {POLISHED_JOBS,classAimGeometry,classImpactGeometry,classPaintLayout} from './class-reach.mjs';
@@ -140,6 +141,7 @@ function bestTrainingLabel(v:any){const b=v?.best,old=v?.legacy;return (b?'新�
 function refreshTrainingBestSetup(){const j=$<HTMLSelectElement>('trainingJob').value||job,scenario=$<HTMLSelectElement>('trainingScenario').value;setText('trainingBestSetup',bestTrainingLabel(trainingBestRecorder.view(j,scenario))+'｜至少 '+TRAINING_BEST_MIN_SECONDS+' 秒，移動魔物／首領完整通關亦列入。');show('warriorKitTraining',classHasKit(j));if(classHasKit(j)){const pr=readProfile(j);trainingSlots[j]??=sanitizeKitLoadout(kitStoredLoadout(pr,j),pr,j,true);renderWarriorSlots($('warriorKitTraining'),pr,trainingSlots[j],true,true,ids=>{trainingSlots[j]=ids;refreshTrainingBestSetup();},i=>skillGuide.open(j,i),j);}}
 
 function queueAction(action:Action,point?:Point){
+ if(action!=='attack')cancelBasicHold();
  const p=state?.players.find((p:any)=>p.id===id);
  if(canInteract(action)&&actions.add(action,point,actionWait(state,p,action)))reflectBufferedInputs();
 }
@@ -155,6 +157,13 @@ function explicitAimPoint(self:any,kind:string,point?:Point){
 const portrait=()=>matchMedia('(orientation:portrait) and (max-width:650px)').matches;
 function stageInfo(){return stages.find(s=>s.id===(state?.stage||stageId))||stages[0]}
 
+let basicPress:string|null=null,basicEvents:string[]=[];
+const chargeEnabled=()=>controlPrefs.warriorHold==='charge'&&state?.players?.find((p:any)=>p.id===id)?.job==='warrior';
+function basicContact(event:string,source='pointer'){
+ if(event==='basicStart'){if(!basicPress&&chargeEnabled()&&canInteract('attack')){basicPress=source;basicEvents.push(event);}return;}
+ if(basicPress!==source)return;basicPress=null;basicEvents.push(event);
+}
+function cancelBasicHold(){if(basicPress||basicEvents.length||state?.players?.find((p:any)=>p.id===id)?.basicCharge){basicPress=null;basicEvents=['basicCancel'];}}
 let autoLastSentAt=-Infinity,inputRoom:any=null,previousInput=0,previousHud=0,lastSaved='',lastLoadout='',heldAttack=false,readyUntil=0,inventoryTab='all',lastRoute='';
 const skillActions=['skill','skill1','skill2','skill3'];
 const profileKey=(j:string)=>'forest-mvp2-profile-'+j;
@@ -538,6 +547,7 @@ function reflectControlPrefs(){
  setText('autoAttackHint',auto?'有敵人在普攻射程時自動出手；技能與閃避仍由你操作，攻擊方向依下方設定。':'點擊或長按普攻鍵出招；可在戰鬥中快速切換。');
  document.querySelector('[data-action="attack"]')?.classList.toggle('autoBasicOn',auto);
 
+ for(const el of document.querySelectorAll<HTMLButtonElement>('[data-warrior-hold]'))el.setAttribute('aria-pressed',String(el.dataset.warriorHold===controlPrefs.warriorHold));
  for(const el of document.querySelectorAll<HTMLButtonElement>('[data-attack-mode]'))el.setAttribute('aria-pressed',String(el.dataset.attackMode===controlPrefs.attackMode));
  for(const el of document.querySelectorAll<HTMLButtonElement>('[data-joystick-mode]'))el.setAttribute('aria-pressed',String(el.dataset.joystickMode===controlPrefs.joystick));
  $('touch').dataset.joystick=controlPrefs.joystick;
@@ -546,6 +556,7 @@ function reflectControlPrefs(){
 function changeControlPrefs(next:any){stopMovement();aim=null;target=null;controlPrefs=saveControls({setItem:(key,value)=>localStorage.setItem(key,value)}, {...controlPrefs,...next});reflectControlPrefs();}
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-auto-attack]'))b.onclick=()=>changeControlPrefs({autoAttack:b.dataset.autoAttack==='auto'});
 $('autoAttackQuick').onclick=()=>{controlPrefs=saveControls({setItem:(key,value)=>localStorage.setItem(key,value)},{...controlPrefs,autoAttack:!controlPrefs.autoAttack});reflectControlPrefs();};
+for(const b of document.querySelectorAll<HTMLButtonElement>('[data-warrior-hold]'))b.onclick=()=>changeControlPrefs({warriorHold:b.dataset.warriorHold});
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-attack-mode]'))b.onclick=()=>changeControlPrefs({attackMode:b.dataset.attackMode});
 for(const b of document.querySelectorAll<HTMLButtonElement>('[data-joystick-mode]'))b.onclick=()=>changeControlPrefs({joystick:b.dataset.joystickMode});
 reflectControlPrefs();
@@ -711,9 +722,9 @@ $('retreat').onclick=()=>{if(mode!=='solo'||!canRetreat(state,id))return;const b
 $('hudClose').onclick=()=>{stopMovement();show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');};
 const map:Record<string,Action>={KeyV:'revive',Space:'attack',KeyQ:'skill',KeyE:'skill1',KeyR:'skill2',KeyF:'skill3',KeyH:'potion',ShiftLeft:'dash',ShiftRight:'dash'};
 const move=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('characterStatsPanel').hidden||!$('settingsPanel').hidden||!$('routePanel').hidden||!$('runeJournal').hidden||!$('runeMechanismPanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code]))queueAction(map[e.code]);});
-window.addEventListener('keyup',e=>keys.delete(e.code));
-function stopMovement(){keys.clear();contacts.reset();heldAttack=false;resetStick();actions.reset();reflectBufferedInputs();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0});}
+window.addEventListener('keydown',e=>{if(!mode||!$('loadout').hidden||!$('hudDetails').hidden||!$('characterStatsPanel').hidden||!$('settingsPanel').hidden||!$('routePanel').hidden||!$('runeJournal').hidden||!$('runeMechanismPanel').hidden||!(map[e.code]||move.includes(e.code)))return;e.preventDefault();keys.add(e.code);if(map[e.code]&&!e.repeat&&canInteract(map[e.code])){if(e.code==='Space'&&chargeEnabled())basicContact('basicStart','keyboard');else queueAction(map[e.code]);}});
+window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space'&&chargeEnabled())basicContact('basicRelease','keyboard');});
+function stopMovement(){keys.clear();contacts.reset();heldAttack=false;basicPress=null;basicEvents=[];resetStick();actions.reset();reflectBufferedInputs();if(mode==='multi')send({type:'input',dx:0,dy:0,aimX:0,aimY:0,action:'basicCancel'});else if(state&&mode==='solo'){const p=state.players?.find((p:any)=>p.id===id);if(p)p.basicCharge=null;setInput(state,id,{dx:0,dy:0,action:'basicCancel'});}}
 window.addEventListener('blur',stopMovement);document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id),true);}});
 const pad=$('stick'), knob=pad.querySelector('i')!;
 const joystick=createJoystick(pad,window,document,(v:{x:number,y:number},travel:number)=>{stick=v;movementHeading=headingVector(v.x,v.y,movementHeading);knob.style.transform=travel?'translate('+v.x*travel+'px,'+v.y*travel+'px)':'';},{
@@ -735,7 +746,7 @@ function canBufferAction(action:string,p:any){return canInteract(action)&&buffer
 const actionButtons=Array.from(document.querySelectorAll<HTMLButtonElement>('[data-action]'));
 const contacts=createCombatContacts(actionButtons,window,document,{
  touchCapable:'ontouchstart' in window||navigator.maxTouchPoints>0,enabled:canInteract,
- onAttack:(held:boolean)=>{heldAttack=held},
+ onAttack:(held:boolean)=>{heldAttack=held},chargeAttack:chargeEnabled,onCharge:basicContact,
  onAction:(action:Action,delta?:Point,mouse?:Point)=>{const point=dragPoint(state?.players.find((p:any)=>p.id===id),delta,mouse);if(point!==null)queueAction(action,point);}
 });
 
@@ -765,15 +776,17 @@ $('rescueAction').onclick=()=>{const p=state?.players.find((q:any)=>q.id===id);i
 function feed(t:number,dt:number){
  if (!state||!mode||mode==='camp')return;
  const self=state.players.find((p:any)=>p.id===id);
- const roomKey=mode==='solo'?state.room:state.partyKit?state.runId+':'+(state.graph?.current||state.wave)+':'+state.phase:state.wave;if(inputRoom!==roomKey){if(inputRoom!==null){actions.reset();contacts.reset();reflectBufferedInputs();}inputRoom=roomKey;if(self)movementHeading={x:Math.cos(self.facing||0),y:Math.sin(self.facing||0)};aim=null;}
+ const roomKey=mode==='solo'?state.room:state.partyKit?state.runId+':'+(state.graph?.current||state.wave)+':'+state.phase:state.wave;if(inputRoom!==roomKey){if(inputRoom!==null){actions.reset();contacts.reset();basicPress=null;basicEvents=[];reflectBufferedInputs();}inputRoom=roomKey;if(self)movementHeading={x:Math.cos(self.facing||0),y:Math.sin(self.facing||0)};aim=null;}
  if(self&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&$('routePanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
  movementHeading=headingVector(dx,dy,movementHeading);
  const directional=controlPrefs.attackMode==='direction';
+ if(contacts.aim||actions.hasPriority()||!canInteract('attack')||self.disconnected||self.amberFrozen>0||self.wardenBind>0)cancelBasicHold();
  let q=actions.take(action=>readyAction(action,self)&&(action!=='attack'||!contacts.aim)),autoTarget:any=null;
- if(!q&&!actions.hasPriority()&&!contacts.aim&&!self.rescueCast&&(heldAttack||keys.has('Space'))&&readyAction('attack',self)&&(mode==='solo'||t-autoLastSentAt>140)){q={action:'attack',point:undefined};autoLastSentAt=t;}
+ const chargeBusy=chargeEnabled()&&(basicPress||heldAttack||keys.has('Space')||basicEvents.length>0||!!self.basicCharge);
+ if(!q&&!actions.hasPriority()&&!contacts.aim&&!self.rescueCast&&!chargeEnabled()&&(heldAttack||keys.has('Space'))&&readyAction('attack',self)&&(mode==='solo'||t-autoLastSentAt>140)){q={action:'attack',point:undefined};autoLastSentAt=t;}
  // Manual actions (including dodge, held attack, skill aim and rescue) take
  // precedence. A generated auto action is never buffered into another room.
- if(!q&&controlPrefs.autoAttack&&!contacts.aim&&!actions.hasPriority()&&readyAction('attack',self)&&(mode==='solo'||t-autoLastSentAt>140)){
+ if(!q&&!chargeBusy&&controlPrefs.autoAttack&&!contacts.aim&&!actions.hasPriority()&&readyAction('attack',self)&&(mode==='solo'||t-autoLastSentAt>140)){
   autoTarget=autoBasicTarget(state,self,directional?movementHeading:null);
   if(autoTarget){q={action:'attack',point:undefined};autoLastSentAt=t;}
  }
@@ -784,8 +797,8 @@ function feed(t:number,dt:number){
  const support=self.job==='flower'?supportPoint(self,kind,direct||q?.point):null;
  const point=support||direct||(q?.point?explicitAimPoint(self,kind,q.point):kind==='dreamDeploy'?{x:self.x+movementHeading.x*145,y:self.y+movementHeading.y*145}:a);
  const input={dx:dx/n,dy:dy/n,aimX:point.x,aimY:point.y,...(direct&&(!support||kind==='bloomField'&&support===direct)?{dirX:direct.dirX,dirY:direct.dirY,dirDistance:direct.dirDistance}:{})};
- if(mode==='solo'){if(checkpointConflict){stopMovement();return;}const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);if(!state.training&&runOwner){const key=state.phase+':'+state.wave+':'+(state.graph?.current||state.room?.name||'')+':'+!!state.detour;if(key!==lastCheckpointRoom){lastCheckpointRoom=key;saveProfile(self,true);}}}}
- else if (q||t-previousInput>45){send({type:'input',...input,action:q?.action});previousInput=t;}
+ if(mode==='solo'){if(checkpointConflict){stopMovement();return;}const remaining=state.phase==='playing'?readyUntil-performance.now():0;show('ready',remaining>0);if(remaining>0){$('ready').textContent='準備出發 · '+Math.ceil(remaining/1000)+(state.variation?' · '+(CONTRACTS[state.variation.contract]?.name||''):'');actions.reset();}else{for(const a of basicEvents.splice(0))setInput(state,id,{...input,action:a});setInput(state,id,{...input,action:q?.action});if($('loadout').hidden&&!document.hidden)for(const delta of simulationSlices(dt))step(state,delta);if(!state.training&&runOwner){const key=state.phase+':'+state.wave+':'+(state.graph?.current||state.room?.name||'')+':'+!!state.detour;if(key!==lastCheckpointRoom){lastCheckpointRoom=key;saveProfile(self,true);}}}}
+ else if (q||basicEvents.length||t-previousInput>45){for(const a of basicEvents.splice(0))send({type:'input',...input,action:a});send({type:'input',...input,action:q?.action});previousInput=t;}
  }
  reflectBufferedInputs();soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;show('autoAttackQuick',!!self&&self.hp>0&&state.phase==='playing'&&!state.partyLobby&&readyUntil<=performance.now());show('runeQuick',!state.combatFocus&&(mode==='solo'||state.partyKit)&&(state.phase==='passage'||state.phase==='explore')&&!!(state.graph||state.room?.puzzle));saveProfile(self);if(!$('loadout').hidden)renderLoadout();if(!$('characterStatsPanel').hidden)renderStatsPanel();
  const contract=CONTRACTS[state.variation?.contract],runPerk=RUN_PERKS[state.variation?.perk];setText('wave',String(endgameRounds(state.endgameMode)>0?ENDGAME_MODES[state.endgameMode]+' · '+state.wave+'/'+endgameRounds(state.endgameMode):state.endgameMode==='abyss'?'無盡深淵 · 第 '+state.wave+' 層':stageInfo().name+' · '+difficultyInfo(state.difficulty??state.hard).name+' · '+(state.graph?'已清 '+graphProgress(state.graph):state.wave)+'/'+(state.totalWaves||3))+(contract?' · '+contract.name:''));setText('runContract',contract?'契約：'+contract.name+' · '+contract.desc:'');setText('runPerk',runPerk?'遠征刻印：'+runPerk.name+' · '+runPerk.desc:'');const gate=state.portal;const dir=(o:any)=>o&&self?(Math.abs(o.x-self.x)<55?'':o.x<self.x?'←':'→')+(Math.abs(o.y-self.y)<55?'':o.y<self.y?'↑':'↓'):'';const branches=state.portals||[],room=state.room,exploring=state.phase==='explore';
@@ -846,7 +859,7 @@ function feed(t:number,dt:number){
  const preferredComboTarget=controlPrefs.attackMode==='direction'?null:target?.id;
  const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):self?.job==='mage'?mageComboHints(self,state,preferredComboTarget):classComboHints(self,state,preferredComboTarget);
  actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,runtime=i>=0&&self?skillRuntime(state,self,i):null,cost=i>=0?(runtime?.cost??skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:runtime?.evo?.name||skill.name;else b.dataset.skillName=runtime?.evo?.name||skill.name;
-    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;label.textContent=self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
+    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;const elapsed=Number(self?.basicCharge?.elapsed||0);const tier=chargeTier(elapsed);b.classList.toggle('basicCharging',!!self?.basicCharge);b.dataset.chargeTier=String(tier);b.style.setProperty('--basic-charge-angle',Math.min(elapsed,2)*180+'deg');label.textContent=self?.basicCharge?(tier===2?'二段就緒':tier===1?'一段 · '+elapsed.toFixed(1)+'s':elapsed.toFixed(1)+'s'):self?.cast?'準備中':controlPrefs.autoAttack?'AUTO':activeJob==='warrior'&&chargeEnabled()?'長按蓄力':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let reportSignature='';
 function renderResultReport(p:any,hasNext:boolean){
@@ -1014,7 +1027,8 @@ class Arena extends Phaser.Scene{
  const caster=state.players.find((p:any)=>p.id===q.owner);if(isMageSpiritOrb(q,caster?.job)){if(!this.paint.spiritOrb(q,battleTime))mageSpiritOrbFallback(g,q);continue;}if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain'&&!archerShotLayout(q,caster?.job))projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
   if(q.type==='rain'){rainMotion(g,q,quality.cheap);continue;}
   const x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0;
-  if(q.type==='moonBlade'){const ang=Math.atan2(dy,dx);g.lineStyle(7,0xb39bff,.60).beginPath().arc(x,y,18,ang-1.25,ang+1.25).strokePath();g.lineStyle(3,0xf3e5ff,.98).beginPath().arc(x,y,19,ang-1.25,ang+1.25).strokePath();g.lineStyle(2,0xbe9cf0,.55).lineBetween(x-dx*26,y-dy*26,x,y);}
+  if(q.type==='warriorWave'){const ang=Math.atan2(dy,dx),col=q.chargeTier===2?0xffbd65:0xd6eeed;g.lineStyle(5,col,.9).beginPath().arc(x,y,22,ang-1.25,ang+1.25).strokePath();}
+  else if(q.type==='moonBlade'){const ang=Math.atan2(dy,dx);g.lineStyle(7,0xb39bff,.60).beginPath().arc(x,y,18,ang-1.25,ang+1.25).strokePath();g.lineStyle(3,0xf3e5ff,.98).beginPath().arc(x,y,19,ang-1.25,ang+1.25).strokePath();g.lineStyle(2,0xbe9cf0,.55).lineBetween(x-dx*26,y-dy*26,x,y);}
   else if(q.type==='fire'){g.fillStyle(0xf59b49,.18).fillCircle(x,y,22);g.fillStyle(0xf87a38,.9).fillCircle(x,y,12);g.fillStyle(0xffd08c).fillCircle(x,y,7);g.fillStyle(0xffefb8).fillCircle(x-dx*2,y-dy*2,3);for(let k=1;k<4;k++)g.fillStyle(0xff9964,.45/k).fillCircle(x-dx*k*9,y-dy*k*9,10-k*2);}
   else if(q.type==='foxfire'){g.fillStyle(0xffac69,.25).fillCircle(x,y,16);g.fillStyle(0xcda0ff,.85).fillCircle(x,y,10);g.fillStyle(0xffe0b3).fillCircle(x,y,5);g.lineStyle(3,0xffc888,.7).lineBetween(x-dx*22,y-dy*22,x,y);}
   else if(q.type==='vineBolt'||q.type==='vine'||(q.type==='bolt'&&caster?.job==='flower')){g.lineStyle(4,0x76b66f,.72).lineBetween(x-dx*27,y-dy*27,x,y);g.fillStyle(0xa7df91,.92).fillTriangle(x+dx*8,y+dy*8,x-dx*7-dy*4,y-dy*7+dx*4,x-dx*7+dy*4,y-dy*7-dx*4);g.lineStyle(2,0xf6d6b2,.86).lineBetween(x-dx*16,y-dy*16,x,y);}
@@ -1049,6 +1063,7 @@ class Arena extends Phaser.Scene{
   const e=state.enemies.find((e:any)=>e.hp>0&&e.id===p.summonTarget);if(e&&p.summonMark>0){g.lineStyle(2,0xd9a8ef,.85).strokeEllipse(e.x,e.y+13,49,18);label(e.x,e.y+26,'夢印','#dfc4f7','12px');}
  }
  for(const p of state.players)castPreparation(g,p,battleTime);
+ for(const p of state.players){if(p.hp>0&&p.basicCharge&&!p.basicCharge.release){const v=p.basicCharge.elapsed,level=chargeTier(v),color=level===2?0xffcd7d:0xdcece4;const ang=p.facing||0;const x=p.x+Math.cos(ang)*20,y=p.y-18+Math.sin(ang)*12;g.lineStyle(2,color,.8).beginPath().arc(x,y,15+level*3,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(v%1|| (level===2?1:0),1)).strokePath();g.fillStyle(color,.24+level*.14).fillCircle(x,y,5+level*2);}}
  for(const e of state.enemies){if(e.difficultyAffix&&e.hp>0){const a=AFFIXES[e.difficultyAffix];if(a){g.lineStyle(2,a.color,.72).strokeEllipse(e.x,e.y+7,42,16);label(e.x,e.y-67,a.name,'#f5e1b0','13px');}}if(e.moonMarks>0){for(let j=0;j<e.moonMarks;j++){g.fillStyle(0xe0bdff,.95).fillCircle(e.x+(j-(e.moonMarks-1)/2)*10,e.y+16,3.4);} }if(e.foxCharm>0){label(e.x,e.y-62,'魅惑','#ffd0f8','14px');}if(e.foxVulnerable>0){g.lineStyle(3,0xf4a0e4,.85).strokeEllipse(e.x,e.y+8,78,18);label(e.x,e.y-110,'易傷 +25%','#ffd0f8','15px');}}
 
  enemyTacticsView(g,state,label);
@@ -1150,7 +1165,7 @@ class Arena extends Phaser.Scene{
   if(animatedImpact(g,f,quality.cheap)){if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
   if(f.kind.startsWith('lance')){const a=Math.min(1,f.ttl/.28),r=f.radius||35,ang=f.facing||0,c=0x9ef0cd;if(f.kind==='lanceSweep'){g.fillStyle(c,.10*a).fillCircle(f.x,f.y,r);for(let i=0;i<3;i++)g.lineStyle(5-i,c,a*.8).beginPath().arc(f.x,f.y,r*(.76+i*.1),ang+i*2.1,ang+i*2.1+2).strokePath();}else if(f.kind==='lanceParry'){g.lineStyle(4,c,a).strokeCircle(f.x,f.y,r);g.lineStyle(2,0xffe8ad,a).beginPath().arc(f.x,f.y,r+7,ang-1.4,ang+1.4).strokePath();}else{const dx=Math.cos(ang),dy=Math.sin(ang);g.fillStyle(c,.18*a).fillTriangle(f.x-dy*20,f.y+dx*20,f.x+dy*20,f.y-dx*20,f.x+dx*r,f.y+dy*r);g.lineStyle(5,c,a*.9).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);g.lineStyle(2,0xfff3c1,a).lineBetween(f.x,f.y,f.x+dx*r,f.y+dy*r);}if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#e0ffdc','18px');continue;}
  if(f.kind==='blessing')blessingLight(g,f,t,particleBudget);else skillParticles(g,f,t,particleBudget);
- if(['dodgeStart','dodgeTrail','chargeStart','chargeTrail','fireLaunch','boltLaunch','arrowLaunch'].includes(f.kind))continue;
+ if(['dodgeStart','dodgeTrail','chargeStart','chargeTrail','fireLaunch','boltLaunch','arrowLaunch','basicChargeReady','warriorWaveLaunch','warriorWaveHit'].includes(f.kind))continue;
  if(f.kind==='hitSpark'||f.kind==='playerImpact'){const a=Math.max(0,f.ttl/.20),col=f.kind==='playerImpact'?0xff8d74:f.crit?0xffdb82:f.kindOfHit==='fire'?0xff975a:f.kindOfHit==='ice'?0xc6fbff:0xffead1;
   for(let k=0;k<(quality.cheap?3:f.heavy?8:5);k++){const angle=k*Math.PI*2/(quality.cheap?3:f.heavy?8:5),r=(f.radius||17)*(1.2-a*.4);const xx=f.x+Math.cos(angle)*r,yy=f.y+Math.sin(angle)*r;g.lineStyle(f.heavy?3:2,col,a*.85).lineBetween(xx,yy,xx+Math.cos(angle)*7,yy+Math.sin(angle)*7);}
   g.fillStyle(col,a*.28).fillCircle(f.x,f.y,8*a);if(f.heavy&&!this.impactSeen.has(f)){this.impactSeen.add(f);if(mode==='solo'&&quality.shake&&Math.hypot((self?.x||0)-f.x,(self?.y||0)-f.y)<320)this.cameras.main.shake(65,.0015);}continue;

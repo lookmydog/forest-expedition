@@ -16,6 +16,8 @@ const direct={flowerMuzzle:'bow',lanceThrust:'sword',lanceSweep:'spin',lanceRetr
 const advanced={magmaMark:'fireLaunch',iceWall:'ice',blindMist:'moonField',starShift:'dodge',snipe:'bow',eagleFocus:'guard',windPierce:'bow',thornVolley:'rain',foxTail:'foxBolt',foxBind:'foxCharm',foxSoul:'foxClone',foxDouble:'foxClone',moonTwin:'moonSlash',moonReturn:'moonSlash',moonReap:'moonBurst',moonVeil:'moonField',thornSeed:'vine',springWard:'heal',pureDew:'heal',spiritBloom:'bloomBurst',dreamDeploy:'summonResonance',dreamSwap:'dodge',dreamProtect:'guard',dreamBurst:'summonGolem',warriorRend:'break',warriorBash:'heavy',warriorRiposte:'sword',warriorRally:'guard',warriorCleave:'heavy',warriorCounter:'guard'};
 const comboCues=Object.fromEntries(CLASS_COMBO_ART.flatMap((row,i)=>row.map(k=>[k,['combo','foxCombo','catCombo','flowerCombo','dreamCombo'][i]])));
 export function cueForFx(f,job,stage){
+ if(f.kind==='basicChargeReady')return f.tier===2?'combo':'charge';
+ if(f.kind==='warriorWaveLaunch')return f.tier===2?'heavy':'sword';
  if(f.kind==='combo'&&f.text?.includes('完美閃避'))return 'perfectDodge';
  if(f.kind==='combo'&&f.text?.includes('精準格擋'))return 'perfectGuard';
  if(comboCues[f.kind])return comboCues[f.kind];
