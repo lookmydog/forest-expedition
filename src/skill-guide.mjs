@@ -55,11 +55,11 @@ const desc={
  summonGolem:['高血量樹靈嘲諷附近普通魔物，揮臂攻擊。首領仍主要攻擊玩家。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
  summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、加速受攻速預算限制。']
 };
-const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。',mage:'遠程魔彈，不消耗 MP。',archer:'遠程射箭，不消耗 MP。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
+const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈，命中留下 5 秒夢印，召喚獸優先攻擊該目標。'};
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
- if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
+ if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':job==='mage'?'靈力彈':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
  const s=skillCatalog(job)[index],rank=skillUpgradeStats(kitRank(profile,job,index)),evo=evolutionUnlocked(profile,job,index)?evolutionFor({job,profile},index):null,pet=SUMMONS[s.kind];
  let [description,duration]=desc[s.kind]||[s.description,'單次命中或有條件的持續效果'];if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.kind)+(kitLearned(profile,job,s.kind)?'（已習得）':'（未習得，可試看）');if(job==='warrior'&&s.kind==='guard'){description+=' 區網合作中同時嘲諷 260 距離內可視敵人（含首領）4 秒。';}let damage=s.damage?String(s.damage):'無基礎傷害';
  if(s.kind==='triple')damage+='（三箭合計，皆命中時）';

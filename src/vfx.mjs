@@ -1,3 +1,4 @@
+import {magePersistentSize} from './mage-reach.mjs';
 import {FROST_BEAR_PATTERNS} from './frost-bear.mjs';
 import {CLASS_COMBO_ART,isClassComboArt} from './class-combo-art.mjs';
 import {MAGE_COMBO_ART} from './mage-fusion.mjs';
@@ -156,7 +157,7 @@ export function persistentFx(players,enemies,time,preferredId){
  const put=(layer,art,x,y,size,ttl,opacity,angle=0,range=0)=>{if(ttl>0)out.push({layer,art,x,y,size,ttl,opacity,angle,range});};
  for(const p of ordered){
   if(p.hp<=0)continue;
-  for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,z.r*1.95,z.ttl,.75,0,z.r);
+  for(const z of p.kitZones||[])put('ground',z.kind+'A',z.x,z.y,magePersistentSize(z.kind,z.r),z.ttl,.75,0,z.r);
   if(p.gearRally){const f=p.gearRally;put('ground','warriorRallyA',f.x,f.y,f.r*1.95,f.ttl,.52,0,f.r);}
   if(p.warriorRally){const f=p.warriorRally;put('ground','warriorRallyA',f.x,f.y,f.r*2.02,f.ttl,.56,0,f.r);}
   if(p.moonField){const f=p.moonField;put('ground','moonDomainA',f.x,f.y,f.r*2.06,f.ttl,.82,0,f.r);}

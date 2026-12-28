@@ -49,19 +49,18 @@ export function loadVisuals(scene:Phaser.Scene){
 }
 const col=(k:string)=>({vineBolt:0xa8dd91,healBloom:0xf7e6ad,bloomField:0xb7dca4,bloomBurst:0xf2adc5,moonBlade:0xe5caff,moonStep:0xc4affb,moonField:0xc4affb,moonBurst:0xe6d5ff,foxfire:0xffb56d,foxOrbit:0xffc27d,foxClone:0xd6afff,foxCharm:0xf6a7e2,foxRelease:0xffdea0,fire:0xff9d49,ice:0x8fdfff,lightning:0xc3abff,bolt:0xb9c6ff,guard:0x8ee9db,break:0xff9b83,rain:0xd8ef9d,arrow:0xe7efb1,trap:0xe7c27b,spin:0xffd58b,slash:0xffe4ae,charge:0xffcd80,heal:0x99f4bf,combo:0xd5bbff,level:0xffe9a0} as Record<string,number>)[k]||0xffe8b7;
 export class BattleVisuals {
- sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;foreground?:Phaser.GameObjects.Image;edgeLayers:Phaser.GameObjects.Image[]=[];forestShowcase=false;inkWorld=false;motion=new ActorMotionTracker();
+ sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;foreground?:Phaser.GameObjects.Image;forestShowcase=false;inkWorld=false;motion=new ActorMotionTracker();
  constructor(private scene:Phaser.Scene,private quality:any){this.floor=scene.add.image(480,320,'floor-forest').setDisplaySize(960,640).setDepth(-2);if(!reduced()){for(const key of ['actor-fox','actor-shrine_boss']){if(scene.textures.exists(key==='actor-fox'?'world-hero-fox':'world-boss-shrine'))continue;try{const atlas=bakeFoxAtlas(scene,key,key==='actor-shrine_boss');if(atlas)this.foxMotion[key]=atlas;}catch{ /* static sprite fallback */ }}}}
  stage(key:string){
   const k=inkFloorKey(key);this.inkWorld=worldInkStage(key)&&this.scene.textures.exists(k);this.forestShowcase=this.inkWorld&&key==='forest';
-  if(this.forestShowcase&&this.scene.textures.exists('forest-showcase-front')){if(!this.foreground)this.foreground=this.scene.add.image(480,320,'forest-showcase-front').setDisplaySize(960,640).setDepth(3.05);this.foreground.setVisible(true);}else this.foreground?.setVisible(false);
+  if(this.forestShowcase&&this.scene.textures.exists('forest-showcase-front')){if(!this.foreground)this.foreground=this.scene.add.image(480,320,'forest-showcase-front').setDisplaySize(960,640).setDepth(.6);this.foreground.setVisible(true);}else this.foreground?.setVisible(false);
   const use=this.inkWorld?k:'floor-'+key;
-  if(!this.scene.textures.exists(use)){this.floor.setVisible(false);for(const edge of this.edgeLayers)edge.setVisible(false);return false;}
+  if(!this.scene.textures.exists(use)){this.floor.setVisible(false);return false;}
   this.floor.setVisible(true).setTexture(use).setDisplaySize(960,640);
-  if(this.inkWorld&&!this.forestShowcase){
-   const w=this.floor.width,h=this.floor.height,sw=Math.round(w*.04),sh=Math.round(h*.04);
-   const regions=[[0,0,w,sh],[0,h-sh,w,sh],[0,sh,sw,h-sh*2],[w-sw,sh,sw,h-sh*2]];
-   regions.forEach(([x,y,width,height],i)=>{let edge=this.edgeLayers[i];if(!edge){edge=this.scene.add.image(480,320,use).setDepth(3.05);this.edgeLayers.push(edge);}edge.setTexture(use).setDisplaySize(960,640).setCrop(x,y,width,height).setVisible(true);});
-  }else for(const edge of this.edgeLayers)edge.setVisible(false);
+  // The opaque floor already includes its four illustrated borders.
+  // Repainting those strips ABOVE actors/portals clipped the upper 4% of
+  // tall sprites (especially victory gates). Keep all decorative map art
+  // below the interactive objects, and leave world/camera bounds unchanged.
   return true;
  }
  begin(scope='',t=0){this.motion.begin(scope,t);this.used=0;this.gateUsed=0;this.chestUsed=0;this.shrineUsed=0}
