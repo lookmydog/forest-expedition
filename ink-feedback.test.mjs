@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync,existsSync} from 'node:fs';
-import {combatFloat,numberLayout,inkFrame,INK_FX_COUNT,INK_FX_CELL} from './src/ink-feedback.mjs';
+import {combatFloat,numberLayout,floatBounds,inkFrame,INK_FX_COUNT,INK_FX_CELL} from './src/ink-feedback.mjs';
 import {MOTION_SHEETS,motionCell} from './src/actor-motion.mjs';
 import {PATROL_ATLASES,PATROL_CELL} from './src/patrol-motion.mjs';
 const base={x:100,y:200,ttl:.6,visualDuration:.7};
@@ -22,7 +22,7 @@ test('floats drift and fade without modifying hit events; reduced motion stays s
  assert.equal(combatFloat(f,true).rise,0);assert.deepEqual(f,before);
  const rows=numberLayout(Array.from({length:90},(_,i)=>({...f,x:i*40,kind:i===50?'hurt':'damage',text:i===50?'−8':'1'})),{cheap:true});
  assert.equal(rows.length,18);assert.equal(rows[0].style,'hurt');
- const crowded=numberLayout(Array(80).fill(f));assert.equal(crowded.length,4);assert.equal(new Set(crowded.map(x=>x.y)).size,4);
+ const crowded=numberLayout(Array(80).fill(f));assert.equal(crowded.length,4);assert.equal(new Set(crowded.map(x=>x.x+':'+x.y)).size,4);
 });
 test('ink frame IDs preserve bounds; critical and incoming hit have separate artwork',()=>{
  assert.equal(inkFrame('hit','hitSpark',{crit:true}),5);assert.equal(inkFrame('hit','playerImpact'),8);
@@ -44,4 +44,13 @@ test('V2 brush numbers have a quick launch, overshoot, settle, late fade, and st
  const start=at(0),pop=at(.15),apex=at(.46),late=at(.9);
  assert(pop.scale>start.scale);assert(pop.scale>apex.scale);assert(apex.rise>pop.rise);assert(late.rise<apex.rise);assert.equal(pop.alpha,1);assert(late.alpha<1);assert.equal(pop.size,start.size);assert.equal(combatFloat({...f,ttl:.4},true).scale,1);
  assert(existsSync('public/art/battle/ink-digits.png'));assert(existsSync('public/art/battle/ink-digits.xml'));
+});
+
+test('multihit, shield, critical and adjacent target bounds never overlap across the world',()=>{
+ for(const reduced of [false,true])for(const cheap of [false,true]){
+  const events=[...Array.from({length:4},(_,i)=>({...base,x:460,y:250,kind:'damage',text:i===1?'爆擊 123':'32',target:'a'})),...Array.from({length:4},(_,i)=>({...base,x:480,y:255,kind:'damage',text:i===0?'護盾 −42':'108',target:'b'})),{...base,x:480,y:263,kind:'hurt',text:'−6',shielded:true,target:'p'}];
+  const out=numberLayout(events,{reduced,cheap});assert(out.length>=7);assert(out.some(x=>x.style==='shield'));assert(out.some(x=>x.style==='shieldHurt'));
+  const boxes=out.map(x=>floatBounds(x));
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);}
+ }
 });

@@ -84,7 +84,7 @@ const priorities={
 // Fixed controller, not an optimal player. No potion, no reaction dodge;
 // walks toward target to a class-appropriate range. Explicit aim, real inputs.
 // Flower support skills aim at self; the current engine chooses lowest ally.
-function drive(g,p,policy,counts){
+export function drive(g,p,policy,counts){
  if(p.hp<=0)return;
  const e=closest(g,p);if(!e){setInput(g,p.id,{dx:0,dy:0});return;}
  if(policy==='evade'){

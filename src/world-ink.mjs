@@ -73,7 +73,7 @@ export function worldFloatEvents(events,actors,stage){
  const enemies=actors.filter(o=>!o.job&&!o.summonKind),players=actors.filter(o=>!!o.job);
  return events.map(f=>{
   if(!['damage','hurt','heal'].includes(f.kind))return f;
-  const eligible=f.kind==='damage'?enemies:players;let best=null,d=Infinity;
+  const eligible=f.kind==='damage'?enemies:players;let best=f.target?eligible.find(o=>o.id===f.target)||null:null,d=best?0:Infinity;
   for(const o of eligible){const dist=Math.hypot(f.x-o.x,f.y-(o.y-20));if(dist<d&&dist<70){best=o;d=dist}}
   if(!best)return f;
   if(isPaintedTreant(best)){const scale=worldBossSize(stage,best)/FOREST_BOSS_SIZE,offset=105*scale;return {...f,x:best.x+(best.x>790?-1:1)*offset,y:Math.max(78,best.y-112*scale)};}

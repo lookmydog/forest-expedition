@@ -13,11 +13,9 @@ export class InkFloats {
  }
  draw(events:any[],bosses:any[]=[]){
   this.accents.clear();
-  const entries=numberLayout(events,{cheap:this.quality.cheap,reduced:this.reduced.matches});
+  const entries=numberLayout(events,{cheap:this.quality.cheap,reduced:this.reduced.matches,bosses});
   for(let i=0;i<entries.length;i++){
    const e=entries[i];let t=this.pool[i];
-   const boss=bosses.find(b=>b.telegraph&&Math.abs(e.x-b.x)<77&&Math.abs(e.y-(b.y-100))<33);
-   if(boss)e.x=boss.x+(boss.x>820?-1:1)*(e.style==='critical'?88:69);
    if(!t){t=this.scene.add.bitmapText(0,0,FONT,'',e.size).setOrigin(.5).setDepth(10.5);this.pool.push(t);}
    if(t.text!==e.text)t.setText(e.text);
    if(t.fontSize!==e.size)t.setFontSize(e.size);

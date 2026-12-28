@@ -1,3 +1,4 @@
+import {chapterMob} from './chapter-one-mobs.mjs';
 // Per-room tactical roles layered onto existing painted monsters. No save fields,
 // no infinite reinforcements, and no support through walls or on bosses.
 import {sight,freePosition,chase} from './dungeon.mjs';
@@ -21,6 +22,12 @@ export function assignEnemyTactics(g,stageIndex){
  const offset=stageIndex>=4?(g.room?.variant||0):0;
  const roles=[g.stage==='pollen'?'healer':cycle[(stageIndex+g.wave+1+offset)%4]];
  if(g.hard&&enemies.length>=4&&stageIndex>=2)roles.push(cycle[(stageIndex+g.wave+2+offset)%4]);
+ // For the first chapter preview assign familiar support roles to compatible
+ // existing species. Keep bounded old heal/guard behavior and rewards.
+ if(!g.hard&&g.wave>=2&&enemies.some(e=>chapterMob(g,e))){
+  if(g.stage==='marsh'||g.stage==='ruins')roles.splice(0,roles.length,'healer');
+  if(g.stage==='temple')roles.splice(0,roles.length,'protector');
+ }
  const candidates=[...enemies];
  for(let role of roles){
   if(role==='ambusher'&&!candidates.some(e=>rangedMonster(e.kind)))role=candidates.some(e=>armoredMonster(e.kind))?'protector':'summoner';
