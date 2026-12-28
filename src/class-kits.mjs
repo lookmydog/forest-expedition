@@ -86,7 +86,7 @@ export const CLASS_EXTRA=Object.freeze({
    "kind": "starShift",
    "stage": "temple",
    "unlock": "通關月蝕神殿",
-   "description": "向指定安全落點移動至多 155 距離；不可跨封印門或穿越不可通行區域，沒有額外長時間無敵。"
+   "description": "點按沿移動朝向瞬移，拖曳則指定安全落點；基礎距離至多 155，不可跨封印門或穿越不可通行區域，沒有額外長時間無敵。"
   }
  ],
  "archer": [

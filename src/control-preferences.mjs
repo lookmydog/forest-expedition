@@ -47,5 +47,8 @@ export function movementStartAllowed(rect,point,pointerType){
 // Dodging follows movement even in auto-lock mode, never the enemy-facing aim.
 export function combatDirection(p,heading,kind,action,directional,explicit){
  if(action==='dash')return manualAim(p,heading);
+ // Like dodge, a tap is movement intent, not auto-target intent. Request the
+ // maximum aim distance; kitAim still enforces the learned/evolved shift range.
+ if(kind==='starShift')return explicit?null:manualAim(p,heading,kind,{direction:heading,distance:440});
  return directional&&!explicit?.absolute?manualAim(p,heading,kind,explicit):null;
 }
