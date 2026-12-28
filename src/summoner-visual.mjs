@@ -9,6 +9,7 @@ export function summonVisual(f,progress=0){
  const a=f.facing||0,r=f.radius||0;
  const brush=(frame,x,y,width,height=width,angle=0,opacity=.9)=>({brush:frame,x,y,width,height,angle,opacity,layer:'ground'});
  const sprite=(art,x,y,width,height=width,angle=0,layer='impact',alpha=.96,tint)=>({art,x,y,width,height,angle,layer,opacity:alpha,tint});
+ if(f.kind==='summonEvade')return [sprite('dreamSwapA',f.x,f.y-3,55,34,a,'ground',.83,0xc2e9f1)];
  if(f.kind==='summonBite'){
   if(!f.command)return [sprite('clawA',f.x,f.y-11,48,37,a,'impact',.9,0xd8c5ff)];
   const x=f.fromX??f.x,y=f.fromY??f.y,dist=Math.hypot(f.x-x,f.y-y);
@@ -62,6 +63,7 @@ export function summonLinks(p,enemies,time){
  return out;
 }
 export function summonStatus(s,p,time){
+ if(s.evade?.until>time)return '避險';
  if(s.classCommand?.until>time)return SUMMON_COMMAND_TEXT[s.summonKind];
  if(p.kitProtect?.id===s.id&&p.kitProtect.until>time)return '護主';
  if(s.classDeploy?.until>time)return '守陣';

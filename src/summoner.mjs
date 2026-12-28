@@ -1,3 +1,4 @@
+import {resetSummonEvade,tickSummonEvade} from './summon-evade.mjs';
 import {SUMMON_COMMAND_QUAKE_RADIUS} from './summoner-command.mjs';
 import {venomHidden} from './venom-serpent.mjs';
 import {variantActive} from './gear-variants.mjs';
@@ -17,7 +18,7 @@ export const liveSummons=g=>g.players.filter(p=>p.hp>0).flatMap(p=>summonActors(
 export function summonReady(p,kind){if(p?.job!=='summoner')return true;if(kind==='summonResonance')return summonActors(p).length>0;return !!p.classKit||!SUMMONS[kind]||!summonActors(p).some(s=>s.summonKind===kind)}
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function position(p,i,walls){return freePosition(clamp(p.x+(i?58:-58),55,905),clamp(p.y+40,55,585),walls||[],20)}
-export function repositionSummons(p,walls){for(const [i,s] of summonActors(p).entries()){Object.assign(s,position(p,i,walls),{walk:0,attackPose:0,cd:Math.max(s.cd,.35)});}}
+export function repositionSummons(p,walls){for(const [i,s] of summonActors(p).entries()){resetSummonEvade(s);Object.assign(s,position(p,i,walls),{walk:0,attackPose:0,cd:Math.max(s.cd,.35)});}}
 export function addSummon(g,p,kind,damage,m={},rank=0,tv=()=>0,relic=''){
  if(!SUMMONS[kind]||!summonReady(p,kind))return null;
  const def=SUMMONS[kind],arr=summonActors(p);if(arr.length>=MAX_SUMMONS)arr.shift();
@@ -58,13 +59,17 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   const wolf=s.summonKind==='summonWolf',bird=s.summonKind==='summonBird',golem=s.summonKind==='summonGolem';
   s.attackPose=Math.max(0,s.attackPose-dt);s.inv=Math.max(0,s.inv-dt);s.cd=Math.max(0,s.cd-dt);s.boost=Math.max(0,s.boost-dt);s.tauntRange=170+tv(p,'s_golemtaunt')+(s.mods.taunt||0);s.walk=0;
   const speed=def.speed*(wolf?1+tv(p,'s_wolfspeed')/100:1),range=def.range+(bird?tv(p,'s_birdreach')+(s.classCommand&&variantActive(p,'dream_vigil')?35:0):0),marked=g.enemies.find(e=>e.id===p.summonTarget&&e.hp>0&&!venomHidden(e)&&!e.ritual);
+  const evasion=combat&&tickSummonEvade(g,p,s,dt,speed,def.body,flash);
+  if(evasion==='moving')continue;
+  const hold=evasion==='hold';
+  if(!combat&&s.evade)resetSummonEvade(s);
   // A paid active command takes precedence over moving to an assigned
   // formation. The original deployment expiry/hold clock never restarts.
   if(s.classCommand&&s.classCommand.until<g.time)delete s.classCommand;
   const commanded=combat&&s.classCommand&&g.enemies.find(e=>e.id===s.classCommand.target&&e.hp>0&&!venomHidden(e)&&!e.ritual);
   if(s.classDeploy){const z=s.classDeploy;
    if(z.arriveBy<g.time&&!z.until||distance(p,z)>460||z.until&&z.until<g.time){delete s.classDeploy;}
-   else if(!commanded){
+   else if(!commanded&&!hold){
     const returnDistance=z.until?Math.max(35,z.r):35;
     if(distance(s,z)>returnDistance){const ox=s.x,oy=s.y;chase(s,z.x,z.y,speed*dt,g.walls,def.body);s.walk=distance(s,{x:ox,y:oy})>.1?1:0;s.facing=Math.atan2(z.y-s.y,z.x-s.x);continue;}
     if(!z.until){z.until=g.time+z.hold;p.kitDeployedUntil=z.until;}
@@ -76,10 +81,11 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   if(!target&&s.classDeploy?.until)continue;
   if(target&&distance(p,target)>590)target=null;
   if(!combat||distance(p,s)>500||!target){
+   if(hold)continue;
    const x=p.x+(i?65:-65),y=p.y+40;if(Math.hypot(s.x-x,s.y-y)>45){const ox=s.x,oy=s.y;chase(s,x,y,speed*dt,g.walls,def.body);s.walk=Math.hypot(s.x-ox,s.y-oy)>.1?1:0;s.facing=Math.atan2(y-oy,x-ox);}continue;
   }
   const d=distance(s,target);s.facing=Math.atan2(target.y-s.y,target.x-s.x);
-  if(d>range||!sight(s.x,s.y,target.x,target.y,g.walls)){const ox=s.x,oy=s.y;chase(s,target.x,target.y,speed*dt,g.walls,def.body);s.walk=Math.hypot(s.x-ox,s.y-oy)>.1?1:0;continue;}
+  if(d>range||!sight(s.x,s.y,target.x,target.y,g.walls)){if(hold)continue;const ox=s.x,oy=s.y;chase(s,target.x,target.y,speed*dt,g.walls,def.body);s.walk=Math.hypot(s.x-ox,s.y-oy)>.1?1:0;continue;}
   if(s.cd>0)continue;
   const bonus=(wolf?tv(p,'s_wolfdamage'):bird?tv(p,'s_birddmg'):0)/100;
   const command=commanded&&target===commanded?s.classCommand:null; if(command)delete s.classCommand;
