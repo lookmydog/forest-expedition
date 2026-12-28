@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
+import {WORLD_BRUSH_ATTACK,BRUSH} from './world-ink-brush.mjs';
 import {moonContains,moonOutline,MOON_PATTERNS,MOON_COLLAPSE_RETURN} from './moon-knight.mjs';
-import {moonCollapseMesh,moonCollapseRim,moonMeteorPose,moonCollapseBladePath,meteorImpactMotion,moonLensReveal,moonCrescentReveal,moonLightning,moonDust} from './moon-collapse-art.mjs';
+import {moonCollapseMesh,moonCollapseRim,moonMeteorPose,moonCollapseBladePath,meteorImpactMotion,moonLensReveal,moonCrescentReveal,moonLightning,moonDust,moonCollapseWindup} from './moon-collapse-art.mjs';
 type G=Phaser.GameObjects.Graphics;
 type P={x:number,y:number};
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
@@ -9,14 +10,23 @@ export function loadMoonCollapseArt(scene:Phaser.Scene){scene.load.image(METEOR,
 function poly(g:G,pts:P[],c:number,a:number){if(pts.length<3||a<=0)return;g.fillStyle(c,a).beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath().fillPath();}
 function stroke(g:G,pts:P[],c:number,w:number,a:number,close=false){if(pts.length<2||a<=0)return;g.lineStyle(w,c,a).beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));if(close)g.closePath();g.strokePath();}
 export class MoonCollapseArt{
- private pool:Phaser.GameObjects.Image[]=[];private used=0;private blades:Phaser.GameObjects.Rope[]=[];private bladeUsed=0;private groundUsed=0;private grounds:{image:Phaser.GameObjects.Image,mask:G}[]=[];private burstUsed=0;private bursts:{mask:G,maskObject:Phaser.Display.Masks.GeometryMask,waves:Phaser.GameObjects.Image[],dust:Phaser.GameObjects.Image[]}[]=[];
+ private pool:Phaser.GameObjects.Image[]=[];private used=0;private crescents:Phaser.GameObjects.Image[]=[];private crescentUsed=0;private blades:Phaser.GameObjects.Rope[]=[];private bladeUsed=0;private groundUsed=0;private grounds:{image:Phaser.GameObjects.Image,mask:G}[]=[];private burstUsed=0;private bursts:{mask:G,maskObject:Phaser.Display.Masks.GeometryMask,waves:Phaser.GameObjects.Image[],dust:Phaser.GameObjects.Image[]}[]=[];
  constructor(private scene:Phaser.Scene){}
- begin(){this.used=0;this.bladeUsed=0;this.groundUsed=0;this.burstUsed=0;for(const b of this.bursts)for(const o of [...b.waves,...b.dust])o?.setVisible(false);for(const v of this.grounds)v.image.setVisible(false);for(const o of this.pool)o.setVisible(false);for(const o of this.blades)o.setVisible(false);}
- draw(z:any,p:number,alpha:number,pulse=1){
+ begin(){this.used=0;this.crescentUsed=0;for(const o of this.crescents)o.setVisible(false);this.bladeUsed=0;this.groundUsed=0;this.burstUsed=0;for(const b of this.bursts)for(const o of [...b.waves,...b.dust])o?.setVisible(false);for(const v of this.grounds)v.image.setVisible(false);for(const o of this.pool)o.setVisible(false);for(const o of this.blades)o.setVisible(false);}
+ // Moon Knight's preparation and real waves share the same bounded pool.
+ // Reserve these few sprites independently of player/terrain FX congestion.
+ crescent=(frame:number,x:number,y:number,w:number,h:number,alpha:number,angle=0,_ground=true)=>{
+  if(![frame,x,y,w,h,alpha,angle].every(Number.isFinite)||frame<BRUSH.crescentReveal||frame>BRUSH.crescentReveal+3||alpha<=.01||w<=0||h<=0||this.crescentUsed>=12||!this.scene.textures.exists(WORLD_BRUSH_ATTACK))return false;
+  const cell=frame-32;if(!this.scene.textures.get(WORLD_BRUSH_ATTACK).has(cell))return false;
+  const i=this.crescentUsed++;let o=this.crescents[i];if(!o){o=this.scene.add.image(0,0,WORLD_BRUSH_ATTACK,cell).setDepth(1.13);this.crescents.push(o);}
+  if(String(o.frame.name)!==String(cell))o.setFrame(cell);
+  o.setOrigin(.5).setPosition(x,y).setDisplaySize(w,h).setRotation(angle).setAlpha(Math.min(1,alpha)).setVisible(true);return true;
+ };
+ draw(z:any,p:number,alpha:number,pulse=1,preview=false){
   if(!this.scene.textures.exists(METEOR)||this.used>=3||alpha<=.02)return false;
   const i=this.used++;let o=this.pool[i];if(!o){o=this.scene.add.image(0,0,METEOR).setDepth(3.65);this.pool.push(o);}
   const pose=moonMeteorPose(z,p);
-  o.setPosition(pose.x,pose.y).setDisplaySize(pose.width*pulse,pose.height*pulse).setAlpha(alpha).setVisible(true);return true;
+  o.setDepth(preview?1.16:3.65).setPosition(pose.x,pose.y).setDisplaySize(pose.width*pulse,pose.height*pulse).setAlpha(alpha).setVisible(true);return true;
  }
  fracture(z:any,alpha:number,first:boolean,progress=1){
   if(!this.scene.textures.exists(GROUND)||this.groundUsed>=3||alpha<.015)return false;
@@ -122,10 +132,10 @@ function PArray(c:P,a:number,len:number,i:number,p:number):P[]{
  });
 }
 export function collapseWarningArt(over:G,z:any,p:number,art?:MoonCollapseArt){
- if(z.pattern!==MOON_PATTERNS[3]||p<.53)return;
- const t=clamp((p-.53)/.47),alpha=.88*clamp(t*4);
- violetBolts(over,z,t,alpha*.82,false);
- art?.draw(z,t,alpha,1+.018*Math.sin(t*42));
+ if(z.pattern!==MOON_PATTERNS[3])return;
+ const w=moonCollapseWindup(p);
+ violetBolts(over,z,w.progress,w.boltAlpha,false);
+ art?.draw(z,w.progress,w.alpha,w.pulse,true);
 }
 export function collapseImpact(ground:G,over:G,f:any,p:number,cheap:boolean,art?:MoonCollapseArt){
  const first=f.pattern===MOON_PATTERNS[3],r=f.radius;

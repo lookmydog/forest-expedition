@@ -33,3 +33,19 @@ test('animated fracture sweeps never enter the complementary safe region',()=>{
  assert.deepEqual(moonLightning(q,.5),moonLightning(q,.5));
  assert.notDeepEqual(moonLightning(q,.5),moonLightning(q,.6));
 });
+
+import {moonCollapseWindup} from './src/moon-collapse-art.mjs';
+import {readFileSync} from 'node:fs';
+test('painted moon begins with the original telegraph and reaches the exact impact position without a late artwork swap',()=>{
+ const q=collapseMoon({x:480,y:320});
+ const early=moonCollapseWindup(0),middle=moonCollapseWindup(.5),end=moonCollapseWindup(1);
+ assert(early.alpha>0);assert(middle.alpha>early.alpha);assert.equal(end.progress,1);
+ assert(moonMeteorPose(q,early.progress).y<moonMeteorPose(q,end.progress).y);
+ assert.deepEqual(moonMeteorPose(q,end.progress),moonMeteorPose(q,1));
+});
+test('both warning preview blades and live waves use one bounded watercolor pool, not the old vector fallback',()=>{
+ const main=readFileSync('src/main.ts','utf8'),view=readFileSync('src/moon-knight-view.ts','utf8'),pool=readFileSync('src/moon-collapse-view.ts','utf8');
+ for(const call of ['moonWarning(g,this.over,e,a,progress,quality.cheap,this.moonCollapse,this.moonCollapse.crescent)','moonHazardView(g,h,quality.cheap,this.moonCollapse.crescent)','moonImpact(g,f,quality.cheap,this.g,this.moonCollapse,this.moonCollapse.crescent)'])assert(main.includes(call));
+ assert(view.includes('cheap,1,paint)'));assert(view.includes('if(collapse)collapseWarningArt(over,q,p,art)'));
+ assert(pool.includes('this.crescentUsed>=12'));assert(pool.includes('WORLD_BRUSH_ATTACK'));assert(pool.includes('setDepth(preview?1.16:3.65)'));assert(!pool.includes('p<.53'));
+});
