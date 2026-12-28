@@ -8,9 +8,9 @@ import {kitAim} from './src/class-kit-combat.mjs';
 import {talentValue} from './src/talents.mjs';
 import {comboTalentProfile,OTHER_COMBO_PREVIEWS} from './src/combo-guide.mjs';
 import {comboPreviewArena,tickSkillPreview} from './src/skill-guide.mjs';
-import {archerAimGeometry,archerImpactGeometry,archerPaintLayout,archerBackPoint,windGeometry,ARCHER_REACH} from './src/archer-reach.mjs';
+import {archerAimGeometry,archerImpactGeometry,archerPaintLayout,archerBackPoint,windGeometry,ARCHER_REACH,archerShotLayout,archerVisualTint,archerRainVisible,archerGroundLayer,archerCastVisible} from './src/archer-reach.mjs';
 import {blocked} from './src/dungeon.mjs';
-import {persistentFx,fxFrame,sustainPose,effectArt,effectPose} from './src/vfx.mjs';
+import {persistentFx,fxFrame,sustainPose,effectArt,effectPose,projectileArt,projectilePose,archerFlashPose} from './src/vfx.mjs';
 const catalog=skillCatalog('archer');
 const base=()=>({...freshProfile(),level:60,points:59,clears:{forest:1,marsh:1,ruins:1,temple:1},evolutions:Array(8).fill('')});
 function arena(kind,branch,offset,{aim=[330,0],profile=base(),walls=[]}={}){
@@ -72,7 +72,7 @@ test('three archer linked skills emit only per-target effects; the actual demo t
   const demo=comboPreviewArena('archer',c.id),events=[],seen=new Set();
   for(let i=0;i<300;i++){const more=tickSkillPreview(demo,.025);for(const f of demo.g.fx)if(!seen.has(f)){seen.add(f);events.push({...f});}if(!more)break;}
   assert(demo.triggered,c.id);
-  const f=events.find(f=>['archerStar','archerChase','archerBriar'].includes(f.kind));assert(f&&f.target);assert(!archerImpactGeometry(f,'archer'));assert.equal(archerPaintLayout(f,'archer').width,f.kind==='archerStar'?112:76);
+  const f=events.find(f=>['archerStar','archerChase','archerBriar'].includes(f.kind));assert(f&&f.target);assert(!archerImpactGeometry(f,'archer'));assert.equal(archerPaintLayout(f,'archer').width,f.kind==='archerStar'?112:f.kind==='archerChase'?104:100);
   if(c.id==='star'){const shot=events.find(f=>f.kind==='snipe');assert(shot.starLinked);assert.equal(effectArt(shot,'archer'),'archerStarShotA');assert.equal(shot.toX,f.x);assert.equal(shot.toY,f.y+15);}
  }
 });
@@ -94,4 +94,45 @@ test('star shot uses special gold art only after legitimate same-cast star trigg
  assert.equal(new Set([.05,.3,.55,.8].map(x=>effectPose('archerStarShotA',x).frame.frame)).size,4);
  assert.equal(effectArt({...shot,starLinked:false},'archer'),'snipeA');
  const impact=seen.find(f=>f.kind==='archerStar');assert(impact&&impact.target);assert.equal(archerImpactGeometry(impact,'archer'),null);
+});
+
+test('archer three-arrow and both evolutions use independently animated arrows that follow their actual projectile',()=>{
+ for(const [branch,art] of [[null,'archerTripleShotA'],[0,'archerPierceShotA'],[1,'archerPoisonShotA']]){
+  const d=arena('triple',branch,[300,0]),shots=d.shots.filter(q=>q.kind==='triple');assert(shots.length&&d.hit);
+  for(const q of shots){const l=archerShotLayout(q,'archer');assert.equal(l.art,art);assert.equal(projectileArt(q,'archer'),art);assert(Math.abs(l.x+Math.cos(l.angle)*l.width*.46-q.x)<1e-8);assert(Math.abs(l.y+24+Math.sin(l.angle)*l.width*.46-q.y)<1e-8);}
+  assert.equal(new Set([0,75,150,225].map(t=>projectilePose(art,t).key)).size,4);
+  assert.equal(new Set([0,75,150,225].map(t=>projectilePose(art,t,true).key)).size,1);
+ }
+ assert.equal(projectileArt({type:'arrow',kind:'attack'},'archer'),'arrow');
+});
+test('all sixteen archer evolutions carry the intended visual distinction with actual cast and persistent state',()=>{
+ for(const kind of ['rain','trap','snipe','eagleFocus','windPierce','thornVolley'])for(const branch of [0,1]){
+  const offset=kind==='trap'?[40,0]:[300,0],d=arena(kind,branch,offset,{aim:[300,0]});
+  const expected=archerVisualTint(kind,d.rt.m);assert.notEqual(expected,undefined,kind);
+  assert(d.fx.some(f=>f.kind===kind&&f.archerTint===expected),kind+' '+branch);
+  if(kind==='eagleFocus')assert(persistentFx([d.p],[],1000,d.p.id).some(e=>e.art==='eagleFocusA'&&e.tint===expected));
+  if(kind==='thornVolley')assert(persistentFx([d.p],[],1000,d.p.id).some(e=>e.art==='thornVolleyA'&&e.tint===expected));
+ }
+ for(const branch of [0,1]){
+  const d=arena('backshot',branch,[300,0]);assert(d.hit);
+  assert(d.shots.every(q=>archerShotLayout(q,'archer').art===(branch===0?'archerBackA':'archerPierceShotA')));
+  assert(d.fx.some(f=>f.kind==='dodgeTrail'&&f.style==='archerBack'));
+ }
+});
+test('trap remains calm until real contact, thorn field loops, rain starts only during its actual falling interval',()=>{
+ assert.equal(new Set([0,400,800,1200].map(t=>sustainPose('archerTrapA',t,4).key)).size,1);
+ assert.equal(new Set([0,400,800,1200].map(t=>sustainPose('thornVolleyA',t,4).key)).size,4);
+ assert.equal(archerFlashPose({kind:'trap',ttl:.2},'archerTrapA',true).key,'archerTrapA');
+ assert.equal(archerFlashPose({kind:'rain',impact:true,ttl:.6},'archerRainA',true).key,'archerRainC');
+ assert(archerRainVisible({type:'rain',left:.28}));
+ assert(!archerRainVisible({type:'rain',left:.73}));
+ assert.equal(archerImpactGeometry({kind:'archerBriar',radius:53},'archer'),null);
+ for(const kind of ['trap','thornVolley','archerChase','archerBriar']){
+  const f={kind,x:100,y:100,radius:80,impact:true};assert(archerGroundLayer(f,archerPaintLayout(f,'archer')));
+ }
+});
+
+test('only the authoritative trap trigger remains when placement overlaps it',()=>{
+ const place={kind:'trap',owner:'p',x:100,y:120},hit={...place,impact:true};assert(archerCastVisible(place,[place]));assert(!archerCastVisible(place,[place,hit]));assert(archerCastVisible(hit,[place,hit]));
+ assert(archerCastVisible(place,[place,{...hit,owner:'other'}]));
 });

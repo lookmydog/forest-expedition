@@ -2,7 +2,7 @@ import {chapterMobShotPose} from './chapter-one-mobs.mjs';
 import {POLISHED_JOBS,classAimGeometry,classImpactGeometry,classPaintLayout} from './class-reach.mjs';
 import {classGround} from './class-reach-view';
 import {foxSoulTarget} from './class-kit-combat.mjs';
-import {archerAimGeometry,archerImpactGeometry,archerPaintLayout,archerBackPoint} from './archer-reach.mjs';
+import {archerAimGeometry,archerImpactGeometry,archerPaintLayout,archerBackPoint,archerShotLayout,archerCastVisible} from './archer-reach.mjs';
 import {archerGround} from './archer-reach-view';
 import {terrainBrush,enemyImpactBrush,enemyFallbackBrush} from './world-ink-brush.mjs';
 import {skillPointLedger} from './engine.mjs';
@@ -1002,14 +1002,14 @@ class Arena extends Phaser.Scene{
  }
  for(const e of state.enemies){if(e.leap){const a=e.leap;g.fillStyle(0xe77b62,.16).fillCircle(a.tx,a.ty,a.radius);g.lineStyle(2,0xffb492,.75).strokeCircle(a.tx,a.ty,a.radius);g.lineStyle(1,0xf8bc98,.45).lineBetween(e.x,e.y,a.tx,a.ty);}}
  // Ground streaks age out quickly; the player itself moves continuously.
- for(const f of state.fx||[]){if(!['dodgeTrail','chargeTrail'].includes(f.kind))continue;const charge=f.kind==='chargeTrail',a=Math.max(0,Math.min(1,f.ttl/(charge?.23:.20))),dx=f.dirX||0,dy=f.dirY||0;
-  g.fillStyle(charge?0xf2d598:0xc9e5d2,a*.14).fillEllipse(f.x,f.y+8,32,12);g.lineStyle(charge?4:3,charge?0xffcc83:0xc9f0df,a*.65).lineBetween(f.x-dx*8,f.y+8-dy*8,f.toX,f.toY+8);
-  for(const offset of (quality.cheap?[]:[-8,8]))g.lineStyle(2,0xf3e6c6,a*.42).lineBetween(f.x-dy*offset-dx*11,f.y+4+dx*offset-dy*11,f.toX-dy*offset,f.toY+4+dx*offset);
+ for(const f of state.fx||[]){if(!['dodgeTrail','chargeTrail'].includes(f.kind))continue;const charge=f.kind==='chargeTrail',back=f.style==='archerBack',a=Math.max(0,Math.min(1,f.ttl/(charge?.23:.20))),dx=f.dirX||0,dy=f.dirY||0;
+  g.fillStyle(charge?0xf2d598:back?0x619c8a:0xc9e5d2,a*(back?.23:.14)).fillEllipse(f.x,f.y+8,back?39:32,back?14:12);g.lineStyle(charge?4:back?5:3,charge?0xffcc83:back?0x79c5ad:0xc9f0df,a*.65).lineBetween(f.x-dx*8,f.y+8-dy*8,f.toX,f.toY+8);
+  for(const offset of (quality.cheap?[]:[-8,8]))g.lineStyle(2,back?0xd2fff0:0xf3e6c6,a*(back?.62:.42)).lineBetween(f.x-dy*offset-dx*11,f.y+4+dx*offset-dy*11,f.toX-dy*offset,f.toY+4+dx*offset);
  }
  // Moving projectiles reflect the actual engine coordinates. No impact before reaching their target.
  for(const q of state.projectiles||[]){if(q.delay>0)continue;
 
- const caster=state.players.find((p:any)=>p.id===q.owner);if(isMageSpiritOrb(q,caster?.job)){if(!this.paint.spiritOrb(q,battleTime))mageSpiritOrbFallback(g,q);continue;}if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain')projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
+ const caster=state.players.find((p:any)=>p.id===q.owner);if(isMageSpiritOrb(q,caster?.job)){if(!this.paint.spiritOrb(q,battleTime))mageSpiritOrbFallback(g,q);continue;}if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain'&&!archerShotLayout(q,caster?.job))projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
   if(q.type==='rain'){rainMotion(g,q,quality.cheap);continue;}
   const x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0;
   if(q.type==='moonBlade'){const ang=Math.atan2(dy,dx);g.lineStyle(7,0xb39bff,.60).beginPath().arc(x,y,18,ang-1.25,ang+1.25).strokePath();g.lineStyle(3,0xf3e5ff,.98).beginPath().arc(x,y,19,ang-1.25,ang+1.25).strokePath();g.lineStyle(2,0xbe9cf0,.55).lineBetween(x-dx*26,y-dy*26,x,y);}
@@ -1091,6 +1091,7 @@ class Arena extends Phaser.Scene{
   if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
  const archerEffect=f.job==='archer'||state.players.some((p:any)=>p.id===f.owner&&p.job==='archer');
  if(archerEffect){
+  if(!archerCastVisible(f,state.fx))continue;
   const z=archerImpactGeometry(f,'archer'),l=archerPaintLayout(f,'archer');
   if(l){const fade=Math.min(1,(1-effectProgress(f))*2.6);if(z)archerGround(this.g,z,fade);
    const painted=this.paint.archerCast(f);

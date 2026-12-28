@@ -42,7 +42,9 @@ export function archerPaintLayout(f,job){
   return {x:f.x+dx/2,y:f.y+dy/2,width:Math.max(1,range)/.96,height:f.kind==='snipe'?(f.starLinked?72:64):(f.halfWidth||42)*2/.96,angle:ang,area:false};
  }
  if(f.kind==='archerStar')return {x:f.x,y:f.y,width:112,height:112,angle:0,area:false};
- if(linked.has(f.kind))return {x:f.x-(f.kind==='archerChase'?20:0),y:f.y-(f.kind==='archerBriar'?7:0),width:76,height:76,angle:0,area:false};
+ if(f.kind==='archerChase'){const a=f.facing||0;return {x:f.x-Math.cos(a)*21,y:f.y+8-Math.sin(a)*21,width:104,height:72,angle:a,area:false};}
+ if(linked.has(f.kind))return {x:f.x,y:f.y+8,width:100,height:100,angle:0,area:false};
+ if(f.kind==='trap')return {x:f.x,y:f.y,width:Math.min(80,f.radius||80),height:Math.min(80,f.radius||80),angle:0,area:false,ground:true};
  if(f.kind==='arrowLaunch'&&f.skillKind==='backshot')return {x:f.x+Math.cos(f.facing||0)*16,y:f.y+Math.sin(f.facing||0)*16,width:38,height:17,angle:f.facing||0,area:false};
  if(f.kind==='eagleFocus')return {x:f.x,y:f.y,width:82,height:82,angle:0,area:false};
  return null;
@@ -52,3 +54,36 @@ export function archerOutline(z){
  const c=Math.cos(z.angle),s=Math.sin(z.angle),w=z.halfWidth;
  return [{x:z.x-s*w,y:z.y+c*w},{x:z.x+c*z.range-s*w,y:z.y+s*z.range+c*w},{x:z.x+c*z.range+s*w,y:z.y+s*z.range-c*w},{x:z.x+s*w,y:z.y-c*w}];
 }
+
+// Presentation only. Keep all arrow contacts and zone bounds in the engine.
+export function archerVisualTint(kind,m={}){
+ m=m||{};
+ if(kind==='rain')return m.stun?0xb8ecff:m.r?0xffdb95:undefined;
+ if(kind==='trap')return m.dot?0xffaa72:m.freeze?0xb7eacb:undefined;
+ if(kind==='snipe')return m.threshold?0xc1eaff:m.r?0xffd594:undefined;
+ if(kind==='eagleFocus')return m.duration>0?0xb4f0dd:m.duration<0?0xffca84:undefined;
+ if(kind==='windPierce')return m.width?0xbce9ff:m.reach?0xc9f9c7:undefined;
+ if(kind==='thornVolley')return m.slow?0xbcd8ff:m.r>0?0xcaf1a0:undefined;
+ if(kind==='backshot')return m.back?0xc7fbff:undefined;
+ return undefined;
+}
+export function archerShotArt(q,job){
+ if(job!=='archer'||q.type!=='arrow'||!['triple','backshot'].includes(q.kind))return null;
+ if(q.mods?.dot)return 'archerPoisonShotA';
+ if(q.mods?.pierce)return 'archerPierceShotA';
+ return q.kind==='backshot'?'archerBackA':'archerTripleShotA';
+}
+export function archerShotLayout(q,job){
+ const art=archerShotArt(q,job);if(!art)return null;
+ const angle=Math.atan2(q.dy||0,q.dx||0),width=q.kind==='backshot'?66:q.mods?.pierce?90:80,height=q.kind==='backshot'?22:19;
+ return {art,width,height,angle,x:q.x-Math.cos(angle)*width*.46,y:q.y-Math.sin(angle)*width*.46-24,tint:archerVisualTint(q.kind,q.mods)};
+}
+// The paired rain variant queues the second impact .45s later. Only draw the
+// actual .28s falling-arrow animation, not an early duplicate on the ground.
+export const archerRainVisible=q=>q.type==='rain'&&q.left<=.28+1e-6;
+
+export const archerGroundLayer=(f,l)=>!!(l&&(l.area||l.ground||['eagleFocus','archerChase','archerBriar'].includes(f.kind)));
+export const archerEffectProgress=(f,progress)=>f.kind==='trap'&&!f.impact?0:f.kind==='rain'&&f.impact?.5+progress*.49:progress;
+// Once the engine has triggered a trap, its earlier placement flash must
+// not remain inside the new blast. Only the real trigger is shown.
+export const archerCastVisible=(f,fx=[])=>!(f.kind==='trap'&&!f.impact&&fx.some(z=>z.kind==='trap'&&z.impact&&z.owner===f.owner&&z.x===f.x&&z.y===f.y));

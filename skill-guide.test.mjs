@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GUIDE_JOBS,guideEntry,skillPreviewArena,tickSkillPreview} from './src/skill-guide.mjs';
+import {GUIDE_JOBS,guideEntry,skillPreviewArena,archerEvolutionPreview,tickSkillPreview} from './src/skill-guide.mjs';
 import {skills,basicAttackInfo,freshProfile} from './src/engine.mjs';
 import {evolutions} from './src/builds.mjs';
 test('all seven jobs and 35 actions use actual shared basic stats and all 56 evolution options',()=>{
@@ -28,4 +28,13 @@ test('all 35 preview actions run the real engine with an independent disposable 
 });
 test('summoner resonance demo actually contains wolf and bird, and guide opening is read-only',()=>{
  const d=skillPreviewArena('summoner',3);assert.equal(d.p.summons.length,2);for(let i=0;i<10;i++)tickSkillPreview(d,.05);assert(d.p.summons.every(s=>s.boost>0));const p=freshProfile(),before=JSON.stringify(p);guideEntry('summoner',3,p);assert.equal(JSON.stringify(p),before);
+});
+
+test('archer guide can preview each evolution in isolation even if the real character is locked',()=>{
+ for(let i=0;i<8;i++)for(const opt of evolutions.archer[i]){
+  const d=archerEvolutionPreview(i,opt.id);assert(d);assert.equal(d.p.profile.evolutions[i],opt.id);assert.equal(d.evolution,opt.name);
+  for(let n=0;n<170;n++)tickSkillPreview(d,.05);
+  assert(d.started,opt.id);assert.equal(d.p.profile.evolutions[i],opt.id);
+ }
+ assert.equal(archerEvolutionPreview(0,'invalid'),null);
 });

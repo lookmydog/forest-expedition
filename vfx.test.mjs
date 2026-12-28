@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose,lancerFxLayout,flowerFxLayout} from './src/vfx.mjs';
 test('eight classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
- const all=FX_ATLASES.flat();assert.equal(new Set(all).size,426);assert.equal(all.length,new Set(all).size);
+ const all=FX_ATLASES.flat();assert.equal(new Set(all).size,438);assert.equal(all.length,new Set(all).size);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}
   assert(fxFrame(effectArt({kind:'attack'},job)));
@@ -174,7 +174,7 @@ test('new visual sequences have 4 distinct frames, persistent active variations 
   assert.equal(new Set(frames.map(f=>f.key)).size,4,kind);assert(frames.every(f=>f.frame.atlas===atlas),kind);
   assert.equal(effectPose(a,.05,true).key,effectPose(a,.80,true).key);
  }
- for(const art of ['warriorWardA','mageWardA','archerTrapA','foxAuraA','moonDomainA','dreamResonanceA','bloomFieldA']){
+ for(const art of ['warriorWardA','mageWardA','thornVolleyA','foxAuraA','moonDomainA','dreamResonanceA','bloomFieldA']){
   assert(new Set([0,200,400,600,800,1000].map(t=>sustainPose(art,t,4).key)).size>1,art);
   assert.equal(sustainPose(art,0,0).alpha,0);
   assert.equal(sustainPose(art,0,4,true).key,sustainPose(art,800,4,true).key);
