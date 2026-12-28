@@ -1,3 +1,4 @@
+import {ARCHER_REACH as AR,windGeometry,briarRadius,rainLanding} from './archer-reach.mjs';
 import {MAGE_REACH as MR} from './mage-reach.mjs';
 import {venomHidden} from './venom-serpent.mjs';
 import {extraEvolutionMods} from './builds.mjs';
@@ -119,7 +120,7 @@ export function kitCast(g,p,runtime,aim,ctx){
  const attack=(e,d=damage)=>e&&hitList([e],p,d,kind,hit).length;
  if(kind==='magmaMark'){const e=mageMarkTarget(g,p,point,m);attack(e);if(e)show(e,40,{target:e.id});else show(point,20,{miss:true});return true;}
  if(kind==='iceWall'||kind==='thornSeed'||kind==='thornVolley'){
-  const r=runtime.r+(kind==='iceWall'?10*per(p,'m_kit_wall'):kind==='thornVolley'?8*per(p,'a_kit_briar'):0);
+  const r=kind==='thornVolley'?briarRadius(runtime.r,per(p,'a_kit_briar')):runtime.r+(kind==='iceWall'?10*per(p,'m_kit_wall'):0);
   zone(p,kind,{...point,r,ttl:(kind==='iceWall'?4:kind==='thornSeed'?5+.3*per(p,'b_kit_seed'):3)+(m.duration||0),pulses:kind==='thornVolley'?3:0,slowBonus:variantZone(p)+(m.slow||0),damage});show(point,r);return true;
  }
  if(kind==='blindMist'||kind==='foxBind'){
@@ -129,9 +130,9 @@ export function kitCast(g,p,runtime,aim,ctx){
   show(point,r);return true;
  }
  if(kind==='starShift'){const before={x:p.x,y:p.y};move(p,point.x-p.x,point.y-p.y);if(timed(p,'guard',g)&&per(p,'m_kit_gate')){clear(p,'guard');stamp(p,'starGate',g);}show(p,40,{fromX:before.x,fromY:before.y});return true;}
- if(kind==='snipe'){const e=line(runtime.r,35).find(e=>!e.ritual);if(e){const threshold=250-10*per(p,'a_kit_eye')+(m.threshold||0)-(variantActive(p,'five_wind')&&p.procs.eagleFocus>0?15:0),factor=.7+.3*Math.max(0,Math.min(1,(distance(p,e)-100)/Math.max(1,threshold-100)));attack(e,damage*factor);}show(p,Math.min(250,e?distance(p,e):235),{toX:e?.x,toY:e?.y});return true;}
+ if(kind==='snipe'){const e=line(runtime.r,AR.snipeWidth).find(e=>!e.ritual),target=e?{x:e.x,y:e.y}:rainLanding(p,{x:p.x+ax*runtime.r,y:p.y+ay*runtime.r},(x,y,r)=>blocked(x,y,g.walls,r));if(e){const threshold=250-10*per(p,'a_kit_eye')+(m.threshold||0)-(variantActive(p,'five_wind')&&p.procs.eagleFocus>0?15:0),factor=.7+.3*Math.max(0,Math.min(1,(distance(p,e)-100)/Math.max(1,threshold-100)));attack(e,damage*factor);}show(p,runtime.r,{toX:target.x,toY:target.y,pathRange:runtime.r,halfWidth:AR.snipeWidth,miss:!e});return true;}
  if(kind==='eagleFocus'){p.procs.eagleFocus=5+.15*rank+.2*per(p,'a_kit_focus')+(m.duration||0);stamp(p,'focus',g,p.procs.eagleFocus);show(p,52);return true;}
- if(kind==='windPierce'){const es=line(425+15*per(p,'a_kit_wind')+(m.reach||0),42+(m.width||0)).slice(0,3);es.forEach((e,i)=>attack(e,damage*[1,.7,.5][i]));show(p,175);return true;}
+ if(kind==='windPierce'){const {range,halfWidth}=windGeometry(per(p,'a_kit_wind'),m),es=line(range,halfWidth).slice(0,3);es.forEach((e,i)=>attack(e,damage*[1,.7,.5][i]));show(p,range,{pathRange:range,halfWidth});return true;}
  if(kind==='foxTail'){hitList(line(165,87+(m.width||0)+(variantActive(p,'fox_split')?20:0)).slice(0,3),p,damage,kind,hit);show(p,150);return true;}
  if(kind==='foxSoul'){const e=single(430+(m.reach||0),170);attack(e);if(e&&live(p)&&variantActive(p,'fox_echo'))p.foxDouble.target=e.id;show(point,48);return true;}
  if(kind==='foxDouble'){p.foxDouble={id:p.id+'-double',owner:p.id,job:'fox',x:p.x-26,y:p.y+18,hp:Math.ceil(p.maxHp*.5),maxHp:Math.ceil(p.maxHp*.5),damage:cloneDamage,defense:cloneDefense,facing:p.facing,walk:0,ttl:6,cd:.35,follow:300+10*rank+20*per(p,'f_kit_follow')+(m.follow||0)+(variantActive(p,'fox_echo')?25:0)};show(p,68);return true;}
