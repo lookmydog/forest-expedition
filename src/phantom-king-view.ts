@@ -10,10 +10,10 @@ type Shade=(x:number,y:number,size:number,alpha:number,flip:boolean)=>boolean;
 const clamp=(x:number)=>Math.max(0,Math.min(1,x));
 const TAU=Math.PI*2;
 export const KING_INK_ATLAS='king-ink-effects',KING_INK_CELL=256;
-export function kingGhostView(g:G,e:any,paint:Paint){
+export function kingGhostView(g:G,e:any,paint:Paint,showWarning=true){
  const c=e.kingCharge||e.kingOrder;if(!c)return;
  const z=kingStrip(c.x,c.y,c.angle,c.length,c.halfWidth);
- if(e.kingCharge){warning(g,g,z,.12,.58);const a=c.angle;paint(1,e.x-Math.cos(a)*32,e.y-20-Math.sin(a)*32,100,85,.84,a);}
+ if(e.kingCharge){if(showWarning)warning(g,g,z,.12,.58);const a=c.angle;paint(1,e.x-Math.cos(a)*32,e.y-20-Math.sin(a)*32,100,85,.84,a);}
  g.lineStyle(2.5,0xff5f67,.8).strokeEllipse(e.x,e.y+6,49,17);
  g.fillStyle(0xe53a61,.18).fillEllipse(e.x,e.y-17,58,68);
 }

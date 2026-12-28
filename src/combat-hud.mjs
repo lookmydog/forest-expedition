@@ -26,7 +26,7 @@ export function combatHudStatus(player,state){
 }
 // Keep the important information at the beginning of the compact phone bar.
 // The details panel keeps the unabridged name, health, phase, and timers.
-export function bossHudSummary(e,name){
+export function bossHudSummary(e,name,showWarning=true){
  if(!e||!(e.hp>0))return null;
  const hp=Math.max(0,Math.min(100,Math.ceil(e.hp/Math.max(1,e.maxHp)*100)));
  const phase=e.phase3?3:e.phase2?2:1,parts=[hp+'%', 'P'+phase];
@@ -35,7 +35,7 @@ export function bossHudSummary(e,name){
  else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
  else if(e.awakenTime>0)parts.push('覺醒');
  else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
- if(e.telegraph&&!e.ritual){const q=e.telegraph;action=q.pattern+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
+ if(showWarning&&e.telegraph&&!e.ritual){const q=e.telegraph;action=q.pattern+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){

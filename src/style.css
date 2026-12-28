@@ -954,3 +954,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .actions button[data-action="attack"].basicCharging::before{content:"";position:absolute;inset:-3px;border-radius:50%;z-index:1;pointer-events:none;background:conic-gradient(#dcece4 var(--basic-charge-angle,0deg),#31484255 0);mask:radial-gradient(transparent 66%,#000 69%);}
 .actions button[data-action="attack"].basicCharging[data-charge-tier="1"]::before{background:conic-gradient(#dcece4 0deg 180deg,#eed39e 180deg var(--basic-charge-angle,180deg),#31484255 0);}
 .actions button[data-action="attack"].basicCharging[data-charge-tier="2"]::before{background:conic-gradient(#dcece4 0deg 180deg,#ffcf73 180deg 360deg);box-shadow:0 0 10px #ffc970}
+
+.displayOptions{display:grid;gap:7px}
+.displayOptions button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:44px;padding:9px 12px;border-color:#6b8b75;background:#203e32}
+.displayOptions button small{font-size:12px;color:#c4d2ca}
+.displayOptions button[aria-pressed=true]{border-color:#d7b77d;background:#5b4d34;color:#ffedc7}
+.displayOptions button[aria-pressed=true] small{color:#ffdf9d}

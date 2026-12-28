@@ -1129,7 +1129,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
        if(p.job==='lancer'){
         pose(p,'lanceThrust',.24,0);const targets=line(reach+talentValue(p,'l_basicreach'),29).slice(0,3);
         for(const e of targets){const tip=Math.hypot(e.x-p.x,e.y-p.y)>=100;hit(e,p,atk*(tip?1.2+talentValue(p,'l_tip')/100:1),'attack');}
-        flash('lanceThrust',p.x,p.y,reach+talentValue(p,'l_basicreach'),p.id,{facing:p.facing,ttl:.26,job:p.job});continue;
+        flash('lanceThrust',p.x,p.y,reach+talentValue(p,'l_basicreach'),p.id,{facing:p.facing,ttl:.26,job:p.job,basicAttack:true});continue;
        }
        if(['warrior','cat','fenrir'].includes(p.job)&&(g.expedition||g.party)){
         // Instant melee resolution; only the visual swing lingers. Walking,
