@@ -1,0 +1,32 @@
+// Render-only geometry. The authoritative simulation owns elapsed time and
+// charge tier; these halos and symbols are status cues, never hitbox outlines.
+import {basicChargeJob} from './archer-basic-charge.mjs';
+import {chargeTier} from './warrior-basic-charge.mjs';
+const colors=Object.freeze({
+ warrior:Object.freeze({first:0xb8e7f3,second:0xffce73,firstCore:0xf4fdff,secondCore:0xfff1bd,firstArt:'warriorWaveSilverA',secondArt:'warriorWaveGoldA',ground:'warriorRallyA',kind:'blade'}),
+ archer:Object.freeze({first:0xffcb79,second:0x83efd6,firstCore:0xfff2bd,secondCore:0xe0ffed,firstArt:'archerChargeSnipeA',secondArt:'archerChargePierceA',ground:'eagleFocusA',kind:'feather'}),
+ summoner:Object.freeze({first:0xd8a3f9,second:0x9aeccf,firstCore:0xf3ddff,secondCore:0xffedbc,firstArt:'foxSoulPearlA',secondArt:'dreamMarkA',ground:'dreamResonanceA',kind:'spirit'})
+});
+const clamp=n=>Math.max(0,Math.min(1,n));
+export const basicChargePalette=job=>colors[job]||null;
+export function basicChargeVisual(player,time,readyEvent=null,quiet=false,cheap=false){
+ if(!player||player.hp<=0||player.disconnected||player.dodge||player.cast||player.chargeMotion||!basicChargeJob(player.job)||!player.basicCharge||player.basicCharge.release)return null;
+ const raw=Number(player.basicCharge.elapsed);if(!Number.isFinite(raw)||raw<0)return null;
+ const elapsed=Math.min(2,raw),tier=chargeTier(elapsed),p=basicChargePalette(player.job),second=tier===2;
+ const facing=Number.isFinite(player.facing)?player.facing:0,sign=Math.cos(facing)<-.15?-1:1;
+ // All hero sheets flip horizontally. Keep the focus just beyond the hand,
+ // instead of masking the face while the player points north or south.
+ const x=player.x,y=player.y,focusX=x+sign*(p.kind==='blade'?-22:p.kind==='spirit'?25:33),focusY=y-(p.kind==='blade'?37:p.kind==='spirit'?17:24)+Math.sin(facing)*3;
+ const weaponAngle=p.kind==='blade'?Math.atan2(-.82,-sign*.70):facing;
+ const progress=clamp(tier===2?1:tier===1?elapsed-1:elapsed),energy=clamp(elapsed/2);
+ const t=quiet?0:(Number.isFinite(time)?time:0)*.001;
+ const pulse=readyEvent&&readyEvent.kind==='basicChargeReady'&&readyEvent.tier===tier&&tier>0&&readyEvent.ttl>0?clamp(readyEvent.ttl/(readyEvent.visualDuration||.28)):0;
+ const color=second?p.second:p.first,core=second?p.secondCore:p.firstCore;
+ const count=cheap?6:9,particles=[];
+ for(let i=0;i<count;i++){
+  const travel=quiet?(.22+i/count*.56):(t*(.94+energy*.35)+i/count)%1,angle=quiet?i*Math.PI*2/count:t*(second?3.9:3.1)+i*2.39996;
+  const r=(26+energy*14)*(1-travel)+6,xx=focusX+Math.cos(angle)*r,yy=focusY+Math.sin(angle)*r*.78;
+  particles.push({x:xx,y:yy,dx:Math.cos(angle),dy:Math.sin(angle)*.78,size:(2.8+energy*1.7)*(.65+.35*travel),alpha:quiet?.76:.52+.46*Math.sin(Math.PI*travel)});
+ }
+ return {job:player.job,x,y,focusX,focusY,facing,weaponAngle,sign,tier,elapsed,progress,energy,pulse,color,core,first:p.first,second:p.second,ground:p.ground,art:second?p.secondArt:p.firstArt,kind:p.kind,particles,haloWidth:67+14*energy,haloHeight:25+5*energy,focusSize:27+12*energy};
+}
