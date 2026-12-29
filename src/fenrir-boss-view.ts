@@ -8,9 +8,9 @@ export function loadFenrirBossArt(scene:Phaser.Scene){
 }
 type G=Phaser.GameObjects.Graphics;
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
-function drawZone(g:G,z:any,p:number){
+function drawZone(g:G,z:any,p:number,locked=false){
  if(z.shape){const pts=attackOutline(z);if(!pts.length)return;
-  g.fillStyle(0xb84043,.17).beginPath();pts.forEach((q:any,i:number)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath().fillPath().lineStyle(3,0xe9585d,.93).strokePath();
+  g.fillStyle(0xb84043,.17).beginPath();pts.forEach((q:any,i:number)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath().fillPath().lineStyle(3,locked?0xff956b:0xe9585d,.93).strokePath();
   const small=attackOutline({...z,radius:z.radius*cap(p)});g.fillStyle(0xe65d5f,.24).beginPath();small.forEach((q:any,i:number)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath().fillPath();return;}
  g.fillStyle(0xc13941,.16).fillCircle(z.x,z.y,z.radius).fillStyle(0xe9565f,.23).fillCircle(z.x,z.y,z.radius*cap(p)).lineStyle(3,0xeb7175,.92).strokeCircle(z.x,z.y,z.radius);
 }
@@ -24,7 +24,7 @@ export class FenrirBossArt {
   const actualFrame=key==='fenrir-boss-torso'?undefined:frame;let obj=this.sprites[this.used++];if(!obj){obj=this.scene.add.image(0,0,key,actualFrame);this.sprites.push(obj);}
   obj.setTexture(key,actualFrame).setOrigin(.5).setDisplaySize(w,h).setPosition(x,y).setRotation(angle).setDepth(depth).setAlpha(alpha).setFlipX(flip).clearTint().setVisible(true);if(tint){if(fill)obj.setTintFill(tint);else obj.setTint(tint);}
  }
- warning(g:G,e:any){const q=e.telegraph;if(!q)return;const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p);}
+ warning(g:G,e:any){const q=e.telegraph;if(!q)return;const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
   if(e.fenrirForm==='human'){
@@ -72,7 +72,10 @@ export class FenrirBossArt {
     // remains rigid and attached to the shoulder.
     const d=f.radius*.5;
     this.paint('fenrir-boss-ink',n,f.x+Math.cos(f.angle)*d,f.y+Math.sin(f.angle)*d,f.radius*1.05,f.halfWidth*2.1,a,f.angle,1.25);
-    this.paint('fenrir-boss-ink',12+n,f.x+Math.cos(f.angle)*f.radius,f.y+Math.sin(f.angle)*f.radius,f.halfWidth*3.4,f.halfWidth*2.8,a,0,1.25);return;}
+    // Strike burst stays at the frozen tracked point rather than the
+    // far end of the long lane; it remains below the actors.
+    const tx=Number.isFinite(f.aimX)?f.aimX:f.x+Math.cos(f.angle)*f.radius,ty=Number.isFinite(f.aimY)?f.aimY:f.y+Math.sin(f.angle)*f.radius;
+    this.paint('fenrir-boss-ink',12+n,tx,ty,f.halfWidth*2,f.halfWidth*2,a,0,1.25);return;}
    const breath=pattern===FENRIR_WOLF[3],row=breath?8:0,d= f.radius*.5,angle=f.angle;
    this.paint('fenrir-boss-ink',row+n,f.x+Math.cos(angle)*d,f.y+Math.sin(angle)*d,f.radius*1.05,f.halfWidth*2.15,a,angle,1.25);return;
   }
