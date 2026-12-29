@@ -74,7 +74,7 @@ export function rescueInput(g,p,actions,mag,flash){
 export function markDowned(g,clearInput,flash){
  if(!g.party)return;
  for(const p of g.players)if(p.hp<=0&&!p.downed){
-  p.downed=true;p.basicCharge=null;p.chargeBat=null;p.foxFold=null;p.foxFoldReturning=null;p.walk=0;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.rescueCast=null;p.traps=[];p.foxClone=null;p.foxDouble=null;p.kitZones=[];p.kitProtect=null;p.foxOrbs=null;p.foxRelease=0;p.moonField=null;p.bloomField=null;p.relicEffects=[];p.talentEffects=[];p.shield=0;p.inv=0;p.summons=[];
+  p.downed=true;p.basicCharge=null;p.mageWardUntil=0;p.chargeBat=null;p.foxFold=null;p.foxFoldReturning=null;p.walk=0;p.dodge=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.rescueCast=null;p.traps=[];p.foxClone=null;p.foxDouble=null;p.kitZones=[];p.kitProtect=null;p.foxOrbs=null;p.foxRelease=0;p.moonField=null;p.bloomField=null;p.relicEffects=[];p.talentEffects=[];p.shield=0;p.inv=0;p.summons=[];
   clearInput(p.id);if(flash)flash('combo',p.x,p.y,0,p.id,{ttl:1.1,text:(p.rescues||0)>=RESCUE_LIMIT?'救援次數已用完':'倒地・等待救援'});
  }
 }

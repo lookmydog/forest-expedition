@@ -31,7 +31,7 @@ export function forestMobFrame(o,track,reduced=false){
 export function forestHeroFrame(o,track,reduced=false){
  if(reduced)return 0;
  if(o.dodge||o.chargeMotion)return 7;
- if(['warrior','archer','summoner','fox'].includes(o.job)&&o.basicCharge&&!o.basicCharge.release&&o.basicCharge.elapsed>0&&!track?.moving)return 4;
+ if(['warrior','archer','summoner','fox','mage'].includes(o.job)&&o.basicCharge&&!o.basicCharge.release&&o.basicCharge.elapsed>0&&!track?.moving)return 4;
  const p=o.pose;
  if(p&&p.left>0&&!['guard','foxRelease','moonField'].includes(p.kind)){
   const elapsed=Math.max(0,p.duration-p.left),wind=Math.max(0,p.windup||0);
