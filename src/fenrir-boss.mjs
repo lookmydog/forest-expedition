@@ -24,6 +24,30 @@ function dashWarning(e,t,segment=0,sign=1){
  const to=point(t.x+(segment===0?sign*135:segment===1?-sign*170:sign*140),t.y+(segment===0?-80:segment===1?45:100));
  warning(e,FENRIR_HUMAN[0],[line({x:e.x,y:e.y},to,48)],segment===0?.92:.58,{segment,sign,to});
 }
+// Three discrete, separately telegraphed claw strikes per giant-wolf combo.
+// Each new lane comes from the opposite or re-aimed paw, so the player
+// must reposition rather than camp a single safe spot.
+export const fenrirClawCombo=p=>p===FENRIR_WOLF[0]||p===FENRIR_WOLF[2];
+function directClawWarning(e,segment,sequenceSide){
+ const paw=segment===1?-sequenceSide:sequenceSide,x=480+paw*195;
+ const offset=segment===0?-paw*150:segment===1?-paw*235:paw*170;
+ const z=line({x,y:75},{x:x+offset,y:535},62);
+ warning(e,FENRIR_WOLF[0],[z],segment===0?1.08:1.0,{paw,segment,sequenceSide,clawAngle:z.angle});
+}
+function crossClawWarning(e,segment,sequenceSide){
+ // The whole six-lane lattice is translated and rotated as a rigid shape,
+ // preserving the four true diamond safe pockets (37+ units clearance).
+ const crossShift=segment===0?0:segment===1?sequenceSide*64:-sequenceSide*64;
+ const crossAngle=segment===0?0:segment===1?sequenceSide*Math.PI/12:-sequenceSide*Math.PI/10;
+ const cos=Math.cos(crossAngle),sin=Math.sin(crossAngle);
+ const turn=(x,y)=>({x:480+crossShift+(x-480)*cos-(y-400)*sin,y:400+(x-480)*sin+(y-400)*cos});
+ const zones=[];
+ for(const side of [-1,1])for(const offset of [-160,0,160]){
+  const x=480+side*(240+offset);
+  zones.push(line(turn(x,160),turn(x-side*480,640),19));
+ }
+ warning(e,FENRIR_WOLF[2],zones,segment===0?1.18:1.05,{segment,sequenceSide,crossShift,crossAngle});
+}
 function start(e,t){
  const wolf=e.fenrirForm==='wolf',i=e.fenrirCycle++%5,pattern=(wolf?FENRIR_WOLF:FENRIR_HUMAN)[i];
  if(!wolf){
@@ -34,20 +58,9 @@ function start(e,t){
   e.fenrirSiphon=5;warning(e,pattern,[sector({x:e.x,y:e.y},t,175,Math.PI*.40)],.9);return;
  }
  head(e,i===3?'right':'top');
- if(i===0){const side=t.x>=480?1:-1,x=480+side*195;warning(e,pattern,[line({x,y:75},{x,y:505},62)],1.08,{paw:side});return;}
+ if(i===0){directClawWarning(e,0,t.x>=480?1:-1);return;}
  if(i===1){warning(e,pattern,[sector({x:e.x,y:e.y+30},{x:e.x,y:610},490,Math.PI*54/180)],1.22);return;}
- if(i===2){
-  // Two crossing families of three parallel claw strokes. A 160-unit
-  // horizontal pitch at 45 degrees leaves four full-size diamond pockets
-  // around (480,400) with more than 37 units of clearance to every hit lane.
-  // Warnings, actual damage, and the ice trails all use these same strips.
-  const zones=[];
-  for(const side of [-1,1])for(const offset of [-160,0,160]){
-   const x=480+side*(240+offset);
-   zones.push(line({x,y:160},{x:x-side*480,y:640},19));
-  }
-  warning(e,pattern,zones,1.18);return;
- }
+ if(i===2){crossClawWarning(e,0,t.x>=480?1:-1);return;}
  if(i===3){warning(e,pattern,[line({x:e.x-35,y:e.y},{x:35,y:e.y},96)],1.12);return;}
  const paw=t.x<480?-1:1;warning(e,pattern,[circle(480+paw*230,390,143)],.84,{paw,segment:0});
 }
@@ -64,7 +77,9 @@ export function tickFenrirBoss(e,dt,target,strike,flash){
   if(Math.hypot(e.x-old.x,e.y-old.y)>0)siphon(e,strike(e,[line(old,{x:e.x,y:e.y},48),circle(e.x,e.y,35)],FENRIR_HUMAN[0],{secondary:true,noFx:true,hitIds:d.hitIds}),flash);
   if(f>=1){delete e.fenrirDash;if(d.segment<2)dashWarning(e,target,d.segment+1,d.sign);else{e.recovery=.9;e.cd=1.1;}}return;}
  if(e.fenrirCast){e.fenrirCast.left-=dt;if(e.fenrirCast.left<=0){const q=e.fenrirCast;delete e.fenrirCast;
-  if(q.pattern===FENRIR_WOLF[4]&&q.segment<2){const paw=-q.paw;warning(e,q.pattern,[circle(480+paw*230,390,143)],.65,{paw,segment:q.segment+1});}
+  if(q.pattern===FENRIR_WOLF[0]&&q.segment<2)directClawWarning(e,q.segment+1,q.sequenceSide);
+  else if(q.pattern===FENRIR_WOLF[2]&&q.segment<2)crossClawWarning(e,q.segment+1,q.sequenceSide);
+  else if(q.pattern===FENRIR_WOLF[4]&&q.segment<2){const paw=-q.paw;warning(e,q.pattern,[circle(480+paw*230,390,143)],.65,{paw,segment:q.segment+1});}
   else{e.recovery=e.fenrirForm==='wolf'?1.55:.85;e.cd=e.recovery;}
  }return;}
  if(e.recovery>0){e.recovery=Math.max(0,e.recovery-dt);e.cd=Math.max(0,e.cd-dt);return;}
@@ -75,7 +90,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash){
  // Publish the cast before contact, including any on-hit counterattacks.
  // No frame or synchronous callback may target the hidden head between
  // clearing the warning and starting its matching impact.
- e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment};
+ e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment,sequenceSide:q.sequenceSide,clawAngle:q.clawAngle,crossAngle:q.crossAngle,crossShift:q.crossShift};
  const loss=strike(e,zones,q.pattern,{secondary:true,noFx:true});
  siphon(e,loss,flash);
  for(const a of zones)flash('fenrirStrike',a.x,a.y,a.radius,e.id,{...a,pattern:q.pattern,ttl:.65});
@@ -102,8 +117,10 @@ export function fenrirPawPose(e,paw){
  const returnT=clamp((p-.18)/.82,0,1);
  const reach=(1-returnT)**2*(1+2*returnT);
  if(!side){
-  if(cast?.pattern===FENRIR_WOLF[0]&&cast.paw===paw){y+=56*reach;angle=-paw*.12*reach;}
-  if(cast?.pattern===FENRIR_WOLF[2]){y+=32*reach;x-=paw*35*reach;angle=paw*.24*reach;}
+  if(cast?.pattern===FENRIR_WOLF[0]&&cast.paw===paw){
+   const a=cast.clawAngle??Math.PI/2;x+=56*Math.cos(a)*reach;y+=56*Math.sin(a)*reach;angle=clamp(a-Math.PI/2,-.55,.55)*reach;
+  }
+  if(cast?.pattern===FENRIR_WOLF[2]){y+=32*reach;x-=paw*35*reach;angle=(paw*.24+(cast.crossAngle||0))*reach;}
   if(cast?.pattern===FENRIR_WOLF[4]&&cast.paw===paw){y+=65*reach;x+=paw*35*reach;angle=-paw*.10*reach;}
   if(q?.paw===paw){const lift=clamp(1-q.remaining/q.total,0,1);y-=18*lift;angle=paw*.09*lift;}
   if(q?.pattern===FENRIR_WOLF[2]){const lift=clamp(1-q.remaining/q.total,0,1);y-=11*lift;angle=-paw*.12*lift;}

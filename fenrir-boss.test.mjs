@@ -149,3 +149,81 @@ test('stomp atlas uses separately painted planted and raised poses, with uniform
  const planted=fenrirStompFootPose(e);assert.equal(planted.frame,3);assert.equal(planted.size,raised.size);assert.equal(planted.y+planted.size*FENRIR_STOMP_CONTACT,390);
  e.fenrirCast.left=.03;const lift=fenrirStompFootPose(e);assert.equal(lift.frame,1);assert.equal(lift.size,planted.size);assert(lift.y<planted.y);
 });
+
+test('both giant claw attacks have exactly three separately warned, differently aimed strikes and only then recovery',()=>{
+ for(const patternIndex of [0,2])for(const side of [-1,1]){
+  const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:1260,fenrirCycle:patternIndex,cd:0});
+  const p={x:480+side*100,y:400},strikes=[],warnings=new Map();
+  for(let i=0;i<180;i++){
+   tickFenrirBoss(e,.05,p,(boss,z,pattern)=>{
+    assert.equal(pattern,FENRIR_WOLF[patternIndex]);assert(!fenrirBossHidden(boss));strikes.push({z,segment:boss.fenrirCast.segment});
+    assert.deepEqual(z,warnings.get(boss.fenrirCast.segment));return 0;
+   },()=>{});
+   const q=e.telegraph;
+   if(q&&!warnings.has(q.segment)){
+    const {extra,...z}=q;z.remaining=0;warnings.set(q.segment,[z,...extra]);
+    assert(q.total>=1);assert(bossHudSummary(e,'芬里爾').action.includes((q.segment+1)+'/3'));
+    if(patternIndex===2){
+     const cos=Math.cos(q.crossAngle),sin=Math.sin(q.crossAngle);
+     for(const [dx,dy] of [[0,-80],[-80,0],[80,0],[0,80]]){
+      const pocket={x:480+q.crossShift+dx*cos-dy*sin,y:400+dx*sin+dy*cos};
+      assert([q,...q.extra].every(z=>!attackContains(pocket,z,35)),JSON.stringify(pocket));
+     }
+    }
+   }
+   if(e.recovery>0)break;
+  }
+  assert.deepEqual(strikes.map(s=>s.segment),[0,1,2]);
+  const allDirections=new Set(strikes.map(s=>s.z[0].angle.toFixed(5)));assert.equal(allDirections.size,3);
+  const allEnds=new Set(strikes.map(s=>{const z=s.z[0];return [Math.round(z.x+Math.cos(z.angle)*z.radius),Math.round(z.y+Math.sin(z.angle)*z.radius)].join(',');}));assert.equal(allEnds.size,3);
+  assert(e.recovery>0);
+ }
+});
+
+test('seven roles can walk, without dodge or immunity, to fresh safe positions on all three claw strikes',()=>{
+ for(const job of jobs)for(const cycle of [0,2]){
+  const g=createFenrirBossPreview(job);g.fenrirIntro=false;const e=g.enemies[0],p=g.players[0];
+  Object.assign(e,{fenrirForm:'wolf',phase2:true,fenrirSide:'top',hp:1260,x:480,y:155,fenrirCycle:cycle,cd:0,recovery:0});
+  Object.assign(p,{x:cycle===0?610:480,y:400,inv:0,shield:0,hp:p.maxHp});
+  const hp=p.hp;let seen=new Set(),target=null;
+  for(let t=0;t<160;t++){
+   const q=e.telegraph;
+   if(q&&!seen.has(q.segment)){
+    seen.add(q.segment);
+    const zones=[q,...q.extra];let best=Infinity;target=null;
+    for(let y=60;y<=580;y+=10)for(let x=50;x<=910;x+=10){
+     const d=Math.hypot(x-p.x,y-p.y);
+     if(d>=best||zones.some(z=>attackContains({x,y},z,22)))continue;
+     target={x,y};best=d;
+    }
+    assert(target&&best<155,job+' safe point distance '+best);
+   }
+   // No dodges, no teleporting: actual normal movement along the nearest exit.
+   const d=target?Math.hypot(target.x-p.x,target.y-p.y):0;
+   setInput(g,p.id,{dx:d>8?(target.x-p.x)/d:0,dy:d>8?(target.y-p.y)/d:0});
+   tick(g);assert.equal(p.hp,hp,job+' cycle '+cycle+' frame '+t);
+   if(e.recovery>0)break;
+  }
+  assert.equal(seen.size,3,job);assert(e.recovery>0);
+ }
+});
+
+test('each of the three claw warnings produces one real hit even where six lanes intersect',()=>{
+ for(const cycle of [0,2]){
+  const g=createFenrirBossPreview(),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{fenrirForm:'wolf',phase2:true,fenrirSide:'top',hp:1260,fenrirCycle:cycle,cd:0,recovery:0});
+  Object.assign(p,{x:480,y:400,inv:0,shield:0,hp:p.maxHp});
+  const losses=[];let hp=p.hp,seen=new Set();
+  for(let t=0;t<160;t++){
+   const q=e.telegraph;
+   if(q&&!seen.has(q.segment)){
+    seen.add(q.segment);
+    if(cycle===0){p.x=q.x+Math.cos(q.angle)*q.radius*.60;p.y=q.y+Math.sin(q.angle)*q.radius*.60;}
+    else{p.x=480+q.crossShift;p.y=400;}
+   }
+   tick(g);if(p.hp<hp){losses.push(hp-p.hp);hp=p.hp;}
+   if(e.recovery>0)break;
+  }
+  assert.equal(losses.length,3);assert(losses.every(n=>n===losses[0]));assert(hp>0);
+ }
+});
