@@ -1,3 +1,4 @@
+import {fenrirBossHidden,fenrirClawCombo} from './fenrir-boss.mjs';
 // Pure presentation: no state mutation, no changes to battle rules or timing.
 export function combatHudStatus(player,state){
  if(!player)return [];
@@ -31,11 +32,13 @@ export function bossHudSummary(e,name,showWarning=true){
  const hp=Math.max(0,Math.min(100,Math.ceil(e.hp/Math.max(1,e.maxHp)*100)));
  const phase=e.phase3?3:e.phase2?2:1,parts=[hp+'%', 'P'+phase];
  let action='';
- if(e.ritual)parts.push(e.ritual.type==='channel'?'中斷儀式':'護盾核心');
+ if(fenrirBossHidden(e)){parts.push('無法攻擊');action='連環踏碎 · '+(showWarning&&e.telegraph?Math.max(0,e.telegraph.remaining).toFixed(1)+' 秒 · ':'')+'無法攻擊';}
+ else if(e.ritual)parts.push(e.ritual.type==='channel'?'中斷儀式':'護盾核心');
  else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
  else if(e.awakenTime>0)parts.push('覺醒');
  else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
- if(showWarning&&e.telegraph&&!e.ritual){const q=e.telegraph;action=q.pattern+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
+ if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&fenrirClawCombo(q.pattern)?' '+(q.segment+1)+'/3':'';action=q.pattern+count+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
+ else if(showWarning&&e.fenrirBoss&&fenrirClawCombo(e.fenrirCast?.pattern))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/3';
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){

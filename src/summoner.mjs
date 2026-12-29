@@ -1,3 +1,4 @@
+import {fenrirBossHidden} from './fenrir-boss.mjs';
 import {resetSummonEvade,tickSummonEvade} from './summon-evade.mjs';
 import {SUMMON_COMMAND_QUAKE_RADIUS} from './summoner-command.mjs';
 import {venomHidden} from './venom-serpent.mjs';
@@ -58,7 +59,7 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   const def=SUMMONS[s.summonKind];if(!def)continue;
   const wolf=s.summonKind==='summonWolf',bird=s.summonKind==='summonBird',golem=s.summonKind==='summonGolem';
   s.attackPose=Math.max(0,s.attackPose-dt);s.inv=Math.max(0,s.inv-dt);s.cd=Math.max(0,s.cd-dt);s.boost=Math.max(0,s.boost-dt);s.tauntRange=170+tv(p,'s_golemtaunt')+(s.mods.taunt||0);s.walk=0;
-  const speed=def.speed*(wolf?1+tv(p,'s_wolfspeed')/100:1),range=def.range+(bird?tv(p,'s_birdreach')+(s.classCommand&&variantActive(p,'dream_vigil')?35:0):0),marked=g.enemies.find(e=>e.id===p.summonTarget&&e.hp>0&&!venomHidden(e)&&!e.ritual);
+  const speed=def.speed*(wolf?1+tv(p,'s_wolfspeed')/100:1),range=def.range+(bird?tv(p,'s_birdreach')+(s.classCommand&&variantActive(p,'dream_vigil')?35:0):0),marked=g.enemies.find(e=>e.id===p.summonTarget&&e.hp>0&&!venomHidden(e)&&!fenrirBossHidden(e)&&!e.ritual);
   const evasion=combat&&tickSummonEvade(g,p,s,dt,speed,def.body,flash);
   if(evasion==='moving')continue;
   const hold=evasion==='hold';
@@ -66,7 +67,7 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   // A paid active command takes precedence over moving to an assigned
   // formation. The original deployment expiry/hold clock never restarts.
   if(s.classCommand&&s.classCommand.until<g.time)delete s.classCommand;
-  const commanded=combat&&s.classCommand&&g.enemies.find(e=>e.id===s.classCommand.target&&e.hp>0&&!venomHidden(e)&&!e.ritual);
+  const commanded=combat&&s.classCommand&&g.enemies.find(e=>e.id===s.classCommand.target&&e.hp>0&&!venomHidden(e)&&!fenrirBossHidden(e)&&!e.ritual);
   if(s.classDeploy){const z=s.classDeploy;
    if(z.arriveBy<g.time&&!z.until||distance(p,z)>460||z.until&&z.until<g.time){delete s.classDeploy;}
    else if(!commanded&&!hold){

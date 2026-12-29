@@ -1,3 +1,4 @@
+import {fenrirBossHidden} from './fenrir-boss.mjs';
 import {venomHidden} from './venom-serpent.mjs';
 import {kingHidden} from './phantom-king.mjs';
 import {mushroomAirborne} from './mushroom-boss.mjs';
@@ -87,7 +88,7 @@ export const CORE_HIT_ASSIST=14;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const coreAimDistance=(e,a)=>Math.min(distance(e,a),Math.hypot(e.x-a.x,e.y-25-a.y));
 export function chooseCombatTarget(enemies,player,walls=[],aim=null){
- const alive=enemies.filter(e=>e.hp>0&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)),cores=alive.filter(e=>e.ritualAnchor);
+ const alive=enemies.filter(e=>e.hp>0&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)&&!fenrirBossHidden(e)),cores=alive.filter(e=>e.ritualAnchor);
  const visible=alive.filter(e=>(!cores.length||!e.ritual)&&sight(player.x,player.y,e.x,e.y,walls));
  const visibleCores=visible.filter(e=>e.ritualAnchor);
  // A tap near the painted crystal locks it; otherwise prioritize the nearest

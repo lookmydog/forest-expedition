@@ -2,10 +2,10 @@ import {defineConfig} from 'vite';
 import {fileURLToPath} from 'node:url';
 import {rmSync} from 'node:fs';
 import {resolve} from 'node:path';
-// Fenrir stays locked: standard production builds must not expose the training
-// page or ship its experiment artwork. Developers opt in explicitly by mode.
+// The stage-20 boss trial is public. The separate playable-Fenrir character
+// experiment is still developer-only and excluded from standard builds.
 export default defineConfig(({mode})=>{
- const enabled=mode==='fenrir-lab';
+ const enabled=mode==='fenrir-lab'||mode==='fenrir-boss-lab';
  const input={main:fileURLToPath(new URL('./index.html',import.meta.url))};
  if(enabled)input.fenrirLab=fileURLToPath(new URL('./fenrir-lab.html',import.meta.url));
  let outDir;
