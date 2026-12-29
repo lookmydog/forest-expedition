@@ -65,7 +65,6 @@ export function kitOldCast(g,p,kind,flash){
  if(!kitEnabled(p)||p.job==='warrior')return;
  if(kind==='guard')stamp(p,'guard',g);
  if(kind==='backshot')stamp(p,'backshot',g);
- if(kind==='foxClone')stamp(p,'foxClone',g,5);
  if(kind==='foxRelease'){
   const partner=kitLoadout(p).some(k=>['foxOrbit','foxClone','foxCharm'].includes(k));if(!partner)stamp(p,'releaseNew',g,9);
   if(live(p)&&per(p,'f_kit_moon')){p.foxDouble.moonEmpower=true;note(flash,p,p.foxDouble,'九尾映月','foxAwaken');}
@@ -104,8 +103,7 @@ export function kitAfterHit(g,p,e,kind,flash,hit){
  if(kind==='windPierce'){if(!p.procs.kitWindReduce){p.procs.kitWindReduce=.5;reduce(p,'triple',.2*per(p,'a_kit_flow'));}if(timed(p,'backshot',g))stamp(p,'windCombo',g);}
  if(kind==='trap')mark(e,p,'trap',g);
  if(kind==='thornVolley'&&consume(e,p,'trap',g))mark(e,p,'thornRain',g);
- if(kind==='foxTail'){mark(e,p,'foxTail',g,4+.5*per(p,'f_kit_mark')+(extraEvolutionMods(p,kind).markTime||0));if(live(p)&&timed(p,'foxCloneHit',g)&&per(p,'f_kit_dance')){p.foxDouble.target=e.id;p.foxDouble.bonus=Math.min(8,8);clear(p,'foxCloneHit');note(flash,p,e,'雙身狐舞','foxDuet');}}
- if(kind==='foxClone'&&live(p)){p.foxDouble.target=e.id;p.foxDouble.bonus=3*per(p,'f_kit_mirror');stamp(p,'foxCloneHit',g);}
+ if(kind==='foxTail'){mark(e,p,'foxTail',g,4+.5*per(p,'f_kit_mark')+(extraEvolutionMods(p,kind).markTime||0));if(live(p)&&p.foxFold?.until>g.time&&!p.foxFold.tailTarget)p.foxFold.tailTarget=e.id;}
  if(kind==='moonStep')stamp(p,'moonStep',g);
  if(kind==='moonTwin'){if(timed(p,'moonStep',g)){clear(p,'moonStep');stamp(p,'moonChase',g);reduce(p,'moonReturn',.2*per(p,'c_kit_ready'));}}
  if(kind==='vineBolt')mark(e,p,'vine',g,5);
@@ -114,6 +112,13 @@ export function kitAfterHit(g,p,e,kind,flash,hit){
  if(kind==='summonCommandBird'&&timed(p,'dreamSwap',g))stamp(p,'birdCommand',g);
  if(kind==='summonCommandGolem'&&p.kitDeployedUntil>g.time)stamp(p,'golemCommand',g);
  if(kind.startsWith('summon')&&kind!=='summonResonance')mark(e,p,'petHit',g,3);
+}
+export function kitFoxFoldReturned(g,p,anchor,flash){
+ if(!kitEnabled(p)||!live(p)||!anchor.tailTarget)return;
+ const e=g.enemies.find(e=>e.id===anchor.tailTarget&&e.hp>0&&!e.ritual&&!e.ritualAnchor);if(!e)return;
+ const dance=!!per(p,'f_kit_dance'),bonus=dance?8:3*per(p,'f_kit_mirror');if(!bonus)return;
+ p.foxDouble.target=e.id;p.foxDouble.bonus=Math.max(p.foxDouble.bonus||0,Math.min(8,bonus));
+ if(dance)note(flash,p,e,'雙身狐舞','foxDuet');
 }
 export function kitCast(g,p,runtime,aim,ctx){
  if(!kitEnabled(p)||p.job==='warrior')return false;

@@ -40,7 +40,7 @@ const desc={
  trap:['在腳下布置陷阱，敵人靠近時引爆。','最多存在 9 秒，命中減速 3 秒。'],
  backshot:['射箭同時向後跳躍，拉開距離。','基礎後跳 100、免傷 0.3 秒。'],
  foxOrbit:['召出三團追敵狐火，逐次追蹤爆炸。','狐火最多存在 7 秒。'],
- foxClone:['向後躍開並留下誘敵幻影，時間到或再次施放時爆炸。','基礎幻影 3.2 秒；短暫免傷。'],
+ foxClone:['向指定方向穿行 115 單位，原地留下楓印；同鍵在窗口內返回，最遠 230 單位。不攻擊、不誘敵、不跨牆；第一段保留短暫免傷，第二段不新增免傷且不耗 MP、不重置冷卻。','抵達後 2 秒折返窗口，九尾解放延長 0.5 秒。'],
  foxCharm:['魅惑最多兩隻普通敵人互攻（至少留一個目標）；對首領改為易傷 15%（與破甲同類不疊加）。','魅惑 3.5 秒；首領易傷 5 秒。初次傷害為基礎值 ×0.6。'],
  foxRelease:['消耗 100 妖力，縮短前三招冷卻至最低再施放時間，並強化狐火、幻影與魅惑。混搭未裝齊前三招時，狐火強化較小；原四招配置維持原強化。','基礎解放 9 秒。'],
  moonBlade:['發射貫穿月刃，命中累積月印。','基礎射程 325。'],
@@ -56,7 +56,7 @@ const desc={
  summonGolem:['高血量樹靈嘲諷附近普通魔物；存活時同鍵消耗 12 MP 指令震地，半徑 85、至多三個額外目標、可打斷普通敵人。首領不受打斷。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
  summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、加速受攻速預算限制。']
 };
-const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP；貫穿訓練每級多一敵，最多三敵，依序 100%、85%、65%，後續命中不重複觸發普攻附加效果。長按 1 秒破風重矢：單體，普通可移動怪減速 0.6 秒，首領免疫。長按 2 秒貫星箭：最多四敵，100%、60%、35%、20%，總傷害有蓄力預算上限。均不觸發精準狙擊或風矢穿行的專屬聯攜。',fox:'遠程狐火，命中累積妖力。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈命中留下 5 秒夢印。啟用兩段蓄力後，1 秒夢靈砲擊召喚獨眼蝙蝠 3 秒，最多三發單體靈彈；2 秒夢靈貫星改為兩次直線貫穿光束，最多三敵（100%、40%、20%）。不占原兩隻夢靈名額，蝙蝠最多一隻，新召喚取代舊的；無 MP 或聯攜、共鳴加成。'};
+const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP；貫穿訓練每級多一敵，最多三敵，依序 100%、85%、65%，後續命中不重複觸發普攻附加效果。長按 1 秒破風重矢：單體，普通可移動怪減速 0.6 秒，首領免疫。長按 2 秒貫星箭：最多四敵，100%、60%、35%、20%，總傷害有蓄力預算上限。均不觸發精準狙擊或風矢穿行的專屬聯攜。',fox:'遠程狐火命中累積妖力。啟用兩段蓄力：1 秒幻影誘敵、2 秒幻影爆裂，最多一個，持續 3 秒，僅誘引普通怪；二段到期爆炸最多三敵，不觸發額外妖力、天賦、裝備或連攜。幻影有獨立 4.5 秒間隔；未就緒則放開時為普通狐火。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈命中留下 5 秒夢印。啟用兩段蓄力後，1 秒夢靈砲擊召喚獨眼蝙蝠 3 秒，最多三發單體靈彈；2 秒夢靈貫星改為兩次直線貫穿光束，最多三敵（100%、40%、20%）。不占原兩隻夢靈名額，蝙蝠最多一隻，新召喚取代舊的；無 MP 或聯攜、共鳴加成。'};
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
@@ -144,6 +144,7 @@ export function tickSkillPreview(d,dt){
  if(d.sequence&&d.p.job!=='mage'){tickOtherCombo(d,delta);return d.elapsed<d.duration;}
  if(d.sequence){const action=d.sequence[d.nextCast];if(action&&d.elapsed>=action.at){d.started=true;d.nextCast++;setInput(d.g,d.p.id,{action:action.action,aimX:action.kind==='starShift'?d.p.x+80:d.e.x,aimY:action.kind==='starShift'?d.p.y-55:d.e.y});}step(d.g,delta);setInput(d.g,d.p.id,{});if(d.combo&&d.g.fx.some(f=>matchesComboEffect(d.combo,f)))d.triggered=true;return d.elapsed<d.duration;}
  if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}
+ if(d.kind==='foxClone'&&d.started&&!d.foldShown&&d.elapsed>1.2&&d.p.foxFold?.until>d.g.time){d.foldShown=true;setInput(d.g,d.p.id,{action:d.action});}
  if(SUMMONS[d.kind]&&d.started&&!d.commandShown&&d.elapsed>1&&d.p.summons?.some(s=>s.summonKind===d.kind&&s.hp>0)&&d.p.cooldowns[d.action]<=0&&!(d.p.skillFloorUntil?.[d.action]>d.g.time)){
   d.commandShown=true;setInput(d.g,d.p.id,{action:d.action,aimX:d.e.x,aimY:d.e.y});
  }

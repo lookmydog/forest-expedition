@@ -51,12 +51,11 @@ test('fox tail actual hit, personal mark, ignition and release-based nine-tail v
  b.p.foxPower=100;cast(b.g,b.p,'foxRelease',b.p);cast(b.g,b.p,'foxTail',b.e);
  assert.equal(hints(b.p,b.g).foxSoul?.key,'foxNine');cast(b.g,b.p,'foxSoul',b.e);emitted(b.g,'foxNine');
 });
-test('fox double dance requires actual delayed illusion hit and live double, not merely casting',()=>{
- const {g,p,e}=arena('fox',['foxDouble','foxClone','foxTail','foxSoul'],{f_kit_dance:1,f_kit_mirror:1},35);
+test('fox double dance requires real tail contact during a fold and actual return',()=>{
+ const {g,p,e}=arena('fox',['foxDouble','foxClone','foxTail','foxSoul'],{f_kit_dance:1,f_kit_mirror:1},155);
  p.foxPower=100;cast(g,p,'foxDouble',e);assert.equal(hints(p,g).foxClone?.key,'foxDuet');assert(!hints(p,g).foxTail);
- cast(g,p,'foxClone',e,.4);assert(!hints(p,g).foxTail);advance(g,3.0);
- assert.equal(hints(p,g).foxTail?.key,'foxDuet');cast(g,p,'foxTail',e);
- emitted(g,'foxDuet');assert(!hints(p,g).foxTail);
+ cast(g,p,'foxClone',e,.4);assert.equal(hints(p,g).foxTail?.key,'foxDuet');cast(g,p,'foxTail',e);assert.equal(hints(p,g).foxClone?.key,'foxDuet');
+ cast(g,p,'foxClone',e,.3);emitted(g,'foxDuet');assert(!p.foxFold);
 });
 test('cat real twin marks are per owner; reaping consumes and triggers art',()=>{
  const {g,p,e}=arena('cat',['moonTwin','moonReap','moonBlade','moonBurst'],{c_kit_soul:1},60);

@@ -90,10 +90,9 @@ test('fox moon branch: release shield and health, charm duration, spell MP',()=>
  const {g,p,e,hit,flash}=hooks('fox');const hp=p.hp;afterTalentCast(g,p,'foxRelease',0,flash);assert(p.shield>=1.8-1e-8);assert(p.hp>hp);afterTalentHit(g,p,e,'foxCharm',false,hit,flash);assert.equal(p.mp,8);
  const a=arena('fox');doSkill(a.g,a.p,'skill2',a.e.x,a.e.y);assert(a.e.foxCharm>=4.6);
 });
-test('fox clone: lasts longer, fires its own foxfires from the actual clone, mirrors charm and shields dodge',()=>{
- const {g,p,e}=arena('fox');doSkill(g,p,'skill1',e.x,e.y);assert(p.foxClone.ttl>4.4);const c=p.foxClone;tick(g,8);p.cooldowns.skill=0;doSkill(g,p,'skill',e.x,e.y);assert(g.projectiles.some(q=>q.kind==='talent'&&q.type==='foxfire'&&q.fromX===c.x&&q.fromY===c.y));
- p.cooldowns.skill2=0;doSkill(g,p,'skill2',e.x,e.y);assert(p.talentEffects.some(a=>a.visual==='foxCharm'&&a.x===c.x));const hp=e.hp;tick(g,5);assert(e.hp<hp);
- p.cooldowns.dash=0;doSkill(g,p,'dash');assert(p.shield>0);
+test('fox fold talents extend window and reward actual return without extra attacks',()=>{
+ const {g,p,e}=arena('fox');doSkill(g,p,'skill1',e.x,e.y);assert(p.foxFold.window>2);tick(g,8);assert(!p.foxClone);p.cooldowns.skill=4;const y=p.foxFold.y;
+ doSkill(g,p,'skill1');tick(g,6);assert(Math.abs(p.y-y)<1);assert(p.cooldowns.skill<3.6);assert(p.procs.foxFoldCharm>0);
 });
 test('cat blade: six maximum marks, critical extra marks, split blade and stronger detonation',()=>{
  const {g,p,e,strikes,hit,flash}=hooks('cat');assert.equal(moonMarkCap(p),6);e.moonOwner=p.id;e.moonMarks=1;afterTalentHit(g,p,e,'moonBlade',true,hit,flash);assert.equal(e.moonMarks,4);assert(strikes.some(x=>x[2]===54));

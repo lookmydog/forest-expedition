@@ -185,7 +185,8 @@ export function persistentFx(players,enemies,time,preferredId){
   if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))put('windup',p.job==='mage'?'mageWardA':p.job==='lancer'?'lanceParryA':'warriorWardA',p.x+(p.job==='warrior'?Math.cos(p.facing||0)*22:0),p.y-21+(p.job==='warrior'?Math.sin(p.facing||0)*12:0),99,p.shield,p.job==='mage'?.58:.76);
   for(const tr of p.traps||[])put('ground','archerTrapA',tr.x,tr.y,Math.max(62,tr.r*1.12),tr.ttl,.82,0,tr.r,p.job==='archer'?archerVisualTint('trap',tr.mods):undefined);
   if(p.foxDouble?.hp>0)put('ground','foxDoubleA',p.foxDouble.x,p.foxDouble.y-7,52,p.foxDouble.ttl,.28);
-  if(p.foxClone){const c=p.foxClone;put('ground','foxClone',c.x,c.y-9,70,c.ttl,.55,0,0);put('ground','foxCloneBurstA',c.x,c.y,c.r*2,c.ttl,.28,0,c.r);}
+  if(p.foxFold){const c=p.foxFold;put('ground','foxBindV2A',c.x,c.y,54,c.until?c.until-time/1000:.3,.82,0,0,0xffcc76);}
+  if(p.foxClone){const c=p.foxClone;put('ground','foxClone',c.x,c.y-9,70,c.ttl,.55,0,0,c.chargeTier===2?0xffbf83:0xcbb2ff);}
   const o=p.foxOrbs;if(o)for(let j=0;j<o.count;j++){const a=time*.003+j*Math.PI*2/o.initial;put('shot','foxFire',p.x+Math.cos(a)*35,p.y-16+Math.sin(a)*21,38,o.ttl,.97,a-Math.PI/2);}
   const deployments=new Set();for(const s of p.summons||[])if(s.hp>0){if(s.boost>0)put('ground','dreamResonanceA',s.x,s.y-5,78,s.boost,.85);const z=s.classDeploy,k=z&&z.x+':'+z.y;if(z&&!deployments.has(k)){deployments.add(k);put('ground','dreamDeployA',z.x,z.y,z.r*2.02,(z.until||z.arriveBy)-time/1000,.93,0,z.r);}}
  }

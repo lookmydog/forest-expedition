@@ -6,7 +6,7 @@ export function recordTrainingDamage(g,kind,delta,crit=false){
  if(!m||!Number.isFinite(delta)||delta<=0)return;
  m.totalDamage+=delta;
  if(kind==='dot')m.dotDamage+=delta;
- else {m.hits++;if(crit)m.crits++;if(kind==='attack'||kind==='batChargeHit')m.basicDamage+=delta;else m.skillDamage+=delta;}
+ else {m.hits++;if(crit)m.crits++;if(kind==='attack'||kind==='batChargeHit'||kind==='foxChargeBurst')m.basicDamage+=delta;else m.skillDamage+=delta;}
  m.byKind[kind]=(m.byKind[kind]||0)+delta;
 }
 export function recordTrainingHealing(g,delta,kind='skill'){

@@ -36,10 +36,16 @@ test('fox bolts and orbiting flames automatically seek visible enemies and charg
  const {g,p,e}=arena();const initial=e.hp;cast(g,p,'attack',e.x,e.y,12);assert(e.hp<initial);assert(p.foxPower>0);
  const after=e.hp;cast(g,p,'skill',e.x,e.y);assert.equal(p.foxOrbs.count,3);assert.equal(e.hp,after);tick(g,50);assert(e.hp<after);assert.equal(p.foxOrbs,null);assert(p.foxPower>=19);
 });
-test('fox clone stays at origin, decoy attracts enemy while fox slides, then explodes',()=>{
- const {g,p,e}=arena();const oldY=p.y;cast(g,p,'skill1',e.x,e.y);assert(p.foxClone);assert.equal(p.foxClone.y,oldY);tick(g,7);assert(p.y>oldY+70);
- const c=p.foxClone;Object.assign(e,{frozen:0,cd:0,x:c.x,y:c.y-20});tick(g);assert(e.telegraph);assert.equal(e.telegraph.y,c.y);delete e.telegraph;e.cd=999;e.frozen=999;
- const before=e.hp;tick(g,70);assert.equal(p.foxClone,null);assert(e.hp<before);
+test('fox fold moves in selected direction, no attack, returns for free and does not reset cooldown',()=>{
+ const {g,p,e}=arena(),y=p.y,hp=e.hp;cast(g,p,'skill1',e.x,e.y);assert(p.foxFold);assert(!p.foxClone);tick(g,8);assert(p.y<y-100);assert(p.foxFold.until-g.time>1.8);
+ const mp=p.mp,cd=p.cooldowns.skill1;setInput(g,p.id,{action:'skill1'});tick(g);assert(p.foxFoldReturning);tick(g,6);assert(Math.abs(p.y-y)<1);assert(p.cooldowns.skill1<cd&&p.cooldowns.skill1>4);assert(p.mp>=mp);assert.equal(e.hp,hp);assert(!p.foxFold);
+});
+test('fox charged illusion is independent, tier one lures without damage, tier two bursts once',()=>{
+ for(const tier of [1,2]){
+ const {g,p,e}=arena();const hp=e.hp;setInput(g,p.id,{action:'basicStart',aimX:e.x,aimY:e.y});tick(g,1+tier*20);setInput(g,p.id,{action:'basicRelease',aimX:e.x,aimY:e.y});tick(g);assert.equal(p.foxClone?.chargeTier,tier);assert(!p.foxFold);const c=p.foxClone;assert.equal(e.hp,hp);
+ if(tier===1){Object.assign(e,{frozen:0,cd:0,x:c.x,y:c.y-20});tick(g);assert(e.telegraph);assert.equal(e.telegraph.y,c.y);delete e.telegraph;e.cd=999;e.frozen=999;}
+ tick(g,65);assert(!p.foxClone);assert.equal(e.hp<hp,tier===2);assert.equal(p.foxPower,0);
+ }
 });
 test('charm cancels attacks, turns ordinary monsters against enemies, and leaves boss vulnerable',()=>{
  const {g,p,e}=arena();e.frozen=0;e.telegraph={x:p.x,y:p.y,radius:70,remaining:1,pattern:'突襲'};const other={...e,id:'other',x:610,y:350,telegraph:null,cd:999};g.enemies.push(other);
@@ -49,14 +55,14 @@ test('charm cancels attacks, turns ordinary monsters against enemies, and leaves
 test('release requires full power, consumes it, resets cooldowns, empowers all skills, and expires',()=>{
  const {g,p,e}=arena();cast(g,p,'skill3');assert.equal(p.foxRelease,0);p.foxPower=100;p.cooldowns.skill=4;p.cooldowns.skill1=4;p.cooldowns.skill2=4;
  cast(g,p,'skill3');assert(p.foxRelease>=9);assert.equal(p.foxPower,0);assert.equal(p.cooldowns.skill,0);assert.equal(p.cooldowns.skill1,0);assert.equal(p.cooldowns.skill2,0);
- cast(g,p,'skill',e.x,e.y);assert.equal(p.foxOrbs.count,5);tick(g,17);assert.equal(p.foxPower,0);cast(g,p,'skill1',e.x,e.y);assert(p.foxClone.r>100);assert(p.foxClone.ttl>4);tick(g,8);e.x=p.x;e.y=p.y-45;cast(g,p,'skill2',e.x,e.y);assert(e.foxCharm>4.9);tick(g,200);assert.equal(p.foxRelease,0);
+ cast(g,p,'skill',e.x,e.y);assert.equal(p.foxOrbs.count,5);tick(g,17);assert.equal(p.foxPower,0);cast(g,p,'skill1',e.x,e.y);assert(p.foxFold.window>=2.5);assert(!p.foxClone);tick(g,8);e.x=p.x;e.y=p.y-45;cast(g,p,'skill2',e.x,e.y);assert(e.foxCharm>4.9);tick(g,200);assert.equal(p.foxRelease,0);
 });
 test('a real dodge away from a telegraphed strike earns妖力 once; empty dodges do not',()=>{
  const {g,p,e}=arena();e.frozen=0;const point={x:p.x,y:p.y};setInput(g,p.id,{action:'dash',dx:1,dy:0});tick(g,8);assert.equal(p.foxPower,0);
  p.x=point.x;p.y=point.y;p.cooldowns.dash=0;e.telegraph={...point,radius:55,remaining:.19,pattern:'突襲'};setInput(g,p.id,{action:'dash',dx:1,dy:0});tick(g,6);assert.equal(p.foxPower,14);assert.equal(p.hp,p.maxHp);
 });
 test('room exits remove transient clone and orb effects without removing power',()=>{
- const {g,p,e}=arena();p.foxPower=33;cast(g,p,'skill',e.x,e.y);cast(g,p,'skill1',e.x,e.y);assert(p.foxClone&&p.foxOrbs);forceClear(g);assert.equal(p.foxClone,null);assert.equal(p.foxOrbs,null);assert.equal(p.foxPower,33);
+ const {g,p,e}=arena();p.foxPower=33;cast(g,p,'skill',e.x,e.y);cast(g,p,'skill1',e.x,e.y);assert(p.foxFold&&p.foxOrbs);forceClear(g);assert(!p.foxFold);assert.equal(p.foxOrbs,null);assert.equal(p.foxPower,33);
 });
 test('legacy v1 save remains valid and does not overwrite existing fox, v4 saves unlock and talent',()=>{
  const base={warrior:{...freshProfile(),level:10},mage:freshProfile(),archer:freshProfile()};

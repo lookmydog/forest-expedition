@@ -43,7 +43,7 @@ export const RELIC_VARIANTS=Object.freeze({
   },
   "fox_echo": {
     "name": "影契導引",
-    "description": "影分身在場時優先攻擊靈珠選定目標，跟隨距離+25；取代幻影餘響，50%數值、6秒壽命不變。"
+    "description": "影分身在場時優先攻擊靈珠選定目標，跟隨距離+25；取代楓影回息，50%數值、6秒壽命不變。"
   },
   "fox_siren": {
     "name": "楓縛夢境",

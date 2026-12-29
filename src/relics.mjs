@@ -10,7 +10,7 @@ export const RELICS={
  five_wind:{job:'archer',name:'五風長弓',title:'五連矢',desc:'三連矢改為五支箭，總基礎傷害增加 20%，可命中不同敵人。',frame:4},
  hunter_echo:{job:'archer',name:'回獵之弓',title:'陷阱迴響',desc:'陷阱觸發後延遲 0.45 秒二次爆裂，造成 45% 技能傷害。',frame:5},
  fox_split:{job:'fox',name:'雙焰靈珠',title:'狐火分靈',desc:'狐火追魂命中後，額外一枚 50% 傷害的靈火追蹤附近另一名敵人，不再分裂。',frame:6},
- fox_echo:{job:'fox',name:'鏡魂狐珠',title:'幻影餘響',desc:'幻影爆裂後延遲 0.45 秒再次爆裂，造成 45% 技能傷害。',frame:7},
+ fox_echo:{job:'fox',name:'鏡魂狐珠',title:'楓影回息',desc:'狐影折返確實回到楓印時回復 3 MP，一次，受回魔上限。',frame:7},
  cat_shadow:{job:'cat',name:'殘月雙影刃',title:'月影殘像',desc:'閃避留下殘像，0.35 秒後突襲原地敵人，造成基礎 36 傷害並施加月印。',frame:8},
  cat_ward:{job:'cat',name:'月守儀刃',title:'月華庇護',desc:'月華結界每次脈衝時，若自己位於圈內，回復 2% 最大生命（至少 1）。',frame:9},
  flower_mercy:{job:'flower',name:'晨露聖枝',title:'春息庇護',desc:'森羅治癒的實際回復量提高 15%。',frame:2},

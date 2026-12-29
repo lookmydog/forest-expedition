@@ -84,7 +84,7 @@ const priorities={
 // Fixed controller, not an optimal player. No potion, no reaction dodge;
 // walks toward target to a class-appropriate range. Explicit aim, real inputs.
 // Flower support skills aim at self; the current engine chooses lowest ally.
-export function drive(g,p,policy,counts){
+export function drive(g,p,policy,counts,options={}){
  if(p.hp<=0)return;
  const e=closest(g,p);if(!e){setInput(g,p.id,{dx:0,dy:0});return;}
  if(policy==='evade'){
@@ -110,7 +110,7 @@ export function drive(g,p,policy,counts){
    if(p.job==='cat'&&n===3&&!(e.moonMarks>=2))continue;
    if(p.job==='summoner'&&n===3&&p.summons.length<2)continue;
    if(p.job==='warrior'&&n===3&&!e.telegraph)continue;
-   if(!rt||d>(melee?180:420))continue;
+   if(!rt||d>(melee?180:420)||options.allowSkill&&!options.allowSkill(rt,e,d))continue;
    if(actionWait(g,p,a)<=DT+1e-8){action=a;break;}
   }
   if(!action&&actions.some((a,i)=>p.cooldowns[a]<=DT&&p.mp<skillRuntime(g,p,i).cost))counts.manaLimitedTicks++;

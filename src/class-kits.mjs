@@ -707,7 +707,7 @@ export const CLASS_TALENTS=Object.freeze({
    {
     "id": "f_kit_mirror",
     "name": "鏡影換位",
-    "description": "幻影換身爆炸命中且分身在場時，分身下一次有效攻擊每級 +3 基礎傷害。",
+    "description": "影分身在場，穿行後狐尾確實命中且成功折返，分身下一次有效攻擊每級 +3 基礎傷害。",
     "max": 2,
     "perRank": 1,
     "unit": " 階",
@@ -720,7 +720,7 @@ export const CLASS_TALENTS=Object.freeze({
    {
     "id": "f_kit_dance",
     "name": "雙身狐舞",
-    "description": "影分身→幻影換身實際爆炸命中→靈焰狐尾，分身優先攻擊被命中敵人，下一次普攻 +8 基礎傷害；不複製狐尾或額外生成分身。",
+    "description": "影分身→狐影穿行→靈焰狐尾確實命中→成功折返，分身優先攻擊被命中敵人，下一次普攻 +8 基礎傷害（與鏡影換位取高值），不生成分身。",
     "max": 1,
     "perRank": 1,
     "unit": " 階",
@@ -1324,4 +1324,4 @@ export const kitExtraSpent=profile=>warriorExtraSpent(profile)+(profile?.classEx
 export const kitStoredLoadout=(profile,job)=>job==='warrior'?profile?.warriorLoadout:profile?.classLoadout;
 export function kitSetTrial(p,list){const val=sanitizeKitLoadout(list,p.profile,p.job,true);if(p.job==='warrior')p.warriorTrialLoadout=val;else if(classHasKit(p.job))p.classTrialLoadout=val;}
 export const kitTrial=p=>p?.job==='warrior'?p.warriorTrialLoadout:p?.classTrialLoadout;
-export const kitUpgradeLabel=(kind,rank)=>({starShift:'星移距離 +'+8*rank,eagleFocus:'專注持續 +'+(rank*.15).toFixed(2)+' 秒',foxDouble:'分身跟隨距離 +'+10*rank,moonVeil:'潛影持續 +'+(rank*.15).toFixed(2)+' 秒',springWard:'移速持續 +'+(rank*.15).toFixed(2)+' 秒',dreamDeploy:'守陣半徑 +'+8*rank,dreamSwap:'換位距離 +'+5*rank,dreamProtect:'護主窗口 +'+(rank*.15).toFixed(2)+' 秒',pureDew:'治癒量 +'+6*rank+'%',spiritBloom:'傷害／治癒量 +'+6*rank+'%'})[kind]||null;
+export const kitUpgradeLabel=(kind,rank)=>({foxClone:'折返窗口 +'+(rank*.1).toFixed(2)+' 秒',starShift:'星移距離 +'+8*rank,eagleFocus:'專注持續 +'+(rank*.15).toFixed(2)+' 秒',foxDouble:'分身跟隨距離 +'+10*rank,moonVeil:'潛影持續 +'+(rank*.15).toFixed(2)+' 秒',springWard:'移速持續 +'+(rank*.15).toFixed(2)+' 秒',dreamDeploy:'守陣半徑 +'+8*rank,dreamSwap:'換位距離 +'+5*rank,dreamProtect:'護主窗口 +'+(rank*.15).toFixed(2)+' 秒',pureDew:'治癒量 +'+6*rank+'%',spiritBloom:'傷害／治癒量 +'+6*rank+'%'})[kind]||null;

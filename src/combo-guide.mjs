@@ -24,8 +24,8 @@ make('briar','荊棘箭雨',[c(.3,'trap','self'),c(1.1,'thornVolley'),c(1.9,'rai
 fox:[
 make('ignite','狐焰引爆',[c(.3,'foxTail'),c(1.1,'foxSoul')],'foxIgnite','狐尾先命中，靈珠在印記有效期間命中同一敵人。','基礎附傷 +12；攝魂聚火可提高附傷，總上限 28。',{dist:75}),
 make('nine','九曜狐焰',[c(.3,'foxRelease','self'),c(1.1,'foxTail'),c(1.9,'foxSoul')],'foxNine','100 妖力解放期間，狐尾命中後接靈珠。','印記額外 +6，總附傷至多 28。',{dist:75,talent:'f_kit_flame',power:100}),
-make('duet','雙身狐舞',[c(.3,'foxDouble'),c(.95,'foxClone'),{at:1.55,move:.6},c(5.65,'foxTail')],'foxDuet','分身存活，幻影換身留下的幻影必須爆炸命中，再以狐尾命中。','分身集火，下一次普攻 +8 基礎傷害，不生成額外分身。',{dist:30,startX:460,talent:'f_kit_dance',power:100}),
-make('release','解放連攜',[c(.3,'foxRelease','self'),c(1.1,'foxTail')],'foxAwaken','裝配中沒有狐火追魂、幻影換身、魅惑之瞳；100 妖力解放後命中。','首次替代技能或普攻命中 +12 基礎傷害。',{dist:75,power:100,loadout:['foxRelease','foxTail','foxSoul','foxBind'],text:'解放連攜'}),
+make('duet','雙身狐舞',[c(.3,'foxDouble'),c(.95,'foxClone'),c(1.6,'foxTail'),c(2.35,'foxClone')],'foxDuet','分身存活，狐影穿行後狐尾須命中，再折返回楓印。','分身集火，下一次普攻 +8 基礎傷害，不生成額外分身。',{dist:155,startX:390,talent:'f_kit_dance',power:100}),
+make('release','解放連攜',[c(.3,'foxRelease','self'),c(1.1,'foxTail')],'foxAwaken','裝配中沒有狐火追魂、狐影折返、魅惑之瞳；100 妖力解放後命中。','首次替代技能或普攻命中 +12 基礎傷害。',{dist:75,power:100,loadout:['foxRelease','foxTail','foxSoul','foxBind'],text:'解放連攜'}),
 make('moon','九尾映月',[c(.3,'foxDouble'),...Array.from({length:5},(_,i)=>c(.9+i*.55,'attack')),c(4.1,'foxRelease','self')],'foxAwaken','分身需存活；召喚花費 30 妖力，演示以普攻補回至 100 再解放。','分身下一次普攻強化至 60% 本人普攻，不延長壽命。',{dist:75,talent:'f_kit_moon',power:100,text:'九尾映月'})
 ],
 cat:[
