@@ -29,7 +29,7 @@ export class FenrirBossArt {
   const actualFrame=key==='fenrir-boss-torso'?undefined:frame;let obj=this.sprites[this.used++];if(!obj){obj=this.scene.add.image(0,0,key,actualFrame);this.sprites.push(obj);}
   obj.setTexture(key,actualFrame).setOrigin(.5).setDisplaySize(w,h).setPosition(x,y).setRotation(angle).setDepth(depth).setAlpha(alpha).setFlipX(flip).clearTint().setVisible(true);if(tint){if(fill)obj.setTintFill(tint);else obj.setTint(tint);}
  }
- warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true);}const r=e.fenrirRock;if(r)drawZone(g,r,1-r.remaining/r.total,true);}
+ warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true);}const r=e.fenrirRock;if(r)drawZone(g,r,1-r.remaining/r.total,true);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
   if(e.fenrirForm==='human'){

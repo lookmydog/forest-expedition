@@ -6,7 +6,7 @@ import {isActiveRun,makeRunCheckpoint} from './src/run-checkpoint.mjs';
 import {resultReport} from './src/ui-flow.mjs';
 import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
@@ -34,13 +34,28 @@ test('phase threshold cannot be skipped, no healing on transform, all 7 roles hi
   Object.assign(p,{x:480,y:235,facing:-Math.PI/2});p.cooldowns.attack=0;setInput(g,p.id,{action:'attack',aimX:480,aimY:155});tick(g,20);assert(e.hp<hp,job+' head');
  }
 });
-test('bounded lifesteal only from real damage, never on miss',()=>{
- const e=makeFenrirBoss(1000);e.hp=700;e.fenrirCycle=FENRIR_HUMAN_ORDER.indexOf(4);e.cd=0;const p={x:480,y:230};let hit=0;
- for(let i=0;i<25;i++)tickFenrirBoss(e,.05,p,()=>hit,()=>{});assert.equal(e.hp,700);
- e.fenrirCycle=FENRIR_HUMAN_ORDER.indexOf(4);e.cd=0;e.recovery=0;e.fenrirCast=null;hit=200;
- for(let i=0;i<25;i++)tickFenrirBoss(e,.05,p,()=>hit,()=>{});assert.equal(e.hp,750);assert.equal(e.fenrirHealed,50);
- e.fenrirCycle=FENRIR_HUMAN_ORDER.indexOf(4);e.cd=0;e.recovery=0;e.fenrirCast=null;
- for(let i=0;i<25;i++)tickFenrirBoss(e,.05,p,()=>hit,()=>{});assert.equal(e.hp,750);
+test('blood hunt becomes a 12-second on-hit buff, begins on release, capped per cast and expires',()=>{
+ const e=makeFenrirBoss(1000),p={x:480,y:230};e.hp=700;let loss=0;
+ const step=()=>tickFenrirBoss(e,.05,p,()=>loss,()=>{});
+ const cast=i=>{Object.assign(e,{fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(i),cd:0,recovery:0,telegraph:null,fenrirCast:null,fenrirDash:null});step();assert(e.telegraph);while(e.telegraph)step();};
+ e.fenrirCycle=FENRIR_HUMAN_ORDER.indexOf(4);e.cd=0;step();assert.equal(e.fenrirSiphon,0);
+ while(e.telegraph)step();assert.equal(e.fenrirSiphon,FENRIR_SIPHON_DURATION);assert.equal(e.hp,700);assert(bossHudSummary(e,'芬里爾').compact.includes('嗜血 12s'));
+ loss=20;cast(1);assert.equal(e.hp,720);assert(e.fenrirSiphon>10);
+ loss=200;cast(2);assert.equal(e.hp,750);assert.equal(e.fenrirHealed,50);
+ loss=200;cast(1);assert.equal(e.hp,750);
+ loss=0;cast(4);assert.equal(e.fenrirSiphon,FENRIR_SIPHON_DURATION);assert.equal(e.fenrirHealed,0);
+ loss=30;cast(1);assert.equal(e.hp,780);assert.equal(e.fenrirHealed,30);
+ Object.assign(e,{cd:999,fenrirCast:null,recovery:0});
+ for(let i=0;i<Math.ceil(FENRIR_SIPHON_DURATION/.05)+1;i++)step();
+ assert.equal(e.fenrirSiphon,0);loss=200;cast(1);assert.equal(e.hp,780);
+});
+test('persistent blood hunt heals only actual player HP loss, not avoided strikes',()=>{
+ for(const inv of [0,10]){
+  const g=createFenrirBossPreview(),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{hp:9000,x:480,y:220,fenrirSiphon:12,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(1),cd:0});Object.assign(p,{x:480,y:350,inv,shield:0,hp:p.maxHp});
+  const hp=p.hp,bhp=e.hp;tick(g);while(e.telegraph)tick(g);
+  assert.equal(e.hp-bhp,hp-p.hp);if(inv===0)assert(p.hp<hp);else assert.equal(p.hp,hp);
+ }
 });
 test('defeating the development preview gives no story credit or loot',()=>{
  const g=createFenrirBossPreview();g.fenrirIntro=false;const p=g.players[0],profile=JSON.stringify(p.profile);g.enemies[0].hp=0;tick(g);assert.equal(g.phase,'won');assert.equal(JSON.stringify(p.profile),profile);assert.deepEqual(g.enemies,[]);
@@ -458,5 +473,54 @@ test('all seven classes can walk out of tracked stomp on all three hits, includi
    if(e.recovery>0)break;
   }}finally{Math.random=old;}
   assert.equal(seen.size,3);assert(e.recovery>0);
+ }
+});
+
+test('human pursuit requires sustained far distance, prioritizes mobility without skipping scheduled moves',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:505,facing:-Math.PI/2};Object.assign(e,{x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),cd:999});
+ const next=()=>tickFenrirBoss(e,.05,p,()=>0,()=>{});
+ for(let n=0;n<39;n++)next();assert(e.fenrirFarTime<FENRIR_HUNT_DELAY);
+ p.y=200;next();assert.equal(e.fenrirFarTime,0);
+ p.y=505;for(let n=0;n<40;n++)next();assert.equal(e.fenrirFarTime,2);
+ e.cd=0;next();assert.equal(e.telegraph.pattern,FENRIR_HUMAN[3]);assert.equal(e.telegraph.pursuit,true);assert.equal(e.fenrirCycle,FENRIR_HUMAN_ORDER.indexOf(5));assert(e.fenrirHuntCooldown<=FENRIR_HUNT_COOLDOWN);
+ assert(Math.hypot(p.x-e.x,p.y-e.y)>300);while(!e.telegraph.pursuitLocked)next();assert(Math.hypot(p.x-e.x,p.y-e.y)<100);
+ // A near player does not retrigger the priority, even after time passes.
+ while(e.telegraph||e.fenrirCast||e.recovery>0)next();
+ e.cd=0;next();assert.equal(e.telegraph.pattern,FENRIR_HUMAN[5]);assert(!e.telegraph.pursuit);assert.equal(e.fenrirCycle,FENRIR_HUMAN_ORDER.indexOf(5)+1);
+});
+test('priority dash locks three newly aimed lanes and does not move the warning after it is placed',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:520};Object.assign(e,{x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),cd:0,fenrirFarTime:2,fenrirLastHunt:3});
+ const next=()=>tickFenrirBoss(e,.05,p,()=>0,()=>{});
+ next();assert.equal(e.telegraph.pattern,FENRIR_HUMAN[0]);assert(e.telegraph.pursuit);
+ for(let i=0;i<3;i++){
+  const q=e.telegraph;assert.equal(q.segment,i);assert(attackContains(p,q,5));const first={...q.to};
+  while(!q.pursuitLocked){p.x+=8;p.y-=3;next();}assert(q.remaining<=FENRIR_HUNT_LOCK+1e-8);assert.notDeepEqual(q.to,first);
+  const endpoint={...q.to},a=q.angle;p.x+=12;p.y-=8;while(e.telegraph){assert.deepEqual(e.telegraph.to,endpoint);assert.equal(e.telegraph.angle,a);next();}
+  while(e.fenrirDash)next();
+ }
+ assert(e.recovery>0);assert.equal(e.fenrirCycle,FENRIR_HUMAN_ORDER.indexOf(5));
+});
+test('ice spikes accelerate only for the far-target cast and all warnings remain independently locked',()=>{
+ for(const far of [false,true]){
+  const e=makeFenrirBoss(),p={x:480,y:far?530:300};Object.assign(e,{x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),cd:0});
+  const next=()=>tickFenrirBoss(e,.05,p,()=>0,()=>{});
+  next();for(let i=0;i<3;i++){
+   const q=e.telegraph;assert.equal(q.segment,i);assert.equal(q.total,far?(i===0?.78:.64):(i===0?.92:.80));assert.equal(q.x,p.x);
+   p.x+=19;while(e.telegraph){assert.equal(e.telegraph.x,p.x-19);next();}
+   while(e.fenrirCast)next();
+  }
+  assert.equal(e.recovery,far?.55:.85);
+ }
+});
+
+test('human opens with visible Blood Hunt before the first dash, including far starts',()=>{
+ for(const p of [{x:480,y:230},{x:480,y:505}]){
+  const e=makeFenrirBoss();e.cd=0;let seen=false;
+  for(let i=0;i<100;i++){
+   tickFenrirBoss(e,.05,p,()=>0,()=>{});
+   if(e.telegraph){assert.equal(e.telegraph.pattern,FENRIR_HUMAN[4]);seen=true;}
+   if(e.fenrirSiphon>0)break;
+  }
+  assert(seen);assert.equal(e.fenrirSiphon,FENRIR_SIPHON_DURATION);
  }
 });

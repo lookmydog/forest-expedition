@@ -100,8 +100,16 @@ export function drive(g,p,policy,counts,options={}){
   }
  }
  const d=dist(e,p),melee=['warrior','cat'].includes(p.job);
- const wanted=melee?65:Math.min(220,characterEngineStats(g,p).reach*.60);
- let dx=0,dy=0;if(d>wanted+12){dx=(e.x-p.x)/d;dy=(e.y-p.y)/d;}
+ const wanted=options.kiteRange??(melee?65:Math.min(220,characterEngineStats(g,p).reach*.60));
+ let dx=0,dy=0;if(d>wanted+(options.kiteRange?4:12)){dx=(e.x-p.x)/d;dy=(e.y-p.y)/d;}
+ else if(options.kiteRange&&d<wanted-4&&d>0){
+  const a=Math.atan2(p.y-e.y,p.x-e.x);let best=-Infinity;
+  for(const turn of [0,.42,-.42,.84,-.84,1.26,-1.26,1.57,-1.57]){
+   const x=Math.cos(a+turn),y=Math.sin(a+turn),nx=Math.max(40,Math.min(920,p.x+x*60)),ny=Math.max(40,Math.min(600,p.y+y*60));
+   const score=Math.hypot(nx-e.x,ny-e.y)+.2*Math.hypot(nx-p.x,ny-p.y);
+   if(score>best){best=score;dx=x;dy=y;}
+  }
+ }
  const aim={dx,dy,aimX:e.x,aimY:e.y};let action='';
  if(policy==='rotation'||policy==='evade'){
   for(const n of priorities[p.job]){

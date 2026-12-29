@@ -1,7 +1,8 @@
 // Stage 20 public boss trial. No story unlock or rewards until stages 16–19 exist.
 export const FENRIR_HUMAN=['霜狼突擊','裂霜爪','月弧狼爪','影步背刺','嗜血獵印','追魂冰錐','逆霜環刃','狼影交鋒','冰脊崩裂','孤月斷界'];
-// Interleave new and original skills so a short first phase shows both.
-export const FENRIR_HUMAN_ORDER=[0,5,1,6,2,7,3,8,4,9];
+// Open with Blood Hunt so the 12-second buff is relevant even in short fights,
+// then interleave original and new strikes as before.
+export const FENRIR_HUMAN_ORDER=[4,0,5,1,6,2,7,3,8,9];
 export const FENRIR_WOLF=['巨爪直擊','霜息扇域','交錯裂爪','橫貫冰息','連環踏碎'];
 export const FENRIR_DIALOGUE=[
  ['芬里爾','你也是途經此地的旅人嗎？這片雪原，不歡迎任何人。'],
@@ -9,6 +10,7 @@ export const FENRIR_DIALOGUE=[
  ['芬里爾','那就證明你有踏過冰雪的資格。打擾我的人……等著變成冰塊吧！']
 ];
 export const FENRIR_THRESHOLD=.30,FENRIR_TRANSFORM=2.4,FENRIR_HEAD_ASSIST=32;
+export const FENRIR_HUNT_DISTANCE=300,FENRIR_HUNT_DELAY=2,FENRIR_HUNT_COOLDOWN=6,FENRIR_HUNT_LOCK=.45,FENRIR_SIPHON_DURATION=12,FENRIR_SIPHON_RATIO=1,FENRIR_SIPHON_CAP=.05;
 export const FENRIR_ROCK='踏碎飛石',FENRIR_STOMP_LOCK=1.0,FENRIR_ROCK_CHANCE=.35,FENRIR_ROCK_FLIGHT=.55,FENRIR_BREATH_WARNING=.78,FENRIR_BREATH_IMPACT=.42;
 // During all three stomp warnings and impacts, only the descending paw exists.
 export const fenrirBossHidden=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&(e.telegraph?.pattern===FENRIR_WOLF[4]||e.fenrirCast?.pattern===FENRIR_WOLF[4]));
@@ -30,10 +32,30 @@ export const fenrirDamageScale=p=>({[FENRIR_HUMAN[0]]:.56,[FENRIR_HUMAN[1]]:.75,
 function warning(e,pattern,zones,total,extra={}){e.telegraph={...zones[0],extra:zones.slice(1),pattern,remaining:total,total,...extra};e.facing=zones[0].angle??e.facing;}
 const head=(e,side='top')=>{e.fenrirSide=side;Object.assign(e,side==='right'?{x:785,y:320}:side==='left'?{x:175,y:320}:{x:480,y:155});};
 export const fenrirSideSign=e=>e?.fenrirSide==='right'?1:e?.fenrirSide==='left'?-1:0;
-function dashWarning(e,t,segment=0,sign=1){
- const to=point(t.x+(segment===0?sign*135:segment===1?-sign*170:sign*140),t.y+(segment===0?-80:segment===1?45:100));
- warning(e,FENRIR_HUMAN[0],[line({x:e.x,y:e.y},to,48)],segment===0?.92:.58,{segment,sign,to});
+function pursuitDashTo(e,t,segment,sign){
+ const a=angle(e,t),lateral=(segment===1?-sign:sign)*24;
+ return point(t.x+Math.cos(a)*125-Math.sin(a)*lateral,t.y+Math.sin(a)*125+Math.cos(a)*lateral);
 }
+function backstabTo(e,t){const a=Number.isFinite(t.facing)?t.facing:angle(e,t);return point(t.x-Math.cos(a)*65,t.y-Math.sin(a)*65);}
+function dashWarning(e,t,segment=0,sign=1,pursuit=false){
+ // The original close-range Z stays unchanged. A pursuit tracks during
+ // wind-up only, then freezes the actual lane with a fair dodge window.
+ const to=pursuit?pursuitDashTo(e,t,segment,sign):point(t.x+(segment===0?sign*135:segment===1?-sign*170:sign*140),t.y+(segment===0?-80:segment===1?45:100));
+ warning(e,FENRIR_HUMAN[0],[line({x:e.x,y:e.y},to,48)],segment===0?.92:.58,{segment,sign,to,pursuit,pursuitLocked:false});
+}
+function trackHumanHunt(e,q,t,dt){
+ if(!q.pursuit||q.pursuitLocked)return;
+ const locked=q.remaining-dt<=FENRIR_HUNT_LOCK+1e-8;
+ if(q.pattern===FENRIR_HUMAN[0]){
+  const to=pursuitDashTo(e,t,q.segment,q.sign);Object.assign(q,line({x:e.x,y:e.y},to,48),{to,pursuitLocked:locked});e.facing=q.angle;
+ }else if(q.pattern===FENRIR_HUMAN[3]){
+  const to=backstabTo(e,t);Object.assign(q,circle(to.x,to.y,88),{pursuitLocked:locked});
+  if(locked){e.fenrirAfterimage={x:e.x,y:e.y,ttl:.8};Object.assign(e,to);}
+ }
+}
+const humanFar=(e,t)=>Math.hypot(t.x-e.x,t.y-e.y)>FENRIR_HUNT_DISTANCE;
+const pursuitReady=e=>e.fenrirForm==='human'&&(e.fenrirFarTime||0)+1e-8>=FENRIR_HUNT_DELAY&&!(e.fenrirHuntCooldown>1e-8);
+const fastRecovery=(e,t)=>e.fenrirForm==='human'&&humanFar(e,t)&&(e.fenrirFarTime||0)+1e-8>=FENRIR_HUNT_DELAY;
 // Three discrete, separately telegraphed claw strikes per giant-wolf combo.
 // Each new lane comes from the opposite or re-aimed paw, so the player
 // must reposition rather than camp a single safe spot.
@@ -87,7 +109,7 @@ export const fenrirHumanCombo=p=>FENRIR_HUMAN.slice(5).includes(p);
 function humanPattern(e){return FENRIR_HUMAN_ORDER[e.fenrirCycle%FENRIR_HUMAN_ORDER.length];}
 function humanExtraWarning(e,pattern,t,segment=0,plan=null){
  const i=FENRIR_HUMAN.indexOf(pattern);
- if(i===5){const c=point(t.x,t.y);warning(e,pattern,[circle(c.x,c.y,72)],segment===0?.92:.80,{segment,segments:3});return;}
+ if(i===5){const c=point(t.x,t.y);plan??={fast:humanFar(e,t)};const total=plan.fast?(segment===0?.78:.64):(segment===0?.92:.80);warning(e,pattern,[circle(c.x,c.y,72)],total,{segment,segments:3,plan});return;}
  if(i===6){
   const c=plan||{x:e.x,y:e.y};
   warning(e,pattern,[segment===0?{...circle(c.x,c.y,218),inner:102}:circle(c.x,c.y,102)],segment===0?1.02:.82,{segment,segments:2,plan:c});return;
@@ -133,14 +155,23 @@ function tickStompRock(e,dt,strike,flash){
  flash('fenrirStrike',r.x,r.y,r.radius,e.id,{pattern:FENRIR_ROCK,ttl:.32});
 }
 function start(e,t,random){
- const wolf=e.fenrirForm==='wolf',i=wolf?e.fenrirCycle%FENRIR_WOLF.length:humanPattern(e),pattern=(wolf?FENRIR_WOLF:FENRIR_HUMAN)[i];e.fenrirCycle++;
+ const wolf=e.fenrirForm==='wolf',scheduled=wolf?e.fenrirCycle%FENRIR_WOLF.length:humanPattern(e);
+ let i=scheduled,pursuit=false;
+ if(!wolf&&pursuitReady(e)&&humanFar(e,t)){
+  // A priority attack never erases the next authored move. A shared
+  // cooldown prevents indefinite pursuit loops and close-range punishment.
+  pursuit=true;i=[0,3].includes(scheduled)?scheduled:(e.fenrirLastHunt===3?0:3);
+  e.fenrirLastHunt=i;e.fenrirHuntCooldown=FENRIR_HUNT_COOLDOWN;e.fenrirFarTime=0;
+ }
+ if(i===scheduled)e.fenrirCycle++;
+ const pattern=(wolf?FENRIR_WOLF:FENRIR_HUMAN)[i];
  if(!wolf){
-  if(i===0){dashWarning(e,t,0,t.x>=e.x?1:-1);return;}
+  if(i===0){dashWarning(e,t,0,t.x>=e.x?1:-1,pursuit);return;}
   if(i===1){const a=angle(e,t),origin={x:e.x,y:e.y};warning(e,pattern,[-.36,0,.36].map(d=>line(origin,{x:origin.x+Math.cos(a+d)*470,y:origin.y+Math.sin(a+d)*470},24)),.90);return;}
   if(i===2){warning(e,pattern,[sector({x:e.x,y:e.y},t,245,Math.PI*75/180)],1.03);return;}
-  if(i===3){const a=Number.isFinite(t.facing)?t.facing:angle(e,t),to=point(t.x-Math.cos(a)*65,t.y-Math.sin(a)*65);e.fenrirAfterimage={x:e.x,y:e.y,ttl:.8};Object.assign(e,to);warning(e,pattern,[circle(to.x,to.y,88)],.86);return;}
+  if(i===3){const to=backstabTo(e,t);if(!pursuit){e.fenrirAfterimage={x:e.x,y:e.y,ttl:.8};Object.assign(e,to);}warning(e,pattern,[circle(to.x,to.y,88)],.86,{pursuit,pursuitLocked:false});return;}
   if(i>=5){humanExtraWarning(e,pattern,t);return;}
-  e.fenrirSiphon=5;warning(e,pattern,[sector({x:e.x,y:e.y},t,175,Math.PI*.40)],.9);return;
+  warning(e,pattern,[sector({x:e.x,y:e.y},t,175,Math.PI*.40)],.9);return;
  }
  head(e,i===3?(random()<.5?'left':'right'):'top');
  if(i===0){clawWarning(e,pattern,t,0,t.x>=480?1:-1);return;}
@@ -151,34 +182,38 @@ function start(e,t,random){
 }
 // Enemy strike callback is the same authoritative damage and invulnerability
 // path as every other boss. All warnings supply the exact zones to that callback.
-function siphon(e,loss,flash){if(e.fenrirForm!=='human'||!(e.fenrirSiphon>0)||!(loss>0))return;const cap=Math.floor(e.maxHp*.05),heal=Math.min(Math.max(0,cap-e.fenrirHealed),e.maxHp-e.hp,Math.floor(loss*.45));if(heal>0){e.hp+=heal;e.fenrirHealed+=heal;flash('heal',e.x,e.y-30,35,e.id,{ttl:.75,text:'+'+heal});}}
+function siphon(e,loss,flash){if(e.fenrirForm!=='human'||!(e.fenrirSiphon>0)||!(loss>0))return;const cap=Math.floor(e.maxHp*FENRIR_SIPHON_CAP),heal=Math.min(Math.max(0,cap-(e.fenrirHealed||0)),e.maxHp-e.hp,Math.floor(loss*FENRIR_SIPHON_RATIO));if(heal>0){e.hp+=heal;e.fenrirHealed=(e.fenrirHealed||0)+heal;flash('heal',e.x,e.y-30,35,e.id,{ttl:.75,text:'+'+heal});}}
 export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random){
  if(!e.fenrirBoss||e.hp<=0||!target)return;
  for(const k of ['hit','attackPose','stagger','armor','frozen','slow','foxVulnerable','interruptLock'])e[k]=Math.max(0,(e[k]||0)-dt);e.fenrirSiphon=Math.max(0,(e.fenrirSiphon||0)-dt);
+ if(e.fenrirForm==='human'){e.fenrirFarTime=humanFar(e,target)?Math.min(FENRIR_HUNT_DELAY,(e.fenrirFarTime||0)+dt):0;e.fenrirHuntCooldown=Math.max(0,(e.fenrirHuntCooldown||0)-dt);}
  if(e.fenrirAfterimage){e.fenrirAfterimage.ttl-=dt;if(e.fenrirAfterimage.ttl<=0)delete e.fenrirAfterimage;}
- if(e.fenrirForm==='human'&&e.hp<=fenrirHpFloor(e)){e.fenrirForm='transform';e.awakenTime=FENRIR_TRANSFORM;e.fenrirTransition=FENRIR_TRANSFORM;e.fenrirSiphon=0;e.recovery=0;e.dotUntil=0;e.telegraph=null;e.fenrirDash=null;e.fenrirCast=null;flash('fenrirTransform',e.x,e.y,130,e.id,{ttl:FENRIR_TRANSFORM});return;}
+ if(e.fenrirForm==='human'&&e.hp<=fenrirHpFloor(e)){e.fenrirForm='transform';e.awakenTime=FENRIR_TRANSFORM;e.fenrirTransition=FENRIR_TRANSFORM;e.fenrirSiphon=0;e.fenrirFarTime=0;e.fenrirHuntCooldown=0;e.recovery=0;e.dotUntil=0;e.telegraph=null;e.fenrirDash=null;e.fenrirCast=null;flash('fenrirTransform',e.x,e.y,130,e.id,{ttl:FENRIR_TRANSFORM});return;}
  if(e.fenrirForm==='transform'){e.fenrirTransition=Math.max(0,e.fenrirTransition-dt);e.awakenTime=e.fenrirTransition;if(e.fenrirTransition<=1e-6){e.fenrirForm='wolf';e.phase2=true;e.fenrirCycle=0;head(e);e.cd=1.2;e.awakenTime=0;}return;}
  if(e.fenrirDash){const d=e.fenrirDash;d.age=Math.min(d.total,d.age+dt);const f=d.age/d.total,old={x:e.x,y:e.y};e.x=d.from.x+(d.to.x-d.from.x)*f;e.y=d.from.y+(d.to.y-d.from.y)*f;
   if(Math.hypot(e.x-old.x,e.y-old.y)>0)siphon(e,strike(e,[line(old,{x:e.x,y:e.y},48),circle(e.x,e.y,35)],FENRIR_HUMAN[0],{secondary:true,noFx:true,hitIds:d.hitIds}),flash);
-  if(f>=1){delete e.fenrirDash;if(d.segment<2)dashWarning(e,target,d.segment+1,d.sign);else{e.recovery=.9;e.cd=1.1;}}return;}
+  if(f>=1){delete e.fenrirDash;if(d.segment<2)dashWarning(e,target,d.segment+1,d.sign,d.pursuit);else{const fast=fastRecovery(e,target);e.recovery=fast?.60:.9;e.cd=fast?.75:1.1;}}return;}
  tickStompRock(e,dt,strike,flash);
  if(e.fenrirCast){e.fenrirCast.left-=dt;if(e.fenrirCast.left<=0){const q=e.fenrirCast;delete e.fenrirCast;
   if(fenrirHumanCombo(q.pattern)&&q.segment<q.segments-1)humanExtraWarning(e,q.pattern,target,q.segment+1,q.plan);
   else if(q.pattern===FENRIR_WOLF[0]&&q.segment<2)clawWarning(e,q.pattern,target,q.segment+1,q.sequenceSide);
   else if(q.pattern===FENRIR_WOLF[2]&&q.segment<2)clawWarning(e,q.pattern,target,q.segment+1,q.sequenceSide);
   else if(q.pattern===FENRIR_WOLF[4]&&q.segment<2)stompWarning(e,target,q.segment+1,-q.paw);
-  else{e.recovery=e.fenrirForm==='wolf'?1.55:.85;e.cd=e.recovery;}
+  else{e.recovery=e.fenrirForm==='wolf'?1.55:fastRecovery(e,target)?.55:.85;e.cd=e.recovery;}
  }return;}
  if(e.recovery>0){e.recovery=Math.max(0,e.recovery-dt);e.cd=Math.max(0,e.cd-dt);return;}
- if(!e.telegraph){e.cd=Math.max(0,(e.cd||0)-dt);if(e.cd>0)return;if(e.fenrirForm==='human'&&Math.hypot(target.x-e.x,target.y-e.y)>215&&[2,4,6].includes(humanPattern(e))&&(e.fenrirApproach||0)<.95){e.fenrirApproach=(e.fenrirApproach||0)+dt;const a=angle(e,target);Object.assign(e,point(e.x+Math.cos(a)*210*dt,e.y+Math.sin(a)*210*dt));return;}e.fenrirApproach=0;start(e,target,random);return;}
- const q=e.telegraph;trackClaw(e,q,target,dt);trackStomp(q,target,dt);q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>1e-6)return;
+ if(!e.telegraph){e.cd=Math.max(0,(e.cd||0)-dt);if(e.cd>0)return;if(e.fenrirForm==='human'&&!pursuitReady(e)&&Math.hypot(target.x-e.x,target.y-e.y)>215&&[2,4,6].includes(humanPattern(e))&&(e.fenrirApproach||0)<.95){e.fenrirApproach=(e.fenrirApproach||0)+dt;const a=angle(e,target);Object.assign(e,point(e.x+Math.cos(a)*210*dt,e.y+Math.sin(a)*210*dt));return;}e.fenrirApproach=0;start(e,target,random);return;}
+ const q=e.telegraph;trackClaw(e,q,target,dt);trackStomp(q,target,dt);trackHumanHunt(e,q,target,dt);q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>1e-6)return;
  const {extra,...z}=q,zones=[z,...(extra||[])];delete e.telegraph;
- if(q.pattern===FENRIR_HUMAN[0]){e.fenrirDash={from:{x:e.x,y:e.y},to:q.to,age:0,total:.22,segment:q.segment,sign:q.sign,hitIds:[]};flash('fenrirStrike',z.x,z.y,z.radius,e.id,{...z,pattern:q.pattern,ttl:.40});return;}
+ if(q.pattern===FENRIR_HUMAN[0]){e.fenrirDash={from:{x:e.x,y:e.y},to:q.to,age:0,total:.22,segment:q.segment,sign:q.sign,pursuit:q.pursuit,hitIds:[]};flash('fenrirStrike',z.x,z.y,z.radius,e.id,{...z,pattern:q.pattern,ttl:.40});return;}
  // Publish the cast before contact, including any on-hit counterattacks.
  // No frame or synchronous callback may target the hidden head between
  // clearing the warning and starting its matching impact.
  const contact=fenrirHumanCombo(q.pattern)?.36:q.pattern===FENRIR_WOLF[3]?FENRIR_BREATH_IMPACT:.65;
  e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:contact,total:contact,x:q.x,y:q.y,segments:q.segments,plan:q.plan,paw:q.paw,segment:q.segment,sequenceSide:q.sequenceSide,clawAngle:q.clawAngle,clawOriginX:q.clawOriginX,clawOriginY:q.clawOriginY,crossAngle:q.crossAngle,crossShift:q.crossShift,crossX:q.crossX,crossY:q.crossY};
+ // Blood Hunt activates on release, not during warning. Each new cast
+ // replenishes its own bounded budget; misses and shields yield no free HP.
+ if(q.pattern===FENRIR_HUMAN[4]){e.fenrirSiphon=FENRIR_SIPHON_DURATION;e.fenrirHealed=0;}
  const loss=strike(e,zones,q.pattern,{secondary:true,noFx:true});
  siphon(e,loss,flash);
  for(const a of zones)flash('fenrirStrike',a.x,a.y,a.radius,e.id,{...a,pattern:q.pattern,ttl:q.pattern===FENRIR_WOLF[3]?FENRIR_BREATH_IMPACT:.65});
