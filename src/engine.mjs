@@ -259,7 +259,7 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
 };
 
 export function createFenrirBossPreview(job='warrior',profile={level:60},random=Math.random){
- const g=createGame('frost',false,true,random,{advanced:true});g.fenrirBossPreview=true;g.combatFocus=true;g.wave=g.totalWaves=1;g.graph=null;g.terrain=null;g.walls=[];g.room={type:'normal',name:'孤狼雪境',variant:0,openArena:true};g.rooms=['孤狼雪境'];g.enemies=[makeFenrirBoss()];g.fenrirIntro=true;const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;return g;
+ const g=createGame('frost',false,true,random,{advanced:true});g.fenrirBossPreview=true;g.combatFocus=true;g.wave=g.totalWaves=1;g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.terrain=null;g.walls=[];g.room={type:'normal',name:'孤狼雪境',variant:0,openArena:true};g.rooms=['孤狼雪境'];g.enemies=[makeFenrirBoss()];g.fenrirIntro=true;const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;return g;
 }
 export function nextStoryStage(g,p){
  if(!g?.expedition||g.fenrirBossPreview||g.training||g.endgameMode||g.phase!=='won'||!p||p.hp<=0)return null;

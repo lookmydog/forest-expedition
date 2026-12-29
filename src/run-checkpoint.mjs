@@ -13,7 +13,7 @@ const legacyStamp=(profile,job)=>hash(JSON.stringify(sanitizeProfile(profile,job
 const matchesTarget=(p)=>[profileStamp(p.state.players[0].profile,p.job),legacyStamp(p.state.players[0].profile,p.job)].includes(p.target);
 const validNum=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
-export const isActiveRun=g=>!!(g?.expedition&&!g.camp&&!g.training&&!g.party&&!g.fenrirLab&&g.players?.length===1&&g.players[0].id==='solo'&&g.players[0].hp>0&&activePhases.has(g.phase));
+export const isActiveRun=g=>!!(g?.expedition&&!g.camp&&!g.training&&!g.party&&!g.fenrirLab&&!g.fenrirBossPreview&&g.players?.length===1&&g.players[0].id==='solo'&&g.players[0].hp>0&&activePhases.has(g.phase));
 function storageProfile(storage,job){let raw=storage.getItem(profileKey(job));return raw===null?null:JSON.parse(raw);}
 function validate(g){
  if(!isActiveRun(g)||!stages.some(s=>s.id===g.stage)||!DIFFICULTY_IDS.includes(g.difficulty)||!validNum(g.wave,0,100000)||!validNum(g.time,0,1e8))return false;

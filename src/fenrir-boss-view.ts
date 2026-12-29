@@ -3,9 +3,8 @@ import {attackOutline} from './attack-geometry.mjs';
 import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose} from './fenrir-boss.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
- if(!FENRIR_PREVIEW)return;
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
- for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-lab/human-atlas.webp',192],['fenrir-boss-transform','/art/fenrir-lab/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-stomp-paws','/art/fenrir-boss/stomp-paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
+ for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-boss/human-atlas.webp',192],['fenrir-boss-transform','/art/fenrir-boss/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-stomp-paws','/art/fenrir-boss/stomp-paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
 }
 type G=Phaser.GameObjects.Graphics;
 const cap=(x:number)=>Math.max(0,Math.min(1,x));

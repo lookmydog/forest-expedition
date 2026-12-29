@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFenrirBossPreview,step,setInput,stages,autoBasicTarget} from './src/engine.mjs';
+import {createFenrirBossPreview,step,setInput,stages,autoBasicTarget,freshProfile,nextStoryStage} from './src/engine.mjs';
 import {chooseCombatTarget} from './src/dungeon.mjs';
+import {isActiveRun,makeRunCheckpoint} from './src/run-checkpoint.mjs';
+import {resultReport} from './src/ui-flow.mjs';
 import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
 import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
-test('preview only, no public stage or reinforcements; intro truly pauses',()=>{
+test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
  const g=createFenrirBossPreview();assert.equal(stages.length,15);assert.equal(g.enemies.length,1);assert.equal(g.wave,1);assert.equal(g.terrain,null);
  const before=JSON.stringify(g);tick(g,20);assert.equal(JSON.stringify(g),before);
  g.fenrirIntro=false;g.players[0].inv=100;tick(g,400);assert.equal(g.enemies.length,1);
@@ -225,5 +227,18 @@ test('each of the three claw warnings produces one real hit even where six lanes
    if(e.recovery>0)break;
   }
   assert.equal(losses.length,3);assert(losses.every(n=>n===losses[0]));assert(hp>0);
+ }
+});
+
+test('public stage-20 trial uses the supplied character level and build, without experience, loot, story credit or checkpoint',()=>{
+ for(const outcome of ['won','lost']){
+  const original={...freshProfile(),level:27,xp:19,materials:206,wins:9,kills:140,clears:{forest:1,marsh:1},upgrades:[2,1,0,0]};
+  const snapshot=JSON.stringify(original),g=createFenrirBossPreview('mage',original),p=g.players[0];
+  assert.equal(p.profile.level,27);assert.equal(p.profile.xp,19);assert.equal(p.profile.materials,206);assert.deepEqual(p.profile.upgrades,[2,1,0,0]);assert.equal(g.enemies.length,1);assert.equal(g.discoveryPlan,null);
+  assert.equal(isActiveRun(g),false);assert.equal(makeRunCheckpoint(g,original,'trial'),null);
+  const profile=JSON.stringify(p.profile);g.fenrirIntro=false;
+  if(outcome==='won')g.enemies[0].hp=0;else p.hp=0;tick(g);
+  assert.equal(g.phase,outcome);assert.equal(JSON.stringify(p.profile),profile);assert.equal(JSON.stringify(original),snapshot);assert.equal(nextStoryStage(g,p),null);
+  const report=resultReport({phase:g.phase,profile:p.profile,bossTrial:true,time:g.time});assert(report.metrics.some(([label,value])=>label==='本次經驗'&&value==='0'));assert(report.metrics.some(([label,value])=>label==='正式通關紀錄'&&value==='不計入'));
  }
 });

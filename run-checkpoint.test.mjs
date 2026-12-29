@@ -37,7 +37,7 @@ test('explicit other tab claim prevents older run writer or stale terminal clear
 });
 test('corruption, incompatible data, LAN, training and finished state cannot be restored or saved',()=>{
  const {g}=make(),st=storage(),raw=makeRunCheckpoint(g,null,'a');assert(parseRunCheckpoint(raw));st.setItem(RUN_CHECKPOINT_KEY,raw.slice(0,-2));assert.equal(readRunCheckpoint(st).status,'invalid');
- for(const patch of [{training:true},{party:true},{camp:true},{phase:'won'},{phase:'lost'},{phase:'retreated'},{fenrirLab:true}])assert(!isActiveRun({...g,...patch}));
+ for(const patch of [{training:true},{party:true},{camp:true},{phase:'won'},{phase:'lost'},{phase:'retreated'},{fenrirLab:true},{fenrirBossPreview:true}])assert(!isActiveRun({...g,...patch}));
  assert.equal(makeRunCheckpoint({...g,phase:'lost'},null,'a'),null);assert(discardRunCheckpoint(st));assert.equal(readRunCheckpoint(st).status,'empty');
 });
 test('reloaded rune event uses canonical shared puzzle; visiting prior room does not reset progress',()=>{
