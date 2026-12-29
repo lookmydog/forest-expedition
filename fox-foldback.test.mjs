@@ -26,3 +26,32 @@ test('fox fold and basic lure have different visible indicators and independent 
  const {g,p}=fixture();input(g,p,'basicStart');advance(g,20);input(g,p,'basicRelease');assert(p.foxClone);input(g,p,'skill');assert(p.foxClone&&p.foxFold);assert.notEqual(p.foxClone.x,p.foxFold.x);
  p.hp=0;advance(g,1);assert(!p.foxClone&&!p.foxFold);
 });
+
+test('return button exposes exact position limits and resumes within original time window',async()=>{
+ const {foxFoldFeedback,foxFoldReturnReason}=await import('./src/fox-foldback.mjs');
+ const {skillButtonState}=await import('./src/skill-button.mjs');
+ const {skillRuntime,actionWait}=await import('./src/engine.mjs');
+ const {g,p}=fixture();input(g,p,'skill');assert.equal(foxFoldFeedback(g,p).reason,'outbound');advance(g,8);
+ const fold=p.foxFold,until=fold.until;
+ const view=()=>{const rt=skillRuntime(g,p,0);return skillButtonState({skill:rt.base,player:p,index:0,cost:rt.cost,fold:rt.fold,cooldown:p.cooldowns.skill});};
+ assert.equal(view().status,'可歸返');assert.equal(view().foldState,'ready');assert.equal(actionWait(g,p,'skill'),0);
+ p.x=fold.x+230.01;assert.equal(view().status,'超距');assert.equal(view().foldState,'blocked');assert.equal(actionWait(g,p,'skill'),Infinity);assert.equal(p.foxFold.until,until);
+ p.x=fold.x+230;assert.equal(view().status,'可歸返');assert.equal(foxFoldReturnReady(g,p),true);
+ p.x=fold.x+150;g.walls=[{x:fold.x+50,y:330,w:8,h:40}];assert.equal(view().status,'受阻');assert.equal(actionWait(g,p,'skill'),Infinity);
+ g.walls=[];p.wardenBind=1;assert.equal(view().status,'受控');p.wardenBind=0;
+ p.x=fold.x;assert.equal(view().status,'原位');p.x=fold.x+140;p.cast={remaining:.2};assert.equal(view().status,'動作中');p.cast=null;
+ assert.equal(view().status,'可歸返');assert.match(view().resource,/^\d\.\ds$/);assert.match(view().detail,/不耗 MP/);
+ input(g,p,'skill');assert.equal(view().status,'歸返中');advance(g,6);assert.equal(p.foxFold,null);assert(p.cooldowns.skill>0);
+ p.foxFold={...fold,until:g.time};assert.equal(foxFoldReturnReason(g,p),'expired');assert.equal(foxFoldReturnReady(g,p),false);
+});
+
+test('return gate exactly matches the pre-existing combat rule',async()=>{
+ const {foxFoldWindow}=await import('./src/fox-foldback.mjs');
+ const {g,p}=fixture();const anchored={x:400,y:350,until:3,returnRange:230};
+ for(const dx of [0,.5,1,50,115,230,230.0001,270])for(const time of [0,2,3,4])for(const state of ['normal','dead','disconnected','frozen','bound','wall']){
+  const a={...p,x:400+dx,y:350,foxFold:anchored,hp:state==='dead'?0:100,disconnected:state==='disconnected',amberFrozen:state==='frozen'?1:0,wardenBind:state==='bound'?1:0};
+  const world={...g,time,walls:state==='wall'?[{x:450,y:330,w:10,h:40}]:[]};
+  const previous=foxFoldWindow(a,time)&&a.hp>0&&!a.disconnected&&!a.amberFrozen&&!a.wardenBind&&foxFoldPathClear(a,a.foxFold,world.walls);
+  assert.equal(foxFoldReturnReady(world,a),previous);
+ }
+});

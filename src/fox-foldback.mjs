@@ -19,8 +19,27 @@ export function foxFoldPathClear(p,anchor,walls=[]){
  return true;
 }
 export const foxFoldWindow=(p,time)=>!!p?.foxFold&&p.foxFold.until>time;
-export function foxFoldReturnReady(g,p){
- return foxFoldWindow(p,g.time)&&p.hp>0&&!p.disconnected&&!p.amberFrozen&&!p.wardenBind&&foxFoldPathClear(p,p.foxFold,g.walls||[]);
+// Shared reason for the actual return gate and the button. A temporary
+// out-of-range condition does not consume the remaining return window.
+export function foxFoldReturnReason(g,p){
+ const a=p?.foxFold;
+ if(!a)return 'expired';
+ if(!a.until)return 'outbound';
+ if(!foxFoldWindow(p,g.time))return 'expired';
+ if(p.hp<=0||p.disconnected)return 'inactive';
+ if(p.amberFrozen||p.wardenBind)return 'bound';
+ const d=Math.hypot(a.x-p.x,a.y-p.y);
+ if(d>(a.returnRange||FOX_FOLD.returnRange)+1e-8)return 'distance';
+ if(d<1)return 'origin';
+ if(!foxFoldPathClear(p,a,g.walls||[]))return 'path';
+ return 'ready';
+}
+export function foxFoldReturnReady(g,p){return foxFoldReturnReason(g,p)==='ready';}
+export function foxFoldFeedback(g,p){
+ if(p.foxFoldReturning)return {left:0,returning:true,ready:false,reason:'returning'};
+ if(!p.foxFold)return null;
+ const a=p.foxFold,reason=foxFoldReturnReason(g,p),busy=reason==='ready'&&!!(p.dodge||p.cast||p.chargeMotion||p.rescueCast);
+ return {left:Math.max(0,(a.until||0)-g.time),pending:!a.until,ready:reason==='ready'&&!busy,reason:busy?'busy':reason,distance:Math.hypot(a.x-p.x,a.y-p.y),limit:a.returnRange||FOX_FOLD.returnRange};
 }
 export function foxDecoySpawn(p,ax,ay,walls=[]){
  // A grounded non-moving lure, offset from the caster and never across walls.
