@@ -154,6 +154,11 @@ export class PaintedVfx {
   const pose=archerFlashPose(f,art,this.reduced.matches);
   return this.draw(archerGroundLayer(f,l)?'ground':'impact',art,l.x,l.y,1,f.kind==='trap'?.84:.93,l.angle,undefined,f.starLinked?undefined:f.archerTint,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
+ basicCharge(v:any){
+  const a=this.draw('ground',v.ground,v.x,v.y+6,1,.49+.21*v.energy,0,undefined,v.color,undefined,{width:v.haloWidth,height:v.haloHeight});
+  const aspect=v.kind==='spirit'?{width:v.focusSize,height:v.focusSize}:v.kind==='blade'?{width:v.focusSize*.86,height:v.focusSize*1.26}:{width:v.focusSize*1.25,height:v.focusSize*.52};
+  const focus=this.draw('windup',v.art,v.focusX,v.focusY,1,.86,v.kind==='spirit'?0:v.weaponAngle,undefined,v.core,undefined,aspect);return a||focus;
+ }
  summonCast(f:any){const art=summonVisual(f,effectProgress(f));if(!art)return false;let drawn=false;
   for(const l of art){if(l.brush!==undefined){drawn=this.worldBrush(l.brush,l.x,l.y,l.width,l.height,l.opacity*Math.min(1,(1-effectProgress(f))*2.6),l.angle,true)||drawn;continue;}const pose=effectPose(l.art,effectProgress(f),this.reduced.matches);
    drawn=this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,l.tint,{...pose,size:1,angle:0},{width:l.width,height:l.height})||drawn;}

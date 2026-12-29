@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {createGame,addPlayer,step,freshProfile,stages} from '../src/engine.mjs';
+import {makeRunCheckpoint,RUN_CHECKPOINT_KEY} from '../src/run-checkpoint.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE));
+const out=(process.env.RECORD_DIR||'/tmp/basic-charge-visibility')+'/', results=[];mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--no-zygote','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{for(const mobile of [true,false])for(const job of ['warrior','archer','summoner']){
+ const pr={...freshProfile(),level:60,summonerUnlocked:true,clears:Object.fromEntries(stages.map(s=>[s.id,1]))};
+ const g=createGame('forest',false,true,()=>.15,{advanced:true,difficulty:'normal',graph:true,combatFocus:true}),p=addPlayer(g,'solo',job,pr);
+ step(g,.05);g.walls=[];g.terrain=null;g.hazards=[];Object.assign(p,{x:430,y:380,facing:0,inv:0});
+ const e=g.enemies[0];g.enemies=[{...e,id:'target',x:600,y:380,hp:10000,maxHp:10000,cd:999,frozen:999,trainingDummy:true}];
+ const cp=makeRunCheckpoint(g,p.profile,'disposable-charge-vfx');
+ const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1114,height:785},deviceScaleFactor:mobile?2:1,hasTouch:mobile,isMobile:mobile,serviceWorkers:'block'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+ await page.addInitScript(({key,cp,profile,job})=>{localStorage.setItem(key,cp);localStorage.setItem('forest-mvp2-profile-'+job,JSON.stringify(profile));localStorage.setItem('forest-control-settings-v1',JSON.stringify({attackMode:'direction',joystick:'floating',autoAttack:false,warriorHold:'charge',showBasicRange:false,showSkillRange:false,showDangerWarning:true}));let seed=123;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);},{key:RUN_CHECKPOINT_KEY,cp,profile:p.profile,job});
+ await page.goto(process.env.TEST_URL||'http://127.0.0.1:4188/');await page.locator('#resumeTitle').waitFor({state:'visible'});await page.clock.install({time:new Date('2026-12-29T09:55:00Z')});await page.clock.pauseAt(new Date('2026-12-29T09:55:30Z'));await page.locator('#resumeTitle').click({force:true});await page.clock.runFor(4300);
+ const dir=out+(mobile?'mobile':'desktop')+'-'+job;mkdirSync(dir,{recursive:true});
+ const btn=page.locator('[data-action=attack]'),box=await btn.boundingBox(),canvas=await page.locator('#canvas canvas').boundingBox();
+ await page.screenshot({path:dir+'/00-idle.jpg',type:'jpeg',quality:94});
+ let cdp;
+ if(mobile){cdp=await context.newCDPSession(page);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2}]});}else await page.keyboard.down('Space');
+ await page.clock.runFor(550);await page.screenshot({path:dir+'/01-charging.jpg',type:'jpeg',quality:94});assert.equal(await btn.getAttribute('data-charge-tier'),'0');
+ await page.clock.runFor(600);await page.screenshot({path:dir+'/02-tier1.jpg',type:'jpeg',quality:94});assert.equal(await btn.getAttribute('data-charge-tier'),'1');
+ await page.clock.runFor(1000);await page.screenshot({path:dir+'/03-tier2.jpg',type:'jpeg',quality:94});assert.equal(await btn.getAttribute('data-charge-tier'),'2');
+ if(mobile)await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await page.keyboard.up('Space');
+ await page.clock.runFor(700);await page.screenshot({path:dir+'/04-release.jpg',type:'jpeg',quality:94});
+ assert(!(await btn.getAttribute('class')).includes('basicCharging'));
+ await page.clock.runFor(500);assert.equal(errors.length,0,errors.join(';'));results.push({job,mobile,canvas,errors,tiers:[0,1,2],cleared:true});console.log(job,mobile,'ok',canvas);
+ await context.close();
+}}finally{await browser.close();writeFileSync(out+'results.json',JSON.stringify(results,null,2));}

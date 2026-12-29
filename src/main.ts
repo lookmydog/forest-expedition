@@ -1,5 +1,7 @@
 import {summonVisual,summonLinks,summonStatus} from './summoner-visual.mjs';
 import {basicChargeJob} from './archer-basic-charge.mjs';
+import {basicChargeVisual} from './basic-charge-visual.mjs';
+import {basicChargeFloor,basicChargeForeground,chargeMotionReduced} from './basic-charge-motion';
 import {playerRangeKind,playerRangeVisible,dangerVisible,beforeImpactOnly} from './range-display.mjs';
 import {chargeTier} from './warrior-basic-charge.mjs';
 import {foxVisualLayout,foxCaption} from './fox-visual.mjs';
@@ -865,7 +867,7 @@ function feed(t:number,dt:number){
  const preferredComboTarget=controlPrefs.attackMode==='direction'?null:target?.id;
  const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):self?.job==='mage'?mageComboHints(self,state,preferredComboTarget):classComboHints(self,state,preferredComboTarget);
  actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,runtime=i>=0&&self?skillRuntime(state,self,i):null,cost=i>=0?(runtime?.cost??skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:runtime?.evo?.name||skill.name;else b.dataset.skillName=runtime?.evo?.name||skill.name;
-    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;const elapsed=Number(self?.basicCharge?.elapsed||0);const tier=chargeTier(elapsed);b.classList.toggle('basicCharging',!!self?.basicCharge);b.dataset.chargeTier=String(tier);b.style.setProperty('--basic-charge-angle',Math.min(elapsed,2)*180+'deg');label.textContent=self?.basicCharge?(tier===2?'二段就緒':tier===1?'一段 · '+elapsed.toFixed(1)+'s':elapsed.toFixed(1)+'s'):self?.cast?'準備中':self?.chargeBat?'夢靈 '+Math.max(0,self.chargeBat.until-state.time).toFixed(1)+'s':controlPrefs.autoAttack?'AUTO':basicChargeJob(activeJob)&&chargeEnabled()?'長按蓄力':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
+    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;const elapsed=Number(self?.basicCharge?.elapsed||0);const tier=chargeTier(elapsed);b.classList.toggle('basicCharging',!!self?.basicCharge);b.dataset.chargeTier=String(tier);b.dataset.chargeJob=activeJob;b.style.setProperty('--basic-charge-angle',Math.min(elapsed,2)*180+'deg');label.textContent=self?.basicCharge?(tier===2?'二段就緒':tier===1?'一段 · '+elapsed.toFixed(1)+'s':elapsed.toFixed(1)+'s'):self?.cast?'準備中':self?.chargeBat?'夢靈 '+Math.max(0,self.chargeBat.until-state.time).toFixed(1)+'s':controlPrefs.autoAttack?'AUTO':basicChargeJob(activeJob)&&chargeEnabled()?'長按蓄力':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let reportSignature='';
 function renderResultReport(p:any,hasNext:boolean){
@@ -1075,7 +1077,11 @@ class Arena extends Phaser.Scene{
   const e=state.enemies.find((e:any)=>e.hp>0&&e.id===p.summonTarget);if(e&&p.summonMark>0){g.lineStyle(2,0xd9a8ef,.85).strokeEllipse(e.x,e.y+13,49,18);label(e.x,e.y+26,'夢印','#dfc4f7','12px');}
  }
  for(const p of state.players)castPreparation(g,p,battleTime);
- for(const p of state.players){if(p.hp>0&&p.basicCharge&&!p.basicCharge.release){const v=p.basicCharge.elapsed,level=chargeTier(v),color=p.job==='summoner'?(level===2?0xbdf4df:0xddb4ff):p.job==='archer'?(level===2?0x94e4d9:0xffd18b):(level===2?0xffcd7d:0xdcece4);const ang=p.facing||0;const x=p.x+Math.cos(ang)*20,y=p.y-18+Math.sin(ang)*12;g.lineStyle(2,color,.8).beginPath().arc(x,y,15+level*3,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(v%1|| (level===2?1:0),1)).strokePath();g.fillStyle(color,.24+level*.14).fillCircle(x,y,5+level*2);}}
+ if(state.phase==='playing'&&!state.partyLobby)for(const p of state.players){
+  const ready=state.fx.find((f:any)=>f.kind==='basicChargeReady'&&f.owner===p.id&&f.tier===chargeTier(p.basicCharge?.elapsed||0));
+  const v=basicChargeVisual(p,battleTime,ready,chargeMotionReduced(),quality.cheap);if(!v)continue;
+  basicChargeFloor(this.g,v);const painted=this.paint.basicCharge(v);basicChargeForeground(g,v,painted);
+ }
  for(const e of state.enemies){if(e.difficultyAffix&&e.hp>0){const a=AFFIXES[e.difficultyAffix];if(a){g.lineStyle(2,a.color,.72).strokeEllipse(e.x,e.y+7,42,16);label(e.x,e.y-67,a.name,'#f5e1b0','13px');}}if(e.moonMarks>0){for(let j=0;j<e.moonMarks;j++){g.fillStyle(0xe0bdff,.95).fillCircle(e.x+(j-(e.moonMarks-1)/2)*10,e.y+16,3.4);} }if(e.foxCharm>0){label(e.x,e.y-62,'魅惑','#ffd0f8','14px');}if(e.foxVulnerable>0){g.lineStyle(3,0xf4a0e4,.85).strokeEllipse(e.x,e.y+8,78,18);label(e.x,e.y-110,'易傷 +25%','#ffd0f8','15px');}}
 
  enemyTacticsView(g,state,label,dangerVisible(controlPrefs));
