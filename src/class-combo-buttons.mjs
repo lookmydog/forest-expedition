@@ -43,11 +43,11 @@ export function classComboHints(p,g,preferredId=null){
   for(const e of foes){
    const nine=p.foxRelease>0&&v('f_kit_flame');
    if(near(e,430+(mods('foxSoul').reach||0)))add('foxSoul',nine?'foxNine':'foxIgnite',nine?Math.min(p.foxRelease,mark(e,'foxTail')):mark(e,'foxTail'),4+.5*v('f_kit_mark')+(mods('foxTail').markTime||0),e.id);
-   if(liveDouble&&v('f_kit_dance')&&near(e,186+(mods('foxTail').width||0)))add('foxTail','foxDuet',Math.min(p.foxDouble.ttl,t('foxCloneHit')),4,e.id);
+   if(liveDouble&&v('f_kit_dance')&&p.foxFold?.until>now&&!p.foxFold.tailTarget&&near(e,186+(mods('foxTail').width||0)))add('foxTail','foxDuet',Math.min(p.foxDouble.ttl,p.foxFold.until-now),p.foxFold.window,e.id,'hit','狐尾準備');
    if(p.foxRelease>0&&near(e,430+(mods('foxSoul').reach||0)))add('foxSoul','foxAwaken',Math.min(p.foxRelease,t('releaseNew')),9,e.id);
    if(p.foxRelease>0&&near(e,186+(mods('foxTail').width||0)))add('foxTail','foxAwaken',Math.min(p.foxRelease,t('releaseNew')),9,e.id);
   }
-  if(liveDouble&&has('foxTail')&&v('f_kit_dance')&&t('foxCloneHit')<=0)add('foxClone','foxDuet',p.foxDouble.ttl,6,null,'decoy','雙身準備');
+  if(liveDouble&&has('foxTail')&&v('f_kit_dance')){if(!p.foxFold)add('foxClone','foxDuet',p.foxDouble.ttl,6,null,'decoy','雙身準備');else if(p.foxFold.tailTarget&&p.foxFold.until>now)add('foxClone','foxDuet',Math.min(p.foxDouble.ttl,p.foxFold.until-now),p.foxFold.window,p.foxFold.tailTarget,'decoy','折返連攜');}
   if(liveDouble&&p.foxPower>=100&&!(p.foxRelease>0)&&v('f_kit_moon'))add('foxRelease','foxAwaken',p.foxDouble.ttl,6,null,'cast','九尾映月');
  }else if(p.job==='cat'){
   for(const e of foes){

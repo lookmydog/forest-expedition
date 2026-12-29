@@ -1,4 +1,5 @@
 import {BAT_CHARGE,batDamageFactor,batWeight,batShotCount,batInterval} from './summoner-basic-charge.mjs';
+import {FOX_FOLD,FOX_CHARGE_DECOY,foxFoldSettings,foxFoldDestination,foxFoldWindow,foxFoldReturnReady,foxDecoyReady,foxDecoySpawn} from './fox-foldback.mjs';
 import {ARCHER_CHARGE_SLOW,archerPierceWeight} from './archer-role-balance.mjs';
 import {ARCHER_CHARGE,basicChargeJob,archerChargeRange,archerChargeFactor,archerChargeWeight} from './archer-basic-charge.mjs';
 import {BASIC_CHARGE,chargeTier,chargeDamageFactor,chargePushAllowed,basicChargeEvent} from './warrior-basic-charge.mjs';
@@ -27,7 +28,7 @@ import {frostBearPattern} from './frost-bear.mjs';
 import {moonCount,addMoonMarks,consumeMoonMarks,tickMoonMarks} from './moon-marks.mjs';
 import {markPartyLink,evaluatePartyLink,commitPartyHit,partyFieldLink,partyHealLink} from './party-links.mjs';
 import {RELIC_VARIANTS,SET_VARIANTS,FUNCTION_AFFIXES,affixFits,activeVariant,variantActive,setVariant,variantTransaction,variantSpeed,variantDefense,variantSkillRadius,variantOnCast,variantOnHit,variantDodge,variantSlow,variantTick,affixActive} from './gear-variants.mjs';
-import {kitDamageBonus,kitDefense,kitSpeed,kitReset,kitActionReady,commandCost,kitAim,kitOldCast,kitPreHit,kitAfterHit,kitCast,kitTick,kitRedirect,kitGuardAfterRedirect} from './class-kit-combat.mjs';
+import {kitFoxFoldReturned,kitDamageBonus,kitDefense,kitSpeed,kitReset,kitActionReady,commandCost,kitAim,kitOldCast,kitPreHit,kitAfterHit,kitCast,kitTick,kitRedirect,kitGuardAfterRedirect} from './class-kit-combat.mjs';
 import {CLASS_EXTRA,classHasKit,kitIds,kitEnabled,kitIndex,kitAction,kitRank,kitExtraSpent,kitLearned,validKitLoadout,sanitizeKitLoadout} from './class-kits.mjs';
 import {WARRIOR_EXTRA,WARRIOR_IDS,warriorKitEnabled,warriorSlotIndex,warriorAction,warriorRank,warriorExtraSpent,warriorSkillLearned,validWarriorLoadout,sanitizeWarriorLoadout,warriorCounterReady,warriorRallyDefense} from './warrior-kit.mjs';
 import {BALANCE_VERSION,balanced,growth,manaGrowth,gearContribution,LIMITS,damageBonus,defenseFactor,attackInterval,skillInterval,refundMp,refillRefund,tickShieldBudget,skillFloor,setSkillFloor,enforceSkillFloors,STORY_HP,STORY_DAMAGE,stageHP,stageDamage,partyHP,endgameFactor} from './combat-balance.mjs';
@@ -70,7 +71,7 @@ export const skills={
  warrior:[{name:'旋風斬',icon:'🌀',cost:14,cd:3,damage:50,r:128,kind:'spin'},{name:'突進',icon:'⚡',cost:12,cd:4,damage:42,r:82,kind:'charge'},{name:'破甲',icon:'⚔',cost:16,cd:5,damage:35,r:120,kind:'break'},{name:'格擋',icon:'🛡',cost:14,cd:7,damage:0,r:44,kind:'guard'}],
  mage:[{name:'火球',icon:'🔥',cost:18,cd:2.8,damage:48,r:70,kind:'fire'},{name:'冰凍',icon:'❄',cost:20,cd:5,damage:30,r:112,kind:'ice'},{name:'雷擊',icon:'⚡',cost:24,cd:4,damage:48,r:92,kind:'lightning'},{name:'魔法護盾',icon:'◈',cost:18,cd:8,damage:0,r:46,kind:'guard'}],
  archer:[{name:'三連矢',icon:'➶',cost:12,cd:2.6,damage:52,r:60,kind:'triple'},{name:'箭雨',icon:'☄',cost:20,cd:5,damage:44,r:108,kind:'rain'},{name:'陷阱',icon:'✥',cost:15,cd:6,damage:35,r:80,kind:'trap'},{name:'後跳射擊',icon:'↶',cost:15,cd:4.5,damage:38,r:60,kind:'backshot'}],
- fox:[{name:'狐火追魂',icon:'🔥',cost:16,cd:5.2,damage:25,r:48,kind:'foxOrbit'},{name:'幻影換身',icon:'🍁',cost:14,cd:6.4,damage:58,r:92,kind:'foxClone'},{name:'魅惑之瞳',icon:'♡',cost:20,cd:8,damage:22,r:112,kind:'foxCharm'},{name:'九尾解放',icon:'☾',cost:0,cd:1,damage:0,r:72,kind:'foxRelease'}],
+ fox:[{name:'狐火追魂',icon:'🔥',cost:16,cd:5.2,damage:25,r:48,kind:'foxOrbit'},{name:'狐影折返',icon:'🍁',cost:14,cd:6.4,damage:0,r:115,kind:'foxClone'},{name:'魅惑之瞳',icon:'♡',cost:20,cd:8,damage:22,r:112,kind:'foxCharm'},{name:'九尾解放',icon:'☾',cost:0,cd:1,damage:0,r:72,kind:'foxRelease'}],
  cat:[{name:'月刃飛舞',icon:'☾',cost:13,cd:2.8,damage:40,r:42,kind:'moonBlade'},{name:'月影疾步',icon:'✦',cost:15,cd:4.8,damage:44,r:64,kind:'moonStep'},{name:'月華結界',icon:'◉',cost:19,cd:8,damage:18,r:108,kind:'moonField'},{name:'月蝕破印',icon:'◈',cost:23,cd:7.2,damage:48,r:145,kind:'moonBurst'}],
  flower:[{name:'花藤飛刺',icon:'❀',cost:14,cd:3.1,damage:46,r:46,kind:'vineBolt'},{name:'森羅治癒',icon:'✚',cost:22,cd:7.2,damage:0,heal:.22,r:120,kind:'healBloom'},{name:'百花結界',icon:'❁',cost:24,cd:10,damage:16,heal:.04,r:125,kind:'bloomField'},{name:'森之甦醒',icon:'✿',cost:28,cd:12,damage:60,heal:.14,r:175,kind:'bloomBurst'}],
  summoner:[{name:'幻夢狼',icon:'狼',cost:18,cd:4.2,damage:28,r:72,kind:'summonWolf'},{name:'星羽靈鳥',icon:'✦',cost:22,cd:4.8,damage:22,r:62,kind:'summonBird'},{name:'古森樹靈',icon:'♜',cost:28,cd:6.0,damage:19,r:75,kind:'summonGolem'},{name:'百靈共鳴',icon:'◈',cost:30,cd:12,damage:35,r:120,kind:'summonResonance'}],
@@ -89,7 +90,7 @@ export const specialties={
  warrior:[{id:'vanguard',name:'破陣劍士',icon:'⚔',desc:'普攻 +20%、突進傷害 +30%、破甲維持 7 秒。'},{id:'guardian',name:'守護騎士',icon:'🛡',desc:'受到傷害減少 20%、格擋延長 1.2 秒。'}],
  mage:[{id:'pyromancer',name:'炎術師',icon:'🔥',desc:'火球傷害 +40%，爆炸範圍 +25。'},{id:'storm',name:'霜雷法師',icon:'❄',desc:'冰凍延長 1 秒；冰雷連攜額外再 +30 傷害。'}],
  archer:[{id:'marksman',name:'神射手',icon:'➶',desc:'普攻射程 +70，三連矢傷害 +25%。'},{id:'ranger',name:'游俠',icon:'🌿',desc:'移速 +12%、陷阱範圍 +25、後跳免傷時間延長。'}],
- fox:[{id:'foxfire',name:'狐火巫女',icon:'🔥',desc:'追魂狐火與分身爆炸傷害 +25%、半徑 +20。'},{id:'moonveil',name:'月華狐靈',icon:'☾',desc:'受到傷害減少 10%、九尾解放延長 1 秒。'}],
+ fox:[{id:'foxfire',name:'狐火巫女',icon:'🔥',desc:'追魂狐火傷害 +25%、半徑 +20；狐影折返窗口 +0.2 秒。'},{id:'moonveil',name:'月華狐靈',icon:'☾',desc:'受到傷害減少 10%、九尾解放延長 1 秒。'}],
  cat:[{id:'moonblade',name:'月刃舞姬',icon:'☾',desc:'月刃與疾步傷害 +25%、破印前三層每層額外 +5 傷害（受預算限制）。'},{id:'moonkeeper',name:'月華守靈',icon:'✦',desc:'承傷 −10%、月華結界延長 1 秒。'}],
  flower:[{id:'bloomkeeper',name:'森之祭司',icon:'✚',desc:'所有治癒量 +10%、百花結界延長 1 秒。'},{id:'thornwarden',name:'荊棘守護者',icon:'❀',desc:'花藤飛刺與森之甦醒傷害 +25%、承傷 −10%。'}],
  summoner:[{id:'dreamcaller',name:'御夢使',icon:'✦',desc:'召喚獸傷害 +10%、百靈共鳴傷害增益額外 +12%。'},{id:'dreamwarden',name:'夢森守護者',icon:'♜',desc:'古森樹靈承傷 −18%、本體承傷 −8%。'}],
@@ -312,7 +313,8 @@ export function skillRuntime(g,p,index,bonuses=combatBonuses(p)){
  const oldDamage=base.damage*up.damageMultiplier*(m.damage||1)*skillDamageFactor(g,p)*(1+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100)*(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?1.2:1)*(isFenrir(p)&&base.kind!=='fenrirTransform'&&wolfForm(p)?1.20:1);
  const mod=m.damage||1,damage=balanced(p)?base.damage*mod*(1+Math.min(.40,(up.damageMultiplier-1)+(skillDamageFactor(g,p)-1)+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100+(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?.2:0)+(isFenrir(p)&&base.kind!=='fenrirTransform'&&wolfForm(p)?.2:0))):oldDamage;
  const powerCost=base.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+(m.powerCost||0):base.kind==='foxRelease'?FOX_POWER_MAX:0;
- return {base,evo,m,up,cost,r,cd,damage,skillIndex,powerCost};
+ const fold=base.kind==='foxClone'&&p.foxFold?{left:Math.max(0,(p.foxFold.until||0)-g.time),pending:!p.foxFold.until,ready:foxFoldReturnReady(g,p)}:null;
+ return {base,evo,m,up,cost:fold?.left>0?0:cost,r,cd,damage,skillIndex,powerCost,fold};
 }
 // Remaining time until an input may be executed. This is shared by the live
 // controls and tests; actual transactions still validate MP, cooldown and state.
@@ -329,6 +331,7 @@ export function actionWait(g,p,action){
  const index=['skill','skill1','skill2','skill3'].indexOf(action);
  if(index<0)return Infinity;
  const q=skillRuntime(g,p,index);
+ if(q?.base.kind==='foxClone'&&p.foxFold){if(!foxFoldReturnReady(g,p))return Infinity;return Math.max(roll,charge,p.cast?.remaining||0);}
  if(!q||!summonReady(p,q.base.kind)||!kitActionReady(p,q.base.kind)||p.mp<q.cost||(q.powerCost>0&&p.foxPower<q.powerCost)||(q.base.kind==='foxRelease'&&(p.foxPower<FOX_POWER_MAX||p.foxRelease>0))||(q.base.kind==='fenrirTransform'&&!fenrirReady(p)))return Infinity;
  return Math.max(cd,roll,charge,p.cast?.remaining||0);
 }
@@ -885,7 +888,7 @@ function advanceDodge(g,p,dt){
  if(Math.hypot(p.x-x,p.y-y)>.5&&(elapsed-roll.trailAt>=.035||after===1)){
   g.fx.push({kind:'dodgeTrail',x,y,fromX:x,fromY:y,toX:p.x,toY:p.y,dirX:roll.dx,dirY:roll.dy,ttl:.20,owner:p.id,...(roll.style?{style:roll.style}:{})});roll.trailAt=elapsed;
  }
- if(after>=1-1e-8)p.dodge=null;
+ if(after>=1-1e-8){p.dodge=null;if(roll.style==='foxFoldOut'&&p.foxFold){p.foxFold.until=g.time+p.foxFold.window;} }
  return true;
 }
 export const FOX_POWER_MAX=100;
@@ -925,7 +928,7 @@ function stepPassage(g,seconds){
  return g;
 }
 export function step(g,seconds){
- if(g.phase!=='playing'||g.partyLobby)for(const p of g.players){p.basicCharge=null;p.chargeBat=null;}
+ if(g.phase!=='playing'||g.partyLobby)for(const p of g.players){p.basicCharge=null;p.chargeBat=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;}
  if(g.phase==='passage'||g.phase==='explore')return stepPassage(g,seconds);
  if(g.phase!=='playing'||!g.players.length||g.partyLobby)return g;
  let dt=clamp(num(seconds),0,.1);g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
@@ -941,7 +944,7 @@ export function step(g,seconds){
  const flash=(kind,x,y,radius,owner,extra={})=>{const ttl=Math.max(extra.ttl??.33,linger[kind]||0);g.fx.push({kind,x,y,radius,owner,...extra,ttl,visualDuration:ttl});};
  const move=(o,x,y)=>moveOnFloor(o,x,y,g.walls,isRoseDragon(g.stage,o)?ROSE_DRAGON.body:o.kind==='boss'?26:o.kind?16:14);
  function absorbAmber(e,amount){const absorbed=amberShieldHit(e,amount);if(absorbed===null)return false;if(absorbed>0){e.hit=.18;flash('damage',e.x,e.y-28,0,e.id,{ttl:.55,text:'護盾 −'+absorbed,target:e.id});}return true;}
- function hit(e,p,dmg,kind='attack',statScale=1,source=p){if(e.hp<=0||e.awakenTime>0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e))return;if(kind==='foxDoubleHit'||kind==='batChargeHit'){const before=e.hp,amount=Math.max(1,Math.round(dmg*guardMultiplier(g,e,kind)*openingMultiplier(e)));if(absorbAmber(e,amount))return;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-amount));e.hit=.18;recordTrainingDamage(g,kind,before-e.hp,false);damageThreat(g,e,p,before-e.hp);flash('damage',e.x,e.y-20,0,p.id,{ttl:.5,text:String(before-e.hp)});return;}const bonuses=combatBonuses(p),spec=p.profile.specialty;let boosted=dmg*(e.armor>0?1.25:1)*(e.kind==='boss'&&e.foxVulnerable>0?1.25:1)+(kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24):0);
+ function hit(e,p,dmg,kind='attack',statScale=1,source=p){if(e.hp<=0||e.awakenTime>0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e))return;if(kind==='foxDoubleHit'||kind==='batChargeHit'||kind==='foxChargeBurst'){const before=e.hp,amount=Math.max(1,Math.round(dmg*guardMultiplier(g,e,kind)*openingMultiplier(e)));if(absorbAmber(e,amount))return;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-amount));e.hit=.18;recordTrainingDamage(g,kind,before-e.hp,false);damageThreat(g,e,p,before-e.hp);flash('damage',e.x,e.y-20,0,p.id,{ttl:.5,text:String(before-e.hp)});return;}const bonuses=combatBonuses(p),spec=p.profile.specialty;let boosted=dmg*(e.armor>0?1.25:1)*(e.kind==='boss'&&e.foxVulnerable>0?1.25:1)+(kind==='lightning'&&e.frozen>0?(spec==='storm'?54:24):0);
  if(spec==='vanguard'&&kind==='attack')boosted*=1.20;if(spec==='vanguard'&&kind==='charge')boosted*=1.30;if(spec==='seal_saint'&&kind==='charge')boosted*=1.15;if(spec==='pyromancer'&&kind==='fire')boosted*=1.40;if(spec==='foxfire'&&['fire','foxOrbit','foxClone'].includes(kind))boosted*=1.25;if(spec==='marksman'&&kind==='triple')boosted*=1.25;if(spec==='moonblade'&&['moonBlade','moonStep'].includes(kind))boosted*=1.25;if(spec==='thornwarden'&&['vineBolt','bloomBurst'].includes(kind))boosted*=1.25;if(spec==='fen_ravager'&&['fenrirClaw','fenrirPounce'].includes(kind))boosted*=1.15;
  const talentDamage=kind==='attack'?basicTalentPercent(p):kind==='vineBolt'?talentValue(p,'b_thorn'):kind==='bloomBurst'?talentValue(p,'b_burstdmg'):kind==='moonBlade'?talentValue(p,'c_blade'):kind==='moonBurst'?talentValue(p,'c_burst'):kind==='spin'?talentValue(p,'w_whirl'):['charge','break'].includes(kind)?talentValue(p,'w_breaker'):['fire','foxOrbit'].includes(kind)?talentValue(p,'m_fire')+talentValue(p,'f_fire'):kind==='rain'?talentValue(p,'a_rain'):kind==='fenrirClaw'?talentValue(p,'fn_claw'):kind==='fenrirPounce'?talentValue(p,'fn_pouncedmg'):kind==='fenrirBite'?talentValue(p,'fn_bite'):0;boosted*=1+talentDamage/100;if(kind==='lightning'&&e.frozen>0)boosted+=talentValue(p,'m_storm');
  const crit=bonuses.crit>0&&Math.random()<bonuses.crit;
@@ -1076,7 +1079,7 @@ export function step(g,seconds){
   }
   return true;
  }
- for(const p of g.players){if(p.hp<=0){p.basicCharge=null;p.chargeBat=null;continue;}
+ for(const p of g.players){if(p.hp<=0){p.basicCharge=null;p.chargeBat=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;continue;}if(p.disconnected){p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;}
    const beforeWarden={x:p.x,y:p.y};const cage=g.enemies.find(e=>isMoonWarden(g.stage,e)&&e.hp>0&&e.telegraph?.pattern===WARDEN_PATTERNS[2])?.telegraph;
    p.amberFrozen=Math.max(0,(p.amberFrozen||0)-dt);if(!(p.amberContact>g.time-.15))p.amberExposure=0;p.bloomPollen=Math.max(0,(p.bloomPollen||0)-dt);p.wardenBind=Math.max(0,(p.wardenBind||0)-dt);p.wardenChill=Math.max(0,(p.wardenChill||0)-dt);
    if(fenrirTick(p,dt))flash('fenrirRevert',p.x,p.y,55,p.id,{ttl:.35,text:'狼魂消退'});
@@ -1091,7 +1094,8 @@ export function step(g,seconds){
    if(p.moonField){const f=p.moonField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.moonField=null;else {if(Math.hypot(p.x-f.x,p.y-f.y)<f.r)p.shield=Math.max(p.shield,.18);if(f.tick<=0){f.tick=1;if(Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;talentFieldPulse(p);recordTrainingHealing(g,p.hp-before);}if(activeRelic(p)==='cat_ward'&&Math.hypot(p.x-f.x,p.y-f.y)<f.r){const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*.02)));recordTrainingHealing(g,p.hp-before);if(p.hp>before)flash('heal',p.x,p.y,22,p.id,{ttl:.4,text:'月華 +'+(p.hp-before)});}for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'moonField',.25,f);e.slow=Math.max(e.slow||0,1.3);if(e.kind!=='boss'&&f.freeze)e.frozen=Math.max(e.frozen||0,.4);}flash('moonField',f.x,f.y,f.r,p.id,{ttl:.45});}}}
        if(p.bloomField){const f=p.bloomField;f.ttl-=dt;f.tick-=dt;if(f.ttl<=0)p.bloomField=null;else if(f.tick<=0){f.tick=1;healTeam(p,f.x,f.y,f.r,f.heal,'bloomField');for(const e of livingTargets(f.x,f.y,f.r)){hit(e,p,f.damage,'bloomField',.20,f);e.slow=Math.max(e.slow||0,1.3);}flash('bloomField',f.x,f.y,f.r,p.id,{ttl:.5});}}
 if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){const target=chooseCombatTarget(livingTargets(p.x,p.y,330).filter(e=>!e.ritual),p,g.walls);if(target){const angle=g.time*3+o.count*2.1,x=p.x+Math.cos(angle)*28,y=p.y+Math.sin(angle)*22;const [dx,dy]=unit(target.x-x,target.y-y);g.projectiles.push({type:'foxfire',owner:p.id,x,y,dx,dy,target:target.id,speed:510,left:450,delay:0,radius:o.r,damage:o.damage,statScale:.4,kind:'foxOrbit',mods:o.mods,pierce:1,hitIds:[]});o.count--;o.delay=.46;}}if(o.ttl<=0||!o.count)p.foxOrbs=null;}
-   if(p.foxClone){const c=p.foxClone;c.ttl-=dt;if(c.ttl<=0){p.foxClone=null;for(const e of livingTargets(c.x,c.y,c.r))hit(e,p,c.damage,'foxClone',1,c);flash('foxClone',c.x,c.y,c.r,p.id,{ttl:.5,impact:true});if(activeRelic(p)==='fox_echo')echo(p,'foxClone',c.x,c.y,c.r*.82,c.damage*.45,.45);}}
+   if(p.foxFold?.until&&p.foxFold.until<=g.time)p.foxFold=null;
+   if(p.foxClone){const c=p.foxClone;if(!c.chargeTier||p.disconnected){p.foxClone=null;}else{c.ttl-=dt;if(c.ttl<=0){p.foxClone=null;if(c.chargeTier===2){for(const e of livingTargets(c.x,c.y,c.r).filter(e=>!e.ritual&&!e.ritualAnchor&&!e.awakenTime).sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y)).slice(0,FOX_CHARGE_DECOY.targets))hit(e,p,c.damage,'foxChargeBurst',0,c);flash('foxChargeBurst',c.x,c.y,c.r,p.id,{ttl:.65,impact:true,basicAttack:true});}else flash('foxChargeFade',c.x,c.y,0,p.id,{ttl:.34});}}}
    kitTick(g,p,dt,{hit,flash,livingTargets,healTeam});
    const i=p.disconnected?{dx:0,dy:0,actions:[]}:inputMap(g).get(p.id)||{dx:0,dy:0,actions:[]};
    const mag=Math.min(1,Math.hypot(i.dx,i.dy));const [dx,dy]=unit(i.dx,i.dy),actions=i.actions.splice(0);
@@ -1112,6 +1116,13 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
    if(p.cast&&!rolling&&!charging){p.cast.remaining-=dt;if(p.cast.remaining<=0){const c=p.cast;p.cast=null;launch(p,c);}}
    if(!rolling&&!charging){p.walk=mag;const k=casting?(castKind==='attack'?1:.90):1;move(p,dx*mag*speed*dt*k,dy*mag*speed*dt*k);if(!casting&&(dx||dy))p.facing=Math.atan2(dy,dx);}
    if(cage)Object.assign(p,wardenCageLimit(beforeWarden,p,cage));
+   if(p.foxFoldReturning&&!p.dodge){const back=p.foxFoldReturning;p.foxFoldReturning=null;if(Math.hypot(back.x-p.x,back.y-p.y)<=8&&!p.disconnected){
+    flash('foxFoldArrive',p.x,p.y,0,p.id,{ttl:.42,text:'狐影歸返'});
+    if(activeRelic(p)==='fox_echo')refundMp(p,3);
+    const q=kitAction(p,'foxOrbit');if(q)p.cooldowns[q]=Math.max(0,p.cooldowns[q]-talentValue(p,'f_cloneassist'));
+    if(talentValue(p,'f_clonesync')>0)p.procs.foxFoldCharm=3;
+    kitFoxFoldReturned(g,p,back,flash);
+   }}
    collectChest(g,p);tickEscort(g,p,dt);
    for(const input of actions){
      let a=input.action,charged=0;
@@ -1129,9 +1140,17 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
       charged=chargeTier(c.elapsed);p.basicCharge=null;a='attack';
      }else if(a==='attack'&&p.basicCharge)continue;
      if(a==='potion'){if(p.potions>0&&p.hp>0&&p.hp<p.maxHp){p.potions--;const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(rule(g).potion||.42)));recordTrainingHealing(g,p.hp-before,'potion');flash('heal',p.x,p.y,42,p.id,{ttl:.9,text:'回復生命 +'+(p.hp-before)})}continue}
-     if(p.amberFrozen||a==='dash'||rolling||charging||casting||p.cast||p.chargeMotion||Math.max(p.cooldowns[a]||0,skillFloor(p,a,g.time))>1e-9)continue;
+     const foldSlot=skillAtSlot(p,['skill','skill1','skill2','skill3'].indexOf(a))?.kind==='foxClone';
+     if(foldSlot&&p.foxFold){
+      if(!rolling&&!charging&&!casting&&!p.cast&&!p.chargeMotion&&foxFoldReturnReady(g,p)){
+       const back=p.foxFold,dist=Math.hypot(back.x-p.x,back.y-p.y),[mx,my]=unit(back.x-p.x,back.y-p.y);
+       p.foxFold=null;p.foxFoldReturning=back;p.foxDodgeOrigin=null;p.dodge={dx:mx,dy:my,distance:dist,duration:FOX_FOLD.backTime,elapsed:0,trailAt:-1,style:'foxFoldBack'};p.facing=Math.atan2(my,mx);
+       flash('foxFoldReturn',p.x,p.y,0,p.id,{ttl:.34,toX:back.x,toY:back.y});
+      }continue;
+     }
+     if(p.amberFrozen||a==='dash'||rolling||charging||casting||p.cast||(p.job==='fox'&&p.dodge)||p.chargeMotion||Math.max(p.cooldowns[a]||0,skillFloor(p,a,g.time))>1e-9)continue;
      let tx=input.aimX,ty=input.aimY;const directed=Number.isFinite(input.dirDistance);if(directed){tx=p.x+input.dirX*input.dirDistance;ty=p.y+input.dirY*input.dirDistance;}
-     if(!directed&&!tx&&!ty){const ak=skillAtSlot(p,['skill','skill1','skill2','skill3'].indexOf(a))?.kind;const target=p.job==='flower'&&['healBloom','bloomField','springWard','pureDew'].includes(ak)?lowestAlly(p,280):chooseCombatTarget(g.enemies,p,g.walls);tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
+     if(!directed&&!tx&&!ty){const ak=skillAtSlot(p,['skill','skill1','skill2','skill3'].indexOf(a))?.kind;const target=ak==='foxClone'?null:p.job==='flower'&&['healBloom','bloomField','springWard','pureDew'].includes(ak)?lowestAlly(p,280):chooseCombatTarget(g.enemies,p,g.walls);tx=target?.x??p.x+Math.cos(p.facing);ty=target?.y??p.y+Math.sin(p.facing)}
      let [ax,ay]=unit(tx-p.x,ty-p.y);if(!ax&&!ay){ax=Math.cos(p.facing);ay=Math.sin(p.facing)}
      p.facing=Math.atan2(ay,ax);
      const line=(range,width)=>g.enemies.filter(e=>{const x=e.x-p.x,y=e.y-p.y,along=x*ax+y*ay;return e.hp>0&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)&&along>=0&&along<range+roseHitAssist(g.stage,e)+(p.job==='lancer'&&e.ritualAnchor?CORE_HIT_ASSIST:0)&&Math.abs(x*ay-y*ax)<width+roseHitAssist(g.stage,e)+(p.job==='lancer'&&e.ritualAnchor?CORE_HIT_ASSIST:0)&&sight(p.x,p.y,e.x,e.y,g.walls)}).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
@@ -1141,6 +1160,13 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
          pose(p,'slash',.24,0);
          g.projectiles.push({type:'warriorWave',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:BASIC_CHARGE.speed,left:BASIC_CHARGE.range,delay:0,radius:BASIC_CHARGE.halfWidth,damage:atk*chargeDamageFactor(charged,p.cooldowns.attack),statScale:1,kind:'attack',chargeTier:charged,pierce:1,hitIds:[],fromX:p.x,fromY:p.y});
          flash('warriorWaveLaunch',p.x,p.y,0,p.id,{ttl:.28,facing:p.facing,tier:charged});continue;
+        }
+        if(charged&&p.job==='fox'&&foxDecoyReady(p,g.time)){
+         const pos=foxDecoySpawn(p,ax,ay,g.walls);if(pos){
+          p.foxDecoyReadyAt=g.time+FOX_CHARGE_DECOY.cooldown;
+          p.foxClone={...pos,id:p.id+'-charge-decoy',owner:p.id,chargeTier:charged,ttl:FOX_CHARGE_DECOY.ttl,maxTtl:FOX_CHARGE_DECOY.ttl,r:charged===2?FOX_CHARGE_DECOY.radius:0,damage:charged===2?atk*growth(effectiveLevel(p))*FOX_CHARGE_DECOY.damageFactor:0,facing:p.facing};
+          pose(p,'cast',.30,0);flash('foxChargeAppear',pos.x,pos.y,0,p.id,{ttl:.48,tier:charged,basicAttack:true});continue;
+         }
         }
         if(charged&&p.job==='summoner'){
          pose(p,'cast',.30,0);
@@ -1175,6 +1201,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      }
      const index=a==='skill'?0:Number(a.slice(5)),runtime=skillRuntime(g,p,index,bonuses),base=runtime?.base,m=runtime?.m;if(!base||!summonReady(p,base.kind)||!kitActionReady(p,base.kind)||p.mp<runtime.cost||(runtime.powerCost>0&&p.foxPower<runtime.powerCost)||(base.kind==='foxRelease'&&(p.foxPower<FOX_POWER_MAX||p.foxRelease>0))||(base.kind==='fenrirTransform'&&!fenrirReady(p)))continue;
      const s={...base,cost:runtime.cost,r:runtime.r};const aim=kitAim(g,p,base.kind,{x:tx,y:ty},runtime.up.level-1,runtime.m);if(!aim.valid)continue;
+     if(base.kind==='foxClone'){const f=foxFoldSettings(p,runtime.up.level-1,m,k=>talentValue(p,k)),q=foxFoldDestination(p,ax,ay,f.distance,g.walls);if(Math.hypot(q.x-p.x,q.y-p.y)<8)continue;}
      p.mp-=s.cost;if(base.kind==='foxDouble')p.foxPower-=runtime.powerCost;if(base.kind!=='foxDouble'&&g.expedition&&['wisp','mirror','locksentinel','ice_sprite','pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory')))refundMp(p,(['pollen_priest','orchid_wisp'].includes(activeCard(p,'accessory'))?8:activeCard(p,'accessory')==='ice_sprite'?7:activeCard(p,'accessory')==='locksentinel'?6:activeCard(p,'accessory')==='mirror'?5:3));p.cooldowns[a]=runtime.cd;setSkillFloor(p,a,g.time,base.kind==='foxDouble'?15/.55:base.cd);const damage=runtime.damage,dist=Math.min(Math.hypot(tx-p.x,ty-p.y),p.job==='warrior'?WR.aimCap:p.job==='cat'?325:430);
      let x=p.x+ax*dist,y=p.y+ay*dist;
      const kind=s.kind;variantOnCast(p,kind,s.cost);kitOldCast(g,p,kind,flash);const beforeTalentHeal=p.hp;afterTalentCast(g,p,kind,damage,flash);recordTrainingHealing(g,p.hp-beforeTalentHeal);pose(p,kind,kind==='guard'?.42:kind==='fire'?.42:kind==='triple'?.50:.32,kind==='fire'?.18:kind==='triple'?.11:.05);
@@ -1246,8 +1273,15 @@ if(kind==='warriorRend'){
       let used=0;for(const e of livingTargets(p.x,p.y,s.r)){const marks=consumeMoonMarks(e,p);used+=marks;const markBonus=balanced(p)?Math.min(75,Math.min(3,marks)*(18+(spec==='moonblade'?5:spec==='eclipse_dancer'?7:0)+Math.min(8,talentValue(p,'c_silverburst')/3))+Math.max(0,marks-3)*6)+Math.min(18,marks*(m.mark?4:0)):marks*(32+(spec==='moonblade'?12:spec==='eclipse_dancer'?16:0)+(m.mark||0)+talentValue(p,'c_silverburst'));p.partyMoonUsed=marks;p.partyMoonBonus=markBonus;hit(e,p,damage+markBonus,kind);p.partyMoonUsed=0;p.partyMoonBonus=0;if(m.stun&&e.kind!=='boss'&&marks){e.frozen=Math.max(e.frozen,m.stun);delete e.telegraph;}}
       if(used&&p.kitTimes?.moonWard>g.time){p.shield=Math.max(p.shield,.5);delete p.kitTimes.moonWard;flash('catWard',p.x,p.y,52,p.id,{ttl:.8,text:'雙月庇護'});}else if(used&&p.classKit)flash('catBurst',p.x,p.y,s.r,p.id,{ttl:.72});refundMp(p,Math.min((spec==='eclipse_dancer'?24:18)+(m.markMpCap||0),used*((balanced(p)?2:3)+(m.markMp||0))));flash('moonBurst',p.x,p.y,s.r,p.id,{ttl:.7,text:used?'月印破裂 ×'+used:'月蝕'});continue;}
      if(kind==='foxOrbit'){const empowered=p.foxRelease>0,fullCombo=!p.classKit||['foxOrbit','foxClone','foxCharm'].every(k=>kitAction(p,k));const r=s.r+talentValue(p,'f_blast')+(spec==='foxfire'?20:0)+(empowered?16:0);p.foxOrbs={count:(empowered?(fullCombo?5:4):3)+talentValue(p,'f_extraorb'),initial:(empowered?(fullCombo?5:4):3)+talentValue(p,'f_extraorb'),ttl:7,delay:.65,r,damage:damage*(empowered?(fullCombo?1.25:1.12):1),mods:m};flash('foxOrbit',p.x,p.y,44,p.id,{ttl:.45});continue;}
-     if(kind==='foxClone'){const empowered=p.foxRelease>0;if(p.foxClone){const c=p.foxClone;for(const e of livingTargets(c.x,c.y,c.r))hit(e,p,c.damage,'foxClone',1,c);flash('foxClone',c.x,c.y,c.r,p.id,{ttl:.5,impact:true});if(activeRelic(p)==='fox_echo')echo(p,'foxClone',c.x,c.y,c.r*.82,c.damage*.45,.45);}p.foxDodgeOrigin={x:p.x,y:p.y,ttl:.50,rewarded:false};p.foxClone={x:p.x,y:p.y,ttl:(empowered?4.5:3.2)+talentValue(p,'f_clonelife'),r:s.r+(spec==='foxfire'?20:0)+(empowered?24:0),damage:damage*(empowered?1.4:1),facing:p.facing};p.dodge={dx:-ax,dy:-ay,elapsed:0,duration:.30,trailAt:-1,distance:115+(m.back||0)+talentValue(p,'f_back')};p.inv=Math.max(p.inv,.34+(m.inv||0));p.walk=0;flash('foxClone',p.x,p.y,35,p.id,{ttl:.4});continue;}
-     if(kind==='foxCharm'){const empowered=p.foxRelease>0,duration=(empowered?5:3.5)+(m.freeze||0)+talentValue(p,'f_charmtime'),r=s.r+(empowered?35:0);if(sight(p.x,p.y,x,y,g.walls)){const targets=livingTargets(x,y,r);const normal=targets.filter(e=>e.kind!=='boss'&&!e.ritualAnchor);const maxCharm=Math.max(1,g.enemies.filter(e=>e.hp>0).length-1);for(const e of targets){if(e.kind==='boss'){e.foxVulnerable=Math.max(e.foxVulnerable||0,duration+1.5);flash('combo',e.x,e.y,25,p.id,{text:balanced(p)?'易傷 +15%':'易傷 +25%',ttl:.9});}else if(normal.includes(e)&&normal.indexOf(e)<Math.min(maxCharm,(empowered?3:2)+(m.charmTargets||0))){e.foxCharm=duration;e.charmOwner=p.id;e.charmDamage=damage*(empowered?1.4:1);e.charmTick=0;delete e.telegraph;e.leap=null;e.hopHeight=0;}hit(e,p,damage*.6,'foxCharm',.25);}flash('foxCharm',x,y,r,p.id,{ttl:.6});}continue;}
+     if(kind==='foxClone'){
+      const fold=foxFoldSettings(p,runtime.up.level-1,m,key=>talentValue(p,key)),q=foxFoldDestination(p,ax,ay,fold.distance,g.walls);
+      const dist=Math.hypot(q.x-p.x,q.y-p.y),[mx,my]=unit(q.x-p.x,q.y-p.y);
+      if(dist>=8){p.foxDodgeOrigin={x:p.x,y:p.y,ttl:.50,rewarded:false};p.foxFold={x:p.x,y:p.y,window:fold.window,returnRange:fold.returnRange,until:0};
+       p.dodge={dx:mx,dy:my,elapsed:0,duration:FOX_FOLD.outTime,trailAt:-1,distance:dist,style:'foxFoldOut'};p.inv=Math.max(p.inv,fold.inv);p.walk=0;
+       flash('foxFoldOut',p.x,p.y,0,p.id,{ttl:.38,toX:q.x,toY:q.y});}
+      continue;
+     }
+     if(kind==='foxCharm'){const empowered=p.foxRelease>0,duration=(empowered?5:3.5)+(m.freeze||0)+talentValue(p,'f_charmtime')+(p.procs.foxFoldCharm>0?talentValue(p,'f_clonesync'):0),r=s.r+(empowered?35:0);p.procs.foxFoldCharm=0;if(sight(p.x,p.y,x,y,g.walls)){const targets=livingTargets(x,y,r);const normal=targets.filter(e=>e.kind!=='boss'&&!e.ritualAnchor);const maxCharm=Math.max(1,g.enemies.filter(e=>e.hp>0).length-1);for(const e of targets){if(e.kind==='boss'){e.foxVulnerable=Math.max(e.foxVulnerable||0,duration+1.5);flash('combo',e.x,e.y,25,p.id,{text:balanced(p)?'易傷 +15%':'易傷 +25%',ttl:.9});}else if(normal.includes(e)&&normal.indexOf(e)<Math.min(maxCharm,(empowered?3:2)+(m.charmTargets||0))){e.foxCharm=duration;e.charmOwner=p.id;e.charmDamage=damage*(empowered?1.4:1);e.charmTick=0;delete e.telegraph;e.leap=null;e.hopHeight=0;}hit(e,p,damage*.6,'foxCharm',.25);}flash('foxCharm',x,y,r,p.id,{ttl:.6});}continue;}
      if(kind==='foxRelease'){const fullCombo=!p.classKit||['foxOrbit','foxClone','foxCharm'].every(k=>kitAction(p,k));p.foxPower=0;p.foxRelease=foxReleaseDuration(p);if(m.mp)refundMp(p,m.mp);if(p.foxOrbs){p.foxOrbs.count=Math.min((fullCombo?5:4)+talentValue(p,'f_extraorb'),p.foxOrbs.count+(fullCombo?2:1));p.foxOrbs.initial=(fullCombo?5:4)+talentValue(p,'f_extraorb');p.foxOrbs.damage*=fullCombo?1.25:1.12;p.foxOrbs.r+=16;}releaseTalentOrbs(p);for(const name of ['foxOrbit','foxClone','foxCharm']){const key=kitAction(p,name);if(key)p.cooldowns[key]=0;}flash('foxRelease',p.x,p.y,72,p.id,{ttl:.65});continue;}
      if((g.expedition||g.party)&&['fire','triple','rain'].includes(kind)){
       p.cast={type:kind==='triple'?'volley':kind,remaining:kind==='fire'?.18:kind==='triple'?.11:.13,ax,ay,range:kind==='triple'?460:Math.max(24,dist),radius:s.r,damage,kind,x,y,mods:m};continue;
@@ -1453,7 +1487,7 @@ if(kind==='warriorRend'){
   const decoys=living.filter(p=>p.foxClone).map(p=>p.foxClone);
   const taunt=e.kind!=='boss'?decoys.filter(c=>Math.hypot(c.x-e.x,c.y-e.y)<340&&sight(e.x,e.y,c.x,c.y,g.walls)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0]:null;
   const partyTarget=partyThreatTarget(g,e,dt),forced=g.party&&e.tauntUntil>g.time&&partyTarget?.id===e.tauntId;
-  const target=(forced?partyTarget:null)||taunt||(e.kind!=='boss'?summonTaunt(g,e):null)||objectiveTarget(g,e,living)||partyTarget||[...living.filter(p=>p.hp>0),...decoys,...(e.kind==='boss'?[]:liveSummons(g))].sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];if(g.party)e.targetId=target?.id||'';if(!target)break;
+  const target=(forced?partyTarget:null)||taunt||(e.kind!=='boss'?summonTaunt(g,e):null)||objectiveTarget(g,e,living)||partyTarget||[...living.filter(p=>p.hp>0),...(e.kind==='boss'?[]:decoys),...(e.kind==='boss'?[]:liveSummons(g))].sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y))[0];if(g.party)e.targetId=target?.id||'';if(!target)break;
   const boss=e.kind==='boss',angry=boss&&e.hp<e.maxHp*.48,wolf=['wolf','lava_lizard','frost_wolf','root_wolf'].includes(e.kind),ranged=rangedMonster(e.kind),sentry=armoredMonster(e.kind);
   if(e.amberCharge){
    const c=e.amberCharge,old={x:e.x,y:e.y},want=Math.min(c.length-c.travelled,1000*dt),dx=Math.cos(c.angle),dy=Math.sin(c.angle);

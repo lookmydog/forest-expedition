@@ -42,10 +42,10 @@ test('archer five-arrow volley and trap echo change combat',()=>{
  const {g,p,e}=arena('archer','five_wind');e.x=p.x+380;cast(g,p,'skill',e.x,e.y,4);assert.equal(g.projectiles.filter(q=>q.type==='arrow').length,5);
  const a=arena('archer','hunter_echo');a.e.x=a.p.x+20;cast(a.g,a.p,'skill2');tick(a.g,2);assert(a.p.relicEffects.some(f=>f.kind==='trap'));const hp=a.e.hp;tick(a.g,10);assert(a.e.hp<hp);
 });
-test('foxfire splits to another visible target exactly once, clone echo hits after detonation',()=>{
+test('foxfire splits to another visible target exactly once, fold echo refunds MP after return',()=>{
  const {g,p,e}=arena('fox','fox_split');e.x=p.x+40;const other={...e,id:'other',x:p.x+200};g.enemies.push(other);
  g.projectiles.push({type:'foxfire',owner:p.id,x:p.x,y:p.y,dx:1,dy:0,target:e.id,speed:510,left:450,delay:0,radius:40,damage:30,statScale:.4,kind:'foxOrbit',mods:{},pierce:1,hitIds:[]});tick(g,2);assert(g.projectiles.some(q=>q.splitChild&&q.target===other.id));const hp=other.hp;tick(g,15);assert(other.hp<hp);assert(!g.projectiles.length);
- const a=arena('fox','fox_echo');a.e.x=a.p.x+35;cast(a.g,a.p,'skill1');assert(a.p.foxClone);a.p.foxClone.ttl=.01;tick(a.g);assert(a.p.relicEffects.some(f=>f.kind==='foxClone'));const after=a.e.hp;tick(a.g,10);assert(a.e.hp<after);
+ const a=arena('fox','fox_echo');a.e.x=a.p.x+35;cast(a.g,a.p,'skill1');assert(a.p.foxFold);tick(a.g,8);a.p.mp=0;setInput(a.g,a.p.id,{action:'skill1'});tick(a.g,7);assert(a.p.mp>=3);assert(!a.p.relicEffects.some(f=>f.kind==='foxClone'));
 });
 test('cat ordinary dodge leaves a damaging moonmark afterimage; lunar field heals only with relic',()=>{
  const {g,p,e}=arena('cat','cat_shadow');e.x=p.x+30;const hp=e.hp;setInput(g,p.id,{action:'dash',dx:-1,dy:0});tick(g);assert(p.relicEffects[0].shadow);assert.equal(e.hp,hp);tick(g,8);assert(e.hp<hp);assert(e.moonMarks>0);

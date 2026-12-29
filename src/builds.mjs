@@ -25,7 +25,7 @@ export const evolutions={
  ],
  fox:[
  [option('fox_embers','焚魂狐火','追魂狐火命中後追加燃燒。',{dot:14,duration:3}),option('fox_burst','九尾燎原','每團狐火爆炸範圍增大、傷害增加。',{r:45,damage:1.15,cost:4})],
- [option('fox_leap','楓月幻步','換身退後距離增加、免傷延長。',{back:55,inv:.4}),option('fox_pierce','狐影爆裂','分身爆炸範圍 +30，傷害 +15%。',{r:30,damage:1.15})],
+ [option('fox_leap','楓月幻步','穿行距離 +55、第一段短暫免傷 +0.15 秒。',{back:55,inv:.15}),option('fox_pierce','回影長留','返回窗口 +0.6 秒、返回距離 +40。',{returnWindow:.6,returnRange:40})],
  [option('fox_bond','惑心結界','魅惑範圍增加，持續時間延長 1.2 秒。',{r:30,freeze:1.2}),option('fox_ring','惑魂共鳴','魅惑造成的初始與互攻傷害提高 50%。',{damage:1.5})],
  [option('fox_veil','月下真身','九尾解放延長 1.4 秒。',{guard:1.4}),option('fox_bless','月華回響','解放時回復 12 MP。',{mp:12})]
  ],

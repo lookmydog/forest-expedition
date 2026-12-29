@@ -3,7 +3,7 @@
 export function playerRangeKind(effect,players=[]){
  if(!effect||effect.kind==='enemy'||effect.kind==='playerImpact'||effect.kind==='hurt')return null;
  if(!effect.job&&!players.some(p=>p.id===effect.owner))return null;
- if(effect.basicAttack===true||effect.kind==='attack'||effect.kind==='slash'&&!effect.text||effect.kind==='warriorWaveLaunch'||effect.kind==='archerChargeLaunch'||effect.kind==='archerChargeContact'||effect.kind?.startsWith('batCharge')||effect.type==='batChargeBolt'||effect.type==='warriorWave'||effect.skillKind==='attack')return 'basic';
+ if(effect.basicAttack===true||effect.kind==='attack'||effect.kind==='slash'&&!effect.text||effect.kind==='warriorWaveLaunch'||effect.kind==='archerChargeLaunch'||effect.kind==='archerChargeContact'||effect.kind?.startsWith('foxCharge')||effect.kind?.startsWith('batCharge')||effect.type==='batChargeBolt'||effect.type==='warriorWave'||effect.skillKind==='attack')return 'basic';
  return 'skill';
 }
 export function playerRangeVisible(prefs,effect,players=[]){

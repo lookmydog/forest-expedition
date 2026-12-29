@@ -50,5 +50,6 @@ export function combatDirection(p,heading,kind,action,directional,explicit){
  // Like dodge, a tap is movement intent, not auto-target intent. Request the
  // maximum aim distance; kitAim still enforces the learned/evolved shift range.
  if(kind==='starShift')return explicit?null:manualAim(p,heading,kind,{direction:heading,distance:440});
+ if(kind==='foxClone'){const face={x:Math.cos(p.facing||0),y:Math.sin(p.facing||0)};return explicit?null:manualAim(p,face,kind,{direction:face,distance:440});}
  return directional&&!explicit?.absolute?manualAim(p,heading,kind,explicit):null;
 }

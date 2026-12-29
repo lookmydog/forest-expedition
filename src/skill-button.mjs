@@ -1,7 +1,7 @@
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 // Battle buttons keep the resource requirement visible independently of
 // transient cooldown, casting, summon and mana states.
-export function skillButtonState({skill,player,index,cost,powerCost=skill.kind==='foxDouble'?FOX_DOUBLE_POWER_COST:0,cooldown=0,summonAvailable=true,comboLabel=''}){
+export function skillButtonState({skill,player,index,cost,powerCost=skill.kind==='foxDouble'?FOX_DOUBLE_POWER_COST:0,cooldown=0,summonAvailable=true,comboLabel='',fold=null}){
  const fox=skill.kind==='foxRelease';
  const double=skill.kind==='foxDouble',resource=fox?'100 妖力':double?powerCost+' 妖力':cost+' MP';
  const make=(kind='',status='',detail=status)=>({resource,kind,status,detail});
@@ -12,6 +12,7 @@ export function skillButtonState({skill,player,index,cost,powerCost=skill.kind==
   if(player.foxPower>=100)return make('ready','就緒','解放就緒');
   return make('charge',Math.floor(player.foxPower||0)+'/100','目前妖力 '+Math.floor(player.foxPower||0)+'/100');
  }
+ if(skill.kind==='foxClone'&&fold){if(fold.pending)return make('active','穿行中');if(fold.left>0)return make(fold.ready?'ready':'blocked','折返 '+fold.left.toFixed(1)+'s',fold.ready?'折返就緒，不耗 MP':'距離過遠或路徑受阻');}
  if(skill.kind==='lanceParry'&&player.lanceParry?.left>0)return make('active','架槍','精準反擊時間窗 '+player.lanceParry.left.toFixed(2)+' 秒');
  if(['charge','moonStep','fenrirPounce'].includes(skill.kind)&&player.chargeMotion)return make('active','衝刺中');
  if(player.cast&&cooldown>.035)return make('active','施放中');

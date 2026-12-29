@@ -20,7 +20,7 @@ test('all 35 preview actions run the real engine with an independent disposable 
   const startHp=d.p.hp,enemyHp=d.e.hp,kind=d.kind;
   let triggered=false;for(let n=0;n<150;n++){tickSkillPreview(d,.05);triggered ||= d.p.cooldowns[d.action]>0||d.p.foxRelease>0;}
   assert(triggered,job+' '+kind+' cast');assert.equal(separate.p.profile.level,1);assert.equal(separate.e.hp,enemyHp);
-  if(['guard','foxRelease'].includes(kind))continue;
+  if(['guard','foxRelease','foxClone'].includes(kind))continue;
   if(kind==='healBloom')assert(d.p.hp>startHp);
   else if(kind==='bloomField')assert(d.p.hp>startHp&&d.e.hp<enemyHp);
   else assert(d.e.hp<enemyHp,job+' '+kind+' damage');

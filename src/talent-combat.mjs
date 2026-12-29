@@ -81,7 +81,7 @@ export function afterTalentDodge(g,p){
  mana(p,v(p,'w_footwork'));reduceCd(p,kitAction(p,'triple'),v(p,'a_evasive'));
  if(v(p,'a_tailwind'))p.procs.talentTailwind=3;
  const arrow=v(p,'a_windshot');if(arrow&&talentProc(p,'talentWindshot',2))aimedShot(g,p,p,nearby(g,p.x,p.y,360,null)[0],'arrow',arrow,.10);
- if(p.foxClone&&v(p,'f_shadowstep'))p.shield=Math.max(p.shield,v(p,'f_shadowstep'));
+ if(p.foxFold?.until>g.time&&v(p,'f_shadowstep'))p.shield=Math.max(p.shield,v(p,'f_shadowstep'));
  const moon=v(p,'c_dodgemoon');if(moon)queueTalent(p,{visual:'moonStep',x:p.x,y:p.y,r:72,delay:.35,damage:moon});
 }
 export function afterTalentCharge(p,kind){
@@ -93,14 +93,6 @@ export function afterTalentCast(g,p,kind,damage,flash){
  const n=v(p,'m_overload');if(n){p.talentCastCount=(p.talentCastCount||0)+1;if(p.talentCastCount>=3){p.talentCastCount=0;reduceCd(p,kitAction(p,'guard'),n);spark(flash,p,p,'三重共鳴','guard');}}
  if(kind==='guard'){
   if(v(p,'w_bulwark'))heal(p,v(p,'w_bulwark'));mana(p,v(p,'m_barrier'));if(v(p,'m_manashot'))p.procs.talentManaShot=4;
- }
- if(kind==='foxOrbit'&&p.foxClone&&v(p,'f_cloneassist')){
-  const c=p.foxClone,targets=nearby(g,c.x,c.y,330,null);
-  for(let i=0;i<v(p,'f_cloneassist')&&targets.length;i++)aimedShot(g,p,c,targets[i%targets.length],'foxfire',damage*.55,i*.12,42);
-  if(targets.length)spark(flash,p,c,'鏡火共鳴','foxClone');
- }
- if(kind==='foxCharm'&&p.foxClone&&v(p,'f_clonesync')){
-  const c=p.foxClone;queueTalent(p,{visual:'foxCharm',x:c.x,y:c.y,r:c.r,delay:.12,damage:v(p,'f_clonesync'),slow:1});spark(flash,p,c,'雙身幻術','foxCharm');
  }
  if(kind==='foxRelease'){
   p.shield=Math.max(p.shield,v(p,'f_veil'));if(v(p,'f_releasesurge'))heal(p,v(p,'f_releasesurge'));

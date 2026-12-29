@@ -1,6 +1,7 @@
 // Shared presentation geometry for the other four public professions.
 // It reflects engine events/cast selection. It never calculates new damage.
 import {warriorCircle,warriorStrip,warriorMelee,WARRIOR_REACH as WR} from './warrior-reach.mjs';
+import {foxFoldSettings,foxFoldDestination,foxFoldPathClear} from './fox-foldback.mjs';
 import {archerProjectileRange,archerBackPoint} from './archer-reach.mjs';
 export const POLISHED_JOBS=['fox','cat','flower','summoner'];
 const circles=new Set(['foxCharm','foxBind','foxfire','moonField','moonBurst','moonStep','bloomBurst','bloomField','healBloom','thornSeed','spiritBloom','dreamBurst','dreamStar','flowerGarden','flowerSeed']);
@@ -11,7 +12,7 @@ export function classImpactGeometry(f,job){
  if(job==='cat'&&f.kind==='slash'&&!f.text)return warriorMelee(f.x,f.y,f.facing||0,f.radius);
  if(stripKinds.has(f.kind)&&Number.isFinite(f.halfWidth))return warriorStrip(f.x,f.y,f.facing||0,f.radius,f.halfWidth,f.back||0);
  if(f.kind==='foxClone'&&!f.impact||f.kind==='foxCharm'&&Number.isFinite(f.fromX)&&Number.isFinite(f.fromY))return null;
- if(f.kind==='foxClone'||circles.has(f.kind)||f.kind==='pureDew'&&f.healRadius)return warriorCircle(f.x,f.y,f.healRadius||f.radius,support.has(f.kind)?'field':'damage');
+ if(f.kind==='foxChargeBurst'||f.kind==='foxClone'||circles.has(f.kind)||f.kind==='pureDew'&&f.healRadius)return warriorCircle(f.x,f.y,f.healRadius||f.radius,support.has(f.kind)?'field':'damage');
  return null;
 }
 export function classPaintLayout(f,job){
@@ -35,7 +36,7 @@ export function classAimGeometry(p,rt,point,{resolved,valid=true,pet,enemy,suppo
  const retreat=dist=>{const q=archerBackPoint(p,a,dist,walls);return path(p.x,p.y,q.x,q.y)};
  const spec=p.profile?.specialty;
  if(k==='foxOrbit'||k==='foxRelease'||k==='foxDouble'||k==='moonVeil'||k==='summonResonance')return [];
- if(k==='foxClone'){const rr=r+(spec==='foxfire'?20:0)+(p.foxRelease>0?24:0);return [area(p,rr,'field'),...(p.foxClone?[area(p.foxClone,p.foxClone.r)]:[]),retreat(115+(m.back||0)+talent('f_back'))];}
+ if(k==='foxClone'){if(p.foxFold?.until>now)return foxFoldPathClear(p,p.foxFold,walls)?[path(p.x,p.y,p.foxFold.x,p.foxFold.y)]:[];const f=foxFoldSettings(p,rank,m,talent),q=foxFoldDestination(p,c,s,f.distance,walls);return [path(p.x,p.y,q.x,q.y)];}
  if(k==='foxCharm')return visible(p.x,p.y,ground.x,ground.y)?[area(ground,r+(p.foxRelease>0?35:0))]:[];
  if(k==='foxTail')return [strip(165,87+(m.width||0)+(variant('fox_split')?20:0))];
  if(k==='foxSoul')return foxSoulTarget?[mark(foxSoulTarget.x,foxSoulTarget.y)]:[];
