@@ -7,6 +7,8 @@ export const FENRIR_DIALOGUE=[
  ['芬里爾','那就證明你有踏過冰雪的資格。打擾我的人……等著變成冰塊吧！']
 ];
 export const FENRIR_THRESHOLD=.30,FENRIR_TRANSFORM=2.4,FENRIR_HEAD_ASSIST=32;
+// During all three stomp warnings and impacts, only the descending paw exists.
+export const fenrirBossHidden=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&(e.telegraph?.pattern===FENRIR_WOLF[4]||e.fenrirCast?.pattern===FENRIR_WOLF[4]));
 export const fenrirBossPattern=p=>FENRIR_HUMAN.includes(p)||FENRIR_WOLF.includes(p);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
 const point=(x,y)=>({x:clamp(x,45,915),y:clamp(y,55,585)});
@@ -70,9 +72,12 @@ export function tickFenrirBoss(e,dt,target,strike,flash){
  const q=e.telegraph;q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>1e-6)return;
  const {extra,...z}=q,zones=[z,...(extra||[])];delete e.telegraph;
  if(q.pattern===FENRIR_HUMAN[0]){e.fenrirDash={from:{x:e.x,y:e.y},to:q.to,age:0,total:.22,segment:q.segment,sign:q.sign,hitIds:[]};flash('fenrirStrike',z.x,z.y,z.radius,e.id,{...z,pattern:q.pattern,ttl:.40});return;}
+ // Publish the cast before contact, including any on-hit counterattacks.
+ // No frame or synchronous callback may target the hidden head between
+ // clearing the warning and starting its matching impact.
+ e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment};
  const loss=strike(e,zones,q.pattern,{secondary:true,noFx:true});
  siphon(e,loss,flash);
- e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment};
  for(const a of zones)flash('fenrirStrike',a.x,a.y,a.radius,e.id,{...a,pattern:q.pattern,ttl:.65});
 }
 
@@ -81,7 +86,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash){
 // outside the active camera, never the head at the start of phase two.
 export function fenrirBossCameraCenter(player,boss,width=480){
  const half=width/2,usual=clamp(player.x,half,960-half);
- if(!boss?.fenrirBoss||boss.hp<=0||boss.fenrirForm!=='wolf')return usual;
+ if(!boss?.fenrirBoss||boss.hp<=0||boss.fenrirForm!=='wolf'||fenrirBossHidden(boss))return usual;
  const x=boss.x+(boss.fenrirSide==='right'?35:0),margin=112,lo=Math.max(half,x+margin-half,player.x+24-half),hi=Math.min(960-half,x-margin+half,player.x-24+half);
  return lo<=hi?clamp(usual,lo,hi):usual;
 }
@@ -108,4 +113,23 @@ export function fenrirPawPose(e,paw){
  const turn=angle-(side?Math.PI/2:0);
  x-=Math.sin(turn)*pivot;y+=(Math.cos(turn)-1)*pivot;
  return {x,y,angle:angle||0,frame,size};
+}
+
+// Paw falls from offscreen directly onto the warned circle, then lifts out.
+// It uses the same neutral art at its original uniform scale. Only the active
+// foot is rendered, with the tip aligned to the actual impact center.
+export function fenrirStompFootPose(e){
+ if(!fenrirBossHidden(e))return null;
+ const cast=e.fenrirCast,q=e.telegraph,paw=cast?.paw??q?.paw;
+ const size=205,frame=paw===-1?0:1;
+ let reach=0;
+ if(cast){
+  const p=clamp(1-cast.left/cast.total,0,1),r=clamp((p-.20)/.80,0,1);
+  reach=1-r*r*(3-2*r);
+ }else{
+  const p=clamp(1-q.remaining/.28,0,1);
+  reach=p*p;
+ }
+ const y=390-size*.46-(1-reach)*465;
+ return {x:480+paw*230,y,size,frame,angle:0,visible:y+size/2>0};
 }

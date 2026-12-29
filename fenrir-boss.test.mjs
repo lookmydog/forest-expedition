@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFenrirBossPreview,step,setInput,stages} from './src/engine.mjs';
+import {createFenrirBossPreview,step,setInput,stages,autoBasicTarget} from './src/engine.mjs';
+import {chooseCombatTarget} from './src/dungeon.mjs';
+import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('preview only, no public stage or reinforcements; intro truly pauses',()=>{
@@ -92,4 +94,50 @@ test('crossing claw has four reachable diamond safe pockets; a stationary player
   if(i<4)assert.equal(p.hp,before,'safe pocket '+i);else assert(p.hp<before,'claw lane deals actual damage');
   assert.equal(p.x,point.x);assert.equal(p.y,point.y);
  }
+});
+
+test('all three stomp warnings and impacts hide the head continuously; paw stays fixed-size at the actual landing point',()=>{
+ const e=makeFenrirBoss(),p={x:600,y:400};Object.assign(e,{fenrirForm:'wolf',fenrirCycle:4,cd:0,phase2:true});
+ const stamps=[];let hidden=false,ended=false;
+ for(let i=0;i<160;i++){
+  tickFenrirBoss(e,.05,p,(boss,z,pattern)=>{
+   assert(fenrirBossHidden(boss),'counterattack during impact must see hidden boss');
+   assert.equal(pattern,FENRIR_WOLF[4]);
+   const pose=fenrirStompFootPose(boss);assert.equal(pose.x,z[0].x);assert(Math.abs(pose.y+pose.size*.46-z[0].y)<1e-7);assert.equal(pose.size,205);
+   stamps.push(z[0].x);return 0;
+  },()=>{});
+  if(fenrirBossHidden(e)){hidden=true;const foot=fenrirStompFootPose(e);assert.equal(foot.size,205);
+   assert.equal(fenrirBossCameraCenter({x:100},e),240);assert(bossHudSummary(e,'芬里爾',false).compact.includes('無法攻擊'));
+  }else if(hidden){ended=true;assert.equal(stamps.length,3);assert.equal(fenrirStompFootPose(e),null);assert(e.recovery>0);break;}
+ }
+ assert(ended);assert.equal(stamps[0],stamps[2]);assert.notEqual(stamps[0],stamps[1]);
+});
+test('stomp hides target from all seven classes, attacks and skills cannot damage it, then head takes damage again',()=>{
+ for(const job of jobs){
+  const g=createFenrirBossPreview(job),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:1260,x:480,y:155,fenrirCycle:4,cd:0,recovery:0});
+  Object.assign(p,{x:480,y:235,facing:-Math.PI/2,inv:100});
+  tick(g);assert(fenrirBossHidden(e));
+  const hp=e.hp;let ticks=0;
+  while(fenrirBossHidden(e)&&ticks<120){
+   assert.equal(autoBasicTarget(g,p),null,job);assert.equal(chooseCombatTarget(g.enemies,p,g.walls),null,job);
+   const action=['attack','skill','skill1','skill2','skill3'][Math.floor(ticks/4)%5];
+   p.cooldowns[action]=0;p.mp=p.maxMp;
+   setInput(g,p.id,{action,aimX:480,aimY:155});tick(g);
+   assert.equal(e.hp,hp,job+' '+action+' frame '+ticks);
+   ticks++;
+  }
+  assert(ticks>50&&ticks<120,job);assert(!fenrirBossHidden(e));
+  // The recovery window restores the real head target, not only its artwork.
+  g.projectiles=[];p.cast=null;p.chargeMotion=null;
+  Object.assign(p,{x:480,y:235,facing:-Math.PI/2});p.cooldowns.attack=0;
+  assert.equal(chooseCombatTarget(g.enemies,p,g.walls),e);
+  setInput(g,p.id,{action:'attack',aimX:480,aimY:155});tick(g,18);assert(e.hp<hp,job);
+ }
+});
+test('stomp itself continues hitting players normally while the head is hidden',()=>{
+ const g=createFenrirBossPreview(),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+ Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:1260,x:480,y:155,fenrirCycle:4,cd:0,recovery:0});
+ Object.assign(p,{x:710,y:390,hp:p.maxHp,inv:0});
+ const hp=p.hp;tick(g,20);assert(fenrirBossHidden(e));assert(p.hp<hp);assert.equal(e.hp,1260);
 });

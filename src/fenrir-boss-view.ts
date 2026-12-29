@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose} from './fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose} from './fenrir-boss.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
  if(!FENRIR_PREVIEW)return;
@@ -40,6 +40,11 @@ export class FenrirBossArt {
    const p=1-e.fenrirTransition/FENRIR_TRANSFORM,i=Math.min(3,Math.floor(p*4)),size=135+125*p;
    this.paint('fenrir-boss-transform',i,e.x,e.y-size*.24,size,size,1,0,2.4);
    this.paint('fenrir-boss-ink',12+Math.min(3,Math.floor(p*4)),e.x,e.y+5,180+150*p,180+150*p,.8,0,1.2);return;
+  }
+  if(fenrirBossHidden(e)){
+   const foot=fenrirStompFootPose(e);
+   if(foot?.visible)this.paint('fenrir-boss-paws',foot.frame,foot.x,foot.y,foot.size,foot.size,1,foot.angle,2.5);
+   return;
   }
   const cast=e.fenrirCast,q=e.telegraph,active=cast?.pattern,side=e.fenrirSide==='right',breath=active===FENRIR_WOLF[1]||active===FENRIR_WOLF[3],breathe=breath||q?.pattern===FENRIR_WOLF[1]||q?.pattern===FENRIR_WOLF[3];
   const headFrame=(side?2:0)+(breathe?1:0),bob=e.recovery>0?9:2*Math.sin(time*2);
