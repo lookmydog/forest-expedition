@@ -1,3 +1,4 @@
+import {CAT_SLASH_KINDS,catSlashFallback} from './cat-slash-visual.mjs';
 import {summonVisual,summonLinks,summonStatus,isDreamSpiritBasic,isDreamSpiritContact} from './summoner-visual.mjs';
 import {mageWardActive} from './mage-basic-charge.mjs';
 import {basicChargeJob} from './archer-basic-charge.mjs';
@@ -1155,7 +1156,18 @@ class Arena extends Phaser.Scene{
  }
  const otherClass=state.players.find((p:any)=>p.id===f.owner&&POLISHED_JOBS.includes(p.job))?.job||f.job;
  const classZone=classImpactGeometry(f,otherClass);
- if(otherClass==='fox'&&f.kind==='foxSoul'&&f.miss||otherClass==='cat'&&f.kind==='moonReap'&&f.miss){label(f.x,f.y-22,'未鎖定目標','#d7c9e8','14px');continue;}
+ if(otherClass==='cat'&&CAT_SLASH_KINDS.includes(f.kind)){
+  if(showRange)classGround(this.g,classZone||{shape:'strip',x:f.x,y:f.y,angle:f.facing||0,radius:f.radius,halfWidth:f.halfWidth,back:0,role:'damage'},Math.min(1,(1-effectProgress(f))*2.6));
+  for(const l of this.paint.catSlash(f,otherClass))for(const stroke of catSlashFallback(l)){
+   g.lineStyle(stroke.width,stroke.color,l.opacity*stroke.alpha);
+   g.beginPath();stroke.points.forEach((q:any,i:number)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.strokePath();
+  }
+  if(f.miss)label(f.x,f.y-22,'未鎖定目標','#d7c9e8','14px');continue;
+ }
+ // The marked contact has its own bounded burst; keep the combo caption but
+ // do not paint the obsolete second overlapping combo sprite.
+ if(otherClass==='cat'&&f.kind==='catReap'){if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;}
+ if(otherClass==='fox'&&f.kind==='foxSoul'&&f.miss){label(f.x,f.y-22,'未鎖定目標','#d7c9e8','14px');continue;}
  if(otherClass==='fox'){
   const l=foxVisualLayout(f,'fox');
   if(l){const fade=Math.min(1,(1-effectProgress(f))*2.6);if(showRange&&l.outline&&classZone)classGround(this.g,classZone,fade*.7);
