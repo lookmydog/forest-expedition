@@ -21,7 +21,7 @@ test('floats drift and fade without modifying hit events; reduced motion stays s
  const first=combatFloat(f),late=combatFloat({...f,ttl:.05});assert(late.rise>first.rise);assert(late.alpha<first.alpha);
  assert.equal(combatFloat(f,true).rise,0);assert.deepEqual(f,before);
  const rows=numberLayout(Array.from({length:90},(_,i)=>({...f,x:i*40,kind:i===50?'hurt':'damage',text:i===50?'−8':'1'})),{cheap:true});
- assert(rows.length<=18);assert.equal(rows[0].style,'hurt');
+ assert(rows.length<=18);assert(rows.some(e=>e.style==='hurt'));
  const crowded=numberLayout(Array(80).fill(f));assert.equal(crowded.length,1);assert.equal(crowded[0].x,numberLayout([f])[0].x);
 });
 test('ink frame IDs preserve bounds; critical and incoming hit have separate artwork',()=>{
@@ -46,12 +46,11 @@ test('V2 brush numbers have a quick launch, overshoot, settle, late fade, and st
  assert(existsSync('public/art/battle/ink-digits.png'));assert(existsSync('public/art/battle/ink-digits.xml'));
 });
 
-test('crowded hits keep only naturally positioned text, with incoming damage first',()=>{
+test('crowded hits retain a few short-distance bounces; incoming damage and critical stay visible',()=>{
  for(const reduced of [false,true])for(const cheap of [false,true]){
   const events=[...Array.from({length:4},(_,i)=>({...base,x:460,y:250,kind:'damage',text:i===1?'爆擊 123':'32',target:'a'})),...Array.from({length:4},(_,i)=>({...base,x:480,y:255,kind:'damage',text:i===0?'護盾 −42':'108',target:'b'})),{...base,x:480,y:263,kind:'hurt',text:'−6',shielded:true,target:'p'}];
-  const out=numberLayout(events,{reduced,cheap});assert.equal(out.length,1);assert.equal(out[0].style,'shieldHurt');
-  const only=numberLayout(events.slice(0,8),{reduced,cheap});assert.equal(only.length,1);assert.equal(only[0].style,'critical');
-  const natural=numberLayout([events[1]],{reduced,cheap});assert.deepEqual(only,natural);
+  const out=numberLayout(events,{reduced,cheap});assert(out.length<=4);assert(out.some(e=>e.style==='shieldHurt'));
+  const only=numberLayout(events.slice(0,8),{reduced,cheap});assert(only.length>=1&&only.length<=4);assert(only.some(e=>e.style==='critical'));
  }
 });
 test('each new hit must wait a full 200ms before replacing an overlapping displayed hit',()=>{
@@ -61,7 +60,8 @@ test('each new hit must wait a full 200ms before replacing an overlapping displa
  assert.deepEqual(numberLayout([old,next],{time:1}).map(e=>e.text),['33']);
  const distant=hit('77',.899,720,'b');
  assert.equal(numberLayout([old,distant],{time:1}).length,2);
- const near=hit('88',.9,475,'b');assert.deepEqual(numberLayout([old,near],{time:1}).map(e=>e.text),['88']);
+ const layered=numberLayout([old,hit('88',.9,480,'b')],{time:1});assert.deepEqual(layered.map(e=>e.text),['21','88']);
+ const [a,b]=layered.map(e=>floatBounds(e));assert(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top,'new glyph overlaps older glyph');
 });
 test('hidden hits never reappear late, even when earlier hits expire; timestamps stay stable',()=>{
  const hidden=new Set(),hit=(text,born,now)=>({kind:'damage',text,x:460,y:250,target:'a',ttl:.7-now+born,visualDuration:.7});
@@ -75,8 +75,18 @@ test('dense area spell yields fewer visible numbers independently of motion and 
  const events=Array.from({length:25},(_,i)=>({...base,x:400+i%5*15,y:300+Math.floor(i/5)*12,kind:'damage',text:String(10+i),target:'mob'+i}));
  const before=structuredClone(events);
  for(const reduced of [false,true]){
-  const out=numberLayout(events,{reduced});assert(out.length>0&&out.length<6);
-  for(const n of out){const f=events.find(e=>e.target===n.target);const [solo]=numberLayout([f],{reduced});assert.equal(n.x,solo.x);assert.equal(n.y,solo.y);}
+  const out=numberLayout(events,{reduced});assert(out.length>=2&&out.length<7);
+  for(const n of out){const f=events.find(e=>e.target===n.target);const [solo]=numberLayout([f],{reduced});assert(Math.hypot(n.x-solo.x,n.y-solo.y)<=26);}
  }
  assert.deepEqual(events,before);
+});
+
+test('chosen short offsets are stable when surrounding glyphs disappear or new hits arrive',()=>{
+ const placements=new Map(),hidden=new Set(),hit=(text,born,now,x)=>({kind:'damage',text,x,y:250,target:text,ttl:.7-now+born,visualDuration:.7});
+ const draw=(time,events)=>numberLayout(events,{time,hidden,placements});
+ const events=(t)=>[hit('10',.9,t,460),hit('20',.9,t,485),hit('30',.9,t,510)];
+ const first=draw(1,events(1));assert(first.length>=2);const offsets=new Map(placements);
+ draw(1.1,events(1.1).slice(1));
+ for(const [k,v] of placements)assert.deepEqual(v,offsets.get(k));
+ assert.deepEqual(draw(1.8,[]),[]);assert.equal(placements.size,0);
 });

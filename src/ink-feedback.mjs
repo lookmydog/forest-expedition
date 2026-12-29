@@ -53,12 +53,14 @@ export function floatBounds(p,x=p.x,y=p.y){
  return {left:x-width/2,right:x+width/2,top:y-height/2,bottom:y+height/2,width,height};
 }
 const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
-// Dense-hit readability: an event gets its own natural bounce, never a
-// fabricated lane across the map. Keep the first readable number for 200ms;
-// a subsequent hit may replace it after that. Suppress, do not sum, damage.
+// Nearby numbers can fan out a little; never move a glyph more than this
+// compact envelope away from its own hit. Newer numbers may layer over old
+// ones after 200ms. No synthetic hits, accumulated damage or long lanes.
 export const FLOAT_MIN_HOLD=.2;
-export function numberLayout(events,{cheap=false,reduced=false,bosses=[],time=0,hidden}={}){
- const limit=cheap?18:32,out=[],reserved=[];
+export const FLOAT_OFFSETS=Object.freeze([[0,0],[-24,0],[24,0],[-18,-18],[18,-18],[-18,18],[18,18],[0,-24],[0,24]]);
+const overlapRatio=(a,b)=>Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))/Math.max(1,Math.min(a.width*a.height,b.width*b.height));
+export function numberLayout(events,{cheap=false,reduced=false,bosses=[],time=0,hidden,placements}={}){
+ const limit=cheap?18:32,freshLimit=cheap?3:4,clusterLimit=cheap?5:6,out=[],reserved=[];
  for(const f of events){
   if(typeof f.text!=='string'||combatFloat(f,reduced)||!(/^(combo|archerStar|archerChase|archerBriar|mage|fox|cat|flower|dream|warrior)/.test(f.kind)))continue;
   const w=Math.min(180,Math.max(48,[...f.text].length*16+10));reserved.push({left:f.x-w/2,right:f.x+w/2,top:f.y-36,bottom:f.y-14});
@@ -67,42 +69,58 @@ export function numberLayout(events,{cheap=false,reduced=false,bosses=[],time=0,
  const items=[];
  for(let i=0;i<events.length;i++){
   const f=events[i],p=combatFloat(f,reduced);if(!p||!(f.ttl>0))continue;
-  // Quantize to milliseconds to keep the same ID through simulation ticks /
-  // LAN snapshots. Preserve unprojected origins when drawing enlarged actors.
   const born=Math.round((time-Math.max(0,(Number(f.visualDuration)||.7)-f.ttl))*1000);
   const originX=f.floatOriginX??f.x,originY=f.floatOriginY??f.y;
   const key=JSON.stringify([born,f.kind,f.owner,f.target,f.text,Math.round(originX*10),Math.round(originY*10)]);
-  const dim=floatBounds(p,0,0),x=clamp(f.x+p.drift,dim.width/2,960-dim.width/2),y=clamp(f.y-p.rise-17,dim.height/2+4,640-dim.height/2-4);
-  const entry={...p,x,y,target:f.target},box=floatBounds(entry);
-  // Use peak glyph size around the hit location so independent bounce ages
-  // never force overlapping neighbors into a remote artificial lane.
-  const anchor=floatBounds({...p,scale:reduced?1:1.30},originX,originY-17);
+  const dir=(Math.round(originX)+Math.round(originY)*3+born)%2===0?1:-1;
   const vital=f.kind==='hurt'||f.kind==='heal';
-  items.push({entry,box,anchor,born,key,vital,i,amount:Number(p.text.match(/\d+/)?.[0]||0),target:f.target||null});
+  items.push({f,p,born,key,vital,i,originX,originY,dir,amount:Number(p.text.match(/\d+/)?.[0]||0)});
  }
- const keys=new Set(items.map(a=>a.key));if(hidden)for(const key of hidden)if(!keys.has(key))hidden.delete(key);
- const hide=a=>hidden?.add(a.key);
- // Simultaneous hits prefer incoming/healing information, then critical
- // damage, then larger actual hits. Across time, the prior hit gets 200ms.
- items.sort((a,b)=>a.born-b.born||Number(b.vital)-Number(a.vital)||a.entry.priority-b.entry.priority||b.amount-a.amount||a.i-b.i);
- function conflicts(a,b){
-  return !!(a.target&&a.target===b.target)||overlaps(a.anchor,b.anchor)||overlaps(a.box,b.box);
+ const keys=new Set(items.map(a=>a.key));
+ if(hidden)for(const key of hidden)if(!keys.has(key))hidden.delete(key);
+ if(placements)for(const key of placements.keys())if(!keys.has(key))placements.delete(key);
+ const hide=a=>{hidden?.add(a.key);placements?.delete(a.key);};
+ items.sort((a,b)=>a.born-b.born||Number(b.vital)-Number(a.vital)||a.p.priority-b.p.priority||b.amount-a.amount||a.i-b.i);
+ function positioned(a,offset){
+  const {f,p,dir}=a,[dx,dy]=offset,dim=floatBounds(p,0,0);
+  const x=clamp(f.x+dir*p.drift+dx,dim.width/2,960-dim.width/2),y=clamp(f.y-p.rise-17+dy,dim.height/2+4,640-dim.height/2-4);
+  const entry={...p,x,y,target:f.target};
+  // Compare fixed peak extents rather than chasing the live jumping glyphs.
+  const anchor=floatBounds({...p,scale:reduced?1:1.18},a.originX+dx,a.originY-17+dy);
+  return {...a,entry,box:floatBounds(entry),anchor,offset};
  }
+ const recent=(a,b)=>a.born-b.born<FLOAT_MIN_HOLD*1000;
+ const near=(a,b)=>Math.abs(a.originX-b.originX)<100&&Math.abs(a.originY-b.originY)<78;
  for(const a of items){
   if(hidden?.has(a.key)||out.some(b=>b.key===a.key))continue;
-  if(!a.vital&&reserved.some(b=>overlaps(a.box,b))){hide(a);continue;}
-  const nearby=out.filter(b=>conflicts(a,b));
-  // Player HP/healing always has priority over outgoing mob damage. Other
-  // number replacements require a full 200ms gap between actual hit events.
-  const mayReplace=b=>a.vital&&!b.vital||(!b.vital||a.vital)&&a.born-b.born>=FLOAT_MIN_HOLD*1000;
-  if(nearby.some(b=>!mayReplace(b))){hide(a);continue;}
-  if(out.length-nearby.length>=limit){
-   const victim=out.find(b=>!nearby.includes(b)&&mayReplace(b));
-   if(!victim){hide(a);continue;}nearby.push(victim);
+  const local=out.filter(b=>near(a,b)),fresh=local.filter(b=>recent(a,b)&&!(a.vital&&!b.vital));
+  if(fresh.length>=freshLimit&&!a.vital){hide(a);continue;}
+  // Leave partial overlap among equally new numbers if necessary, but don't
+  // cover most of a fresh glyph; mature glyphs are intentionally NOT blockers.
+  // Keep the chosen position for the entire lifetime to prevent sideways jumps.
+  const saved=placements?.get(a.key),options=saved?[saved]:FLOAT_OFFSETS;
+  let chosen=null;
+  for(const offset of options){
+   const q=positioned(a,offset);
+   if(!a.vital&&reserved.some(b=>overlaps(q.box,b)))continue;
+   if(!saved&&fresh.some(b=>overlapRatio(q.anchor,b.anchor)>.40||overlapRatio(q.box,b.box)>.52))continue;
+   chosen=q;break;
   }
-  for(const b of nearby){out.splice(out.indexOf(b),1);hide(b);}
-  out.push(a);
+  if(!chosen){hide(a);continue;}
+  // Incoming HP / healing always wins. Otherwise erase a mature glyph only
+  // when nearly entirely covered or when a local pool is full; smaller
+  // overlaps remain visible underneath the new glyph.
+  const replaceable=b=>a.vital&&!b.vital||(!b.vital||a.vital)&&!recent(a,b);
+  const victims=out.filter(b=>replaceable(b)&&overlapRatio(chosen.box,b.box)>.84);
+  while(local.length-local.filter(b=>victims.includes(b)).length>=clusterLimit||out.length-victims.length>=limit){
+   const b=out.find(b=>!victims.includes(b)&&replaceable(b)&&(near(a,b)||out.length-victims.length>=limit));
+   if(!b)break;victims.push(b);
+  }
+  if(local.length-local.filter(b=>victims.includes(b)).length>=clusterLimit||out.length-victims.length>=limit){hide(a);continue;}
+  for(const b of victims){out.splice(out.indexOf(b),1);hide(b);}
+  placements?.set(a.key,chosen.offset);out.push(chosen);
  }
- // Pool order only; no change to positions or the engine's events.
- return out.sort((a,b)=>a.entry.priority-b.entry.priority||a.born-b.born||a.i-b.i).map(a=>a.entry);
+ // Paint older first, newer above them; simultaneous vital/critical glyphs
+ // win the topmost layer. Nothing here mutates HP or the original FX events.
+ return out.sort((a,b)=>a.born-b.born||Number(a.vital)-Number(b.vital)||b.p.priority-a.p.priority||a.i-b.i).map(a=>a.entry);
 }
