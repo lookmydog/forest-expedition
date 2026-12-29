@@ -1,3 +1,4 @@
+import {flowerChargeOrbVisual,flowerChargeLandingVisual} from './flower-basic-charge.mjs';
 import {catChargeVisual} from './cat-basic-charge.mjs';
 import {catSlashVisual} from './cat-slash-visual.mjs';
 import {summonVisual,summonShot} from './summoner-visual.mjs';
@@ -145,6 +146,14 @@ export class PaintedVfx {
  }
  // Consume the same fixed phases as the skill guide. Return only layers
  // denied by the bounded GPU pool, so gameplay can draw a small fallback.
+ flowerChargeOrb(p:any,t:number){
+  const l=flowerChargeOrbVisual(p,t,this.reduced.matches);if(!l)return false;
+  return this.draw('shot',l.art,l.x,l.y,l.size,l.opacity);
+ }
+ flowerChargeLand(f:any){
+  const l=flowerChargeLandingVisual(f,effectProgress(f),this.reduced.matches);if(!l)return false;
+  return this.draw(l.tier===2?'ground':'impact',l.art,l.x,l.y,l.size,l.opacity);
+ }
  catCharge(f:any){
   const layers=catChargeVisual(f,effectProgress(f),this.reduced.matches);if(!layers)return [];
   return layers.filter(l=>!this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));

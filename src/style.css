@@ -977,3 +977,5 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #touch .actions .skillButton[data-fold-state] .skillResource{color:#ffe5b2}
 
 .actions button[data-action="attack"][data-charge-job="cat"]{--charge-first:#bad9ff;--charge-second:#d4a9fb}
+
+.actions button[data-action="attack"][data-charge-job="flower"]{--charge-first:#a8edbd;--charge-second:#f8d39b}

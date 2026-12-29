@@ -3,6 +3,7 @@
 import {basicChargeJob} from './archer-basic-charge.mjs';
 import {chargeTier} from './warrior-basic-charge.mjs';
 const colors=Object.freeze({
+ flower:Object.freeze({first:0xa8edbd,second:0xf8d39b,firstCore:0xe8ffe8,secondCore:0xfff0cf,firstArt:'flowerChargePearlA',secondArt:'flowerChargeGoldA',ground:'flowerChargePetalsA',kind:'spirit'}),
  cat:Object.freeze({first:0xbad9ff,second:0xd4a9fb,firstCore:0xe5f6ff,secondCore:0xffebc2,firstArt:'catChargeFocusA',secondArt:'catChargeFullA',ground:'catChargeFocusA',kind:'moon'}),
  mage:Object.freeze({first:0x7fd8ef,second:0xf8d68e,firstCore:0xd7f9ff,secondCore:0xfff4c5,firstArt:'mageMagmaSigilA',secondArt:'mageWardA',ground:'mageWardB',kind:'spirit'}),
  warrior:Object.freeze({first:0xb8e7f3,second:0xffce73,firstCore:0xf4fdff,secondCore:0xfff1bd,firstArt:'warriorWaveSilverA',secondArt:'warriorWaveGoldA',ground:'warriorRallyA',kind:'blade'}),
@@ -31,5 +32,5 @@ export function basicChargeVisual(player,time,readyEvent=null,quiet=false,cheap=
   const r=(26+energy*14)*(1-travel)+6,xx=focusX+Math.cos(angle)*r,yy=focusY+Math.sin(angle)*r*.78;
   particles.push({x:xx,y:yy,dx:Math.cos(angle),dy:Math.sin(angle)*.78,size:(2.8+energy*1.7)*(.65+.35*travel),alpha:quiet?.76:.52+.46*Math.sin(Math.PI*travel)});
  }
- return {job:player.job,x,y,focusX,focusY,facing,weaponAngle,sign,tier,elapsed,progress,energy,pulse,color,core,first:p.first,second:p.second,ground:p.ground,art:player.job==='cat'?(second?'catChargeFull':'catChargeFocus')+'ABCD'[quiet?1:Math.floor(t*5)%4]:second?p.secondArt:p.firstArt,kind:p.kind,particles,haloWidth:67+14*energy,haloHeight:25+5*energy,focusSize:27+12*energy};
+ return {job:player.job,x,y,focusX,focusY,facing,weaponAngle,sign,tier,elapsed,progress,energy,pulse,color,core,first:p.first,second:p.second,ground:p.ground,art:player.job==='cat'?(second?'catChargeFull':'catChargeFocus')+'ABCD'[quiet?1:Math.floor(t*5)%4]:player.job==='flower'?(second?'flowerChargeGold':'flowerChargePearl')+'ABCD'[quiet?1:Math.floor(t*5)%4]:second?p.secondArt:p.firstArt,kind:p.kind,particles,haloWidth:67+14*energy,haloHeight:25+5*energy,focusSize:27+12*energy};
 }

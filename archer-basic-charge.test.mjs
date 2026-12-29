@@ -40,7 +40,7 @@ test('sniper arrow respects walls and real trajectory; movement and facing are n
  const m=make();hold(m,.5,{dx:1});assert(m.p.x>500);assert(m.p.basicCharge);
 });
 test('shared input supports both approved classes only and secondaries never stack skill triggers',()=>{
- assert(basicChargeJob('archer')&&basicChargeJob('warrior'));for(const j of ['flower','lancer'])assert(!basicChargeJob(j));
+ assert(basicChargeJob('archer')&&basicChargeJob('warrior'));for(const j of ['lancer'])assert(!basicChargeJob(j));
  assert.deepEqual([0,1,2,3,4].map(i=>archerChargeWeight(2,i)),[1,.6,.35,.2,0]);assert.deepEqual([0,1].map(i=>archerChargeWeight(1,i)),[1,0]);
  for(const cd of [.4,.4/1.3,.58]){assert(archerChargeFactor(1,cd)/(1+cd)<1/cd);assert(archerChargeFactor(2,cd)*2.15/(2+cd)<=.96/cd+1e-8);}
  const e=readFileSync('src/engine.mjs','utf8');assert(e.includes('||!!source?.chargeSecondary'));assert(e.includes('g.expedition&&!source?.chargeSecondary'));

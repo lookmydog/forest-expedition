@@ -66,7 +66,7 @@ test('tap/auto input and cancellation preserve original attack; hold moves/turns
  const q=fixture();hold(q,2);q.p.hp=0;tick(q,1);assert.equal(q.p.basicCharge,null);
 });
 test('basic range switch, bounded presentation, real event contacts, party render and reduced motion',()=>{
- assert(basicChargeJob('cat'));assert(!basicChargeJob('flower'));
+ assert(basicChargeJob('cat'));assert(!basicChargeJob('lancer'));
  for(const tier of [1,2]){
   const d=fixture();hold(d,tier);const f=release(d),s=catChargeSpec(tier);
   assert.equal(playerRangeKind(f,d.g.players),'basic');assert(!playerRangeVisible({showBasicRange:false,showSkillRange:true},f,d.g.players));
