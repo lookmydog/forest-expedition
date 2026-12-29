@@ -5,10 +5,15 @@ import {GROUND,BRUSH} from './world-ink-brush.mjs';
 const finite=(x,y)=>Number.isFinite(x)&&Number.isFinite(y);
 export const SUMMON_COMMAND_TEXT=Object.freeze({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'});
 export const SUMMON_COMMAND_COLOR=Object.freeze({summonWolf:0xd9bcff,summonBird:0xa9e6f9,summonGolem:0xd6e5a0});
-export function summonVisual(f,progress=0){
+// Selection uses actual projectile / hit event, not the selected class alone.
+export const isDreamSpiritBasic=(q,job)=>job==='summoner'&&q?.type==='bolt'&&q.kind==='attack';
+export const isDreamSpiritContact=(f,job)=>job==='summoner'&&(f?.kind==='hitSpark'&&f.kindOfHit==='attack'||f?.kind==='boltLaunch'&&f.skillKind==='attack');
+export function summonVisual(f,progress=0,job){
+
  const a=f.facing||0,r=f.radius||0;
  const brush=(frame,x,y,width,height=width,angle=0,opacity=.9)=>({brush:frame,x,y,width,height,angle,opacity,layer:'ground'});
  const sprite=(art,x,y,width,height=width,angle=0,layer='impact',alpha=.96,tint)=>({art,x,y,width,height,angle,layer,opacity:alpha,tint});
+ if(isDreamSpiritContact(f,job))return [sprite('dreamSpiritDustA',f.x,f.y-(f.kind==='hitSpark'?9:18),f.kind==='boltLaunch'?29:f.crit?50:42,f.kind==='boltLaunch'?29:f.crit?50:42,0,'impact',f.kind==='boltLaunch'?.68:.95)];
  if(f.kind==='batChargeSpawn')return [sprite('dreamSwapA',f.x,f.y-6,60,56,0,'ground',.92,0xc3f4e4)];
  if(f.kind==='batChargeFire')return [sprite('dreamMarkA',f.x,f.y-12,36,34,a,'impact',.88,0xdec8ff)];
  if(f.kind==='batChargeImpact')return [sprite('dreamBurstA',f.x,f.y-9,43,43,a,'impact',.84,f.tier===2?0xb7f3ef:0xd8bdff)];
@@ -47,7 +52,14 @@ export function summonVisual(f,progress=0){
 }
 // Projectile tail never extends beyond actual contact point. Ordinary feathers
 // remain short. Command feathers are a different painted feather, not a second shot.
-export function summonShot(q){
+export function summonShot(q,job){
+ if(isDreamSpiritBasic(q,job)&&!(q.delay>0)){
+  // Core pixel x=104 of 144; compensate the center so the head, not tail,
+  // stays at the authoritative projectile location. Short ink tail only.
+  const width=62,height=52,dx=q.dx||0,dy=q.dy||0,offset=width*(104/144-.5);
+  return {art:'dreamSpiritShotA',x:q.x-dx*offset,y:q.y-16-dy*offset,width,height,angle:Math.atan2(dy,dx),basic:true};
+ }
+
  if(q.type==='batChargeBolt')return {art:'foxSoulPearlA',x:q.x-(q.dx||0)*9,y:q.y-12-(q.dy||0)*9,width:40,height:35,angle:Math.atan2(q.dy||0,q.dx||0),tint:0xe0bfff};
  if(q.type!=='summonFeather'||q.delay>0)return null;
  const command=q.kind==='summonCommandBird',angle=Math.atan2(q.dy||0,q.dx||0);

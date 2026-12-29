@@ -56,11 +56,11 @@ const desc={
  summonGolem:['高血量樹靈嘲諷附近普通魔物；存活時同鍵消耗 12 MP 指令震地，半徑 85、至多三個額外目標、可打斷普通敵人。首領不受打斷。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
  summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、加速受攻速預算限制。']
 };
-const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP；貫穿訓練每級多一敵，最多三敵，依序 100%、85%、65%，後續命中不重複觸發普攻附加效果。長按 1 秒破風重矢：單體，普通可移動怪減速 0.6 秒，首領免疫。長按 2 秒貫星箭：最多四敵，100%、60%、35%、20%，總傷害有蓄力預算上限。均不觸發精準狙擊或風矢穿行的專屬聯攜。',fox:'遠程狐火命中累積妖力。啟用兩段蓄力：1 秒幻影誘敵、2 秒幻影爆裂，最多一個，持續 3 秒，僅誘引普通怪；二段到期爆炸最多三敵，不觸發額外妖力、天賦、裝備或連攜。幻影有獨立 4.5 秒間隔；未就緒則放開時為普通狐火。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'夢燈魔彈命中留下 5 秒夢印。啟用兩段蓄力後，1 秒夢靈砲擊召喚獨眼蝙蝠 3 秒，最多三發單體靈彈；2 秒夢靈貫星改為兩次直線貫穿光束，最多三敵（100%、40%、20%）。不占原兩隻夢靈名額，蝙蝠最多一隻，新召喚取代舊的；無 MP 或聯攜、共鳴加成。'};
+const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP；貫穿訓練每級多一敵，最多三敵，依序 100%、85%、65%，後續命中不重複觸發普攻附加效果。長按 1 秒破風重矢：單體，普通可移動怪減速 0.6 秒，首領免疫。長按 2 秒貫星箭：最多四敵，100%、60%、35%、20%，總傷害有蓄力預算上限。均不觸發精準狙擊或風矢穿行的專屬聯攜。',fox:'遠程狐火命中累積妖力。啟用兩段蓄力：1 秒幻影誘敵、2 秒幻影爆裂，最多一個，持續 3 秒，僅誘引普通怪；二段到期爆炸最多三敵，不觸發額外妖力、天賦、裝備或連攜。幻影有獨立 4.5 秒間隔；未就緒則放開時為普通狐火。',cat:'近戰斬擊，命中疊月印。',flower:'遠程魔彈，不消耗 MP。',summoner:'紫金夢靈彈命中留下 5 秒夢印。啟用兩段蓄力後，1 秒夢靈砲擊召喚獨眼蝙蝠 3 秒，最多三發單體靈彈；2 秒夢靈貫星改為兩次直線貫穿光束，最多三敵（100%、40%、20%）。不占原兩隻夢靈名額，蝙蝠最多一隻，新召喚取代舊的；無 MP 或聯攜、共鳴加成。'};
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
- if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢燈普攻':job==='mage'?'靈力彈':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
+ if(index===-1){const a=basicAttackInfo(job);return {name:job==='summoner'?'夢靈彈':job==='mage'?'靈力彈':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
  const s=skillCatalog(job)[index],rank=skillUpgradeStats(kitRank(profile,job,index)),evo=evolutionUnlocked(profile,job,index)?evolutionFor({job,profile},index):null,pet=SUMMONS[s.kind];
  let [description,duration]=desc[s.kind]||[s.description,'單次命中或有條件的持續效果'];
  if(s.kind==='dreamDeploy'){description+=' 基礎部署距離 380，守陣半徑 '+(72+8*(rank.level-1)+(evo?.mods?.r||0))+'。';duration='到場後 3 秒（可由天賦延長）';}

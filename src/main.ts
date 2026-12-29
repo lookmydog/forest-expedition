@@ -1,4 +1,4 @@
-import {summonVisual,summonLinks,summonStatus} from './summoner-visual.mjs';
+import {summonVisual,summonLinks,summonStatus,isDreamSpiritBasic,isDreamSpiritContact} from './summoner-visual.mjs';
 import {mageWardActive} from './mage-basic-charge.mjs';
 import {basicChargeJob} from './archer-basic-charge.mjs';
 import {basicChargeVisual} from './basic-charge-visual.mjs';
@@ -1040,7 +1040,12 @@ class Arena extends Phaser.Scene{
  // Moving projectiles reflect the actual engine coordinates. No impact before reaching their target.
  for(const q of state.projectiles||[]){if(q.delay>0)continue;
 
- const caster=state.players.find((p:any)=>p.id===q.owner);if(caster&&q.type!=='rain'&&playerRangeVisible(controlPrefs,q,state.players)){const r=21+(q.type==='warriorWave'?23:q.type==='moonBlade'?10:0);g.lineStyle(1.3,0xd7e9cf,.54).strokeCircle(q.x,q.y,r);}if(isMageSpiritOrb(q,caster?.job)){if(!this.paint.spiritOrb(q,battleTime))mageSpiritOrbFallback(g,q);continue;}if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain'&&!archerShotLayout(q,caster?.job))projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
+ const caster=state.players.find((p:any)=>p.id===q.owner);if(caster&&q.type!=='rain'&&playerRangeVisible(controlPrefs,q,state.players)){const r=21+(q.type==='warriorWave'?23:q.type==='moonBlade'?10:0);g.lineStyle(1.3,0xd7e9cf,.54).strokeCircle(q.x,q.y,r);}if(isMageSpiritOrb(q,caster?.job)){if(!this.paint.spiritOrb(q,battleTime))mageSpiritOrbFallback(g,q);continue;}if(isDreamSpiritBasic(q,caster?.job)){
+  if(!this.paint.shot(q,caster?.job,battleTime)){const x=q.x,y=q.y-16,dx=q.dx||0,dy=q.dy||0;
+   for(let i=3;i>=1;i--)g.fillStyle(0x9270b8,.16+i*.05).fillCircle(x-dx*i*7,y-dy*i*7,7-i);
+   g.fillStyle(0x6c487f,.85).fillCircle(x,y,10);g.fillStyle(0xffdca0,.95).fillCircle(x,y,6);g.fillStyle(0xfff5cf).fillCircle(x,y,3);}
+  continue;
+ }if(this.paint.shot(q,caster?.job,battleTime)){if(q.type!=='rain'&&!archerShotLayout(q,caster?.job))projectileTrail(g,q,battleTime);continue;}projectileParticles(g,q,t,particleBudget);
   if(q.type==='rain'){rainMotion(g,q,quality.cheap);continue;}
   const x=q.x,y=q.y-15,dx=q.dx||0,dy=q.dy||0;
   if(q.type==='archerChargeArrow'){const color=q.chargeTier===2?0x83e7d8:0xffd38d;g.lineStyle(3,color,.85).lineBetween(x-dx*34,y-dy*34,x,y);g.fillStyle(0xfff0c5,.92).fillTriangle(x+dx*5,y+dy*5,x-dx*7-dy*4,y-dy*7+dx*4,x-dx*7+dy*4,y-dy*7-dx*4);}
@@ -1164,11 +1169,14 @@ class Arena extends Phaser.Scene{
    if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#ffe6ba','18px');continue;
   }
  }
- if(otherClass==='summoner'&&summonVisual(f)){
+ if(otherClass==='summoner'&&summonVisual(f,effectProgress(f),otherClass)){
   const fade=Math.min(1,(1-effectProgress(f))*2.6);
   if(showRange){if(classZone)classGround(this.g,classZone,fade);else if(f.kind==='summonSmash'&&f.command)this.g.lineStyle(1.4,0xd9e5a1,fade*.75).strokeCircle(f.x,f.y,f.radius);}
-  if(f.kind==='batChargeBeam'){if(showRange)warriorGround(this.g,{shape:'strip',x:f.x,y:f.y,angle:f.facing,radius:f.length,halfWidth:f.halfWidth,back:0,role:'damage'},fade);const painted=this.paint.summonCast(f);g.lineStyle(painted?3:7,0xf6e2bd,fade*.92).lineBetween(f.x,f.y-9,f.toX,f.toY-9);}
-  else if(!this.paint.summonCast(f)){g.fillStyle(0xc9d9f9,.78*fade).fillEllipse(f.x,f.y-8,14,8);}
+  if(f.kind==='batChargeBeam'){if(showRange)warriorGround(this.g,{shape:'strip',x:f.x,y:f.y,angle:f.facing,radius:f.length,halfWidth:f.halfWidth,back:0,role:'damage'},fade);const painted=this.paint.summonCast(f,otherClass);g.lineStyle(painted?3:7,0xf6e2bd,fade*.92).lineBetween(f.x,f.y-9,f.toX,f.toY-9);}
+  else if(!this.paint.summonCast(f,otherClass)){
+   if(isDreamSpiritContact(f,otherClass)){const p=effectProgress(f),r=5+p*12,y=f.y-(f.kind==='hitSpark'?9:18);for(let i=0;i<5;i++){const a=i*2*Math.PI/5;g.fillStyle(i%2?0xeec1f4:0xffda9c,.76*fade).fillCircle(f.x+Math.cos(a)*r,y+Math.sin(a)*r,2);}}
+   else g.fillStyle(0xc9d9f9,.78*fade).fillEllipse(f.x,f.y-8,14,8);}
+
   if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#d2f8e7','16px');continue;
  }
  if(!classZone&&otherClass==='cat'&&f.kind==='moonReap'&&classPaintLayout(f,otherClass)){this.paint.classCast(f,otherClass);continue;}
