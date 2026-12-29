@@ -115,21 +115,24 @@ export function fenrirPawPose(e,paw){
  return {x,y,angle:angle||0,frame,size};
 }
 
-// Paw falls from offscreen directly onto the warned circle, then lifts out.
-// It uses the same neutral art at its original uniform scale. Only the active
-// foot is rendered, with the tip aligned to the actual impact center.
+// The re-painted weights are a compact raised pose and a broad planted pose,
+// with distinct watercolor art rather than scaling a skinny leg. The same
+// uniform scale is applied to each frame, and the center of the weight-bearing
+// paw is aligned with the warning/impact circle. No damage timing changes.
+export const FENRIR_STOMP_SIZE=320,FENRIR_STOMP_CONTACT=.26;
 export function fenrirStompFootPose(e){
  if(!fenrirBossHidden(e))return null;
  const cast=e.fenrirCast,q=e.telegraph,paw=cast?.paw??q?.paw;
- const size=205,frame=paw===-1?0:1;
- let reach=0;
+ const size=FENRIR_STOMP_SIZE;
+ let reach=0,planted=false;
  if(cast){
-  const p=clamp(1-cast.left/cast.total,0,1),r=clamp((p-.20)/.80,0,1);
-  reach=1-r*r*(3-2*r);
+  const p=clamp(1-cast.left/cast.total,0,1),r=clamp((p-.26)/.74,0,1);
+  reach=1-r*r*(3-2*r);planted=p<=.26;
  }else{
-  const p=clamp(1-q.remaining/.28,0,1);
+  const p=clamp(1-q.remaining/.42,0,1);
   reach=p*p;
  }
- const y=390-size*.46-(1-reach)*465;
- return {x:480+paw*230,y,size,frame,angle:0,visible:y+size/2>0};
+ const y=390-size*FENRIR_STOMP_CONTACT-(1-reach)*510;
+ const frame=(paw===-1?0:1)+(planted?2:0);
+ return {x:480+paw*230,y,size,frame,angle:0,visible:y+size/2>0,reach,planted,contactY:390};
 }

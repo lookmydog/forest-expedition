@@ -5,7 +5,7 @@ export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-
 export function loadFenrirBossArt(scene:Phaser.Scene){
  if(!FENRIR_PREVIEW)return;
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
- for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-lab/human-atlas.webp',192],['fenrir-boss-transform','/art/fenrir-lab/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
+ for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-lab/human-atlas.webp',192],['fenrir-boss-transform','/art/fenrir-lab/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-stomp-paws','/art/fenrir-boss/stomp-paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
 }
 type G=Phaser.GameObjects.Graphics;
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
@@ -43,7 +43,11 @@ export class FenrirBossArt {
   }
   if(fenrirBossHidden(e)){
    const foot=fenrirStompFootPose(e);
-   if(foot?.visible)this.paint('fenrir-boss-paws',foot.frame,foot.x,foot.y,foot.size,foot.size,1,foot.angle,2.5);
+   if(foot?.visible){
+    // The contact shadow grounds the foreshortened paw at the strike point.
+    g.fillStyle(0x253b4a,.08+.22*foot.reach).fillEllipse(foot.x,foot.contactY+5,145+85*foot.reach,46+38*foot.reach);
+    this.paint('fenrir-stomp-paws',foot.frame,foot.x,foot.y,foot.size,foot.size,1,foot.angle,2.5);
+   }
    return;
   }
   const cast=e.fenrirCast,q=e.telegraph,active=cast?.pattern,side=e.fenrirSide==='right',breath=active===FENRIR_WOLF[1]||active===FENRIR_WOLF[3],breathe=breath||q?.pattern===FENRIR_WOLF[1]||q?.pattern===FENRIR_WOLF[3];
