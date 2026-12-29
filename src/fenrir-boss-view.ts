@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM} from './fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose} from './fenrir-boss.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
  if(!FENRIR_PREVIEW)return;
@@ -48,14 +48,8 @@ export class FenrirBossArt {
   const headSize=215;const headX=e.x+(side?35:0),headY=e.y+(side?0:-34)+bob;
   this.paint('fenrir-boss-torso',0,side?945:e.x,side?e.y:25,570,246,1,side?Math.PI/2:0,1.95);
   for(const paw of [-1,1]){
-   let x=side?850:e.x+paw*195,y=side?e.y+paw*170:94;let ext=0,frame=paw===-1?0:1;
-   const p=cast?1-cap(cast.left/cast.total):0,extension=1-cap((p-.20)/.80);
-   if(active===FENRIR_WOLF[0]&&cast.paw===paw){ext=extension*320;frame=paw===-1?2:3;}
-   if(active===FENRIR_WOLF[2]){ext=extension*115;frame=paw===-1?2:3;x-=paw*60*extension;}
-   if(active===FENRIR_WOLF[4]&&cast.paw===paw){ext=extension*235;x=e.x+paw*230;frame=paw===-1?2:3;}
-   if(q?.paw===paw)y-=16*(1-q.remaining/q.total);
-   const h=190+ext,w=side?190:215;
-   this.paint('fenrir-boss-paws',frame,x,y+ext*.48,w,h,1,side?Math.PI/2:0,2.1);
+   const pose=fenrirPawPose(e,paw);
+   this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,1,pose.angle,2.1);
   }
   this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88,0,2.54,e.recovery>0?0xb5ffe0:0xffd789,false,true);
   this.paint('fenrir-boss-head',headFrame,headX,headY,headSize,headSize,1,0,2.55,e.hit>0?0xffb6c0:undefined);
@@ -65,7 +59,12 @@ export class FenrirBossArt {
   if(f.kind==='fenrirTransform')return;
   const p=cap(1-f.ttl/f.visualDuration),a=1-.65*p,n=Math.min(3,Math.floor(p*4)),pattern=f.pattern;
   if(f.shape==='strip'){
-   if(pattern===FENRIR_WOLF[0]){this.paint('fenrir-boss-ink',12+n,f.x+Math.cos(f.angle)*f.radius,f.y+Math.sin(f.angle)*f.radius,f.halfWidth*3.4,f.halfWidth*2.8,a,0,1.25);return;}
+   if(pattern===FENRIR_WOLF[0]){
+    // The icy claw streak travels through the entire real strip; the leg
+    // remains rigid and attached to the shoulder.
+    const d=f.radius*.5;
+    this.paint('fenrir-boss-ink',n,f.x+Math.cos(f.angle)*d,f.y+Math.sin(f.angle)*d,f.radius*1.05,f.halfWidth*2.1,a,f.angle,1.25);
+    this.paint('fenrir-boss-ink',12+n,f.x+Math.cos(f.angle)*f.radius,f.y+Math.sin(f.angle)*f.radius,f.halfWidth*3.4,f.halfWidth*2.8,a,0,1.25);return;}
    const breath=pattern===FENRIR_WOLF[3],row=breath?8:0,d= f.radius*.5,angle=f.angle;
    this.paint('fenrir-boss-ink',row+n,f.x+Math.cos(angle)*d,f.y+Math.sin(angle)*d,f.radius*1.05,f.halfWidth*2.15,a,angle,1.25);return;
   }

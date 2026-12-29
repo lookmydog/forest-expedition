@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFenrirBossPreview,step,setInput,stages} from './src/engine.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('preview only, no public stage or reinforcements; intro truly pauses',()=>{
@@ -50,4 +50,26 @@ test('portrait: fixed camera zoom fits giant head at entry and during a side bre
  const e=makeFenrirBoss();e.fenrirForm='wolf';e.x=480;e.y=155;assert.equal(fenrirBossCameraCenter({x:480},e),480);
  e.fenrirSide='right';e.x=785;e.y=320;const x=fenrirBossCameraCenter({x:480},e);
  assert(x+240>=820+112);assert(x-240<=480-24);assert(x<=720);
+});
+
+test('giant wolf claw attacks preserve the same rigid paw artwork and uniform size throughout all poses',()=>{
+ const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',fenrirSide:'top',x:480,y:155});
+ for(const paw of [-1,1]){
+  const idle=fenrirPawPose(e,paw);
+  for(const pattern of FENRIR_WOLF){
+   for(const attackPaw of [-1,1]){
+    for(let i=0;i<=65;i++){
+     e.fenrirCast={pattern,paw:attackPaw,left:.65-i*.01,total:.65};
+     const pose=fenrirPawPose(e,paw);
+     assert.equal(pose.size,idle.size);assert.equal(pose.frame,idle.frame);
+     assert(Number.isFinite(pose.angle));assert(Math.abs(pose.y-idle.y)<=66);
+     if(i===65)assert.deepEqual(pose,idle);
+    }
+    delete e.fenrirCast;
+    e.telegraph={pattern,paw:attackPaw,remaining:.2,total:1};
+    const lifted=fenrirPawPose(e,paw);assert.equal(lifted.size,idle.size);assert.equal(lifted.frame,idle.frame);
+    delete e.telegraph;
+   }
+  }
+ }
 });

@@ -74,3 +74,27 @@ export function fenrirBossCameraCenter(player,boss,width=480){
  const x=boss.x+(boss.fenrirSide==='right'?35:0),margin=112,lo=Math.max(half,x+margin-half,player.x+24-half),hi=Math.min(960-half,x-margin+half,player.x-24+half);
  return lo<=hi?clamp(usual,lo,hi):usual;
 }
+
+// Visual-only rigid limb motion. The same painted paw, at the same uniform
+// scale, rotates around its shoulder and translates; attacks never squash or
+// stretch the sprite. Long-range damage is represented by the separate ice FX.
+export function fenrirPawPose(e,paw){
+ const side=e.fenrirSide==='right',cast=e.fenrirCast,q=e.telegraph;
+ const size=205,frame=paw===-1?0:1;
+ let x=side?850:e.x+paw*195,y=side?e.y+paw*170:94,angle=side?Math.PI/2:0;
+ const p=cast?clamp(1-cast.left/cast.total,0,1):1;
+ const returnT=clamp((p-.18)/.82,0,1);
+ const reach=(1-returnT)**2*(1+2*returnT);
+ if(!side){
+  if(cast?.pattern===FENRIR_WOLF[0]&&cast.paw===paw){y+=56*reach;angle=-paw*.12*reach;}
+  if(cast?.pattern===FENRIR_WOLF[2]){y+=32*reach;x-=paw*35*reach;angle=paw*.24*reach;}
+  if(cast?.pattern===FENRIR_WOLF[4]&&cast.paw===paw){y+=65*reach;x+=paw*35*reach;angle=-paw*.10*reach;}
+  if(q?.paw===paw){const lift=clamp(1-q.remaining/q.total,0,1);y-=18*lift;angle=paw*.09*lift;}
+  if(q?.pattern===FENRIR_WOLF[2]){const lift=clamp(1-q.remaining/q.total,0,1);y-=11*lift;angle=-paw*.12*lift;}
+ }
+ // Apply the rotation about the upper third of the limb, not its claw tip.
+ const pivot=size*.32;
+ const turn=angle-(side?Math.PI/2:0);
+ x-=Math.sin(turn)*pivot;y+=(Math.cos(turn)-1)*pivot;
+ return {x,y,angle:angle||0,frame,size};
+}
