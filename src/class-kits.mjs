@@ -100,7 +100,7 @@ export const CLASS_EXTRA=Object.freeze({
    "kind": "snipe",
    "stage": "forest",
    "unlock": "通關暮色森林",
-   "description": "直線單體；距離 ≥250 全額，≤100 為 70%，中間線性。受牆及射程 510 限制。"
+   "description": "直線單體；距離 ≥250 全額，≤100 為 70%，中間線性。命中首領破綻額外 +10% 基礎傷害，仍受正常傷害與聯攜預算。受牆及射程 510 限制。"
   },
   {
    "name": "鷹眼專注",
