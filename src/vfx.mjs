@@ -1,3 +1,4 @@
+import {isDreamSpiritBasic} from './summoner-visual.mjs';
 import {foxVisualLayout} from './fox-visual.mjs';
 import {archerShotArt,archerVisualTint,archerEffectProgress} from './archer-reach.mjs';
 import {magePersistentSize} from './mage-reach.mjs';
@@ -36,6 +37,7 @@ FX_ATLASES.push(['foxCloneBurst','foxCharmEye','foxReleaseRing','foxBindV2'].fla
 FX_ATLASES.push(['foxSoulPearl','foxShadowStreak','foxShadowHit','foxCharmMark'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['warriorWaveSilverA','warriorWaveSilverB','warriorWaveGoldA','warriorWaveGoldB']);
 FX_ATLASES.push(['archerChargeSnipe','archerChargePierce'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
+FX_ATLASES.push(['dreamSpiritShot','dreamSpiritDust'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 export const atlasCellSize=i=>i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
@@ -70,6 +72,7 @@ export function enemyArt(pattern='',monster='',ring=false){
  return 'enemyHeavy';
 }
 export function projectileArt(q,job){
+ if(isDreamSpiritBasic(q,job))return 'dreamSpiritShotA';
  if(q.type==='vineBolt'||job==='flower'&&['bolt','vine'].includes(q.type))return 'vineA';
  if(q.type==='summonFeather')return 'enemyWing';
  if(q.type==='fire')return 'fireShot';
@@ -90,7 +93,7 @@ export function effectArt(f,job){
  if(f.kind==='arrowLaunch'&&f.skillKind==='triple')return 'archerVolleyA';
  if(f.kind==='arrowLaunch'&&f.skillKind==='backshot')return 'archerBackA';
  if(f.kind==='slash')return job==='cat'?'moonBlade':'slash';
- if(f.kind==='attack')return job==='lancer'?'lanceThrustA':job==='warrior'?'slash':job==='cat'?'moonBlade':job==='fox'?'foxFire':job==='flower'?'vineA':['mage','summoner'].includes(job)?'bolt':'arrow';
+ if(f.kind==='attack')return job==='lancer'?'lanceThrustA':job==='warrior'?'slash':job==='cat'?'moonBlade':job==='fox'?'foxFire':job==='flower'?'vineA':job==='summoner'?'dreamSpiritShotA':job==='mage'?'bolt':'arrow';
  return types[f.kind]||null;
 }
 const newSequences=Object.fromEntries(FX_ATLASES.slice(10).flatMap(row=>row.filter(k=>k.endsWith('A')).map(k=>[k,['A','B','C','D'].map(c=>k.slice(0,-1)+c)])));
@@ -152,6 +155,7 @@ export function playerCastPose(o,reduced=false){
  return {facing,lean:pull?-4*p:(melee?13:drawing?6:4)*(1-p),squash:pull?.12*p:-.10*release,rotation:pull?(melee?-.25:-.10)*p:(melee?.36:drawing?.14:.10)*(1-p)};
 }
 export function projectilePose(art,t,reduced=false){
+ if(art==='dreamSpiritShotA'){const key=animated[art][reduced?1:Math.floor(Math.max(0,safe(t))/90)%4];return {frame:fxFrame(key),key,size:1,alpha:1,angle:0};}
  const seq=animated[art];if(!['vineA','foxFire','moonBlade','archerBackA','archerTripleShotA','archerPoisonShotA','archerPierceShotA'].includes(art)||!seq)return null;
  const key=seq[art.startsWith('archer')&&art!=='archerBackA'?(reduced?1:Math.floor(Math.max(0,safe(t))/75)%4):art==='archerBackA'?(reduced?2:2+Math.floor(Math.max(0,safe(t))/115)%2):reduced?1:art==='vineA'?Math.floor(Math.max(0,safe(t))/115)%4:1+Math.floor(Math.max(0,safe(t))/110)%2];
  return {frame:fxFrame(key),key,size:1,alpha:1,angle:0};
