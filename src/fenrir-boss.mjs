@@ -34,7 +34,18 @@ function start(e,t){
  head(e,i===3?'right':'top');
  if(i===0){const side=t.x>=480?1:-1,x=480+side*195;warning(e,pattern,[line({x,y:75},{x,y:505},62)],1.08,{paw:side});return;}
  if(i===1){warning(e,pattern,[sector({x:e.x,y:e.y+30},{x:e.x,y:610},490,Math.PI*54/180)],1.22);return;}
- if(i===2){const zones=[];for(const side of [-1,1])for(let j=0;j<3;j++){const x=480+side*(200+j*66);zones.push(line({x,y:170},{x:clamp(x-side*410,55,905),y:620},19));}warning(e,pattern,zones,1.18);return;}
+ if(i===2){
+  // Two crossing families of three parallel claw strokes. A 160-unit
+  // horizontal pitch at 45 degrees leaves four full-size diamond pockets
+  // around (480,400) with more than 37 units of clearance to every hit lane.
+  // Warnings, actual damage, and the ice trails all use these same strips.
+  const zones=[];
+  for(const side of [-1,1])for(const offset of [-160,0,160]){
+   const x=480+side*(240+offset);
+   zones.push(line({x,y:160},{x:x-side*480,y:640},19));
+  }
+  warning(e,pattern,zones,1.18);return;
+ }
  if(i===3){warning(e,pattern,[line({x:e.x-35,y:e.y},{x:35,y:e.y},96)],1.12);return;}
  const paw=t.x<480?-1:1;warning(e,pattern,[circle(480+paw*230,390,143)],.84,{paw,segment:0});
 }

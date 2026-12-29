@@ -73,3 +73,23 @@ test('giant wolf claw attacks preserve the same rigid paw artwork and uniform si
   }
  }
 });
+
+test('crossing claw has four reachable diamond safe pockets; a stationary player takes zero damage there',()=>{
+ const pockets=[{x:480,y:320},{x:400,y:400},{x:560,y:400},{x:480,y:480}];
+ const danger={x:480,y:400};
+ for(const [i,point] of [...pockets,danger].entries()){
+  const g=createFenrirBossPreview();g.fenrirIntro=false;
+  const e=g.enemies[0],p=g.players[0];
+  Object.assign(e,{fenrirForm:'wolf',fenrirSide:'top',phase2:true,hp:1260,x:480,y:155,fenrirCycle:2,cd:0,recovery:0});
+  Object.assign(p,{...point,inv:0,hp:p.maxHp,shield:0,dodge:null});
+  tick(g);
+  assert.equal(e.telegraph.pattern,FENRIR_WOLF[2]);const q=e.telegraph,zones=[q,...q.extra];
+  assert.equal(zones.length,6);
+  for(const pocket of pockets)assert(zones.every(z=>!attackContains(pocket,z,35)),JSON.stringify(pocket));
+  assert(zones.some(z=>attackContains(danger,z)));
+  const before=p.hp;tick(g,25);
+  assert.equal(e.fenrirCast?.pattern,FENRIR_WOLF[2]);
+  if(i<4)assert.equal(p.hp,before,'safe pocket '+i);else assert(p.hp<before,'claw lane deals actual damage');
+  assert.equal(p.x,point.x);assert.equal(p.y,point.y);
+ }
+});
