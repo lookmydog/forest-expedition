@@ -14,7 +14,7 @@ test('independent trial does not add a story stage or reinforcements; intro trul
  const before=JSON.stringify(g);tick(g,20);assert.equal(JSON.stringify(g),before);
  g.fenrirIntro=false;g.players[0].inv=100;tick(g,400);assert.equal(g.enemies.length,1);
 });
-test('all ten human patterns and five giant wolf patterns scheduled, exact strike zones',()=>{
+test('all twelve human patterns and five giant wolf patterns scheduled, exact strike zones',()=>{
  const e=makeFenrirBoss(),p={x:480,y:420,facing:-Math.PI/2};const observed=new Set(),strikes=[];const flash=()=>{};const strike=(boss,z,p,opt)=>{strikes.push({p,z,opt});return 0;};
  for(let i=0;i<1500;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);}
  for(const a of FENRIR_HUMAN){assert(observed.has(a),a);assert(strikes.some(s=>s.p===a),a);}
@@ -394,7 +394,7 @@ test('all five new skills hit inside and miss outside their actual displayed reg
  }
 });
 
-test('all 10 human attacks advance through multiple authored windup, impact and recovery poses without altering timing',()=>{
+test('all 12 human attacks advance through multiple authored windup, impact and recovery poses without altering timing',()=>{
  for(const pattern of FENRIR_HUMAN){
   const e=makeFenrirBoss();const wind=new Set(),impact=new Set();
   for(let i=0;i<=100;i++){e.telegraph={pattern,total:1,remaining:1-i/100};wind.add(fenrirHumanPose(e));}
@@ -489,7 +489,7 @@ test('human pursuit requires sustained far distance, prioritizes mobility withou
  e.cd=0;next();assert.equal(e.telegraph.pattern,FENRIR_HUMAN[5]);assert(!e.telegraph.pursuit);assert.equal(e.fenrirCycle,FENRIR_HUMAN_ORDER.indexOf(5)+1);
 });
 test('priority dash locks three newly aimed lanes and does not move the warning after it is placed',()=>{
- const e=makeFenrirBoss(),p={x:480,y:520};Object.assign(e,{x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),cd:0,fenrirFarTime:2,fenrirLastHunt:3});
+ const e=makeFenrirBoss(),p={x:480,y:520};Object.assign(e,{x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),cd:0,fenrirFarTime:2,fenrirLastHunt:3,fenrirCounterCooldown:999});
  const next=()=>tickFenrirBoss(e,.05,p,()=>0,()=>{});
  next();assert.equal(e.telegraph.pattern,FENRIR_HUMAN[0]);assert(e.telegraph.pursuit);
  for(let i=0;i<3;i++){
@@ -522,5 +522,64 @@ test('human opens with visible Blood Hunt before the first dash, including far s
    if(e.fenrirSiphon>0)break;
   }
   assert(seen);assert.equal(e.fenrirSiphon,FENRIR_SIPHON_DURATION);
+ }
+});
+
+test('ranged counters are first two priority choices, never erase the scheduled rotation or trigger at close range',()=>{
+ for(const [count,index] of [[0,11],[1,10]]){
+  const e=makeFenrirBoss(),p={x:480,y:510};Object.assign(e,{cd:0,fenrirCycle:2,fenrirFarTime:2,fenrirCounterCount:count,fenrirHuntCooldown:4,fenrirLastHunt:3});
+  tickFenrirBoss(e,.05,p,()=>0,()=>{});
+  assert.equal(e.telegraph.pattern,FENRIR_HUMAN[index]);
+  assert(e.telegraph.pursuit&&e.telegraph.pursuitLocked);assert.equal(e.fenrirCycle,2);assert(e.fenrirHuntCooldown>3.9);assert.equal(e.fenrirCounterCooldown,7);
+  if(index===11){assert(e.fenrirAfterimage);assert(e.y>p.y);assert(Math.hypot(e.x-p.x,e.y-p.y)<=125);}
+  else{assert(attackContains(p,e.telegraph));assert(!attackContains(e,e.telegraph));}
+  const close=makeFenrirBoss();Object.assign(close,{cd:0,fenrirCycle:2,fenrirFarTime:2,fenrirCounterCount:count,fenrirHuntCooldown:4,fenrirLastHunt:3});
+  tickFenrirBoss(close,.05,{x:480,y:220},()=>0,()=>{});
+  assert.equal(close.telegraph.pattern,FENRIR_HUMAN[5]);assert(!close.telegraph.pursuit);
+ }
+});
+test('both ranged counters use the exact two visible impact zones and hit a stationary ranged player',()=>{
+ for(const index of [10,11]){
+  const g=createFenrirBossPreview('archer'),e=g.enemies[0],p=g.players[0];g.fenrirIntro=false;
+  Object.assign(e,{cd:0,x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(index)});
+  Object.assign(p,{x:480,y:510,inv:0,shield:0,hp:p.maxHp});
+  let phases=0;const hp=p.hp;
+  for(let t=0;t<100;t++){
+   const q=e.telegraph;
+   if(q&&q.segment===phases){
+    assert(attackContains(p,q)||index===10&&phases===1);
+    const coords={x:q.x,y:q.y,radius:q.radius,inner:q.inner,shape:q.shape,angle:q.angle,halfWidth:q.halfWidth};
+    while(e.telegraph){assert.deepEqual({x:q.x,y:q.y,radius:q.radius,inner:q.inner,shape:q.shape,angle:q.angle,halfWidth:q.halfWidth},coords);tick(g);}
+    const f=g.fx.find(f=>f.kind==='fenrirStrike'&&f.pattern===q.pattern&&f.segment===q.segment);
+    assert(f);for(const k of Object.keys(coords))assert.equal(f[k],coords[k],k);
+    phases++;
+   }else tick(g);
+   if(e.recovery>0)break;
+  }
+  assert.equal(phases,2);assert(p.hp<hp);
+ }
+});
+test('seven roles can walk to safe ground on both stages of each ranged counter, including arena edges',()=>{
+ for(const job of jobs)for(const index of [10,11])for(const initial of [{x:480,y:510},{x:60,y:580},{x:900,y:70}]){
+  const g=createFenrirBossPreview(job);g.fenrirIntro=false;const e=g.enemies[0],p=g.players[0];
+  Object.assign(e,{cd:0,x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(index)});
+  Object.assign(p,{...initial,inv:0,shield:0,hp:p.maxHp});
+  const hp=p.hp;let goal=null,seen=new Set();
+  for(let t=0;t<130;t++){
+   const q=e.telegraph;
+   if(q&&!seen.has(q.segment)){
+    seen.add(q.segment);let best=Infinity;goal=null;
+    for(let y=45;y<=595;y+=5)for(let x=45;x<=915;x+=5){
+     const d=Math.hypot(x-p.x,y-p.y);
+     if(d<best&&!attackContains({x,y},q,12)&&(!q.inner||Math.hypot(x-q.x,y-q.y)<q.inner-12)){goal={x,y};best=d;}
+    }
+    assert(goal&&best<145,job+' '+index+' '+JSON.stringify(initial)+' '+best);
+   }
+   const d=goal?Math.hypot(goal.x-p.x,goal.y-p.y):0;
+   setInput(g,p.id,{dx:d>5?(goal.x-p.x)/d:0,dy:d>5?(goal.y-p.y)/d:0});
+   tick(g);assert.equal(p.hp,hp,job+' '+index+' '+JSON.stringify(initial)+' '+t);
+   if(e.recovery>0)break;
+  }
+  assert.equal(seen.size,2);
  }
 });

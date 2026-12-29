@@ -78,6 +78,16 @@ export class FenrirBossArt {
    }else this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,f.x,f.y,f.radius*2,f.radius*2,a,0,1.25,0x8797a8);
    return;
   }
+  if(pattern===FENRIR_HUMAN[10]&&f.inner>0){
+   // A full ink-wash frost band follows the exact annulus, never filling its safe centre.
+   const r=(f.inner+f.radius)*.5,w=f.radius-f.inner,count=32;
+   for(let i=0;i<count;i++){const theta=i*2*Math.PI/count;this.paint('fenrir-boss-ink',2*FENRIR_INK_FRAMES+n,f.x+Math.cos(theta)*r,f.y+Math.sin(theta)*r,2*Math.PI*r/count*1.6,w*.99,a*.90,theta+Math.PI/2,1.24,0x8ad9ef);}
+   return;
+  }
+  if(pattern===FENRIR_HUMAN[11]&&!f.shape){
+   this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,f.x,f.y,f.radius*2,f.radius*2,a,0,1.24,0xa8d8ee);
+   this.paint('fenrir-boss-ink',FENRIR_INK_FRAMES+n,f.x,f.y,f.radius*1.6,f.radius*1.6,a*.75,p*.45,1.25,0xc4edff);return;
+  }
   if(pattern===FENRIR_HUMAN[6]&&f.inner>0){
    const r=(f.inner+f.radius)*.5,w=(f.radius-f.inner)*.93,h=2*Math.PI*r/12*1.08;
    // A continuous brush band makes the entire damaging annulus readable,
@@ -101,6 +111,9 @@ export class FenrirBossArt {
     const d=f.radius*.5,run=f.radius*cap(p*3);
     for(const k of [-.52,0,.52])this.paint('fenrir-boss-ink',2*FENRIR_INK_FRAMES+n,f.x+Math.cos(f.angle)*d-Math.sin(f.angle)*f.halfWidth*k,f.y+Math.sin(f.angle)*d+Math.cos(f.angle)*f.halfWidth*k,f.radius,f.halfWidth*.92,a*.82,f.angle,1.25,0x82c4f0);
     this.paint('fenrir-boss-transform',6+Math.min(1,Math.floor(p*3)),f.x+Math.cos(f.angle)*run,f.y+Math.sin(f.angle)*run-12,f.halfWidth*2.4,f.halfWidth*2.4,a*.72,0,1.3,0x97ddff,Math.cos(f.angle)<0);return;
+   }
+   if(pattern===FENRIR_HUMAN[11]){
+    const d=f.radius*.5;this.paint('fenrir-boss-ink',n,f.x+Math.cos(f.angle)*d,f.y+Math.sin(f.angle)*d,f.radius,f.halfWidth*2,a,f.angle,1.25,0xb5e5ff);return;
    }
    if(pattern===FENRIR_HUMAN[9]){
     const count=Math.ceil(f.radius/104),len=f.radius/count;
