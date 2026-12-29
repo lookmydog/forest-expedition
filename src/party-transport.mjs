@@ -2,7 +2,7 @@
 // disclose inventories, cards, build profiles or identity credentials.
 export const LAN_PROTOCOL=2;
 export const RECONNECT_MS=60_000;
-const PUBLIC_ACTOR=new Set(['id','job','x','y','hp','maxHp','mp','maxMp','facing','walk','pose','dodge','chargeMotion','cast','hurtTime','inv','shield','foxClone','foxFold','foxDouble','foxRelease','foxOrbs','moonField','bloomField','warriorRally','gearRally','summons','kitZones','downed','rescues','rescueCast','disconnected','syncCap','profile']);
+const PUBLIC_ACTOR=new Set(['id','job','x','y','hp','maxHp','mp','maxMp','facing','walk','pose','dodge','chargeMotion','cast','hurtTime','inv','shield','mageWardUntil','shieldRecovery','foxClone','foxFold','foxDouble','foxRelease','foxOrbs','moonField','bloomField','warriorRally','gearRally','summons','kitZones','downed','rescues','rescueCast','disconnected','syncCap','profile']);
 export function partyPublicState(g,viewerId){
  const {graph,...game}=g;
  return {...game,graph:graph?{...graph,states:{}}:null,players:g.players.map(p=>{

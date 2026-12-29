@@ -1,4 +1,5 @@
 import {summonVisual,summonLinks,summonStatus} from './summoner-visual.mjs';
+import {mageWardActive} from './mage-basic-charge.mjs';
 import {basicChargeJob} from './archer-basic-charge.mjs';
 import {basicChargeVisual} from './basic-charge-visual.mjs';
 import {basicChargeFloor,basicChargeForeground,chargeMotionReduced} from './basic-charge-motion';
@@ -867,7 +868,7 @@ function feed(t:number,dt:number){
  const preferredComboTarget=controlPrefs.attackMode==='direction'?null:target?.id;
  const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):self?.job==='mage'?mageComboHints(self,state,preferredComboTarget):classComboHints(self,state,preferredComboTarget);
  actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,runtime=i>=0&&self?skillRuntime(state,self,i):null,cost=i>=0?(runtime?.cost??skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(skill.kind==='foxClone')b.dataset.skillName=runtime?.fold?.left>0?'狐影歸返':runtime?.evo?.name||skill.name;else if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:runtime?.evo?.name||skill.name;else b.dataset.skillName=runtime?.evo?.name||skill.name;
-    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,fold:runtime?.fold,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;const elapsed=Number(self?.basicCharge?.elapsed||0);const tier=chargeTier(elapsed);b.classList.toggle('basicCharging',!!self?.basicCharge);b.dataset.chargeTier=String(tier);b.dataset.chargeJob=activeJob;b.style.setProperty('--basic-charge-angle',Math.min(elapsed,2)*180+'deg');label.textContent=self?.basicCharge?(tier===2?'二段就緒':tier===1?'一段 · '+elapsed.toFixed(1)+'s':elapsed.toFixed(1)+'s'):self?.cast?'準備中':self?.chargeBat?'夢靈 '+Math.max(0,self.chargeBat.until-state.time).toFixed(1)+'s':activeJob==='fox'&&self?.foxDecoyReadyAt>state.time?'幻影 '+(self.foxDecoyReadyAt-state.time).toFixed(1)+'s':controlPrefs.autoAttack?'AUTO':basicChargeJob(activeJob)&&chargeEnabled()?'長按蓄力':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
+    updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,fold:runtime?.fold,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;const elapsed=Number(self?.basicCharge?.elapsed||0);const tier=chargeTier(elapsed);b.classList.toggle('basicCharging',!!self?.basicCharge);b.dataset.chargeTier=String(tier);b.dataset.chargeJob=activeJob;b.style.setProperty('--basic-charge-angle',Math.min(elapsed,2)*180+'deg');label.textContent=self?.basicCharge?(tier===2?'二段就緒':tier===1?'一段 · '+elapsed.toFixed(1)+'s':elapsed.toFixed(1)+'s'):activeJob==='mage'&&self?.mageChargeReadyAt>state.time?'蓄力 '+(self.mageChargeReadyAt-state.time).toFixed(1)+'s':self?.cast?'準備中':self?.chargeBat?'夢靈 '+Math.max(0,self.chargeBat.until-state.time).toFixed(1)+'s':activeJob==='fox'&&self?.foxDecoyReadyAt>state.time?'幻影 '+(self.foxDecoyReadyAt-state.time).toFixed(1)+'s':controlPrefs.autoAttack?'AUTO':basicChargeJob(activeJob)&&chargeEnabled()?'長按蓄力':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let reportSignature='';
 function renderResultReport(p:any,hasNext:boolean){
@@ -1077,6 +1078,17 @@ class Arena extends Phaser.Scene{
   const e=state.enemies.find((e:any)=>e.hp>0&&e.id===p.summonTarget);if(e&&p.summonMark>0){g.lineStyle(2,0xd9a8ef,.85).strokeEllipse(e.x,e.y+13,49,18);label(e.x,e.y+26,'夢印','#dfc4f7','12px');}
  }
  for(const p of state.players)castPreparation(g,p,battleTime);
+ if(state.phase==='playing')for(const p of state.players)if(mageWardActive(p,state.time)){
+  const fade=Math.min(1,(p.mageWardUntil-state.time)*3),x=p.x,y=p.y;
+  this.g.fillStyle(0x85d7ef,.12*fade).fillEllipse(x,y+7,48,18);
+  for(const side of [-1,1]){
+   const a=side<0?1.75:-1.20,b=side<0?4.45:1.38;
+   g.lineStyle(5,0x80cbe8,.26*fade).beginPath().arc(x,y-10,29,a,b).strokePath();
+   g.lineStyle(1.8,0xffe1a0,.88*fade).beginPath().arc(x,y-10,29,a,b).strokePath();
+  }
+  label(x,y+31,'靈甲 '+(p.mageWardUntil-state.time).toFixed(1)+'s','#ffe6ab','11px');
+ }
+
  if(state.phase==='playing'&&!state.partyLobby)for(const p of state.players){
   const ready=state.fx.find((f:any)=>f.kind==='basicChargeReady'&&f.owner===p.id&&f.tier===chargeTier(p.basicCharge?.elapsed||0));
   const v=basicChargeVisual(p,battleTime,ready,chargeMotionReduced(),quality.cheap);if(!v)continue;
@@ -1089,6 +1101,16 @@ class Arena extends Phaser.Scene{
  this.inkFloats.draw(showcase?worldFloatEvents(state.fx||[],all,state.stage):state.fx||[],showcase?[]:state.enemies.filter((e:any)=>e.kind==='boss'&&e.telegraph));
  const effectPriority=(f:any)=>(f.kind==='enemy'&&(rosePattern(f.pattern)||rootPattern(f.pattern)||amberPattern(f.pattern)||venomPattern(f.pattern)||bloomPattern(f.pattern)||starPattern(f.pattern)||wardenPattern(f.pattern)||foxBossPattern(f.pattern)||dragonPattern(f.pattern)||kingPattern(f.pattern))||isMageComboArt(f.kind)||isClassComboArt(f.kind)||f.kind==='enemy'&&(moonPattern(f.pattern)||frostBearPattern(f.pattern)||crystalPattern(f.pattern)||treantPattern(f.pattern)||mushroomAttack(f.pattern)||f.pattern===MUSHROOM_SPLIT))?-1:['hitSpark','playerImpact'].includes(f.kind)?3:f.kind==='enemy'?2:f.owner&&state.players.some((p:any)=>p.id===f.owner)?0:1;
  for(const f of [...(state.fx||[])].sort((a,b)=>effectPriority(a)-effectPriority(b))){
+ if(f.kind==='mageChargeRelease'){
+  const p=state.players.find((p:any)=>p.id===f.owner),x=p?.x??f.x,y=p?.y??f.y,a=Math.min(1,f.ttl/.6),k=1-f.ttl/.85,c=f.tier===2?0xffd88c:0x9de7ff;
+  for(let i=0;i<(quality.cheap?5:9);i++){
+   const ang=i*2.39996+k*1.7,r=(1-k)*38+8,xx=x+Math.cos(ang)*r,yy=y-12+Math.sin(ang)*r*.85;
+   g.lineStyle(3,c,a*.75).lineBetween(xx,yy,xx+Math.cos(ang)*6,yy+Math.sin(ang)*6);
+   g.fillStyle(0xe8fcff,a*.9).fillCircle(xx,yy,2);
+  }
+  label(x,y-62,(f.tier===2?'靈甲':'聚靈')+(f.mp>0?' MP +'+Math.round(f.mp*10)/10:' MP 已滿／回魔上限'),f.tier===2?'#ffe2a5':'#c9f5ff','14px');
+  continue;
+ }
  const showRange=playerRangeVisible(controlPrefs,f,state.players),rangeKind=playerRangeKind(f,state.players);
  if(f.kind==='dodgeStart')this.paint.dodgeBrush(f);
  const numeric=combatFloat(f);if(numeric&&(f.kind==='damage'||f.kind==='hurt'||f.text==='MISS'))continue;

@@ -3,6 +3,7 @@
 import {basicChargeJob} from './archer-basic-charge.mjs';
 import {chargeTier} from './warrior-basic-charge.mjs';
 const colors=Object.freeze({
+ mage:Object.freeze({first:0x7fd8ef,second:0xf8d68e,firstCore:0xd7f9ff,secondCore:0xfff4c5,firstArt:'mageMagmaSigilA',secondArt:'mageWardA',ground:'mageWardB',kind:'spirit'}),
  warrior:Object.freeze({first:0xb8e7f3,second:0xffce73,firstCore:0xf4fdff,secondCore:0xfff1bd,firstArt:'warriorWaveSilverA',secondArt:'warriorWaveGoldA',ground:'warriorRallyA',kind:'blade'}),
  archer:Object.freeze({first:0xffcb79,second:0x83efd6,firstCore:0xfff2bd,secondCore:0xe0ffed,firstArt:'archerChargeSnipeA',secondArt:'archerChargePierceA',ground:'eagleFocusA',kind:'feather'}),
  fox:Object.freeze({first:0xe4a3f6,second:0xffbd89,firstCore:0xffe3fa,secondCore:0xffe6bc,firstArt:'foxSoulPearlA',secondArt:'foxShadowHitA',ground:'foxBindV2A',kind:'spirit'}),

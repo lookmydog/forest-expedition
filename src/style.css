@@ -953,6 +953,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
    one/two pips distinguish the tiers without relying solely on hue. */
 .actions button[data-action="attack"]{--charge-first:#b8e7f3;--charge-second:#ffce73}
 .actions button[data-action="attack"][data-charge-job="archer"]{--charge-first:#ffcb79;--charge-second:#83efd6}
+.actions button[data-action="attack"][data-charge-job="mage"]{--charge-first:#7fd8ef;--charge-second:#f8d68e}
 .actions button[data-action="attack"][data-charge-job="fox"]{--charge-first:#e4a3f6;--charge-second:#ffbd89}
 .actions button[data-action="attack"][data-charge-job="summoner"]{--charge-first:#d8a3f9;--charge-second:#9aeccf}
 .actions button[data-action="attack"].basicCharging{isolation:isolate;outline:2px solid var(--charge-first)}
