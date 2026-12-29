@@ -1,3 +1,4 @@
+import {catSlashVisual} from './cat-slash-visual.mjs';
 import {summonVisual,summonShot} from './summoner-visual.mjs';
 import {archerChargeShot} from './archer-basic-charge.mjs';
 import {foxVisualLayout} from './fox-visual.mjs';
@@ -140,6 +141,12 @@ export class PaintedVfx {
   // don't apply the generic capped square or raised impact offset.
   const ground=f.kind==='iceWall'||f.kind==='blindMist';
   return this.draw(ground?'ground':'impact',art,l.x,l.y,l.size,ground?.78:.90,l.angle,undefined,undefined,{...pose,size:1,angle:0},undefined,inkFrame(art,f.kind,f)??undefined);
+ }
+ // Consume the same fixed phases as the skill guide. Return only layers
+ // denied by the bounded GPU pool, so gameplay can draw a small fallback.
+ catSlash(f:any,job:string){
+  const layers=catSlashVisual(f,job,effectProgress(f),this.reduced.matches);if(!layers)return [];
+  return layers.filter(l=>!this.draw(l.role==='strike'?'ground':'impact',l.art,l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));
  }
  classCast(f:any,job:string){
   const l=classPaintLayout(f,job),art=effectArt(f,job);if(!l||!art)return false;

@@ -1,3 +1,4 @@
+import {catSlashVisual,catSlashFallback} from './cat-slash-visual.mjs';
 import {WORLD_BRUSH_CELL,WORLD_BRUSH_ATTACK,WORLD_BRUSH_GROUND} from './world-ink-brush.mjs';
 import {summonVisual,summonShot,summonLinks,summonStatus} from './summoner-visual.mjs';
 import {foxVisualLayout,foxPostCastOutline,foxCaption,foxImpactEmbers} from './fox-visual.mjs';
@@ -119,6 +120,18 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   }
   return true;
  }
+ function catGuideFx(f:any,rm:boolean,ground=false){
+  if(job!=='cat')return false;if(f.kind==='catReap')return true;
+  const layers=catSlashVisual(f,job,effectProgress(f),rm);if(!layers)return false;
+  if(ground){const z=classImpactGeometry(f,job)||{shape:'strip',x:f.x,y:f.y,angle:f.facing||0,radius:f.radius,halfWidth:f.halfWidth,back:0,role:'damage'};
+   const points=warriorOutline(z);ctx.save();ctx.beginPath();points.forEach((q:any,i:number)=>i?ctx.lineTo(X(q.x),Y(q.y)):ctx.moveTo(X(q.x),Y(q.y)));ctx.closePath();ctx.strokeStyle='#e4d8a170';ctx.lineWidth=1.2;ctx.stroke();ctx.restore();}
+  for(const l of layers)if((l.role==='strike')===ground){
+   const pose=effectPose(l.art,0,false);
+   if(pose?.frame&&ready(getImage('vfx-'+pose.frame.atlas)))archerFrame({...pose,size:1,alpha:1},l.x,l.y,l.width,l.height,l.angle,l.opacity);
+   else for(const stroke of catSlashFallback(l)){ctx.save();ctx.globalAlpha=l.opacity*stroke.alpha;ctx.strokeStyle='#'+stroke.color.toString(16).padStart(6,'0');ctx.lineWidth=stroke.width*.8;ctx.beginPath();stroke.points.forEach((q:any,i:number)=>i?ctx.lineTo(X(q.x),Y(q.y)):ctx.moveTo(X(q.x),Y(q.y)));ctx.stroke();ctx.restore();}
+  }
+  return true;
+ }
  function classGuideFx(f:any,rm:boolean){
   const z=classImpactGeometry(f,job),layout=classPaintLayout(f,job);if(!z&&!layout)return false;const progress=effectProgress(f),alpha=Math.min(1,(1-progress)*2.6),points=z?warriorOutline(z):[];
   ctx.save();ctx.beginPath();points.forEach((v:any,i:number)=>i?ctx.lineTo(X(v.x),Y(v.y)):ctx.moveTo(X(v.x),Y(v.y)));ctx.closePath();ctx.globalAlpha=alpha;ctx.strokeStyle='#e4d8a1aa';ctx.lineWidth=1.5;if(job!=='fox'||foxPostCastOutline(f))ctx.stroke();ctx.restore();
@@ -141,6 +154,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   if(job==='fox')for(const f of g.fx)foxGuideFx(f,rm,true);
   if(job==='archer')for(const f of g.fx){archerGuideFx(f,rm,true);if(f.kind==='dodgeTrail'&&f.style==='archerBack'){ctx.save();ctx.strokeStyle='#79c5ad';ctx.lineWidth=3;ctx.globalAlpha=Math.min(1,f.ttl/.2)*.65;ctx.beginPath();ctx.moveTo(X(f.fromX),Y(f.fromY)+5);ctx.lineTo(X(f.toX),Y(f.toY)+5);ctx.stroke();ctx.restore();}}
   if(job==='mage')for(const f of g.fx)if(f.kind==='iceWall'||f.kind==='blindMist')mageGuideFx(f,rm);
+  if(job==='cat')for(const f of g.fx)catGuideFx(f,rm,true);
   // The actual sandbox telegraph for interrupted / guarded hits.
   if(demo.combo||demo.kind==='dreamProtect')for(const e of g.enemies){const w=e.telegraph;if(!w)continue;ctx.save();ctx.strokeStyle='#b6514c';ctx.fillStyle='#9d413c44';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(X(w.x),Y(w.y),w.radius*.9,w.radius*.72,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
 
@@ -154,8 +168,8 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   for(const pet of p.summons||[]){if(pet.hp<=0)continue;const name=pet.summonKind+(pet.attackPose>0?'-attack':pet.walk?'-move':'');if(!painted(pet,.62,rm))sprite(name,pet.x,pet.y,pet.summonKind==='summonGolem'?75:53,Math.cos(pet.facing)<0);if(job==='summoner'){const status=summonStatus(pet,p,g.time);if(status){ctx.save();ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#e9e0ff';ctx.strokeStyle='#223124';ctx.lineWidth=2;ctx.strokeText(status,X(pet.x),Y(pet.y)+11);ctx.fillText(status,X(pet.x),Y(pet.y)+11);ctx.restore();}}}
   paintLayer('windup');paintLayer('shot');
   for(const q of g.projectiles){if(q.delay>0)continue;if(isMageSpiritOrb(q,job)){spiritGuide(q);continue;}if(q.type==='rain'){if(archerRainVisible(q)){const pose=rainPose(q,rm);archerFrame(pose,q.x,q.y,q.radius/.487,q.radius/.487,0,.94,archerVisualTint('rain',q.mods));}continue;}const aShot=archerShotLayout(q,job);if(aShot){archerFrame(projectilePose(aShot.art,t,rm),aShot.x,aShot.y,aShot.width,aShot.height,aShot.angle,.97,aShot.tint);continue;}const sShot=summonShot(q,job);if(sShot){const pose=sShot.basic?projectilePose(sShot.art,t,rm):sShot.vertical?effectPose(sShot.art,rm?.25:.25+(Math.floor(t/90)%2)*.25,rm):sustainPose(sShot.art,t,1,rm);archerFrame({...pose,alpha:1},sShot.x,sShot.y,sShot.width,sShot.height,sShot.angle,.97,sShot.tint);continue;}const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm)||sustainPose(a,t,1,rm),q.x,q.y-20,a==='vineA'?(q.type==='vineBolt'?70:45):q.kind==='backshot'?68:q.type==='summonFeather'?55:40,Math.atan2(q.dy||0,q.dx||0),1,a);}
-  for(const f of g.fx){const art=effectArt(f,job);if(!summonGuideFx(f,rm)&&!foxGuideFx(f,rm)&&!(POLISHED_JOBS.includes(job)&&classGuideFx(f,rm))&&!(job==='archer'&&archerGuideFx(f,rm))&&!(job==='warrior'&&warriorGuideFx(f,rm))&&!(job==='mage'&&(['iceWall','blindMist'].includes(f.kind)||mageGuideFx(f,rm)))&&art&&f.kind!=='damage'){const layout=playerFxLayout(f,job)||lancerFxLayout(f)||flowerFxLayout(f);const size=layout?Math.min(job==='flower'?260:205,layout.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),layout?.x??f.x,layout?.y??f.y-14,size,layout?.angle??f.facing??0,layout?.opacity??1,art,f);}
-   if(f.text&&['damage','heal','combo','summonAppear','dreamProtectHit','lanceThrust','archerStar','archerChase','archerBriar'].includes(f.kind)){const num=combatFloat(f,rm);if(num)continue;ctx.font=num?'italic bold '+Math.round(num.size*.75)+'px InkDamage, system-ui':'bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#211c1c';ctx.lineWidth=3;const y=Y(f.y)-35-(num?.rise??(1-f.ttl)*14)*.5;const txt=num?.text??String(f.text);ctx.strokeText(txt,X(f.x),y);ctx.fillStyle=num?.color??(f.kind==='heal'?'#b5edaf':'#ffe0a2');ctx.fillText(txt,X(f.x),y);ctx.textAlign='left';}}
+  for(const f of g.fx){const art=effectArt(f,job);if(!catGuideFx(f,rm)&&!summonGuideFx(f,rm)&&!foxGuideFx(f,rm)&&!(POLISHED_JOBS.includes(job)&&classGuideFx(f,rm))&&!(job==='archer'&&archerGuideFx(f,rm))&&!(job==='warrior'&&warriorGuideFx(f,rm))&&!(job==='mage'&&(['iceWall','blindMist'].includes(f.kind)||mageGuideFx(f,rm)))&&art&&f.kind!=='damage'){const layout=playerFxLayout(f,job)||lancerFxLayout(f)||flowerFxLayout(f);const size=layout?Math.min(job==='flower'?260:205,layout.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm),layout?.x??f.x,layout?.y??f.y-14,size,layout?.angle??f.facing??0,layout?.opacity??1,art,f);}
+   if(f.text&&['damage','heal','combo','summonAppear','dreamProtectHit','lanceThrust','archerStar','archerChase','archerBriar','catReap'].includes(f.kind)){const num=combatFloat(f,rm);if(num)continue;ctx.font=num?'italic bold '+Math.round(num.size*.75)+'px InkDamage, system-ui':'bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#211c1c';ctx.lineWidth=3;const y=Y(f.y)-35-(num?.rise??(1-f.ttl)*14)*.5;const txt=num?.text??String(f.text);ctx.strokeText(txt,X(f.x),y);ctx.fillStyle=num?.color??(f.kind==='heal'?'#b5edaf':'#ffe0a2');ctx.fillText(txt,X(f.x),y);ctx.textAlign='left';}}
   for(const num of numberLayout(g.fx,{reduced:rm,time:g.time,hidden:hiddenFloats,placements:floatPlacements})){if(!drawBrushNumber(ctx,{...num,drift:0},X(num.x),Y(num.y))){ctx.save();ctx.font='bold 16px system-ui';ctx.fillStyle=num.color;ctx.textAlign='center';ctx.fillText(num.text,X(num.x),Y(num.y));ctx.restore();}}
   ctx.fillStyle='#111c19d9';ctx.fillRect(0,180,480,30);ctx.font='12px system-ui';ctx.fillStyle='#e9e2c9';ctx.fillText('HP '+Math.ceil(p.hp)+'/'+p.maxHp+'   MP '+Math.ceil(p.mp)+'/'+p.maxMp+(job==='fox'?'   妖力 '+Math.floor(p.foxPower||0):''),12,198);ctx.fillStyle='#f0d1a4';ctx.textAlign='right';ctx.fillText('累積傷害 '+Math.round(g.enemies.reduce((n:number,e:any)=>n+e.maxHp-e.hp,0)),468,198);ctx.textAlign='left';
  }
