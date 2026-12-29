@@ -1,3 +1,4 @@
+import {warriorSmoothPose} from './warrior-smooth-motion.mjs';
 import {actorVisualScale} from './actor-visual-size.mjs';
 import {FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestBossFrame,forestHeroFrame,forestMobFrame,isPaintedTreant} from './forest-showcase.mjs';
 import {moonKnightScale} from './moon-knight.mjs';
@@ -46,7 +47,11 @@ export function worldActorArt(o,stage,track,reduced=false){
  if(o.chargeBatVisual)return {key:'world-mob-shadowbat',frame:reduced?0:o.attackPose>0?3:Math.floor((o.age||0)*7)%3,size:81,type:'mob'};
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;
  if(o.job){
-  if(o.job==='warrior')return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
+  if(o.job==='warrior'){
+   const motion=warriorSmoothPose(o,track,reduced);
+   if(motion)return {...motion,size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
+   return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
+  }
   if(WORLD_HEROES.includes(o.job))return {key:'world-hero-'+o.job,frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
  }
  if(isPaintedTreant(o)&&worldInkStage(stage)&&stage!=='training')return {key:stage==='forest'?'forest-showcase-boss':'world-boss-'+stage,frame:forestBossFrame(o),size:worldBossSize(stage,o),type:'boss'};
