@@ -1,6 +1,6 @@
 import {WORLD_BRUSH_CELL,WORLD_BRUSH_ATTACK,WORLD_BRUSH_GROUND} from './world-ink-brush.mjs';
 import {summonVisual,summonShot,summonLinks,summonStatus} from './summoner-visual.mjs';
-import {foxVisualLayout,foxPostCastOutline,foxCaption} from './fox-visual.mjs';
+import {foxVisualLayout,foxPostCastOutline,foxCaption,foxImpactEmbers} from './fox-visual.mjs';
 import {classImpactGeometry,classPaintLayout,POLISHED_JOBS} from './class-reach.mjs';
 import {archerPaintLayout,archerImpactGeometry,archerShotLayout,archerRainVisible,archerVisualTint,archerGroundLayer,archerCastVisible} from './archer-reach.mjs';
 import {MAGE_SPIRIT_ORB,isMageSpiritOrb,magePaintLayout,magePoseProgress,mageImpactGeometry,mageContactKind} from './mage-reach.mjs';
@@ -106,7 +106,9 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   const l=foxVisualLayout(f,'fox');if(!l)return false;if((l.layer==='ground')!==ground)return true;
   const z=classImpactGeometry(f,'fox');
   if(l.outline&&z){ctx.save();const points=warriorOutline(z);ctx.beginPath();points.forEach((v:any,i:number)=>i?ctx.lineTo(X(v.x),Y(v.y)):ctx.moveTo(X(v.x),Y(v.y)));ctx.closePath();ctx.globalAlpha=Math.min(.7,(1-effectProgress(f))*1.82);ctx.strokeStyle='#e4d8a1aa';ctx.lineWidth=1.4;ctx.stroke();ctx.restore();}
-  archerFrame(effectPose(l.art,effectProgress(f),rm),l.x,l.y,l.width,l.height,l.angle,l.opacity,l.tint);return true;
+  archerFrame(effectPose(l.art,effectProgress(f),rm),l.x,l.y,l.width,l.height,l.angle,l.opacity,l.tint);
+  for(const e of foxImpactEmbers(f,effectProgress(f),false,rm)){ctx.save();ctx.globalAlpha=e.alpha;ctx.fillStyle='#ffcb91';ctx.beginPath();ctx.arc(X(e.x),Y(e.y),e.radius,0,Math.PI*2);ctx.fill();ctx.restore();}
+  return true;
  }
  function summonGuideFx(f:any,rm:boolean,ground=false){
   if(job!=='summoner')return false;const arts=summonVisual(f,effectProgress(f));if(!arts)return false;

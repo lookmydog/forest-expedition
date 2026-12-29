@@ -38,3 +38,17 @@ test('all thirty-two new atlas frames have bounded mobile files and no attack ar
  }
  for(const i of [31,32]){const img=readFileSync('public/art/battle/vfx-'+i+'.webp');assert.equal(img.toString('ascii',8,12),'WEBP');assert(img.length<180000);}
 });
+
+test('fox pursuit impact core is reduced by 30 percent while exact damage contour and sparse embers remain',async()=>{
+ const {foxImpactEmbers}=await import('./src/fox-visual.mjs');
+ for(const radius of [30,48,64,100,148]){
+  const f={kind:'foxfire',impact:true,x:480,y:320,radius},l=foxVisualLayout(f,'fox'),z=classImpactGeometry(f,'fox');
+  assert.equal(l.width,classPaintLayout(f,'fox').width*.7);assert.equal(l.height,l.width);assert.equal(l.layer,'ground');assert.equal(l.art,'foxFire');assert(l.outline);assert.equal(z.radius,radius);assert.equal(z.x,f.x);assert.equal(z.y,f.y);
+  for(const p of [0,.4,.99,1])for(const cheap of [false,true]){
+   const sparks=foxImpactEmbers(f,p,cheap);assert.equal(sparks.length,cheap?3:6);
+   for(const e of sparks){assert(Math.hypot(e.x-f.x,e.y-f.y)+e.radius<=radius+1e-8);assert(e.alpha<=.42&&e.alpha>=0);}
+  }
+ }
+ assert.equal(foxVisualLayout({kind:'foxOrbit',x:480,y:320,radius:44},'fox'),null);
+ assert.deepEqual(foxImpactEmbers({kind:'foxClone',impact:true,radius:50},.5),[]);
+});

@@ -1,6 +1,6 @@
 import {releaseMageCharge,mageWardFactor} from './mage-basic-charge.mjs';
 import {BAT_CHARGE,batDamageFactor,batWeight,batShotCount,batInterval} from './summoner-basic-charge.mjs';
-import {FOX_FOLD,FOX_CHARGE_DECOY,foxFoldSettings,foxFoldDestination,foxFoldWindow,foxFoldReturnReady,foxDecoyReady,foxDecoySpawn} from './fox-foldback.mjs';
+import {FOX_FOLD,FOX_CHARGE_DECOY,foxFoldSettings,foxFoldDestination,foxFoldWindow,foxFoldReturnReady,foxFoldFeedback,foxDecoyReady,foxDecoySpawn} from './fox-foldback.mjs';
 import {ARCHER_CHARGE_SLOW,archerPierceWeight} from './archer-role-balance.mjs';
 import {ARCHER_CHARGE,basicChargeJob,archerChargeRange,archerChargeFactor,archerChargeWeight} from './archer-basic-charge.mjs';
 import {BASIC_CHARGE,chargeTier,chargeDamageFactor,chargePushAllowed,basicChargeEvent} from './warrior-basic-charge.mjs';
@@ -314,7 +314,7 @@ export function skillRuntime(g,p,index,bonuses=combatBonuses(p)){
  const oldDamage=base.damage*up.damageMultiplier*(m.damage||1)*skillDamageFactor(g,p)*(1+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100)*(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?1.2:1)*(isFenrir(p)&&base.kind!=='fenrirTransform'&&wolfForm(p)?1.20:1);
  const mod=m.damage||1,damage=balanced(p)?base.damage*mod*(1+Math.min(.40,(up.damageMultiplier-1)+(skillDamageFactor(g,p)-1)+(base.kind==='lanceThrust'?talentValue(p,'l_thrust'):base.kind==='lanceSweep'?talentValue(p,'l_sweep'):base.kind==='lanceRetreat'?talentValue(p,'l_retreat'):base.kind==='lanceParry'?talentValue(p,'l_counter'):0)/100+(spec==='jade_lancer'&&['lanceThrust','lanceRetreat'].includes(base.kind)?.2:0)+(isFenrir(p)&&base.kind!=='fenrirTransform'&&wolfForm(p)?.2:0))):oldDamage;
  const powerCost=base.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+(m.powerCost||0):base.kind==='foxRelease'?FOX_POWER_MAX:0;
- const fold=base.kind==='foxClone'&&p.foxFold?{left:Math.max(0,(p.foxFold.until||0)-g.time),pending:!p.foxFold.until,ready:foxFoldReturnReady(g,p)}:null;
+ const fold=base.kind==='foxClone'?foxFoldFeedback(g,p):null;
  return {base,evo,m,up,cost:fold?.left>0?0:cost,r,cd,damage,skillIndex,powerCost,fold};
 }
 // Remaining time until an input may be executed. This is shared by the live

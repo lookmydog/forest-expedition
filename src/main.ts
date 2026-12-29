@@ -5,7 +5,7 @@ import {basicChargeVisual} from './basic-charge-visual.mjs';
 import {basicChargeFloor,basicChargeForeground,chargeMotionReduced} from './basic-charge-motion';
 import {playerRangeKind,playerRangeVisible,dangerVisible,beforeImpactOnly} from './range-display.mjs';
 import {chargeTier} from './warrior-basic-charge.mjs';
-import {foxVisualLayout,foxCaption} from './fox-visual.mjs';
+import {foxVisualLayout,foxCaption,foxImpactEmbers} from './fox-visual.mjs';
 import {chapterMobShotPose} from './chapter-one-mobs.mjs';
 import {POLISHED_JOBS,classAimGeometry,classImpactGeometry,classPaintLayout} from './class-reach.mjs';
 import {classGround} from './class-reach-view';
@@ -324,6 +324,9 @@ function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButto
  if(status.textContent!==view.status)status.textContent=view.status;
  if(status.hidden===!!view.status)status.hidden=!view.status;
  if(b.dataset.skillState!==view.kind)b.dataset.skillState=view.kind;
+ const foldState='foldState' in view?String(view.foldState):'';
+ if(foldState){if(b.dataset.foldState!==foldState)b.dataset.foldState=foldState;}else if(b.dataset.foldState)delete b.dataset.foldState;
+ if(foldState==='blocked'||foldState==='returning'||foldState==='outbound')combo=undefined;
  const comboIcon=b.querySelector<HTMLElement>('.comboSkillIcon'),comboTime=b.querySelector<HTMLElement>('.comboTime');
  if(combo&&comboIcon&&comboTime){
   const changed=b.dataset.combo!==combo.key;if(changed)b.dataset.combo=combo.key;if(b.dataset.comboColor!==combo.color)b.dataset.comboColor=combo.color;
@@ -335,7 +338,8 @@ function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButto
  }else{if(b.dataset.combo){delete b.dataset.combo;delete b.dataset.comboColor;b.style.removeProperty('--combo-progress');}if(comboIcon)comboIcon.hidden=true;if(comboTime)comboTime.hidden=true;}
  const hint=combo?' · '+combo.name+' '+(Math.ceil(combo.seconds*10)/10).toFixed(1)+'秒 · '+(({shift:'成功星移可啟動',break:'破甲須命中裂傷目標',counter:'施放即消耗機會，命中才造成傷害',charge:'領域內突進落點命中才觸發',rally:'領域內施放旋風斬才觸發',ground:'指定符合條件的位置或目標才觸發',heal:'實際回復生命才觸發',cast:'依有效狀態施放',decoy:'穿行後狐尾實際命中，再成功折返',command:'活體召喚獸的指令實際命中才觸發',protect:'召喚獸實際承受符合條件的攻擊才觸發'} as Record<string,string>)[combo.stage]||'命中符合條件的目標才觸發')+(combo.also.length?'（另有 '+combo.also.join('、')+' 條件）':''):'';
  const title=b.dataset.skillName+' · '+b.dataset.skillKey+' · '+view.resource;
- if(b.title!==title+hint)b.title=title+hint;
+ const tooltip=title+(view.detail?' · '+view.detail:'')+hint;
+ if(b.title!==tooltip)b.title=tooltip;
  const label=title+(view.detail?' · '+view.detail:'')+hint;
  if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);
 }
@@ -867,7 +871,7 @@ function feed(t:number,dt:number){
  if(ended){setText('leave','返回');renderResultReport(self,!!next&&!next.reason);}
  const preferredComboTarget=controlPrefs.attackMode==='direction'?null:target?.id;
  const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):self?.job==='mage'?mageComboHints(self,state,preferredComboTarget):classComboHints(self,state,preferredComboTarget);
- actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,runtime=i>=0&&self?skillRuntime(state,self,i):null,cost=i>=0?(runtime?.cost??skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(skill.kind==='foxClone')b.dataset.skillName=runtime?.fold?.left>0?'狐影歸返':runtime?.evo?.name||skill.name;else if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:runtime?.evo?.name||skill.name;else b.dataset.skillName=runtime?.evo?.name||skill.name;
+ actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,runtime=i>=0&&self?skillRuntime(state,self,i):null,cost=i>=0?(runtime?.cost??skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(skill.kind==='foxClone')b.dataset.skillName=(runtime?.fold?.left>0||runtime?.fold?.returning)?'狐影歸返':runtime?.evo?.name||skill.name;else if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:runtime?.evo?.name||skill.name;else b.dataset.skillName=runtime?.evo?.name||skill.name;
     updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,fold:runtime?.fold,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;const elapsed=Number(self?.basicCharge?.elapsed||0);const tier=chargeTier(elapsed);b.classList.toggle('basicCharging',!!self?.basicCharge);b.dataset.chargeTier=String(tier);b.dataset.chargeJob=activeJob;b.style.setProperty('--basic-charge-angle',Math.min(elapsed,2)*180+'deg');label.textContent=self?.basicCharge?(tier===2?'二段就緒':tier===1?'一段 · '+elapsed.toFixed(1)+'s':elapsed.toFixed(1)+'s'):activeJob==='mage'&&self?.mageChargeReadyAt>state.time?'蓄力 '+(self.mageChargeReadyAt-state.time).toFixed(1)+'s':self?.cast?'準備中':self?.chargeBat?'夢靈 '+Math.max(0,self.chargeBat.until-state.time).toFixed(1)+'s':activeJob==='fox'&&self?.foxDecoyReadyAt>state.time?'幻影 '+(self.foxDecoyReadyAt-state.time).toFixed(1)+'s':controlPrefs.autoAttack?'AUTO':basicChargeJob(activeJob)&&chargeEnabled()?'長按蓄力':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
 let reportSignature='';
@@ -1151,6 +1155,9 @@ class Arena extends Phaser.Scene{
   const l=foxVisualLayout(f,'fox');
   if(l){const fade=Math.min(1,(1-effectProgress(f))*2.6);if(showRange&&l.outline&&classZone)classGround(this.g,classZone,fade*.7);
    const painted=this.paint.foxCast(f);
+   if(f.kind==='foxfire'&&f.impact){for(const e of foxImpactEmbers(f,effectProgress(f),quality.cheap,!quality.animations))this.g.fillStyle(0xffcb91,e.alpha).fillCircle(e.x,e.y,e.radius);
+    if(!painted)this.g.fillStyle(0xe5a9d5,.6*fade).fillEllipse(f.x,f.y,12,8);}
+
    // Keep a readable contact even in a full mobile effect pool; no fake area.
    if(!painted&&f.kind==='foxDoubleStrike'){const a=l.angle,dx=Math.cos(a)*l.width*.48,dy=Math.sin(a)*l.width*.48;g.lineStyle(2.5,0xb2e9ff,fade*.8).lineBetween(l.x-dx,l.y-dy,l.x+dx,l.y+dy);}
    if(!painted&&['foxSoul','foxDoubleImpact'].includes(f.kind)){g.fillStyle(f.kind==='foxSoul'?0xd2a1ff:0xc3f2ff,fade*.85).fillEllipse(f.x,f.y-14,13,9);}

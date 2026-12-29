@@ -967,3 +967,11 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .displayOptions button small{font-size:12px;color:#c4d2ca}
 .displayOptions button[aria-pressed=true]{border-color:#d7b77d;background:#5b4d34;color:#ffedc7}
 .displayOptions button[aria-pressed=true] small{color:#ffdf9d}
+
+/* Fox return readiness must be unmistakable even before the cooldown ends. */
+#touch .actions .skillButton[data-fold-state=ready]{border-color:#9fe8b3;box-shadow:0 0 10px #a8f0b078}
+#touch .actions .skillButton[data-fold-state=ready] .skillStatus{background:#183d2eef;color:#d1ffcd;border-color:#9fe8b3}
+#touch .actions .skillButton[data-fold-state=blocked]{border-color:#c58b72;box-shadow:none}
+#touch .actions .skillButton[data-fold-state=blocked] .skillStatus{background:#422b2aef;color:#ffd1b8;border-color:#e3a487}
+#touch .actions .skillButton[data-fold-state=blocked] .skillIcon{opacity:.42}
+#touch .actions .skillButton[data-fold-state] .skillResource{color:#ffe5b2}

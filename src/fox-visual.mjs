@@ -3,6 +3,9 @@ const size=(art,x,y,w,h=w,layer='ground',angle=0,opacity=.90,outline=false)=>({a
 export function foxVisualLayout(f,job){
  if(job!=='fox'||!f)return null;
  const r=Math.max(16,f.radius||40),a=f.facing||0;
+ // The old ground paint filled 2.03 × radius. Make just the dense flame
+ // core 70% of that diameter; the renderer still uses the real hit contour.
+ if(f.kind==='foxfire'&&f.impact)return size('foxFire',f.x,f.y,r*2.03*.70,r*2.03*.70,'ground',0,.78,true);
  if(['foxFoldOut','foxFoldReturn'].includes(f.kind)){const dx=f.toX-f.x,dy=f.toY-f.y;return {...size('foxShadowStreakA',f.x+dx/2,f.y+dy/2-8,Math.max(28,Math.hypot(dx,dy)),33,'ground',Math.atan2(dy,dx),.84),tint:f.kind==='foxFoldOut'?0xd3a2ff:0xffd88b};}
  if(f.kind==='foxFoldArrive')return {...size('foxBindV2A',f.x,f.y,70,62,'ground',0,.85),tint:0xffd078};
  if(f.kind==='foxChargeAppear'||f.kind==='foxChargeFade')return {...size('foxDoubleA',f.x,f.y-6,73,68,'ground',0,.75),tint:f.tier===2?0xffc37a:0xcbb2ff};
@@ -32,4 +35,15 @@ export function foxCaption(c,owner,shadow=false){
  // overlap. The clone's sprite and contact position are never moved.
  const side=dx>=0?1:-1;
  return {x:Math.max(62,Math.min(898,c.x+(close?side*42:0))),y:Math.max(18,Math.min(616,close&&dy<0&&Math.abs(dx)<55?c.y-65:c.y+23+(close?10:0))),font:close?'11px':'12px',text:shadow?'影分身 '+Math.ceil(c.hp/c.maxHp*100)+'% · '+c.ttl.toFixed(1)+'s':(c.chargeTier===2?'爆裂幻影':'誘敵幻影')+' '+c.ttl.toFixed(1)+'s',close};
+}
+
+// Six light embers reach the outer hit area, without a second opaque disc.
+// Stable angles and bounded displacement prevent visual noise or false reach.
+export function foxImpactEmbers(f,progress,cheap=false,reduced=false){
+ if(f?.kind!=='foxfire'||!f.impact||!(f.radius>0))return [];
+ const p=Math.max(0,Math.min(1,progress)),r=f.radius,n=cheap||reduced?3:6,seed=(f.x*.037+f.y*.021)%6.283;
+ return Array.from({length:n},(_,i)=>{
+  const a=seed+i*2*Math.PI/n,dist=r*(reduced?.82:.72+.22*p);
+  return {x:f.x+Math.cos(a)*dist,y:f.y+Math.sin(a)*dist,radius:Math.min(2.4,Math.max(1,r*.025)),alpha:.42*(1-p)};
+ });
 }
