@@ -1,3 +1,4 @@
+import {warriorSkillFx} from './warrior-skill-motion.mjs';
 import {FenrirBossArt,loadFenrirBossArt,FENRIR_PREVIEW} from './fenrir-boss-view';
 import {FENRIR_DIALOGUE,fenrirBossPattern,fenrirBossCameraCenter,fenrirBossHidden} from './fenrir-boss.mjs';
 import {createFenrirBossPreview,clearPlayerInput} from './engine.mjs';
@@ -1167,7 +1168,7 @@ class Arena extends Phaser.Scene{
  const warriorEffect=f.job==='warrior'||state.players.some((p:any)=>p.id===f.owner&&p.job==='warrior');
  if(warriorEffect){
   const z=warriorImpactGeometry(f,'warrior'),contact=f.kind==='warriorCleave'||f.kind==='warriorCounterHit'||f.kind==='slash'&&f.text==='劍氣風暴';
-  if(z||contact){
+  if(z||contact||warriorSkillFx(f,effectProgress(f))){
    const fade=Math.min(1,(1-effectProgress(f))*2.6);
    if(z&&showRange)warriorGround(g,z,fade);
    const painted=this.paint.warriorCast(f);

@@ -1,3 +1,4 @@
+import {warriorSkillPose} from './warrior-skill-motion.mjs';
 import {warriorSmoothPose} from './warrior-smooth-motion.mjs';
 import {actorVisualScale} from './actor-visual-size.mjs';
 import {FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestBossFrame,forestHeroFrame,forestMobFrame,isPaintedTreant} from './forest-showcase.mjs';
@@ -48,7 +49,7 @@ export function worldActorArt(o,stage,track,reduced=false){
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;
  if(o.job){
   if(o.job==='warrior'){
-   const motion=warriorSmoothPose(o,track,reduced);
+   const motion=warriorSkillPose(o,track,reduced)||warriorSmoothPose(o,track,reduced);
    if(motion)return {...motion,size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
    return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
   }
