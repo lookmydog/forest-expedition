@@ -15,7 +15,13 @@ const point=(x,y)=>({x:clamp(x,45,915),y:clamp(y,55,585)});
 const circle=(x,y,radius)=>({x,y,radius});
 const line=(a,b,halfWidth)=>({...a,shape:'strip',angle:angle(a,b),radius:Math.hypot(b.x-a.x,b.y-a.y),halfWidth});
 const sector=(a,b,radius,halfAngle)=>({...a,shape:'sector',angle:angle(a,b),radius,halfAngle});
-export function makeFenrirBoss(hp=4200){return {id:'fenrir-stage20',kind:'boss',fenrirBoss:true,fenrirForm:'human',x:480,y:150,hp,maxHp:hp,cd:1.1,slow:0,armor:0,frozen:0,pattern:0,fenrirCycle:0,fenrirHealed:0,facing:Math.PI/2};}
+// Enemy defense is a normalized effective-defense rating: 1.0 in human
+// form, 1.5 after transforming. Physical and magical damage share this
+// multiplier (including DOT and summons); +50% defense is not -50% damage.
+export const FENRIR_BOSS_HP=12000,FENRIR_WOLF_DEFENSE=1.5;
+export const fenrirDefenseMultiplier=e=>e?.fenrirBoss&&e.fenrirForm==='wolf'?1/FENRIR_WOLF_DEFENSE:1;
+export const fenrirReceivedDamage=(e,damage)=>fenrirDefenseMultiplier(e)===1?damage:damage>0?Math.max(1,Math.round(damage*fenrirDefenseMultiplier(e))):0;
+export function makeFenrirBoss(hp=FENRIR_BOSS_HP){return {id:'fenrir-stage20',kind:'boss',fenrirBoss:true,fenrirForm:'human',x:480,y:150,hp,maxHp:hp,cd:1.1,slow:0,armor:0,frozen:0,pattern:0,fenrirCycle:0,fenrirHealed:0,facing:Math.PI/2};}
 export const fenrirHpFloor=e=>e.fenrirBoss&&e.fenrirForm!=='wolf'?Math.ceil(e.maxHp*FENRIR_THRESHOLD):0;
 export const fenrirDamageScale=p=>({[FENRIR_HUMAN[0]]:.56,[FENRIR_HUMAN[1]]:.75,[FENRIR_HUMAN[2]]:.95,[FENRIR_HUMAN[3]]:.88,[FENRIR_HUMAN[4]]:.7,[FENRIR_WOLF[0]]:.92,[FENRIR_WOLF[1]]:1.05,[FENRIR_WOLF[2]]:.88,[FENRIR_WOLF[3]]:1.1,[FENRIR_WOLF[4]]:.70}[p]??1);
 function warning(e,pattern,zones,total,extra={}){e.telegraph={...zones[0],extra:zones.slice(1),pattern,remaining:total,total,...extra};e.facing=zones[0].angle??e.facing;}

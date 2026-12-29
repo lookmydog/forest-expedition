@@ -39,7 +39,7 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
  if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&fenrirClawCombo(q.pattern)?' '+(q.segment+1)+'/3':'';action=q.pattern+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
  else if(showWarning&&e.fenrirBoss&&fenrirClawCombo(e.fenrirCast?.pattern))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/3';
- return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(action?' · '+action:''),action};
+ return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(e.fenrirBoss&&e.fenrirForm==='wolf'?' · 物防/魔防 +50%':'')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){
  if(!status.length)return '無特殊狀態';
