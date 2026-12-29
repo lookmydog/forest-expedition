@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose,lancerFxLayout,flowerFxLayout} from './src/vfx.mjs';
 test('eight classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
- const all=FX_ATLASES.flat();assert.equal(new Set(all).size,538);assert.equal(all.length,new Set(all).size);
+ const all=FX_ATLASES.flat();assert.equal(new Set(all).size,650);assert.equal(all.length,new Set(all).size);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}
   assert(fxFrame(effectArt({kind:'attack'},job)));
@@ -41,7 +41,7 @@ test('enemy visual preparation and strike remain aligned to authoritative damage
 });
 
 test('original eight atlases remain under 1MB and each new atlas stays bounded',()=>{
- let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<(i>=10?180_000:i===9?160_000:120_000));}assert(bytes<1_000_000);
+ let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<(i===39?850_000:i>=10?180_000:i===9?160_000:120_000));}assert(bytes<1_000_000);
 });
 
 test('new hand-painted four-frame movement sequences show distinct brush poses',()=>{
@@ -182,7 +182,7 @@ test('new visual sequences have 4 distinct frames, persistent active variations 
  const data={id:'p',hp:100,job:'warrior',x:100,y:100,facing:Math.PI/2,shield:2,traps:[{x:400,y:400,r:80,ttl:5}],summons:[{hp:1,x:200,y:100,boost:3}],foxRelease:5,foxOrbs:{count:3,initial:3,ttl:5},foxClone:{x:80,y:80,r:92,ttl:2}};
  const enemies=[{hp:4,x:500,y:300,foxCharm:2}];
  let effects=persistentFx([data],enemies,1000,'p');
- assert.equal(effects.filter(e=>e.art==='foxFire').length,3);assert(effects.some(e=>e.art==='warriorWardA'&&e.y===91));assert(effects.some(e=>e.art==='archerTrapA'&&e.range===80));assert(effects.some(e=>e.art==='foxCharmMarkA'));assert(effects.some(e=>e.art==='dreamResonanceA'));
+ assert.equal(effects.filter(e=>e.art==='foxFire').length,3);assert(effects.some(e=>e.art==='warriorSkillWard0'&&e.y===91));assert(effects.some(e=>e.art==='archerTrapA'&&e.range===80));assert(effects.some(e=>e.art==='foxCharmMarkA'));assert(effects.some(e=>e.art==='dreamResonanceA'));
  assert(!persistentFx([{...data,hp:0}],[],1000,'p').length);
  const layout=playerFxLayout({kind:'break',x:100,y:100,radius:120,facing:Math.PI/2},'warrior');assert(layout.y>100&&Math.abs(layout.x-100)<.001);
 });

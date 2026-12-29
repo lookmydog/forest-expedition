@@ -1,3 +1,5 @@
+import {WARRIOR_SKILL_KEY,WARRIOR_SKILL_CELL} from './warrior-skill-motion.mjs';
+import {WARRIOR_SMOOTH_KEY,WARRIOR_SMOOTH_CELL} from './warrior-smooth-motion.mjs';
 import {venomHidden,VENOM_PATTERNS} from './venom-serpent.mjs';
 import {STAR_PATTERNS} from './star-crown.mjs';
 import {WARDEN_PATTERNS} from './moon-warden.mjs';
@@ -29,6 +31,8 @@ export function loadVisuals(scene:Phaser.Scene){
  scene.load.image('forest-showcase-front','/art/battle/forest-showcase-front.webp');
  scene.load.spritesheet('forest-showcase-boss','/art/battle/forest-showcase-boss.webp',{frameWidth:FOREST_BOSS_CELL,frameHeight:FOREST_BOSS_CELL});
  scene.load.spritesheet('forest-showcase-hero','/art/battle/forest-showcase-hero.webp',{frameWidth:FOREST_HERO_CELL,frameHeight:FOREST_HERO_CELL});
+ scene.load.spritesheet(WARRIOR_SKILL_KEY,'/art/battle/warrior-skill-motion.webp',{frameWidth:WARRIOR_SKILL_CELL,frameHeight:WARRIOR_SKILL_CELL});
+ scene.load.spritesheet(WARRIOR_SMOOTH_KEY,'/art/battle/warrior-smooth-motion.webp',{frameWidth:WARRIOR_SMOOTH_CELL,frameHeight:WARRIOR_SMOOTH_CELL});
  scene.load.spritesheet('forest-showcase-mobs','/art/battle/forest-showcase-mobs.webp',{frameWidth:FOREST_MOB_CELL,frameHeight:FOREST_MOB_CELL});
  scene.load.spritesheet('treant-flower-motion','/art/battle/treant-flower-motion.webp',{frameWidth:144,frameHeight:144});
  for(let i=0;i<MOTION_SHEETS.length;i++)scene.load.spritesheet('actor-motion-'+i,'/art/battle/actor-motion-'+i+'.webp',{frameWidth:motionCell(i),frameHeight:motionCell(i)});
@@ -147,7 +151,7 @@ export class BattleVisuals {
    }
    const customBoss=type==='boss',customHero=type==='hero',customMob=type==='mob',summon=type==='summon';
    const face=o.pose?.facing??(o.telegraph?(stage==='frost'&&Number.isFinite(o.telegraph.angle)?o.telegraph.angle:Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x)):o.attackFacing)??o.facing??0;
-   const flip=patrol?.flip??(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15));
+   const flip=patrol?.flip??((key===WARRIOR_SMOOTH_KEY||key===WARRIOR_SKILL_KEY)?!!art.flip:(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15)));
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
    if(s.texture.key!==key||String(s.frame.name)!==String(frame))s.setTexture(key,frame);
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;

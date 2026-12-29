@@ -1,3 +1,4 @@
+import {WARRIOR_VFX_KEYS,warriorVfxLoop} from './warrior-skill-motion.mjs';
 import {isDreamSpiritBasic} from './summoner-visual.mjs';
 import {foxVisualLayout} from './fox-visual.mjs';
 import {archerShotArt,archerVisualTint,archerEffectProgress} from './archer-reach.mjs';
@@ -41,7 +42,8 @@ FX_ATLASES.push(['dreamSpiritShot','dreamSpiritDust'].flatMap(k=>['A','B','C','D
 FX_ATLASES.push(['catTwinInk','catReapInk','catTwinMark','catReapBreak'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['catChargeBlade','catChargeFan','catChargeFocus','catChargeFull'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['flowerChargePearl','flowerChargeGold','flowerChargePetals','flowerChargeBloom'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
-export const atlasCellSize=i=>i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
+FX_ATLASES.push([...WARRIOR_VFX_KEYS]);
+export const atlasCellSize=i=>i===39?112:i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -138,6 +140,7 @@ export function archerFlashPose(f,art,reduced=false){
 }
 const groundLoops={foxCloneBurstA:['foxCloneBurstA','foxCloneBurstA','foxCloneBurstA','foxCloneBurstA'],foxReleaseRingA:['foxReleaseRingB','foxReleaseRingC','foxReleaseRingB','foxReleaseRingC'],foxBindV2A:['foxBindV2B','foxBindV2C','foxBindV2B','foxBindV2C'],foxCharmMarkA:newSequences.foxCharmMarkA,moonVeilA:newSequences.moonVeilA,springWardA:newSequences.springWardA,dreamProtectA:newSequences.dreamProtectA,dreamDeployA:newSequences.dreamDeployA,eagleFocusA:['eagleFocusA','eagleFocusB','eagleFocusC','eagleFocusD'],iceWallA:['iceWallB','iceWallC'],mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:['archerTrapA','archerTrapA','archerTrapA','archerTrapA'],thornVolleyA:newSequences.thornVolleyA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
 export function sustainPose(art,t,ttl=Infinity,reduced=false){
+ if(art==='warriorRallyA'||art==='warriorSkillWard0'){const key=warriorVfxLoop(art==='warriorRallyA'?'Rally':'Ward',t,reduced);return {key,frame:fxFrame(key),size:1,alpha:Number.isFinite(ttl)?clamp(ttl/.45,0,1)*.86:.86,angle:0};}
  const seconds=Math.max(0,safe(t))/1000,cycle=seconds*(art==='moonField'||art==='moonDomainA'?5:art==='bloomFieldA'?3.5:art==='foxFire'?8:3),p=cycle%1,seq=groundLoops[art];
  const fade=Number.isFinite(ttl)?clamp(ttl/.45,0,1):1;
  const key=seq?seq[reduced?1:Math.floor(cycle)%seq.length]:art;
@@ -189,7 +192,7 @@ export function persistentFx(players,enemies,time,preferredId){
   if(p.moonField){const f=p.moonField;put('ground','moonDomainA',f.x,f.y,f.r*2.06,f.ttl,.82,0,f.r);}
   if(p.bloomField){const f=p.bloomField;put('ground','bloomFieldA',f.x,f.y,f.r*2.12,f.ttl,.85,0,f.r);}
   if(p.foxRelease>0)put('ground','foxReleaseRingA',p.x,p.y-22,148,p.foxRelease,.85);
-  if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))put('windup',p.job==='mage'?'mageWardA':p.job==='lancer'?'lanceParryA':'warriorWardA',p.x+(p.job==='warrior'?Math.cos(p.facing||0)*22:0),p.y-21+(p.job==='warrior'?Math.sin(p.facing||0)*12:0),99,p.shield,p.job==='mage'?.58:.76);
+  if(p.shield>0&&(!p.moonField||Math.hypot(p.x-p.moonField.x,p.y-p.moonField.y)>=p.moonField.r))put('windup',p.job==='mage'?'mageWardA':p.job==='lancer'?'lanceParryA':p.job==='warrior'?'warriorSkillWard0':'warriorWardA',p.x+(p.job==='warrior'?Math.cos(p.facing||0)*22:0),p.y-21+(p.job==='warrior'?Math.sin(p.facing||0)*12:0),99,p.shield,p.job==='mage'?.58:.76);
   for(const tr of p.traps||[])put('ground','archerTrapA',tr.x,tr.y,Math.max(62,tr.r*1.12),tr.ttl,.82,0,tr.r,p.job==='archer'?archerVisualTint('trap',tr.mods):undefined);
   if(p.foxDouble?.hp>0)put('ground','foxDoubleA',p.foxDouble.x,p.foxDouble.y-7,52,p.foxDouble.ttl,.28);
   if(p.foxFold){const c=p.foxFold;put('ground','foxBindV2A',c.x,c.y,54,c.until?c.until-time/1000:.3,.82,0,0,0xffcc76);}
