@@ -18,7 +18,7 @@ export const evolutions={
  [option('mana','星紋護盾','施盾回復 12 MP。',{mp:12}),option('pulse','魔力震盪','施盾時向外爆發魔法。',{burst:40,r:55})]
  ],
  archer:[
- [option('pierce','貫穿矢','箭矢可貫穿最多 3 名敵人。',{pierce:true}),option('venom','毒羽三連','命中附加持續毒傷。',{dot:12,duration:3})],
+ [option('pierce','貫穿矢','每支三連矢可貫穿最多 3 名敵人，依序 100%、90%、80%。',{pierce:true}),option('venom','毒羽三連','命中附加持續毒傷。',{dot:12,duration:3})],
  [option('stormrain','箭矢風暴','箭雨範圍更廣。',{r:64,damage:1.1}),option('pin','釘地箭雨','箭雨使敵人短暫停滯。',{stun:1.6})],
  [option('snare','藤蔓陷阱','陷阱加大，命中凍結 1.5 秒。',{r:35,freeze:1.5}),option('bomb','爆裂陷阱','陷阱高傷並施加灼傷。',{damage:1.5,dot:10,duration:3})],
  [option('escape','疾風後跳','後跳距離更遠，免傷延長。',{back:65,inv:.45}),option('scatter','散射後跳','後跳射擊貫穿更多敵人。',{pierce:true,r:25})]

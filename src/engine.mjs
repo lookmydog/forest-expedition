@@ -1,4 +1,5 @@
 import {BAT_CHARGE,batDamageFactor,batWeight,batShotCount,batInterval} from './summoner-basic-charge.mjs';
+import {ARCHER_CHARGE_SLOW,archerPierceWeight} from './archer-role-balance.mjs';
 import {ARCHER_CHARGE,basicChargeJob,archerChargeRange,archerChargeFactor,archerChargeWeight} from './archer-basic-charge.mjs';
 import {BASIC_CHARGE,chargeTier,chargeDamageFactor,chargePushAllowed,basicChargeEvent} from './warrior-basic-charge.mjs';
 import {bossSequenceBusy,advanceBossCadence} from './boss-rhythm.mjs';
@@ -1021,7 +1022,7 @@ export function step(g,seconds){
    if(q.delay>0){q.delay-=dt;if(q.delay>0)continue;}
    if(q.type==='foxfire'){const target=g.enemies.find(e=>e.id===q.target&&e.hp>0&&!venomHidden(e)&&sight(q.x,q.y,e.x,e.y,g.walls));if(target){[q.dx,q.dy]=unit(target.x-q.x,target.y-q.y);}}
    const distance=Math.min(q.left,q.speed*dt),steps=Math.max(1,Math.ceil(distance/9)),inc=distance/steps;
-   const contactOrder=(q.type==='archerChargeArrow'||q.kind==='summonCommandBird')?[...g.enemies].sort((a,b)=>(a.x-b.x)*q.dx+(a.y-b.y)*q.dy):g.enemies;
+   const contactOrder=(q.type==='archerChargeArrow'||q.kind==='summonCommandBird'||p.job==='archer'&&q.type==='arrow'&&q.pierce>1)?[...g.enemies].sort((a,b)=>(a.x-b.x)*q.dx+(a.y-b.y)*q.dy):g.enemies;
    for(let j=0;j<steps&&!q.done;j++){
     const nx=q.x+q.dx*inc,ny=q.y+q.dy*inc;
     if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,g.walls,4)){impactProjectile(q,p,q.x,q.y);q.done=true;break;}
@@ -1030,11 +1031,19 @@ export function step(g,seconds){
      if(e.hp<=0||e.ritual||mushroomAirborne(e)||kingHidden(e)||venomHidden(e)||q.hitIds.includes(e.id)||Math.hypot(e.x-nx,e.y-ny)>(e.kind==='boss'?33:21)+roseHitAssist(g.stage,e)+(e.ritualAnchor?CORE_HIT_ASSIST:0)+(q.type==='moonBlade'?10:q.type==='warriorWave'?BASIC_CHARGE.halfWidth:0)||!sight(nx,ny,e.x,e.y,g.walls))continue;
      if(q.type==='fire'||q.type==='foxfire'){impactProjectile(q,p,nx,ny);q.done=true;break;}
      const waveBefore=e.hp;
-     const chargedArrow=q.type==='archerChargeArrow',secondary=chargedArrow&&q.hitIds.length>0,weight=chargedArrow?archerChargeWeight(q.chargeTier,q.hitIds.length):q.kind==='summonCommandBird'?[1,.7,.5][Math.min(2,q.hitIds.length)]:1;
-     hit(e,p,q.damage*weight,q.kind||'attack',q.statScale,{x:nx-q.dx*10,y:ny-q.dy*10,...(secondary?{chargeSecondary:true}:{} )});
+     const chargedArrow=q.type==='archerChargeArrow',ordinaryArrow=p.job==='archer'&&q.type==='arrow'&&q.kind==='attack',volleyArrow=p.job==='archer'&&q.type==='arrow'&&q.kind==='triple',secondary=(chargedArrow||ordinaryArrow)&&q.hitIds.length>0;
+     const weight=chargedArrow?archerChargeWeight(q.chargeTier,q.hitIds.length):ordinaryArrow?archerPierceWeight('basic',q.hitIds.length):volleyArrow?archerPierceWeight('triple',q.hitIds.length):q.kind==='summonCommandBird'?[1,.7,.5][Math.min(2,q.hitIds.length)]:1;
+     // Legacy stats add flat weapon/level damage, so attenuate that component
+     // as well; V2 already multiplies the whole weighted arrow.
+     const statScale=!balanced(p)&&(chargedArrow||ordinaryArrow||volleyArrow)?(q.statScale??1)*weight:q.statScale;
+     hit(e,p,q.damage*weight,q.kind||'attack',statScale,{x:nx-q.dx*10,y:ny-q.dy*10,...(secondary?{chargeSecondary:true}:{} )});
      if(q.type==='batChargeBolt'&&e.hp<waveBefore)flash('batChargeImpact',e.x,e.y,0,p.id,{ttl:.30,tier:1,facing:q.angle});
      if(q.kind==='summonCommandBird'&&e.hp<waveBefore)flash('summonFeatherImpact',e.x,e.y,21,p.id,{ttl:.28,facing:q.angle});
-     if(chargedArrow&&e.hp<waveBefore)flash('archerChargeContact',e.x,e.y,0,p.id,{ttl:.25,tier:q.chargeTier,facing:q.angle});
+     if(chargedArrow&&e.hp<waveBefore){
+      const slowed=q.chargeTier===1&&chargePushAllowed(e);
+      if(slowed)e.slow=Math.max(e.slow||0,ARCHER_CHARGE_SLOW);
+      flash('archerChargeContact',e.x,e.y,0,p.id,{ttl:slowed?.42:.25,tier:q.chargeTier,facing:q.angle,slowed});
+     }
      if(q.type==='warriorWave'&&e.hp<waveBefore){
       if(q.chargeTier===2&&chargePushAllowed(e)){e.recoil={dx:q.dx,dy:q.dy,left:BASIC_CHARGE.push,time:.18};}
       flash('warriorWaveHit',e.x,e.y,0,p.id,{ttl:.3,tier:q.chargeTier,facing:q.angle});
@@ -1145,7 +1154,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
         }
         if(charged&&p.job==='archer'){
          pose(p,'draw',.30,0);
-         g.projectiles.push({type:'archerChargeArrow',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:charged===2?ARCHER_CHARGE.pierceSpeed:ARCHER_CHARGE.snipeSpeed,left:archerChargeRange(reach),delay:0,radius:0,damage:atk*archerChargeFactor(charged,p.cooldowns.attack),statScale:1,kind:'attack',chargeTier:charged,pierce:charged===2?3:1,hitIds:[],fromX:p.x,fromY:p.y});
+         g.projectiles.push({type:'archerChargeArrow',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:charged===2?ARCHER_CHARGE.pierceSpeed:ARCHER_CHARGE.snipeSpeed,left:archerChargeRange(reach),delay:0,radius:0,damage:atk*archerChargeFactor(charged,p.cooldowns.attack),statScale:1,kind:'attack',chargeTier:charged,pierce:charged===2?ARCHER_CHARGE.maxTargets:1,hitIds:[],fromX:p.x,fromY:p.y});
          flash('archerChargeLaunch',p.x,p.y,0,p.id,{ttl:.28,facing:p.facing,tier:charged});continue;
         }
        if(p.job==='lancer'){

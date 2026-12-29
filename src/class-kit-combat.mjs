@@ -1,3 +1,4 @@
+import {archerSnipeOpeningBonus} from './archer-role-balance.mjs';
 import {SUMMON_COMMAND_COST} from './summoner-command.mjs';
 import {ARCHER_REACH as AR,windGeometry,briarRadius,rainLanding,archerVisualTint} from './archer-reach.mjs';
 import {MAGE_REACH as MR} from './mage-reach.mjs';
@@ -132,10 +133,10 @@ export function kitCast(g,p,runtime,aim,ctx){
   show(point,r);return true;
  }
  if(kind==='starShift'){const before={x:p.x,y:p.y};move(p,point.x-p.x,point.y-p.y);if(timed(p,'guard',g)&&per(p,'m_kit_gate')){clear(p,'guard');stamp(p,'starGate',g);}show(p,40,{fromX:before.x,fromY:before.y});return true;}
- if(kind==='snipe'){const fxBefore=g.fx.length,e=line(runtime.r,AR.snipeWidth).find(e=>!e.ritual),target=e?{x:e.x,y:e.y}:rainLanding(p,{x:p.x+ax*runtime.r,y:p.y+ay*runtime.r},(x,y,r)=>blocked(x,y,g.walls,r));if(e){const threshold=250-10*per(p,'a_kit_eye')+(m.threshold||0)-(variantActive(p,'five_wind')&&p.procs.eagleFocus>0?15:0),factor=.7+.3*Math.max(0,Math.min(1,(distance(p,e)-100)/Math.max(1,threshold-100)));attack(e,damage*factor);}// Use the authoritative same-cast combo event, rather than guessing from a buff or
+ if(kind==='snipe'){const fxBefore=g.fx.length,e=line(runtime.r,AR.snipeWidth).find(e=>!e.ritual),target=e?{x:e.x,y:e.y}:rainLanding(p,{x:p.x+ax*runtime.r,y:p.y+ay*runtime.r},(x,y,r)=>blocked(x,y,g.walls,r));let weakPoint=false;if(e){const threshold=250-10*per(p,'a_kit_eye')+(m.threshold||0)-(variantActive(p,'five_wind')&&p.procs.eagleFocus>0?15:0),factor=.7+.3*Math.max(0,Math.min(1,(distance(p,e)-100)/Math.max(1,threshold-100))),opening=archerSnipeOpeningBonus(e);const landed=attack(e,damage*(factor+opening));weakPoint=!!landed&&opening>0;}// Use the authoritative same-cast combo event, rather than guessing from a buff or
   // re-evaluating the talent's trigger. A miss or too-close snipe keeps standard art.
   const starLinked=!!e&&g.fx.slice(fxBefore).some(f=>f.kind==='archerStar'&&f.owner===p.id&&f.target===e.id);
-  show(p,runtime.r,{toX:target.x,toY:target.y,pathRange:runtime.r,halfWidth:AR.snipeWidth,miss:!e,...(starLinked?{starLinked:true}:{})});return true;}
+  show(p,runtime.r,{toX:target.x,toY:target.y,pathRange:runtime.r,halfWidth:AR.snipeWidth,miss:!e,...(starLinked?{starLinked:true}:{}),...(weakPoint?{weakPoint:true}:{})});return true;}
  if(kind==='eagleFocus'){p.procs.eagleFocus=5+.15*rank+.2*per(p,'a_kit_focus')+(m.duration||0);stamp(p,'focus',g,p.procs.eagleFocus);p.archerFocusTint=archerVisualTint(kind,m);show(p,52);return true;}
  if(kind==='windPierce'){const {range,halfWidth}=windGeometry(per(p,'a_kit_wind'),m),es=line(range,halfWidth).slice(0,3);es.forEach((e,i)=>attack(e,damage*[1,.7,.5][i]));show(p,range,{pathRange:range,halfWidth});return true;}
  if(kind==='foxTail'){const halfWidth=87+(m.width||0)+(variantActive(p,'fox_split')?20:0);hitList(line(165,halfWidth).slice(0,3),p,damage,kind,hit);show(p,165,{halfWidth});return true;}
