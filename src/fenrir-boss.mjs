@@ -1,0 +1,66 @@
+// Stage 20 development encounter. No story unlock/reward until stages 16–19 exist.
+export const FENRIR_HUMAN=['霜狼突擊','裂霜爪','月弧狼爪','影步背刺','嗜血獵印'];
+export const FENRIR_WOLF=['巨爪直擊','霜息扇域','交錯裂爪','橫貫冰息','連環踏碎'];
+export const FENRIR_DIALOGUE=[
+ ['芬里爾','你也是途經此地的旅人嗎？這片雪原，不歡迎任何人。'],
+ ['旅人','我無意打擾你，但我必須通過這裡。'],
+ ['芬里爾','那就證明你有踏過冰雪的資格。打擾我的人……等著變成冰塊吧！']
+];
+export const FENRIR_THRESHOLD=.30,FENRIR_TRANSFORM=2.4,FENRIR_HEAD_ASSIST=32;
+export const fenrirBossPattern=p=>FENRIR_HUMAN.includes(p)||FENRIR_WOLF.includes(p);
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),angle=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x);
+const point=(x,y)=>({x:clamp(x,45,915),y:clamp(y,55,585)});
+const circle=(x,y,radius)=>({x,y,radius});
+const line=(a,b,halfWidth)=>({...a,shape:'strip',angle:angle(a,b),radius:Math.hypot(b.x-a.x,b.y-a.y),halfWidth});
+const sector=(a,b,radius,halfAngle)=>({...a,shape:'sector',angle:angle(a,b),radius,halfAngle});
+export function makeFenrirBoss(hp=4200){return {id:'fenrir-stage20',kind:'boss',fenrirBoss:true,fenrirForm:'human',x:480,y:150,hp,maxHp:hp,cd:1.1,slow:0,armor:0,frozen:0,pattern:0,fenrirCycle:0,fenrirHealed:0,facing:Math.PI/2};}
+export const fenrirHpFloor=e=>e.fenrirBoss&&e.fenrirForm!=='wolf'?Math.ceil(e.maxHp*FENRIR_THRESHOLD):0;
+export const fenrirDamageScale=p=>({[FENRIR_HUMAN[0]]:.56,[FENRIR_HUMAN[1]]:.75,[FENRIR_HUMAN[2]]:.95,[FENRIR_HUMAN[3]]:.88,[FENRIR_HUMAN[4]]:.7,[FENRIR_WOLF[0]]:.92,[FENRIR_WOLF[1]]:1.05,[FENRIR_WOLF[2]]:.88,[FENRIR_WOLF[3]]:1.1,[FENRIR_WOLF[4]]:.70}[p]??1);
+function warning(e,pattern,zones,total,extra={}){e.telegraph={...zones[0],extra:zones.slice(1),pattern,remaining:total,total,...extra};e.facing=zones[0].angle??e.facing;}
+const head=(e,side='top')=>{e.fenrirSide=side;Object.assign(e,side==='right'?{x:805,y:320}:{x:480,y:155});};
+function dashWarning(e,t,segment=0,sign=1){
+ const to=point(t.x+(segment===0?sign*135:segment===1?-sign*170:sign*140),t.y+(segment===0?-80:segment===1?45:100));
+ warning(e,FENRIR_HUMAN[0],[line({x:e.x,y:e.y},to,48)],segment===0?.92:.58,{segment,sign,to});
+}
+function start(e,t){
+ const wolf=e.fenrirForm==='wolf',i=e.fenrirCycle++%5,pattern=(wolf?FENRIR_WOLF:FENRIR_HUMAN)[i];
+ if(!wolf){
+  if(i===0){dashWarning(e,t,0,t.x>=e.x?1:-1);return;}
+  if(i===1){const a=angle(e,t),origin={x:e.x,y:e.y};warning(e,pattern,[-.36,0,.36].map(d=>line(origin,{x:origin.x+Math.cos(a+d)*470,y:origin.y+Math.sin(a+d)*470},24)),.90);return;}
+  if(i===2){warning(e,pattern,[sector({x:e.x,y:e.y},t,245,Math.PI*75/180)],1.03);return;}
+  if(i===3){const a=Number.isFinite(t.facing)?t.facing:angle(e,t),to=point(t.x-Math.cos(a)*65,t.y-Math.sin(a)*65);e.fenrirAfterimage={x:e.x,y:e.y,ttl:.8};Object.assign(e,to);warning(e,pattern,[circle(to.x,to.y,88)],.86);return;}
+  e.fenrirSiphon=5;warning(e,pattern,[sector({x:e.x,y:e.y},t,175,Math.PI*.40)],.9);return;
+ }
+ head(e,i===3?'right':'top');
+ if(i===0){const side=t.x>=480?1:-1,x=480+side*195;warning(e,pattern,[line({x,y:75},{x,y:505},62)],1.08,{paw:side});return;}
+ if(i===1){warning(e,pattern,[sector({x:e.x,y:e.y+30},{x:e.x,y:610},490,Math.PI*54/180)],1.22);return;}
+ if(i===2){const zones=[];for(const side of [-1,1])for(let j=0;j<3;j++){const x=480+side*(200+j*66);zones.push(line({x,y:170},{x:clamp(x-side*410,55,905),y:620},19));}warning(e,pattern,zones,1.18);return;}
+ if(i===3){warning(e,pattern,[line({x:e.x-35,y:e.y},{x:35,y:e.y},96)],1.12);return;}
+ const paw=t.x<480?-1:1;warning(e,pattern,[circle(480+paw*230,390,143)],.84,{paw,segment:0});
+}
+// Enemy strike callback is the same authoritative damage and invulnerability
+// path as every other boss. All warnings supply the exact zones to that callback.
+function siphon(e,loss,flash){if(e.fenrirForm!=='human'||!(e.fenrirSiphon>0)||!(loss>0))return;const cap=Math.floor(e.maxHp*.05),heal=Math.min(Math.max(0,cap-e.fenrirHealed),e.maxHp-e.hp,Math.floor(loss*.45));if(heal>0){e.hp+=heal;e.fenrirHealed+=heal;flash('heal',e.x,e.y-30,35,e.id,{ttl:.75,text:'+'+heal});}}
+export function tickFenrirBoss(e,dt,target,strike,flash){
+ if(!e.fenrirBoss||e.hp<=0||!target)return;
+ for(const k of ['hit','attackPose','stagger','armor','frozen','slow','foxVulnerable','interruptLock'])e[k]=Math.max(0,(e[k]||0)-dt);e.fenrirSiphon=Math.max(0,(e.fenrirSiphon||0)-dt);
+ if(e.fenrirAfterimage){e.fenrirAfterimage.ttl-=dt;if(e.fenrirAfterimage.ttl<=0)delete e.fenrirAfterimage;}
+ if(e.fenrirForm==='human'&&e.hp<=fenrirHpFloor(e)){e.fenrirForm='transform';e.awakenTime=FENRIR_TRANSFORM;e.fenrirTransition=FENRIR_TRANSFORM;e.fenrirSiphon=0;e.recovery=0;e.dotUntil=0;e.telegraph=null;e.fenrirDash=null;e.fenrirCast=null;flash('fenrirTransform',e.x,e.y,130,e.id,{ttl:FENRIR_TRANSFORM});return;}
+ if(e.fenrirForm==='transform'){e.fenrirTransition=Math.max(0,e.fenrirTransition-dt);e.awakenTime=e.fenrirTransition;if(e.fenrirTransition<=1e-6){e.fenrirForm='wolf';e.phase2=true;e.fenrirCycle=0;head(e);e.cd=1.2;e.awakenTime=0;}return;}
+ if(e.fenrirDash){const d=e.fenrirDash;d.age=Math.min(d.total,d.age+dt);const f=d.age/d.total,old={x:e.x,y:e.y};e.x=d.from.x+(d.to.x-d.from.x)*f;e.y=d.from.y+(d.to.y-d.from.y)*f;
+  if(Math.hypot(e.x-old.x,e.y-old.y)>0)siphon(e,strike(e,[line(old,{x:e.x,y:e.y},48),circle(e.x,e.y,35)],FENRIR_HUMAN[0],{secondary:true,noFx:true,hitIds:d.hitIds}),flash);
+  if(f>=1){delete e.fenrirDash;if(d.segment<2)dashWarning(e,target,d.segment+1,d.sign);else{e.recovery=.9;e.cd=1.1;}}return;}
+ if(e.fenrirCast){e.fenrirCast.left-=dt;if(e.fenrirCast.left<=0){const q=e.fenrirCast;delete e.fenrirCast;
+  if(q.pattern===FENRIR_WOLF[4]&&q.segment<2){const paw=-q.paw;warning(e,q.pattern,[circle(480+paw*230,390,143)],.65,{paw,segment:q.segment+1});}
+  else{e.recovery=e.fenrirForm==='wolf'?1.55:.85;e.cd=e.recovery;}
+ }return;}
+ if(e.recovery>0){e.recovery=Math.max(0,e.recovery-dt);e.cd=Math.max(0,e.cd-dt);return;}
+ if(!e.telegraph){e.cd=Math.max(0,(e.cd||0)-dt);if(e.cd>0)return;if(e.fenrirForm==='human'&&Math.hypot(target.x-e.x,target.y-e.y)>215&&e.fenrirCycle%5>=2&&e.fenrirCycle%5!==3&&(e.fenrirApproach||0)<.95){e.fenrirApproach=(e.fenrirApproach||0)+dt;const a=angle(e,target);Object.assign(e,point(e.x+Math.cos(a)*210*dt,e.y+Math.sin(a)*210*dt));return;}e.fenrirApproach=0;start(e,target);return;}
+ const q=e.telegraph;q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>1e-6)return;
+ const {extra,...z}=q,zones=[z,...(extra||[])];delete e.telegraph;
+ if(q.pattern===FENRIR_HUMAN[0]){e.fenrirDash={from:{x:e.x,y:e.y},to:q.to,age:0,total:.22,segment:q.segment,sign:q.sign,hitIds:[]};flash('fenrirStrike',z.x,z.y,z.radius,e.id,{...z,pattern:q.pattern,ttl:.40});return;}
+ const loss=strike(e,zones,q.pattern,{secondary:true,noFx:true});
+ siphon(e,loss,flash);
+ e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment};
+ for(const a of zones)flash('fenrirStrike',a.x,a.y,a.radius,e.id,{...a,pattern:q.pattern,ttl:.65});
+}

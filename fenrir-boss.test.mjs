@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createFenrirBossPreview,step,setInput,stages} from './src/engine.mjs';
+import {attackContains} from './src/attack-geometry.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss} from './src/fenrir-boss.mjs';
+const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
+const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
+test('preview only, no public stage or reinforcements; intro truly pauses',()=>{
+ const g=createFenrirBossPreview();assert.equal(stages.length,15);assert.equal(g.enemies.length,1);assert.equal(g.wave,1);assert.equal(g.terrain,null);
+ const before=JSON.stringify(g);tick(g,20);assert.equal(JSON.stringify(g),before);
+ g.fenrirIntro=false;g.players[0].inv=100;tick(g,400);assert.equal(g.enemies.length,1);
+});
+test('all five human patterns and five giant wolf patterns scheduled, exact strike zones',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:420,facing:-Math.PI/2};const observed=new Set(),strikes=[];const flash=()=>{};const strike=(boss,z,p,opt)=>{strikes.push({p,z,opt});return 0;};
+ for(let i=0;i<800;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);}
+ for(const a of FENRIR_HUMAN){assert(observed.has(a),a);assert(strikes.some(s=>s.p===a),a);}
+ e.hp=Math.ceil(e.maxHp*.30);tickFenrirBoss(e,.05,p,strike,flash);assert.equal(e.fenrirForm,'transform');assert.equal(e.fenrirSiphon,0);assert.equal(e.telegraph,null);
+ const hp=e.hp;for(let i=0;i<Math.ceil(FENRIR_TRANSFORM/.05)+1;i++)tickFenrirBoss(e,.05,p,strike,flash);assert.equal(e.fenrirForm,'wolf');assert.equal(e.hp,hp);assert.equal(e.phase2,true);
+ for(let i=0;i<850;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);}
+ for(const a of FENRIR_WOLF){assert(observed.has(a),a);assert(strikes.some(s=>s.p===a),a);}
+ const x=strikes.find(s=>s.p===FENRIR_WOLF[2]);assert.equal(x.z.length,6);assert(x.z.every(z=>z.shape==='strip'));
+ const horizontal=strikes.find(s=>s.p===FENRIR_WOLF[3]).z[0];assert(attackContains({x:80,y:320},horizontal));assert(!attackContains({x:80,y:500},horizontal));
+ const stomp=strikes.filter(s=>s.p===FENRIR_WOLF[4]).slice(0,3);assert.equal(stomp.length,3);assert.equal(stomp[0].z[0].x,stomp[2].z[0].x);assert.notEqual(stomp[0].z[0].x,stomp[1].z[0].x);
+});
+test('phase threshold cannot be skipped, no healing on transform, all 7 roles hit head not paws',()=>{
+ for(const job of jobs){const g=createFenrirBossPreview(job);g.fenrirIntro=false;const p=g.players[0],e=g.enemies[0];Object.assign(e,{hp:Math.ceil(e.maxHp*.3)+1,x:480,y:155,cd:999});Object.assign(p,{x:480,y:235,facing:-Math.PI/2});
+  setInput(g,p.id,{action:'attack',aimX:480,aimY:155});tick(g,20);assert.equal(e.hp,1260,job);assert.equal(e.fenrirForm,'transform',job);
+  const hp=e.hp;tick(g,55);assert.equal(e.fenrirForm,'wolf');assert.equal(e.hp,hp);
+  e.cd=999;Object.assign(p,{x:675,y:200,facing:-Math.PI/2});p.cooldowns.attack=0;setInput(g,p.id,{action:'attack',aimX:675,aimY:100});tick(g,20);assert.equal(e.hp,hp,job+' paw');
+  Object.assign(p,{x:480,y:235,facing:-Math.PI/2});p.cooldowns.attack=0;setInput(g,p.id,{action:'attack',aimX:480,aimY:155});tick(g,20);assert(e.hp<hp,job+' head');
+ }
+});
+test('bounded lifesteal only from real damage, never on miss',()=>{
+ const e=makeFenrirBoss(1000);e.hp=700;e.fenrirCycle=4;e.cd=0;const p={x:480,y:230};let hit=0;
+ for(let i=0;i<25;i++)tickFenrirBoss(e,.05,p,()=>hit,()=>{});assert.equal(e.hp,700);
+ e.fenrirCycle=4;e.cd=0;e.recovery=0;e.fenrirCast=null;hit=200;
+ for(let i=0;i<25;i++)tickFenrirBoss(e,.05,p,()=>hit,()=>{});assert.equal(e.hp,750);assert.equal(e.fenrirHealed,50);
+ e.fenrirCycle=4;e.cd=0;e.recovery=0;e.fenrirCast=null;
+ for(let i=0;i<25;i++)tickFenrirBoss(e,.05,p,()=>hit,()=>{});assert.equal(e.hp,750);
+});
+test('defeating the development preview gives no story credit or loot',()=>{
+ const g=createFenrirBossPreview();g.fenrirIntro=false;const p=g.players[0],profile=JSON.stringify(p.profile);g.enemies[0].hp=0;tick(g);assert.equal(g.phase,'won');assert.equal(JSON.stringify(p.profile),profile);assert.deepEqual(g.enemies,[]);
+});
+test('status timers expire; recovery lasts its authored time',()=>{
+ const g=createFenrirBossPreview();g.fenrirIntro=false;const e=g.enemies[0];Object.assign(e,{recovery:1.5,cd:1.5,armor:.5,frozen:.5,slow:.5,foxVulnerable:.5,hit:.1});tick(g,10);
+ assert(e.recovery>.98&&e.recovery<1.02);assert(e.armor<1e-8);assert(e.frozen<1e-8);assert(e.slow<1e-8);assert(e.foxVulnerable<1e-8);assert.equal(e.hit,0);
+});

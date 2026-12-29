@@ -11,7 +11,8 @@
     "test": "node --test",
     "deploy": "npm run build && wrangler deploy",
     "preview:cloudflare": "npm run build && wrangler preview",
-    "balance": "node scripts/balance-baseline.mjs"
+    "balance": "node scripts/balance-baseline.mjs",
+    "build:fenrir-boss-lab": "vite build --mode fenrir-boss-lab && node scripts/offline.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0",
