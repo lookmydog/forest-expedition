@@ -21,8 +21,8 @@ test('floats drift and fade without modifying hit events; reduced motion stays s
  const first=combatFloat(f),late=combatFloat({...f,ttl:.05});assert(late.rise>first.rise);assert(late.alpha<first.alpha);
  assert.equal(combatFloat(f,true).rise,0);assert.deepEqual(f,before);
  const rows=numberLayout(Array.from({length:90},(_,i)=>({...f,x:i*40,kind:i===50?'hurt':'damage',text:i===50?'−8':'1'})),{cheap:true});
- assert.equal(rows.length,18);assert.equal(rows[0].style,'hurt');
- const crowded=numberLayout(Array(80).fill(f));assert.equal(crowded.length,4);assert.equal(new Set(crowded.map(x=>x.x+':'+x.y)).size,4);
+ assert(rows.length<=18);assert.equal(rows[0].style,'hurt');
+ const crowded=numberLayout(Array(80).fill(f));assert.equal(crowded.length,1);assert.equal(crowded[0].x,numberLayout([f])[0].x);
 });
 test('ink frame IDs preserve bounds; critical and incoming hit have separate artwork',()=>{
  assert.equal(inkFrame('hit','hitSpark',{crit:true}),5);assert.equal(inkFrame('hit','playerImpact'),8);
@@ -46,11 +46,37 @@ test('V2 brush numbers have a quick launch, overshoot, settle, late fade, and st
  assert(existsSync('public/art/battle/ink-digits.png'));assert(existsSync('public/art/battle/ink-digits.xml'));
 });
 
-test('multihit, shield, critical and adjacent target bounds never overlap across the world',()=>{
+test('crowded hits keep only naturally positioned text, with incoming damage first',()=>{
  for(const reduced of [false,true])for(const cheap of [false,true]){
   const events=[...Array.from({length:4},(_,i)=>({...base,x:460,y:250,kind:'damage',text:i===1?'爆擊 123':'32',target:'a'})),...Array.from({length:4},(_,i)=>({...base,x:480,y:255,kind:'damage',text:i===0?'護盾 −42':'108',target:'b'})),{...base,x:480,y:263,kind:'hurt',text:'−6',shielded:true,target:'p'}];
-  const out=numberLayout(events,{reduced,cheap});assert(out.length>=7);assert(out.some(x=>x.style==='shield'));assert(out.some(x=>x.style==='shieldHurt'));
-  const boxes=out.map(x=>floatBounds(x));
-  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];assert(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);}
+  const out=numberLayout(events,{reduced,cheap});assert.equal(out.length,1);assert.equal(out[0].style,'shieldHurt');
+  const only=numberLayout(events.slice(0,8),{reduced,cheap});assert.equal(only.length,1);assert.equal(only[0].style,'critical');
+  const natural=numberLayout([events[1]],{reduced,cheap});assert.deepEqual(only,natural);
  }
+});
+test('each new hit must wait a full 200ms before replacing an overlapping displayed hit',()=>{
+ const hit=(text,born,x=460,target='a',now=1)=>({kind:'damage',text,x,y:250,target,ttl:.7-(now-born),visualDuration:.7});
+ const old=hit('21',.7),early=hit('99',.899),next=hit('33',.9);
+ assert.deepEqual(numberLayout([old,early],{time:1}).map(e=>e.text),['21']);
+ assert.deepEqual(numberLayout([old,next],{time:1}).map(e=>e.text),['33']);
+ const distant=hit('77',.899,720,'b');
+ assert.equal(numberLayout([old,distant],{time:1}).length,2);
+ const near=hit('88',.9,475,'b');assert.deepEqual(numberLayout([old,near],{time:1}).map(e=>e.text),['88']);
+});
+test('hidden hits never reappear late, even when earlier hits expire; timestamps stay stable',()=>{
+ const hidden=new Set(),hit=(text,born,now)=>({kind:'damage',text,x:460,y:250,target:'a',ttl:.7-now+born,visualDuration:.7});
+ const draw=(time,hits)=>numberLayout(hits.map(([text,born])=>hit(text,born,time)),{time,hidden}).map(e=>e.text);
+ assert.deepEqual(draw(1,[['12',.9],['24',.99]]),['12']);
+ assert.deepEqual(draw(1.38,[['12',.9],['24',.99],['36',1.2]]),['36']);
+ assert.deepEqual(draw(1.62,[['24',.99],['36',1.2]]),['36']);
+ assert.deepEqual(draw(1.91,[]),[]);assert.equal(hidden.size,0);
+});
+test('dense area spell yields fewer visible numbers independently of motion and preserves original events',()=>{
+ const events=Array.from({length:25},(_,i)=>({...base,x:400+i%5*15,y:300+Math.floor(i/5)*12,kind:'damage',text:String(10+i),target:'mob'+i}));
+ const before=structuredClone(events);
+ for(const reduced of [false,true]){
+  const out=numberLayout(events,{reduced});assert(out.length>0&&out.length<6);
+  for(const n of out){const f=events.find(e=>e.target===n.target);const [solo]=numberLayout([f],{reduced});assert.equal(n.x,solo.x);assert.equal(n.y,solo.y);}
+ }
+ assert.deepEqual(events,before);
 });
