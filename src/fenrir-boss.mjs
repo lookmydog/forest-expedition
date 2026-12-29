@@ -17,7 +17,7 @@ export function makeFenrirBoss(hp=4200){return {id:'fenrir-stage20',kind:'boss',
 export const fenrirHpFloor=e=>e.fenrirBoss&&e.fenrirForm!=='wolf'?Math.ceil(e.maxHp*FENRIR_THRESHOLD):0;
 export const fenrirDamageScale=p=>({[FENRIR_HUMAN[0]]:.56,[FENRIR_HUMAN[1]]:.75,[FENRIR_HUMAN[2]]:.95,[FENRIR_HUMAN[3]]:.88,[FENRIR_HUMAN[4]]:.7,[FENRIR_WOLF[0]]:.92,[FENRIR_WOLF[1]]:1.05,[FENRIR_WOLF[2]]:.88,[FENRIR_WOLF[3]]:1.1,[FENRIR_WOLF[4]]:.70}[p]??1);
 function warning(e,pattern,zones,total,extra={}){e.telegraph={...zones[0],extra:zones.slice(1),pattern,remaining:total,total,...extra};e.facing=zones[0].angle??e.facing;}
-const head=(e,side='top')=>{e.fenrirSide=side;Object.assign(e,side==='right'?{x:805,y:320}:{x:480,y:155});};
+const head=(e,side='top')=>{e.fenrirSide=side;Object.assign(e,side==='right'?{x:785,y:320}:{x:480,y:155});};
 function dashWarning(e,t,segment=0,sign=1){
  const to=point(t.x+(segment===0?sign*135:segment===1?-sign*170:sign*140),t.y+(segment===0?-80:segment===1?45:100));
  warning(e,FENRIR_HUMAN[0],[line({x:e.x,y:e.y},to,48)],segment===0?.92:.58,{segment,sign,to});
@@ -63,4 +63,14 @@ export function tickFenrirBoss(e,dt,target,strike,flash){
  siphon(e,loss,flash);
  e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment};
  for(const a of zones)flash('fenrirStrike',a.x,a.y,a.radius,e.id,{...a,pattern:q.pattern,ttl:.65});
+}
+
+// Preserve the ordinary portrait zoom; pan only when both the player and
+// the giant head fit the viewport. Paws and shoulders deliberately extend
+// outside the active camera, never the head at the start of phase two.
+export function fenrirBossCameraCenter(player,boss,width=480){
+ const half=width/2,usual=clamp(player.x,half,960-half);
+ if(!boss?.fenrirBoss||boss.hp<=0||boss.fenrirForm!=='wolf')return usual;
+ const x=boss.x+(boss.fenrirSide==='right'?35:0),margin=112,lo=Math.max(half,x+margin-half,player.x+24-half),hi=Math.min(960-half,x-margin+half,player.x-24+half);
+ return lo<=hi?clamp(usual,lo,hi):usual;
 }

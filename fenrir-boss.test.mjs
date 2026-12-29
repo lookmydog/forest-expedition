@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFenrirBossPreview,step,setInput,stages} from './src/engine.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('preview only, no public stage or reinforcements; intro truly pauses',()=>{
@@ -44,4 +44,10 @@ test('defeating the development preview gives no story credit or loot',()=>{
 test('status timers expire; recovery lasts its authored time',()=>{
  const g=createFenrirBossPreview();g.fenrirIntro=false;const e=g.enemies[0];Object.assign(e,{recovery:1.5,cd:1.5,armor:.5,frozen:.5,slow:.5,foxVulnerable:.5,hit:.1});tick(g,10);
  assert(e.recovery>.98&&e.recovery<1.02);assert(e.armor<1e-8);assert(e.frozen<1e-8);assert(e.slow<1e-8);assert(e.foxVulnerable<1e-8);assert.equal(e.hit,0);
+});
+
+test('portrait: fixed camera zoom fits giant head at entry and during a side breath when player is nearby',()=>{
+ const e=makeFenrirBoss();e.fenrirForm='wolf';e.x=480;e.y=155;assert.equal(fenrirBossCameraCenter({x:480},e),480);
+ e.fenrirSide='right';e.x=785;e.y=320;const x=fenrirBossCameraCenter({x:480},e);
+ assert(x+240>=820+112);assert(x-240<=480-24);assert(x<=720);
 });
