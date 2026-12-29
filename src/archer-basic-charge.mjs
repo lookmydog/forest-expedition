@@ -2,7 +2,7 @@ import {ARCHER_PIERCE,archerPierceWeight} from './archer-role-balance.mjs';
 // Archer's two releases are basic attacks, never the snipe or windPierce skill.
 // A bounded total damage budget includes all four possible piercing contacts.
 export const ARCHER_CHARGE=Object.freeze({minRange:445,rangeBonus:45,rangeCap:515,snipeSpeed:1160,pierceSpeed:1050,maxTargets:ARCHER_PIERCE.charged.length,weights:ARCHER_PIERCE.charged});
-export const basicChargeJob=job=>job==='warrior'||job==='archer'||job==='summoner'||job==='fox'||job==='mage';
+export const basicChargeJob=job=>job==='warrior'||job==='archer'||job==='summoner'||job==='fox'||job==='mage'||job==='cat';
 export const archerChargeRange=reach=>Math.min(ARCHER_CHARGE.rangeCap,Math.max(ARCHER_CHARGE.minRange,reach+ARCHER_CHARGE.rangeBonus));
 export function archerChargeFactor(tier,cd){
  const interval=Math.max(.1,cd),hold=tier===2?2:1;

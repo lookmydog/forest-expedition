@@ -23,6 +23,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='batChargeFire')return 'dreamBolt';
  if(f.kind==='batChargeBeam')return 'lightning';
  if(f.kind==='basicChargeReady')return f.tier===2?'combo':'charge';
+ if(f.kind==='catChargeRelease')return f.tier===2?'moonBurst':'moonSlash';
  if(f.kind==='warriorWaveLaunch')return f.tier===2?'heavy':'sword';
  if(f.kind==='archerChargeLaunch')return f.tier===2?'break':'bow';
  if(f.kind==='combo'&&f.text?.includes('完美閃避'))return 'perfectDodge';
