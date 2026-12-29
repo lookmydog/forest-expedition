@@ -1,3 +1,4 @@
+import {catChargeOutline,catChargeFallback} from './cat-basic-charge.mjs';
 import {CAT_SLASH_KINDS,catSlashFallback} from './cat-slash-visual.mjs';
 import {summonVisual,summonLinks,summonStatus,isDreamSpiritBasic,isDreamSpiritContact} from './summoner-visual.mjs';
 import {mageWardActive} from './mage-basic-charge.mjs';
@@ -1119,6 +1120,14 @@ class Arena extends Phaser.Scene{
    g.fillStyle(0xe8fcff,a*.9).fillCircle(xx,yy,2);
   }
   label(x,y-62,(f.tier===2?'靈甲':'聚靈')+(f.mp>0?' MP +'+Math.round(f.mp*10)/10:' MP 已滿／回魔上限'),f.tier===2?'#ffe2a5':'#c9f5ff','14px');
+  continue;
+ }
+ if(f.kind==='catChargeRelease'){
+  const fade=Math.min(1,(1-effectProgress(f))*3.4);
+  if(playerRangeVisible(controlPrefs,f,state.players)){
+   const points=catChargeOutline(f);g.lineStyle(1.5,0xd7e9cf,fade*.75);g.beginPath();points.forEach((q:any,i:number)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.closePath();g.strokePath();
+  }
+  for(const l of this.paint.catCharge(f))for(const stroke of catChargeFallback(f,l)){g.lineStyle(stroke.width,stroke.color,l.opacity*.9);g.beginPath();stroke.points.forEach((q:any,i:number)=>i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y));g.strokePath();}
   continue;
  }
  const showRange=playerRangeVisible(controlPrefs,f,state.players),rangeKind=playerRangeKind(f,state.players);

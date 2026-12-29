@@ -32,6 +32,12 @@ export function basicChargeForeground(g:G,v:Active,painted:boolean){
   g.lineStyle(10,v.color,.25+v.energy*.12).lineBetween(x-ax*len,y-ay*len,x+ax*len,y+ay*len);
   g.lineStyle(4.5,v.color,.92).lineBetween(x-ax*len,y-ay*len,x+ax*len,y+ay*len);
   g.lineStyle(1.8,v.core,.98).lineBetween(x-ax*len,y-ay*len,x+ax*len,y+ay*len);
+ }else if(v.kind==='moon'){
+  // Two small crescents gather at the hand, with no opaque magic circle.
+  const r=9+v.energy*4,a=v.facing;
+  g.lineStyle(5,v.color,.38).beginPath().arc(x,y,r,a-.98,a+.98).strokePath();
+  g.lineStyle(2.1,v.core,.96).beginPath().arc(x,y,r,a-1.08,a+1.08).strokePath();
+  if(v.tier===2)g.lineStyle(2,v.core,.72).beginPath().arc(x-4*v.sign,y+3,r+6,a-1,a+.78).strokePath();
  }else if(v.kind==='feather'){
   const ax=Math.cos(v.weaponAngle),ay=Math.sin(v.weaponAngle),len=12+v.energy*5,tx=x+ax*len,ty=y+ay*len;
   g.lineStyle(7,v.color,.24+v.energy*.13).lineBetween(x-ax*len,y-ay*len,tx,ty);
@@ -46,7 +52,7 @@ export function basicChargeForeground(g:G,v:Active,painted:boolean){
   if(v.kind==='spirit'){
    diamond(g,p.x,p.y,p.size,v.core,p.alpha,true);
    g.fillStyle(v.color,p.alpha*.30).fillCircle(p.x,p.y,p.size*2);
-  }else if(v.kind==='blade'){
+  }else if(v.kind==='blade'||v.kind==='moon'){
    g.lineStyle(3.4,v.color,p.alpha*.63).lineBetween(p.x+p.dx*10,p.y+p.dy*10,p.x,p.y);
    g.lineStyle(1.6,v.core,p.alpha).lineBetween(p.x+p.dx*6,p.y+p.dy*6,p.x,p.y);
   }else{

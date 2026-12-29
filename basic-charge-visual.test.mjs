@@ -7,7 +7,7 @@ import {forestHeroFrame} from './src/forest-showcase.mjs';
 import {createTrainingGame} from './src/training-room.mjs';
 import {freshProfile,step,setInput} from './src/engine.mjs';
 const actor=(job,elapsed=0)=>({job,id:'p',x:500,y:320,hp:100,facing:0,basicCharge:{elapsed}});
-const jobs=['warrior','archer','summoner','fox','mage'];
+const jobs=['warrior','archer','summoner','fox','mage','cat'];
 test('all three charged jobs have stage-specific artwork, hue, and valid status geometry',()=>{
  for(const job of jobs){
   assert(basicChargeJob(job));
@@ -16,9 +16,9 @@ test('all three charged jobs have stage-specific artwork, hue, and valid status 
   assert.notEqual(first.color,second.color);assert.notEqual(first.art,second.art);
   assert(first.haloWidth<second.haloWidth&&second.haloWidth<90);assert(second.focusSize<50);
   assert(fxFrame(first.art));assert(fxFrame(second.art));assert(fxFrame(first.ground));
-  assert.equal(first.focusX,job==='warrior'?478:['summoner','fox','mage'].includes(job)?525:533);assert(first.focusY<320);assert.equal(first.particles.length,9);
+  assert.equal(first.focusX,job==='warrior'?478:['summoner','fox','mage','cat'].includes(job)?525:533);assert(first.focusY<320);assert.equal(first.particles.length,9);
  }
- assert.equal(new Set(jobs.map(j=>basicChargePalette(j).kind)).size,3);
+ assert.equal(new Set(jobs.map(j=>basicChargePalette(j).kind)).size,4);
 });
 test('hold geometry is relative to current actor coordinates, not a stale charge location',()=>{
  const p=actor('summoner',1.4),before=basicChargeVisual(p,1300);Object.assign(p,{x:620,y:450,facing:Math.PI});
@@ -30,7 +30,7 @@ test('release/cancel/death/disconnection never leaves a false ready visual; unsu
  for(const extra of [{hp:0},{disconnected:true},{dodge:{}},{cast:{}},{chargeMotion:{}},{basicCharge:null},{basicCharge:{elapsed:2,release:{}}}]){
   assert.equal(basicChargeVisual({...p,...extra},900),null);
  }
- for(const j of ['cat','flower','lancer','fenrir'])assert.equal(basicChargeVisual(actor(j,2),900),null);
+ for(const j of ['flower','lancer','fenrir'])assert.equal(basicChargeVisual(actor(j,2),900),null);
 });
 test('reduced motion stays static; cheap mode bounds particles and uses same readiness; pulse derives from real event',()=>{
  const p=actor('archer',2),event={kind:'basicChargeReady',tier:2,ttl:.14,visualDuration:.28};

@@ -3,6 +3,7 @@
 import {basicChargeJob} from './archer-basic-charge.mjs';
 import {chargeTier} from './warrior-basic-charge.mjs';
 const colors=Object.freeze({
+ cat:Object.freeze({first:0xbad9ff,second:0xd4a9fb,firstCore:0xe5f6ff,secondCore:0xffebc2,firstArt:'catChargeFocusA',secondArt:'catChargeFullA',ground:'catChargeFocusA',kind:'moon'}),
  mage:Object.freeze({first:0x7fd8ef,second:0xf8d68e,firstCore:0xd7f9ff,secondCore:0xfff4c5,firstArt:'mageMagmaSigilA',secondArt:'mageWardA',ground:'mageWardB',kind:'spirit'}),
  warrior:Object.freeze({first:0xb8e7f3,second:0xffce73,firstCore:0xf4fdff,secondCore:0xfff1bd,firstArt:'warriorWaveSilverA',secondArt:'warriorWaveGoldA',ground:'warriorRallyA',kind:'blade'}),
  archer:Object.freeze({first:0xffcb79,second:0x83efd6,firstCore:0xfff2bd,secondCore:0xe0ffed,firstArt:'archerChargeSnipeA',secondArt:'archerChargePierceA',ground:'eagleFocusA',kind:'feather'}),
@@ -18,7 +19,7 @@ export function basicChargeVisual(player,time,readyEvent=null,quiet=false,cheap=
  const facing=Number.isFinite(player.facing)?player.facing:0,sign=Math.cos(facing)<-.15?-1:1;
  // All hero sheets flip horizontally. Keep the focus just beyond the hand,
  // instead of masking the face while the player points north or south.
- const x=player.x,y=player.y,focusX=x+sign*(p.kind==='blade'?-22:p.kind==='spirit'?25:33),focusY=y-(p.kind==='blade'?37:p.kind==='spirit'?17:24)+Math.sin(facing)*3;
+ const x=player.x,y=player.y,focusX=x+sign*(p.kind==='blade'?-22:p.kind==='spirit'||p.kind==='moon'?25:33),focusY=y-(p.kind==='blade'?37:p.kind==='spirit'||p.kind==='moon'?17:24)+Math.sin(facing)*3;
  const weaponAngle=p.kind==='blade'?Math.atan2(-.82,-sign*.70):facing;
  const progress=clamp(tier===2?1:tier===1?elapsed-1:elapsed),energy=clamp(elapsed/2);
  const t=quiet?0:(Number.isFinite(time)?time:0)*.001;
@@ -30,5 +31,5 @@ export function basicChargeVisual(player,time,readyEvent=null,quiet=false,cheap=
   const r=(26+energy*14)*(1-travel)+6,xx=focusX+Math.cos(angle)*r,yy=focusY+Math.sin(angle)*r*.78;
   particles.push({x:xx,y:yy,dx:Math.cos(angle),dy:Math.sin(angle)*.78,size:(2.8+energy*1.7)*(.65+.35*travel),alpha:quiet?.76:.52+.46*Math.sin(Math.PI*travel)});
  }
- return {job:player.job,x,y,focusX,focusY,facing,weaponAngle,sign,tier,elapsed,progress,energy,pulse,color,core,first:p.first,second:p.second,ground:p.ground,art:second?p.secondArt:p.firstArt,kind:p.kind,particles,haloWidth:67+14*energy,haloHeight:25+5*energy,focusSize:27+12*energy};
+ return {job:player.job,x,y,focusX,focusY,facing,weaponAngle,sign,tier,elapsed,progress,energy,pulse,color,core,first:p.first,second:p.second,ground:p.ground,art:player.job==='cat'?(second?'catChargeFull':'catChargeFocus')+'ABCD'[quiet?1:Math.floor(t*5)%4]:second?p.secondArt:p.firstArt,kind:p.kind,particles,haloWidth:67+14*energy,haloHeight:25+5*energy,focusSize:27+12*energy};
 }

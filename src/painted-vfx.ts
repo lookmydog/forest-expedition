@@ -1,3 +1,4 @@
+import {catChargeVisual} from './cat-basic-charge.mjs';
 import {catSlashVisual} from './cat-slash-visual.mjs';
 import {summonVisual,summonShot} from './summoner-visual.mjs';
 import {archerChargeShot} from './archer-basic-charge.mjs';
@@ -144,6 +145,10 @@ export class PaintedVfx {
  }
  // Consume the same fixed phases as the skill guide. Return only layers
  // denied by the bounded GPU pool, so gameplay can draw a small fallback.
+ catCharge(f:any){
+  const layers=catChargeVisual(f,effectProgress(f),this.reduced.matches);if(!layers)return [];
+  return layers.filter(l=>!this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));
+ }
  catSlash(f:any,job:string){
   const layers=catSlashVisual(f,job,effectProgress(f),this.reduced.matches);if(!layers)return [];
   return layers.filter(l=>!this.draw(l.role==='strike'?'ground':'impact',l.art,l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));
@@ -163,7 +168,7 @@ export class PaintedVfx {
  }
  basicCharge(v:any){
   const a=this.draw('ground',v.ground,v.x,v.y+6,1,.49+.21*v.energy,0,undefined,v.color,undefined,{width:v.haloWidth,height:v.haloHeight});
-  const aspect=v.kind==='spirit'?{width:v.focusSize,height:v.focusSize}:v.kind==='blade'?{width:v.focusSize*.86,height:v.focusSize*1.26}:{width:v.focusSize*1.25,height:v.focusSize*.52};
+  const aspect=v.kind==='spirit'||v.kind==='moon'?{width:v.focusSize,height:v.focusSize}:v.kind==='blade'?{width:v.focusSize*.86,height:v.focusSize*1.26}:{width:v.focusSize*1.25,height:v.focusSize*.52};
   const focus=this.draw('windup',v.art,v.focusX,v.focusY,1,.86,v.kind==='spirit'?0:v.weaponAngle,undefined,v.core,undefined,aspect);return a||focus;
  }
  summonCast(f:any,job?:string){const art=summonVisual(f,effectProgress(f),job);if(!art)return false;let drawn=false;
