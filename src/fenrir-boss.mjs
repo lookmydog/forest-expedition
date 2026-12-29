@@ -1,4 +1,4 @@
-// Stage 20 development encounter. No story unlock/reward until stages 16–19 exist.
+// Stage 20 public boss trial. No story unlock or rewards until stages 16–19 exist.
 export const FENRIR_HUMAN=['霜狼突擊','裂霜爪','月弧狼爪','影步背刺','嗜血獵印'];
 export const FENRIR_WOLF=['巨爪直擊','霜息扇域','交錯裂爪','橫貫冰息','連環踏碎'];
 export const FENRIR_DIALOGUE=[
@@ -28,25 +28,48 @@ function dashWarning(e,t,segment=0,sign=1){
 // Each new lane comes from the opposite or re-aimed paw, so the player
 // must reposition rather than camp a single safe spot.
 export const fenrirClawCombo=p=>p===FENRIR_WOLF[0]||p===FENRIR_WOLF[2];
-function directClawWarning(e,segment,sequenceSide){
- const paw=segment===1?-sequenceSide:sequenceSide,x=480+paw*195;
- const offset=segment===0?-paw*150:segment===1?-paw*235:paw*170;
- const z=line({x,y:75},{x:x+offset,y:535},62);
- warning(e,FENRIR_WOLF[0],[z],segment===0?1.08:1.0,{paw,segment,sequenceSide,clawAngle:z.angle});
+// Each of the three strikes freshly targets the player. The red danger
+// geometry tracks while charging, then freezes with enough time for the
+// slowest base-speed class to walk sideways out of a 62-unit claw strip.
+export const FENRIR_CLAW_LOCK=.60;
+function directClawZones(t,segment,sequenceSide){
+ const paw=segment===1?-sequenceSide:sequenceSide;
+ // The third attack repositions the first paw slightly outward before
+ // striking in a fresh direction. The actual aim always crosses the target.
+ const origin={x:480+paw*(195+(segment===2?55:0)),y:75+(segment===2?20:0)};
+ const a=angle(origin,t),d=Math.hypot(t.x-origin.x,t.y-origin.y);
+ const r=Math.max(460,d+105),z=line(origin,{x:origin.x+Math.cos(a)*r,y:origin.y+Math.sin(a)*r},62);
+ return {zones:[z],paw,clawAngle:z.angle,clawOriginX:origin.x,clawOriginY:origin.y};
 }
-function crossClawWarning(e,segment,sequenceSide){
- // The whole six-lane lattice is translated and rotated as a rigid shape,
- // preserving the four true diamond safe pockets (37+ units clearance).
- const crossShift=segment===0?0:segment===1?sequenceSide*64:-sequenceSide*64;
+function crossClawZones(t,segment,sequenceSide){
+ // Translate the six-lane lattice as one rigid shape around the tracked
+ // player. Rotation preserves the four genuine diamond safe pockets.
+ const crossX=t.x,crossY=t.y,crossShift=crossX-480;
  const crossAngle=segment===0?0:segment===1?sequenceSide*Math.PI/12:-sequenceSide*Math.PI/10;
  const cos=Math.cos(crossAngle),sin=Math.sin(crossAngle);
- const turn=(x,y)=>({x:480+crossShift+(x-480)*cos-(y-400)*sin,y:400+(x-480)*sin+(y-400)*cos});
+ const turn=(x,y)=>({x:crossX+(x-480)*cos-(y-400)*sin,y:crossY+(x-480)*sin+(y-400)*cos});
  const zones=[];
  for(const side of [-1,1])for(const offset of [-160,0,160]){
-  const x=480+side*(240+offset);
-  zones.push(line(turn(x,160),turn(x-side*480,640),19));
+  const x=480+side*(240+offset);zones.push(line(turn(x,160),turn(x-side*480,640),19));
  }
- warning(e,FENRIR_WOLF[2],zones,segment===0?1.18:1.05,{segment,sequenceSide,crossShift,crossAngle});
+ return {zones,crossX,crossY,crossShift,crossAngle};
+}
+function clawGeometry(pattern,t,segment,sequenceSide){
+ return pattern===FENRIR_WOLF[0]?directClawZones(t,segment,sequenceSide):crossClawZones(t,segment,sequenceSide);
+}
+function clawWarning(e,pattern,t,segment,sequenceSide){
+ const {zones,...data}=clawGeometry(pattern,t,segment,sequenceSide);
+ const total=pattern===FENRIR_WOLF[0]?(segment===0?1.08:1.0):(segment===0?1.18:1.05);
+ warning(e,pattern,zones,total,{...data,segment,sequenceSide,clawLocked:false,aimX:t.x,aimY:t.y});
+}
+function trackClaw(e,q,target,dt){
+ if(!fenrirClawCombo(q.pattern)||q.clawLocked)return;
+ const {zones,...data}=clawGeometry(q.pattern,target,q.segment,q.sequenceSide);
+ // Update the same authoritative red warning and collision zones, never
+ // swap to another location at impact. Crossing the lock boundary samples
+ // the current target exactly once; the final 0.6s stays completely still.
+ Object.assign(q,zones[0],data,{extra:zones.slice(1),aimX:target.x,aimY:target.y,clawLocked:q.remaining-dt<=FENRIR_CLAW_LOCK+1e-8});
+ e.facing=zones[0].angle??e.facing;
 }
 function start(e,t){
  const wolf=e.fenrirForm==='wolf',i=e.fenrirCycle++%5,pattern=(wolf?FENRIR_WOLF:FENRIR_HUMAN)[i];
@@ -58,9 +81,9 @@ function start(e,t){
   e.fenrirSiphon=5;warning(e,pattern,[sector({x:e.x,y:e.y},t,175,Math.PI*.40)],.9);return;
  }
  head(e,i===3?'right':'top');
- if(i===0){directClawWarning(e,0,t.x>=480?1:-1);return;}
+ if(i===0){clawWarning(e,pattern,t,0,t.x>=480?1:-1);return;}
  if(i===1){warning(e,pattern,[sector({x:e.x,y:e.y+30},{x:e.x,y:610},490,Math.PI*54/180)],1.22);return;}
- if(i===2){crossClawWarning(e,0,t.x>=480?1:-1);return;}
+ if(i===2){clawWarning(e,pattern,t,0,t.x>=480?1:-1);return;}
  if(i===3){warning(e,pattern,[line({x:e.x-35,y:e.y},{x:35,y:e.y},96)],1.12);return;}
  const paw=t.x<480?-1:1;warning(e,pattern,[circle(480+paw*230,390,143)],.84,{paw,segment:0});
 }
@@ -77,20 +100,20 @@ export function tickFenrirBoss(e,dt,target,strike,flash){
   if(Math.hypot(e.x-old.x,e.y-old.y)>0)siphon(e,strike(e,[line(old,{x:e.x,y:e.y},48),circle(e.x,e.y,35)],FENRIR_HUMAN[0],{secondary:true,noFx:true,hitIds:d.hitIds}),flash);
   if(f>=1){delete e.fenrirDash;if(d.segment<2)dashWarning(e,target,d.segment+1,d.sign);else{e.recovery=.9;e.cd=1.1;}}return;}
  if(e.fenrirCast){e.fenrirCast.left-=dt;if(e.fenrirCast.left<=0){const q=e.fenrirCast;delete e.fenrirCast;
-  if(q.pattern===FENRIR_WOLF[0]&&q.segment<2)directClawWarning(e,q.segment+1,q.sequenceSide);
-  else if(q.pattern===FENRIR_WOLF[2]&&q.segment<2)crossClawWarning(e,q.segment+1,q.sequenceSide);
+  if(q.pattern===FENRIR_WOLF[0]&&q.segment<2)clawWarning(e,q.pattern,target,q.segment+1,q.sequenceSide);
+  else if(q.pattern===FENRIR_WOLF[2]&&q.segment<2)clawWarning(e,q.pattern,target,q.segment+1,q.sequenceSide);
   else if(q.pattern===FENRIR_WOLF[4]&&q.segment<2){const paw=-q.paw;warning(e,q.pattern,[circle(480+paw*230,390,143)],.65,{paw,segment:q.segment+1});}
   else{e.recovery=e.fenrirForm==='wolf'?1.55:.85;e.cd=e.recovery;}
  }return;}
  if(e.recovery>0){e.recovery=Math.max(0,e.recovery-dt);e.cd=Math.max(0,e.cd-dt);return;}
  if(!e.telegraph){e.cd=Math.max(0,(e.cd||0)-dt);if(e.cd>0)return;if(e.fenrirForm==='human'&&Math.hypot(target.x-e.x,target.y-e.y)>215&&e.fenrirCycle%5>=2&&e.fenrirCycle%5!==3&&(e.fenrirApproach||0)<.95){e.fenrirApproach=(e.fenrirApproach||0)+dt;const a=angle(e,target);Object.assign(e,point(e.x+Math.cos(a)*210*dt,e.y+Math.sin(a)*210*dt));return;}e.fenrirApproach=0;start(e,target);return;}
- const q=e.telegraph;q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>1e-6)return;
+ const q=e.telegraph;trackClaw(e,q,target,dt);q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>1e-6)return;
  const {extra,...z}=q,zones=[z,...(extra||[])];delete e.telegraph;
  if(q.pattern===FENRIR_HUMAN[0]){e.fenrirDash={from:{x:e.x,y:e.y},to:q.to,age:0,total:.22,segment:q.segment,sign:q.sign,hitIds:[]};flash('fenrirStrike',z.x,z.y,z.radius,e.id,{...z,pattern:q.pattern,ttl:.40});return;}
  // Publish the cast before contact, including any on-hit counterattacks.
  // No frame or synchronous callback may target the hidden head between
  // clearing the warning and starting its matching impact.
- e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment,sequenceSide:q.sequenceSide,clawAngle:q.clawAngle,crossAngle:q.crossAngle,crossShift:q.crossShift};
+ e.attackPose=.65;e.fenrirCast={pattern:q.pattern,left:.65,total:.65,paw:q.paw,segment:q.segment,sequenceSide:q.sequenceSide,clawAngle:q.clawAngle,clawOriginX:q.clawOriginX,clawOriginY:q.clawOriginY,crossAngle:q.crossAngle,crossShift:q.crossShift,crossX:q.crossX,crossY:q.crossY};
  const loss=strike(e,zones,q.pattern,{secondary:true,noFx:true});
  siphon(e,loss,flash);
  for(const a of zones)flash('fenrirStrike',a.x,a.y,a.radius,e.id,{...a,pattern:q.pattern,ttl:.65});
@@ -118,11 +141,11 @@ export function fenrirPawPose(e,paw){
  const reach=(1-returnT)**2*(1+2*returnT);
  if(!side){
   if(cast?.pattern===FENRIR_WOLF[0]&&cast.paw===paw){
-   const a=cast.clawAngle??Math.PI/2;x+=56*Math.cos(a)*reach;y+=56*Math.sin(a)*reach;angle=clamp(a-Math.PI/2,-.55,.55)*reach;
+   const a=cast.clawAngle??Math.PI/2;x+=((cast.clawOriginX??x)-x+56*Math.cos(a))*reach;y+=((cast.clawOriginY??75)-75+56*Math.sin(a))*reach;angle=clamp(a-Math.PI/2,-.9,.9)*reach;
   }
   if(cast?.pattern===FENRIR_WOLF[2]){y+=32*reach;x-=paw*35*reach;angle=(paw*.24+(cast.crossAngle||0))*reach;}
   if(cast?.pattern===FENRIR_WOLF[4]&&cast.paw===paw){y+=65*reach;x+=paw*35*reach;angle=-paw*.10*reach;}
-  if(q?.paw===paw){const lift=clamp(1-q.remaining/q.total,0,1);y-=18*lift;angle=paw*.09*lift;}
+  if(q?.paw===paw){const lift=clamp(1-q.remaining/q.total,0,1);y-=18*lift;angle=paw*.09*lift;if(q.pattern===FENRIR_WOLF[0]){x+=((q.clawOriginX??x)-x)*lift;y+=((q.clawOriginY??75)-75)*lift;angle=clamp((q.clawAngle??Math.PI/2)-Math.PI/2,-.9,.9)*lift;}}
   if(q?.pattern===FENRIR_WOLF[2]){const lift=clamp(1-q.remaining/q.total,0,1);y-=11*lift;angle=-paw*.12*lift;}
  }
  // Apply the rotation about the upper third of the limb, not its claw tip.
