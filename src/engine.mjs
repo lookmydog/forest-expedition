@@ -1,3 +1,4 @@
+import {FLOWER_CHARGE,launchFlowerCharge,tickFlowerCharge} from './flower-basic-charge.mjs';
 import {CAT_CHARGE,catChargeSpec,catChargeTargets} from './cat-basic-charge.mjs';
 import {releaseMageCharge,mageWardFactor} from './mage-basic-charge.mjs';
 import {BAT_CHARGE,batDamageFactor,batWeight,batShotCount,batInterval} from './summoner-basic-charge.mjs';
@@ -432,7 +433,7 @@ function spawn(g,variant='normal'){
  if(g.tiered&&g.hard){const elites=g.enemies.filter(e=>e.kind!=='boss');if(elites.length){const e=elites[0];e.elite=true;if(['nightmare','abyss'].includes(g.difficulty)){e.difficultyAffix=affixFor();const factor=AFFIXES[e.difficultyAffix].hp||1;e.hp=e.maxHp=Math.round(e.maxHp*factor);}}}
  if(g.expedition)for(const e of g.enemies){if(g.stage==='rose'&&g.wave===g.totalWaves){const i=g.enemies.indexOf(e);Object.assign(e,isRoseDragon(g.stage,e)?{x:480,y:230}:{x:i%2?330:630,y:350});}Object.assign(e,freePosition(e.x,e.y,g.walls,isRoseDragon(g.stage,e)?ROSE_DRAGON.body:e.kind==='boss'?28:17));e.phase2=false;e.phase3=false;e.dot=0;e.dotTick=0;e.eliteSkill=e.elite?'charge':null;}
  spaceEntryEnemies(g);
- for(const p of g.players){p.chargeBat=null;p.summonTarget='';p.summonMark=0;repositionSummons(p,g.walls);}
+ for(const p of g.players){p.chargeBat=null;p.flowerChargeOrb=null;p.summonTarget='';p.summonMark=0;repositionSummons(p,g.walls);}
  assignEnemyTactics(g,idx);
  g.rescue=g.expedition&&!g.combatFocus&&g.wave===g.totalWaves?(g.stage==='moonprison'&&g.players.every(p=>p.job!=='cat'&&!p.profile.catUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'cat'}:g.stage==='bloom'&&g.players.every(p=>p.job!=='flower'&&!p.profile.flowerUnlocked)?{...freePosition(480,87,g.walls,26),freed:false,job:'flower'}:null):null;
  g.hazards=[];g.terrain=g.expedition&&(g.hard||g.stage!=='forest')?{next:g.hard?4.8:7.5,zones:[]}:null;
@@ -624,7 +625,7 @@ function graphEnter(g,p,gate){
   startEntryGuard(m,incoming.edge.id,point,pos,moving);
  }else m.entryGuard=null;
  if(!saved&&g.phase==='playing')spaceEntryEnemies(g);
- repositionSummons(p,g.walls);p.chargeBat=null;p.summonTarget='';p.summonMark=0;
+ repositionSummons(p,g.walls);p.chargeBat=null;p.flowerChargeOrb=null;p.summonTarget='';p.summonMark=0;
  if(g.phase!=='playing')graphRefreshGates(g);
  placeEscort(g,p);prepareEscortSafe(g,p);relocateParty(g,p);
  return true;
@@ -930,7 +931,7 @@ function stepPassage(g,seconds){
  return g;
 }
 export function step(g,seconds){
- if(g.phase!=='playing'||g.partyLobby)for(const p of g.players){p.basicCharge=null;p.chargeBat=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;p.mageWardUntil=0;}
+ if(g.phase!=='playing'||g.partyLobby)for(const p of g.players){p.basicCharge=null;p.chargeBat=null;p.flowerChargeOrb=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;p.mageWardUntil=0;}
  if(g.phase==='passage'||g.phase==='explore')return stepPassage(g,seconds);
  if(g.phase!=='playing'||!g.players.length||g.partyLobby)return g;
  let dt=clamp(num(seconds),0,.1);g.time+=dt;g.fx=g.fx.filter(f=>(f.ttl-=dt)>0);
@@ -1081,7 +1082,7 @@ export function step(g,seconds){
   }
   return true;
  }
- for(const p of g.players){if(p.hp<=0){p.basicCharge=null;p.chargeBat=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;p.mageWardUntil=0;continue;}if(p.disconnected){p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;p.mageWardUntil=0;}
+ for(const p of g.players){if(p.hp<=0){p.basicCharge=null;p.chargeBat=null;p.flowerChargeOrb=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;p.mageWardUntil=0;continue;}if(p.disconnected){p.flowerChargeOrb=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;p.mageWardUntil=0;}
    const beforeWarden={x:p.x,y:p.y};const cage=g.enemies.find(e=>isMoonWarden(g.stage,e)&&e.hp>0&&e.telegraph?.pattern===WARDEN_PATTERNS[2])?.telegraph;
    p.amberFrozen=Math.max(0,(p.amberFrozen||0)-dt);if(!(p.amberContact>g.time-.15))p.amberExposure=0;p.bloomPollen=Math.max(0,(p.bloomPollen||0)-dt);p.wardenBind=Math.max(0,(p.wardenBind||0)-dt);p.wardenChill=Math.max(0,(p.wardenChill||0)-dt);
    if(fenrirTick(p,dt))flash('fenrirRevert',p.x,p.y,55,p.id,{ttl:.35,text:'狼魂消退'});
@@ -1184,6 +1185,12 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
          const damage=atk*growth(effectiveLevel(p))*batDamageFactor(charged);
          p.chargeBat={...pos,tier:charged,until:g.time+BAT_CHARGE.duration,shotAt:g.time+BAT_CHARGE.firstDelay,shots:batShotCount(charged),damage,facing:p.facing,age:0,attackPose:0};
          flash('batChargeSpawn',pos.x,pos.y,0,p.id,{ttl:.4,tier:charged});continue;
+        }
+        if(charged&&p.job==='flower'){
+         const o=launchFlowerCharge(g,p,charged);
+         if(o){pose(p,'cast',.30,0);flash('flowerChargeLaunch',o.x,o.y,0,p.id,{ttl:.35,tier:charged,basicAttack:true,job:p.job});continue;}
+         // No injured visible target, on cooldown, or no battle: ordinary
+         // shot instead of burning a hold or banking a future heal.
         }
         if(charged&&p.job==='cat'){
          const spec=catChargeSpec(charged),origin={x:p.x,y:p.y},contacts=[];
@@ -1844,6 +1851,13 @@ if(kind==='warriorRend'){
  for(const e of [...g.enemies])if(e.hp<=0&&mushroomBoss(g.stage,e)&&!e.mushroomChild&&(!g.endgameMode||e.mushroomHpBudget)){const children=mushroomChildren(e,(x,y,r)=>freePosition(x,y,g.walls,r));g.enemies.push(...children);flash('enemy',e.x,e.y,100,e.id,{pattern:MUSHROOM_SPLIT,monster:'boss',ttl:1.3,text:'腐蕈分裂！'});}
  if(!g.fenrirLab)for(const e of g.enemies)if(e.hp<=0)for(const p of g.players)if(!g.partyKit||!p.disconnected)award(p,e,g);
  g.enemies=g.enemies.filter(e=>e.hp>0);
+ // Resolve after all hostile deaths and downed players, before room victory.
+ // A last-enemy kill cancels pending free healing rather than healing in passage.
+ for(const p of g.players)if(p.flowerChargeOrb){
+  const result=tickFlowerCharge(g,p,dt);if(!result||!result.recipients.length)continue;
+  for(const {player:q,amount} of result.recipients){recordTrainingHealing(g,amount);healingThreat(g,p,q,amount);flash('heal',q.x,q.y,28,p.id,{ttl:.75,text:'+'+amount,target:q.id});}
+  flash('flowerChargeLand',result.x,result.y,result.tier===2?FLOWER_CHARGE.burstRadius:0,p.id,{ttl:.72,tier:result.tier,healed:result.recipients.length,basicAttack:true,job:p.job});
+ }
  if(!g.players.some(p=>p.hp>0)){g.phase='lost';return g;}
  if(g.fenrirLab){g.labCleared=!g.enemies.length;return g;}
  if(g.training){if(!g.enemies.length)g.phase='won';return g;}

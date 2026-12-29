@@ -74,7 +74,7 @@ export function restoreRunCheckpoint(record){
  // Re-associate all copies with the canonical graph rune event. The engine's
  // weak-map input queue is fresh on the restored game; held touch/keys aren't saved.
  const g=structuredClone(record.state),m=g.graph;
- const p=g.players[0];p.profile=sanitizeProfile(p.profile,p.job);if(p.basicCharge)p.basicCharge=null;
+ const p=g.players[0];p.profile=sanitizeProfile(p.profile,p.job);if(p.basicCharge)p.basicCharge=null;if(p.flowerChargeOrb)p.flowerChargeOrb=null;
  if(m?.runeEvent){
   for(const room of [g.room,g.detour?.room,...Object.values(m.states).map(s=>s.room)]){
    if(room?.graphEvent&&room.event==='puzzle')room.puzzle=m.runeEvent;
