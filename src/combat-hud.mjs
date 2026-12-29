@@ -1,4 +1,4 @@
-import {fenrirBossHidden,fenrirClawCombo} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo} from './fenrir-boss.mjs';
 // Pure presentation: no state mutation, no changes to battle rules or timing.
 export function combatHudStatus(player,state){
  if(!player)return [];
@@ -37,8 +37,8 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
  else if(e.awakenTime>0)parts.push('覺醒');
  else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
- if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&fenrirClawCombo(q.pattern)?' '+(q.segment+1)+'/3':'';action=q.pattern+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
- else if(showWarning&&e.fenrirBoss&&fenrirClawCombo(e.fenrirCast?.pattern))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/3';
+ if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&(fenrirClawCombo(q.pattern)||fenrirHumanCombo(q.pattern))?' '+(q.segment+1)+'/'+(q.segments||3):'';action=q.pattern+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
+ else if(showWarning&&e.fenrirBoss&&(fenrirClawCombo(e.fenrirCast?.pattern)||fenrirHumanCombo(e.fenrirCast?.pattern)))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/'+(e.fenrirCast.segments||3);
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(e.fenrirBoss&&e.fenrirForm==='wolf'?' · 物防/魔防 +50%':'')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){
