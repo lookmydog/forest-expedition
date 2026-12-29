@@ -1,4 +1,4 @@
-import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo,fenrirGuardActive,FENRIR_GUARD,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER} from './fenrir-boss.mjs';
 // Pure presentation: no state mutation, no changes to battle rules or timing.
 export function combatHudStatus(player,state){
  if(!player)return [];
@@ -36,6 +36,10 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(e.ritual)parts.push(e.ritual.type==='channel'?'中斷儀式':'護盾核心');
  else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
  else if(e.awakenTime>0)parts.push('覺醒');
+ else if(e.fenrirBoss&&e.fenrirGuard){
+  const age=e.fenrirGuard.age,active=fenrirGuardActive(e),left=active?FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER-age:age<FENRIR_GUARD_RAISE?FENRIR_GUARD_RAISE-age:FENRIR_GUARD_TOTAL-age;
+  parts.push(active?'護首 −25%':'護首');action=FENRIR_GUARD+' · '+(active?'額外減傷 25%':age<FENRIR_GUARD_RAISE?'抬爪防禦':'放下前爪')+' · '+Math.max(0,left).toFixed(1)+' 秒';
+ }
  else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
  if(e.fenrirBoss&&e.fenrirForm==='human'&&e.fenrirSiphon>0)parts.push('嗜血 '+Math.ceil(e.fenrirSiphon)+'s');
  if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&(fenrirClawCombo(q.pattern)||fenrirHumanCombo(q.pattern))?' '+(q.segment+1)+'/'+(q.segments||3):'';action=q.pattern+(q.pursuit?(q.pursuitLocked?' · 追獵鎖定':' · 追獵追蹤'):'')+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}

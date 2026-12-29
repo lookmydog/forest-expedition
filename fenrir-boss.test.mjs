@@ -6,7 +6,7 @@ import {isActiveRun,makeRunCheckpoint} from './src/run-checkpoint.mjs';
 import {resultReport} from './src/ui-flow.mjs';
 import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_GUARD_MULTIPLIER,fenrirGuardActive,fenrirGuardAmount} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
@@ -581,5 +581,50 @@ test('seven roles can walk to safe ground on both stages of each ranged counter,
    if(e.recovery>0)break;
   }
   assert.equal(seen.size,2);
+ }
+});
+
+test('wolf guards only after a completed first attack and its opening, then resumes the untouched next skill',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:400};Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:3600,cd:0});
+ let hits=0;const tick=()=>tickFenrirBoss(e,.05,p,()=>{hits++;return 0;},()=>{});
+ let sawRecovery=false;
+ for(let t=0;t<300&&!e.fenrirGuard;t++){
+  tick();if(e.recovery>0)sawRecovery=true;
+  if(e.telegraph||e.fenrirCast)assert(!e.fenrirGuard);
+ }
+ assert(sawRecovery);assert.equal(hits,3);assert.equal(e.fenrirCycle,1);assert(e.fenrirGuard);
+ assert(!fenrirBossHidden(e));assert.equal(e.fenrirGuard.age,0);assert.equal(fenrirGuardAmount(e),0);
+ const idle=fenrirPawPose(e,-1);
+ for(let i=0;i<8;i++)tick();
+ assert(fenrirGuardActive(e));assert.equal(fenrirDefenseMultiplier(e),.5);assert.equal(fenrirGuardAmount(e),1);
+ assert(bossHudSummary(e,'芬里爾',false).full.includes('額外減傷 25%'));assert.equal(fenrirPawPose(e,-1).size,idle.size);assert(fenrirPawPose(e,-1).x>idle.x);assert(!fenrirBossHidden(e));
+ while(e.fenrirGuard) {assert.equal(hits,3);assert.equal(e.fenrirCycle,1);assert(!e.telegraph&&!e.fenrirCast);tick();}
+ assert.equal(fenrirDefenseMultiplier(e),2/3);assert(e.recovery>0);
+ while(!e.telegraph)tick();assert.equal(e.telegraph.pattern,FENRIR_WOLF[1]);assert.equal(e.fenrirCycle,2);
+});
+test('guard absorbs 25% of incoming wolf-form damage only while both paws are raised; no invulnerability or permanent inflation',()=>{
+ const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',fenrirGuard:{age:0}});
+ for(const [age,active,damage] of [[0,false,80],[.20,false,80],[FENRIR_GUARD_RAISE,true,60],[1,true,60],[FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER,false,80],[FENRIR_GUARD_TOTAL,false,80]]){
+  e.fenrirGuard.age=age;assert.equal(fenrirGuardActive(e),active);assert.equal(fenrirReceivedDamage(e,120),damage);assert(!fenrirBossHidden(e));
+ }
+ assert.equal(FENRIR_GUARD_MULTIPLIER,.75);assert.equal(fenrirGuardAmount(e),0);e.fenrirForm='human';assert.equal(fenrirReceivedDamage(e,120),120);
+});
+test('all seven player roles still damage the wolf head while guarding; actual basic and skill damage respects guard factor',async()=>{
+ const {fixture,seeded}=await import('./scripts/balance-harness.mjs');
+ for(const job of jobs)for(const action of ['attack','skill']){
+  const [normal,guarded]=[false,true].map(guard=>seeded(123,()=>{
+   const g=createFenrirBossPreview(job,fixture(job,60,'regular')),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+   Object.assign(e,{fenrirForm:'wolf',x:480,y:155,hp:8000,cd:999,fenrirSide:'top',phase2:true,...(guard?{fenrirGuard:{age:.35}}:{})});
+   Object.assign(p,{x:480,y:231,facing:-Math.PI/2});setInput(g,p.id,{action,aimX:480,aimY:155});tick(g,20);return 8000-e.hp;
+  }));
+  assert(normal>0,job+' '+action);assert(guarded>0,job+' '+action);assert(guarded<=normal,job+' '+action);
+  assert(Math.abs(guarded-normal*.75)<=4,job+' '+action+' '+normal+'→'+guarded);
+ }
+});
+test('guard mitigation also applies to damage over time',()=>{
+ for(const guard of [false,true]){
+  const g=createFenrirBossPreview(),e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{hp:8000,fenrirForm:'wolf',cd:999,dot:120,dotTick:.01,dotUntil:2,...(guard?{fenrirGuard:{age:.5}}:{})});
+  tick(g);assert.equal(8000-e.hp,guard?60:80);
  }
 });
