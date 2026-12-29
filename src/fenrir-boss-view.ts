@@ -80,8 +80,8 @@ export class FenrirBossArt {
   }
   if(pattern===FENRIR_HUMAN[10]&&f.inner>0){
    // A full ink-wash frost band follows the exact annulus, never filling its safe centre.
-   const r=(f.inner+f.radius)*.5,w=f.radius-f.inner,count=32;
-   for(let i=0;i<count;i++){const theta=i*2*Math.PI/count;this.paint('fenrir-boss-ink',2*FENRIR_INK_FRAMES+n,f.x+Math.cos(theta)*r,f.y+Math.sin(theta)*r,2*Math.PI*r/count*1.6,w*.99,a*.90,theta+Math.PI/2,1.24,0x8ad9ef);}
+   const w=f.radius-f.inner,count=20;
+   for(const band of [.22,.78]){const r=f.inner+w*band;for(let i=0;i<count;i++){const theta=(i+(band>.5?.5:0))*2*Math.PI/count;this.paint('fenrir-boss-ink',2*FENRIR_INK_FRAMES+n,f.x+Math.cos(theta)*r,f.y+Math.sin(theta)*r,2*Math.PI*r/count*1.75,w*.89,a*.90,theta+Math.PI/2,1.24,0x8ad9ef);}}
    return;
   }
   if(pattern===FENRIR_HUMAN[11]&&!f.shape){
