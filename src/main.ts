@@ -1098,7 +1098,7 @@ class Arena extends Phaser.Scene{
 
  enemyTacticsView(g,state,label,dangerVisible(controlPrefs));
  if(target?.hp>0&&!mushroomAirborne(target)&&!kingHidden(target)&&!venomHidden(target)){g.lineStyle(2,0xffe8a7,.68).strokeEllipse(target.x,target.y+8,target.ritualAnchor?70:isRoseDragon(state.stage,target)?146:target.kind==='boss'?76*moonKnightScale(state.stage,target):39,target.ritualAnchor?25:isRoseDragon(state.stage,target)?36:16);}
- this.inkFloats.draw(showcase?worldFloatEvents(state.fx||[],all,state.stage):state.fx||[],showcase?[]:state.enemies.filter((e:any)=>e.kind==='boss'&&e.telegraph));
+ this.inkFloats.draw(showcase?worldFloatEvents(state.fx||[],all,state.stage):state.fx||[],showcase?[]:state.enemies.filter((e:any)=>e.kind==='boss'&&e.telegraph),state.time,visualMotionScope(state));
  const effectPriority=(f:any)=>(f.kind==='enemy'&&(rosePattern(f.pattern)||rootPattern(f.pattern)||amberPattern(f.pattern)||venomPattern(f.pattern)||bloomPattern(f.pattern)||starPattern(f.pattern)||wardenPattern(f.pattern)||foxBossPattern(f.pattern)||dragonPattern(f.pattern)||kingPattern(f.pattern))||isMageComboArt(f.kind)||isClassComboArt(f.kind)||f.kind==='enemy'&&(moonPattern(f.pattern)||frostBearPattern(f.pattern)||crystalPattern(f.pattern)||treantPattern(f.pattern)||mushroomAttack(f.pattern)||f.pattern===MUSHROOM_SPLIT))?-1:['hitSpark','playerImpact'].includes(f.kind)?3:f.kind==='enemy'?2:f.owner&&state.players.some((p:any)=>p.id===f.owner)?0:1;
  for(const f of [...(state.fx||[])].sort((a,b)=>effectPriority(a)-effectPriority(b))){
  if(f.kind==='mageChargeRelease'){
