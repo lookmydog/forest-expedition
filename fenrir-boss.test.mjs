@@ -6,7 +6,7 @@ import {isActiveRun,makeRunCheckpoint} from './src/run-checkpoint.mjs';
 import {resultReport} from './src/ui-flow.mjs';
 import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
@@ -23,8 +23,8 @@ test('all ten human patterns and five giant wolf patterns scheduled, exact strik
  for(let i=0;i<850;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);}
  for(const a of FENRIR_WOLF){assert(observed.has(a),a);assert(strikes.some(s=>s.p===a),a);}
  const x=strikes.find(s=>s.p===FENRIR_WOLF[2]);assert.equal(x.z.length,6);assert(x.z.every(z=>z.shape==='strip'));
- const horizontal=strikes.find(s=>s.p===FENRIR_WOLF[3]).z[0];assert(attackContains({x:80,y:320},horizontal));assert(!attackContains({x:80,y:500},horizontal));
- const stomp=strikes.filter(s=>s.p===FENRIR_WOLF[4]).slice(0,3);assert.equal(stomp.length,3);assert.equal(stomp[0].z[0].x,stomp[2].z[0].x);assert.notEqual(stomp[0].z[0].x,stomp[1].z[0].x);
+ const horizontal=strikes.find(s=>s.p===FENRIR_WOLF[3]).z[0];assert(attackContains({x:480,y:320},horizontal));assert(!attackContains({x:480,y:500},horizontal));
+ const stomp=strikes.filter(s=>s.p===FENRIR_WOLF[4]).slice(0,3);assert.equal(stomp.length,3);assert(stomp.every(s=>s.z[0].x===p.x&&s.z[0].y===p.y));
 });
 test('phase threshold cannot be skipped, no healing on transform, all 7 roles hit head not paws',()=>{
  for(const job of jobs){const g=createFenrirBossPreview(job);g.fenrirIntro=false;const p=g.players[0],e=g.enemies[0];Object.assign(e,{hp:Math.ceil(e.maxHp*.3)+1,x:480,y:155,cd:999});Object.assign(p,{x:480,y:235,facing:-Math.PI/2});
@@ -106,6 +106,7 @@ test('all three stomp warnings and impacts hide the head continuously; paw stays
  for(let i=0;i<160;i++){
   tickFenrirBoss(e,.05,p,(boss,z,pattern)=>{
    assert(fenrirBossHidden(boss),'counterattack during impact must see hidden boss');
+   if(pattern===FENRIR_ROCK)return 0;
    assert.equal(pattern,FENRIR_WOLF[4]);
    const pose=fenrirStompFootPose(boss);assert.equal(pose.x,z[0].x);assert(Math.abs(pose.y+pose.size*FENRIR_STOMP_CONTACT-z[0].y)<1e-7);assert.equal(pose.size,FENRIR_STOMP_SIZE);assert(pose.planted);assert(pose.frame>=2);
    stamps.push(z[0].x);return 0;
@@ -114,7 +115,7 @@ test('all three stomp warnings and impacts hide the head continuously; paw stays
    assert.equal(fenrirBossCameraCenter({x:100},e),240);assert(bossHudSummary(e,'芬里爾',false).compact.includes('無法攻擊'));
   }else if(hidden){ended=true;assert.equal(stamps.length,3);assert.equal(fenrirStompFootPose(e),null);assert(e.recovery>0);break;}
  }
- assert(ended);assert.equal(stamps[0],stamps[2]);assert.notEqual(stamps[0],stamps[1]);
+ assert(ended);assert(stamps.every(x=>x===p.x));
 });
 test('stomp hides target from all seven classes, attacks and skills cannot damage it, then head takes damage again',()=>{
  for(const job of jobs){
@@ -123,7 +124,7 @@ test('stomp hides target from all seven classes, attacks and skills cannot damag
   Object.assign(p,{x:480,y:235,facing:-Math.PI/2,inv:100});
   tick(g);assert(fenrirBossHidden(e));
   const hp=e.hp;let ticks=0;
-  while(fenrirBossHidden(e)&&ticks<120){
+  while(fenrirBossHidden(e)&&ticks<160){
    assert.equal(autoBasicTarget(g,p),null,job);assert.equal(chooseCombatTarget(g.enemies,p,g.walls),null,job);
    const action=['attack','skill','skill1','skill2','skill3'][Math.floor(ticks/4)%5];
    p.cooldowns[action]=0;p.mp=p.maxMp;
@@ -131,7 +132,7 @@ test('stomp hides target from all seven classes, attacks and skills cannot damag
    assert.equal(e.hp,hp,job+' '+action+' frame '+ticks);
    ticks++;
   }
-  assert(ticks>50&&ticks<120,job);assert(!fenrirBossHidden(e));
+  assert(ticks>50&&ticks<160,job);assert(!fenrirBossHidden(e));
   // The recovery window restores the real head target, not only its artwork.
   g.projectiles=[];p.cast=null;p.chargeMotion=null;
   Object.assign(p,{x:480,y:235,facing:-Math.PI/2});p.cooldowns.attack=0;
@@ -143,7 +144,7 @@ test('stomp itself continues hitting players normally while the head is hidden',
  const g=createFenrirBossPreview(),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
  Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:1260,x:480,y:155,fenrirCycle:4,cd:0,recovery:0});
  Object.assign(p,{x:710,y:390,hp:p.maxHp,inv:0});
- const hp=p.hp;tick(g,20);assert(fenrirBossHidden(e));assert(p.hp<hp);assert.equal(e.hp,1260);
+ const hp=p.hp;tick(g,30);assert(fenrirBossHidden(e));assert(p.hp<hp);assert.equal(e.hp,1260);
 });
 
 test('stomp atlas uses separately painted planted and raised poses, with uniform scale and true contact pivot',()=>{
@@ -390,5 +391,72 @@ test('all 10 human attacks advance through multiple authored windup, impact and 
  for(let row=0;row<4;row++){
   const frames=new Set(Array.from({length:101},(_,i)=>fenrirInkFrame(row,i/100)));
   assert.equal(frames.size,FENRIR_INK_FRAMES);assert.equal(Math.min(...frames),row*12);assert.equal(Math.max(...frames),row*12+11);
+ }
+});
+
+test('horizontal breath randomly chooses either edge, mirrors lane and camera, and resolves 30% faster',()=>{
+ for(const [roll,side] of [[.49,-1],[.5,1]]){
+  const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:3600,fenrirCycle:3,cd:0});const p={x:480,y:320};let zones;
+  tickFenrirBoss(e,.05,p,()=>0,()=>{},()=>roll);
+  assert.equal(fenrirSideSign(e),side);assert.equal(e.telegraph.total,FENRIR_BREATH_WARNING);
+  assert.equal(Math.sign(Math.cos(e.telegraph.angle)),-side);
+  assert(attackContains(p,e.telegraph));assert(!attackContains({x:480,y:430},e.telegraph));
+  assert.equal(fenrirPawPose(e,1).y,490);
+  const camera=fenrirBossCameraCenter(p,e);assert(Math.abs(camera-(e.x+side*35))+112<=240);
+  while(e.telegraph)tickFenrirBoss(e,.05,p,(_,z)=>{zones=z;return 0;},()=>{},()=>roll);
+  assert.equal(zones.length,1);assert.equal(e.fenrirCast.total,FENRIR_BREATH_IMPACT);
+ }
+});
+test('stomp follows moving player until each lock, then three true contact footprints match the final warnings',()=>{
+ const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:3600,fenrirCycle:4,cd:0});
+ const p={x:480,y:320},locked=new Map(),impact=[];
+ for(let n=0;n<180;n++){
+  p.x=300+n*3;p.y=200+n*2;
+  tickFenrirBoss(e,.05,p,(boss,z,pattern)=>{assert.equal(pattern,FENRIR_WOLF[4]);const q=locked.get(boss.fenrirCast.segment);assert.deepEqual([z[0].x,z[0].y],[q.x,q.y]);const paw=fenrirStompFootPose(boss);assert.equal(paw.x,q.x);assert.equal(paw.contactY,q.y);impact.push(boss.fenrirCast.segment);return 0;},()=>{},()=>.99);
+  const q=e.telegraph;if(q){if(!q.stompLocked){assert.equal(q.x,p.x);assert.equal(q.y,p.y);}else if(!locked.has(q.segment)){assert(q.remaining<=FENRIR_STOMP_LOCK+1e-8);locked.set(q.segment,{x:q.x,y:q.y});}else assert.deepEqual({x:q.x,y:q.y},locked.get(q.segment));}
+  if(e.recovery>0)break;
+ }
+ assert.deepEqual(impact,[0,1,2]);assert.equal(new Set([...locked.values()].map(q=>q.x)).size,3);
+});
+test('stomp shard triggers by chance, flies to the sampled landing point, hits once and never stacks within a combo',()=>{
+ for(const roll of [0,FENRIR_ROCK_CHANCE,.99]){
+  const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:3600,fenrirCycle:4,cd:0});const p={x:480,y:320},hits=[],fx=[];
+  for(let n=0;n<180;n++){
+   tickFenrirBoss(e,.05,p,(boss,z,k)=>{hits.push({k,z,n});return 0;},(kind,x,y,r,id,a)=>fx.push({kind,x,y,r,a,n}),()=>roll);
+   if(e.fenrirRock){assert.equal(e.fenrirRock.x,480);assert.equal(e.fenrirRock.y,320);}
+   if(e.recovery>0)break;
+  }
+  assert.equal(hits.filter(h=>h.k===FENRIR_WOLF[4]).length,3);
+  const shards=hits.filter(h=>h.k===FENRIR_ROCK);
+  assert.equal(shards.length,roll<FENRIR_ROCK_CHANCE?1:0);
+  if(shards.length){const f=fx.find(f=>f.a?.airborne);assert(f);assert(shards[0].n-f.n>=10);assert.equal(shards[0].z[0].radius,28);assert.equal(e.fenrirRock,undefined);}
+ }
+});
+test('actual engine shard damage lands after flight and can be avoided independently',()=>{
+ for(const moveAway of [false,true]){
+  const g=createFenrirBossPreview(),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:3600,fenrirCycle:4,cd:0});Object.assign(p,{x:480,y:320,inv:0,shield:0,hp:p.maxHp});
+  const old=Math.random;Math.random=()=>0;
+  try{for(let i=0;i<40&&!e.fenrirRock;i++)tick(g);assert(e.fenrirRock);const hp=p.hp;if(moveAway)p.x+=80;for(let i=0;i<12;i++)tick(g);assert(!e.fenrirRock);if(moveAway)assert.equal(p.hp,hp);else assert(p.hp<hp);}finally{Math.random=old;}
+ }
+});
+test('all seven classes can walk out of tracked stomp on all three hits, including arena edges',()=>{
+ for(const job of jobs)for(const initial of [{x:480,y:320},{x:50,y:60},{x:910,y:580}]){
+  const g=createFenrirBossPreview(job);g.fenrirIntro=false;const e=g.enemies[0],p=g.players[0];Object.assign(e,{fenrirForm:'wolf',phase2:true,hp:3600,fenrirCycle:4,cd:0});Object.assign(p,{...initial,inv:0,shield:0,hp:p.maxHp});
+  const hp=p.hp,seen=new Set();let goal=null;
+  const old=Math.random;Math.random=()=>.99;
+  try{for(let t=0;t<180;t++){
+   const q=e.telegraph;
+   if(q?.stompLocked&&!seen.has(q.segment)){
+    seen.add(q.segment);let best=Infinity;goal=null;
+    for(let y=45;y<=595;y+=5)for(let x=45;x<=915;x+=5){const d=Math.hypot(x-p.x,y-p.y);if(d<best&&!attackContains({x,y},q,12)){goal={x,y};best=d;}}
+    assert(goal&&best<165,job+' '+best);
+   }else if(q&&!q.stompLocked)goal=null;
+   const d=goal?Math.hypot(goal.x-p.x,goal.y-p.y):0;
+   setInput(g,p.id,{dx:d>5?(goal.x-p.x)/d:0,dy:d>5?(goal.y-p.y)/d:0});
+   tick(g);assert.equal(p.hp,hp,job+' '+t);
+   if(e.recovery>0)break;
+  }}finally{Math.random=old;}
+  assert.equal(seen.size,3);assert(e.recovery>0);
  }
 });

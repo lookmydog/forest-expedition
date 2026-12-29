@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES} from './fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign} from './fenrir-boss.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
@@ -29,7 +29,7 @@ export class FenrirBossArt {
   const actualFrame=key==='fenrir-boss-torso'?undefined:frame;let obj=this.sprites[this.used++];if(!obj){obj=this.scene.add.image(0,0,key,actualFrame);this.sprites.push(obj);}
   obj.setTexture(key,actualFrame).setOrigin(.5).setDisplaySize(w,h).setPosition(x,y).setRotation(angle).setDepth(depth).setAlpha(alpha).setFlipX(flip).clearTint().setVisible(true);if(tint){if(fill)obj.setTintFill(tint);else obj.setTint(tint);}
  }
- warning(g:G,e:any){const q=e.telegraph;if(!q)return;const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true);}
+ warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true);}const r=e.fenrirRock;if(r)drawZone(g,r,1-r.remaining/r.total,true);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
   if(e.fenrirForm==='human'){
@@ -54,23 +54,30 @@ export class FenrirBossArt {
    }
    return;
   }
-  const cast=e.fenrirCast,q=e.telegraph,active=cast?.pattern,side=e.fenrirSide==='right',breath=active===FENRIR_WOLF[1]||active===FENRIR_WOLF[3],breathe=breath||q?.pattern===FENRIR_WOLF[1]||q?.pattern===FENRIR_WOLF[3];
+  const cast=e.fenrirCast,q=e.telegraph,active=cast?.pattern,side=fenrirSideSign(e),breath=active===FENRIR_WOLF[1]||active===FENRIR_WOLF[3],breathe=breath||q?.pattern===FENRIR_WOLF[1]||q?.pattern===FENRIR_WOLF[3];
   const headFrame=(side?2:0)+(breathe?1:0),bob=e.recovery>0?9:2*Math.sin(time*2);
   // Attackable center is the head, not the paws. The pale ring denotes the
   // head's only hitbox; projectiles and all class targeting reuse this point.
-  const headSize=215;const headX=e.x+(side?35:0),headY=e.y+(side?0:-34)+bob;
-  this.paint('fenrir-boss-torso',0,side?945:e.x,side?e.y:25,570,246,1,side?Math.PI/2:0,1.95);
-  for(const paw of [-1,1]){
+  const headSize=215;const headX=e.x+side*35,headY=e.y+(side?0:-34)+bob;
+  this.paint('fenrir-boss-torso',0,side?480+side*465:e.x,side?e.y:25,570,246,1,side*Math.PI/2,1.95);
+  for(const paw of side?[1]:[-1,1]){
    const pose=fenrirPawPose(e,paw);
-   this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,1,pose.angle,2.1);
+   this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,1,pose.angle,2.1,undefined,side<0);
   }
-  this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88,0,2.54,e.recovery>0?0xb5ffe0:0xffd789,false,true);
-  this.paint('fenrir-boss-head',headFrame,headX,headY,headSize,headSize,1,0,2.55,e.hit>0?0xffb6c0:undefined);
+  this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88,0,2.54,e.recovery>0?0xb5ffe0:0xffd789,side<0,true);
+  this.paint('fenrir-boss-head',headFrame,headX,headY,headSize,headSize,1,0,2.55,e.hit>0?0xffb6c0:undefined,side<0);
 
  }
  effect(f:any){
   if(f.kind==='fenrirTransform')return;
   const p=cap(1-f.ttl/f.visualDuration),a=1-.65*p,n=fenrirInkFrame(0,p),pattern=f.pattern;
+  if(pattern===FENRIR_ROCK){
+   if(f.airborne){const x=f.fromX+(f.x-f.fromX)*p,y=f.fromY+(f.y-f.fromY)*p-Math.sin(Math.PI*p)*38;
+    this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,x,y,53,53,.9,p*2,1.55,0x9da7b3);
+    this.paint('fenrir-boss-ink',2*FENRIR_INK_FRAMES+n,x-(f.x-f.fromX)*.06,y+8,34,17,.55,Math.atan2(f.y-f.fromY,f.x-f.fromX),1.24,0xb3c6d6);
+   }else this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,f.x,f.y,f.radius*2,f.radius*2,a,0,1.25,0x8797a8);
+   return;
+  }
   if(pattern===FENRIR_HUMAN[6]&&f.inner>0){
    const r=(f.inner+f.radius)*.5,w=(f.radius-f.inner)*.93,h=2*Math.PI*r/12*1.08;
    // A continuous brush band makes the entire damaging annulus readable,
