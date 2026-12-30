@@ -1,9 +1,11 @@
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
 import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive,FENRIR_REACTIVE_COUNTER,fenrirHowlZone} from './fenrir-boss.mjs';
+import {wolfBiteArtPose,wolfHowlArtSegments,wolfCollapseArtTiles} from './fenrir-wolf-art.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
+ for(const [key,file] of [['fenrir-bite-full','bite-full.webp'],['fenrir-howl-wave','howl-wave.webp'],['fenrir-collapse-fissure','collapse-fissure.webp']] as const)scene.load.image(key,'/art/fenrir-boss/'+file);
  for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-boss/human-atlas.webp',192],['fenrir-boss-transform','/art/fenrir-boss/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-stomp-paws','/art/fenrir-boss/stomp-paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink-smooth.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
 }
 type G=Phaser.GameObjects.Graphics;
@@ -26,7 +28,7 @@ export class FenrirBossArt {
  end(){for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);}
  private paint(key:string,frame:number,x:number,y:number,w:number,h:number,alpha=1,angle=0,depth=2,tint?:number,flip=false,fill=false){
   if(!this.scene.textures.exists(key)||this.used>=48)return;
-  const actualFrame=key==='fenrir-boss-torso'?undefined:frame;let obj=this.sprites[this.used++];if(!obj){obj=this.scene.add.image(0,0,key,actualFrame);this.sprites.push(obj);}
+  const actualFrame=['fenrir-boss-torso','fenrir-bite-full','fenrir-howl-wave','fenrir-collapse-fissure'].includes(key)?undefined:frame;let obj=this.sprites[this.used++];if(!obj){obj=this.scene.add.image(0,0,key,actualFrame);this.sprites.push(obj);}
   obj.setTexture(key,actualFrame).setOrigin(.5).setDisplaySize(w,h).setPosition(x,y).setRotation(angle).setDepth(depth).setAlpha(alpha).setFlipX(flip).clearTint().setVisible(true);if(tint){if(fill)obj.setTintFill(tint);else obj.setTint(tint);}
  }
  // The original atlas includes substantial transparent margins. Size the
@@ -121,14 +123,12 @@ export class FenrirBossArt {
   const bite=q?.pattern===FENRIR_WOLF[5]||active===FENRIR_WOLF[5],howl=q?.pattern===FENRIR_WOLF[6]||!!e.fenrirHowl;
   const biteOffset=e.fenrirBiteAnchor?e.y-e.fenrirBiteAnchor.y:0;
   if(e.fenrirHowl){
-   const z=fenrirHowlZone(e.fenrirHowl),r=(z.radius+z.inner)/2,w=z.radius-z.inner,n=Math.floor(time*12)%FENRIR_INK_FRAMES,count=20;
-   // The moving brush ring represents the current swept wave, not a
-   // static filled circle; the hollow centre stays visibly safe.
-   for(let k=0;k<count;k++){
-    const theta=k*Math.PI*2/count,x=z.x+Math.cos(theta)*r,y=z.y+Math.sin(theta)*r;
-    if(x<-130||x>1090||y<-130||y>770)continue;
-    this.ink(2,n,x,y,Math.max(22,2*Math.PI*r/count*1.5),w*.94,.92,theta+Math.PI/2,0x639dbd,1.22);
-    this.ink(0,n,x,y,Math.max(20,2*Math.PI*r/count*1.28),w*.70,.88,theta+Math.PI/2,0xe2f7ff,1.23);
+   const z=fenrirHowlZone(e.fenrirHowl),n=Math.floor(time*12)%FENRIR_INK_FRAMES;
+   // A continuous painted frost crest, with the same moving hollow ring
+   // as the damage geometry. It is drawn below both boss and players.
+   for(const v of wolfHowlArtSegments(z)){
+    if(this.scene.textures.exists('fenrir-howl-wave'))this.paint('fenrir-howl-wave',0,v.x,v.y,v.w,v.h,.99,v.angle,1.23);
+    else this.ink(2,n,v.x,v.y,v.w,v.h,.95,v.angle,0x8bc9ef,1.23);
    }
   }
   const guard=fenrirGuardAmount(e),guarded=fenrirGuardActive(e);
@@ -136,18 +136,32 @@ export class FenrirBossArt {
   // Attackable center is the head, not the paws. The pale ring denotes the
   // head's only hitbox; projectiles and all class targeting reuse this point.
   const headSize=215;const headX=e.x+side*35,headY=e.y+(side?0:-34)+bob;
-  this.paint('fenrir-boss-torso',0,side?480+side*465:e.x,side?e.y:25+biteOffset,570,246,1,side*Math.PI/2,1.95);
-  for(const paw of side?[1]:[-1,1]){
+  // The pounce reveals a complete rigid wolf: body, hind legs and tail.
+  // Blend only over the brief travel transition; the jaws remain aligned
+  // with the actual attackable head throughout the recovery.
+  const fullBite=!side&&this.scene.textures.exists('fenrir-bite-full')?wolfBiteArtPose(e):null;
+  const oldAlpha=1-(fullBite?.alpha||0);
+  if(fullBite){
+   const v=fullBite;
+   g.fillStyle(0x283b53,.14*v.alpha).fillEllipse(e.x,e.y+12,v.w*.88,46);
+   this.paint('fenrir-bite-full',0,v.x,v.y,v.w,v.h,v.alpha,v.angle,2.53,e.hit>0?0xffb6c0:undefined);
+   // Mark the same actual head target, not the new body, during openings.
+   if(e.recovery>0){g.lineStyle(2,0xb5ffe0,.7*v.alpha).strokeEllipse(e.x,e.y+5,100,36);}
+  }
+  if(oldAlpha>0.001)this.paint('fenrir-boss-torso',0,side?480+side*465:e.x,side?e.y:25+biteOffset,570,246,oldAlpha,side*Math.PI/2,1.95);
+  for(const paw of oldAlpha>.001?(side?[1]:[-1,1]):[]){
    const pose=fenrirPawPose(e,paw);
-   this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,1,pose.angle,guard>0?2.57:2.1,undefined,side<0);
+   this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,oldAlpha,pose.angle,guard>0?2.57:2.1,undefined,side<0);
   }
   if(guard){
    const n=Math.floor(time*12)%FENRIR_INK_FRAMES;
    for(const sign of [-1,1])this.ink(1,n,e.x+sign*58,e.y+8,85,135,guard*.60,sign*Math.PI*.28,0x9be9ff,2.18);
    this.ink(3,n,e.x,e.y+40,220,75,guard*.65,0,0xc6f4ff,1.24);
   }
-  this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88,0,2.54,guarded?0x98eaff:e.recovery>0?0xb5ffe0:0xffd789,side<0,true);
-  this.paint('fenrir-boss-head',headFrame,headX,headY,headSize,headSize,1,0,2.55,e.hit>0?0xffb6c0:undefined,side<0);
+  if(oldAlpha>.001){
+   this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88*oldAlpha,0,2.54,guarded?0x98eaff:e.recovery>0?0xb5ffe0:0xffd789,side<0,true);
+   this.paint('fenrir-boss-head',headFrame,headX,headY,headSize,headSize,oldAlpha,0,2.55,e.hit>0?0xffb6c0:undefined,side<0);
+  }
 
  }
  effect(f:any){
@@ -172,13 +186,17 @@ export class FenrirBossArt {
    return;
   }
   if(pattern===FENRIR_WOLF[7]){
-   // Tile the actual danger strip with painted fractures and ice bursts,
-   // leaving the chosen safe lane untouched. Keep all FX below actors.
-   const c=Math.cos(f.angle),s=Math.sin(f.angle),count=Math.min(6,Math.ceil(f.radius/130)),len=f.radius/count;
-   for(let k=0;k<count;k++){
-    const d=(k+.5)*len,x=f.x+c*d,y=f.y+s*d;
-    if(this.scene.textures.exists('frost-ink-effects'))this.paint('frost-ink-effects',4,x,y,len*1.02,f.halfWidth*1.92,a*.94,f.angle,1.22,0xa7d7f5);
-    this.ink(3,n,x,y,len*.94,f.halfWidth*1.75,a*.8,f.angle,0xc5eaff,1.24);
+   // Physical, dark blue fractures and jagged crystalline surfaces occupy
+   // only the actual dangerous strip. Preserve the untouched safe lane.
+   for(const v of wolfCollapseArtTiles(f)){
+    if(this.scene.textures.exists('fenrir-collapse-fissure'))this.paint('fenrir-collapse-fissure',0,v.x,v.y,v.w,v.h,Math.min(1,1.30*a),v.angle,1.22);
+    else this.ink(3,n,v.x,v.y,v.w,v.h,a,v.angle,0x8ec6f3,1.22);
+    // Short-lived flakes and powder blossom from the fissure, not a
+    // second attack. These remain within the same lane and below actors.
+    for(const offset of [-.27,.17]){
+     const x=v.x+Math.cos(v.angle)*v.w*offset,y=v.y+Math.sin(v.angle)*v.w*offset;
+     this.ink(3,n,x,y,Math.min(v.w*.31,v.h*.75),v.h*.70,a*.65,v.angle,0xcfeeff,1.24);
+    }
    }
    return;
   }
