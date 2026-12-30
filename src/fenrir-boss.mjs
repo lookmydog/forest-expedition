@@ -19,7 +19,7 @@ export const FENRIR_DIALOGUE=[
 export const FENRIR_THRESHOLD=.40,FENRIR_TRANSFORM=2.4,FENRIR_HEAD_ASSIST=32;
 export const FENRIR_HUNT_DISTANCE=260,FENRIR_HUNT_DELAY=.85,FENRIR_HUNT_COOLDOWN=3.8,FENRIR_HUNT_LOCK=.45,FENRIR_SIPHON_DURATION=12,FENRIR_SIPHON_RATIO=1,FENRIR_SIPHON_CAP=.05;
 export const FENRIR_COUNTER_COOLDOWN=5.5,FENRIR_COMBO_BREAK_COOLDOWN=3.5,FENRIR_COMBO_ESCAPE=105,FENRIR_COMBO_MARGIN=30;
-export const FENRIR_ROCK='踏碎飛石',FENRIR_STOMP_LOCK=1.0,FENRIR_ROCK_MAX=3,FENRIR_ROCK_RADIUS=28,FENRIR_ROCK_FLIGHT=.55,FENRIR_BREATH_WARNING=2.35,FENRIR_BREATH_IMPACT=.42;
+export const FENRIR_ROCK='踏碎飛石',FENRIR_STOMP_LOCK=1.0,FENRIR_ROCK_MAX=3,FENRIR_ROCK_RADIUS=28,FENRIR_ROCK_FLIGHT=.55,FENRIR_BREATH_WARNING=1.90,FENRIR_BREATH_IMPACT=.34;
 // During all three stomp warnings and impacts, only the descending paw exists.
 export const fenrirBossHidden=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&(e.telegraph?.pattern===FENRIR_WOLF[4]||e.fenrirCast?.pattern===FENRIR_WOLF[4]));
 export const FENRIR_HUMAN_ATTACK_SPEED=1.50;
@@ -295,14 +295,23 @@ function launchHowl(e,q){
  const maxRadius=Math.max(...[[0,0],[960,0],[0,640],[960,640]].map(([x,y])=>Math.hypot(x-q.x,y-q.y)))+FENRIR_HOWL_WIDTH;
  e.fenrirHowl={x:q.x,y:q.y,radius:FENRIR_HOWL_START,maxRadius,segment:q.segment,segments:3,hitIds:[],age:0,pattern:q.pattern};
 }
-function wolfRecovery(e){e.recovery=1.55;e.cd=e.recovery;if((e.fenrirWolfAttacks||0)%2===1)e.fenrirGuardDue=true;}
-function tickHowl(e,dt,strike){
+function wolfRecovery(e,random=Math.random){
+ // The ice impacts are the visibly separate last beat of the PREVIOUS
+ // attack, rather than being hidden underneath a claw/howl/stomp effect.
+ if(e.fenrirCycle===3&&!e.iceCover){
+  prepareIceCover(e,e.fenrirCoverSide??(random()<.5?-1:1),random);
+  delete e.fenrirCoverSide;
+  e.recovery=1.16;
+ }else e.recovery=1.55;
+ e.cd=e.recovery;if((e.fenrirWolfAttacks||0)%2===1)e.fenrirGuardDue=true;
+}
+function tickHowl(e,dt,strike,random){
  const w=e.fenrirHowl;if(!w)return false;
  const z=fenrirHowlZone(w,dt);w.radius=z.radius;w.age+=dt;
  // Swept ring includes the previous trailing edge, eliminating tunnelling.
  // Shared hit IDs prevent repeated damage while a player is inside a wave.
  strike(e,[z],FENRIR_WOLF[6],{secondary:true,noFx:true,hitIds:w.hitIds});
- if(w.radius>=w.maxRadius-1e-8){delete e.fenrirHowl;if(w.segment<2)howlWarning(e,w.segment+1);else wolfRecovery(e);}
+ if(w.radius>=w.maxRadius-1e-8){delete e.fenrirHowl;if(w.segment<2)howlWarning(e,w.segment+1);else wolfRecovery(e,random);}
  return true;
 }
 function collapseWarning(e,t,random,segment=0,plan=null){
@@ -341,7 +350,7 @@ function start(e,t,random){
  // In the live rotation the preceding attack has already created cover.
  // A restored/forced side-breath state must first publish both ice drops.
  if(wolf&&i===3&&!iceCoverReady(e)){
-  if(!e.iceCover)prepareIceCover(e,random()<.5?-1:1,random);
+  if(!e.iceCover){prepareIceCover(e,e.fenrirCoverSide??(random()<.5?-1:1),random);delete e.fenrirCoverSide;}
   e.cd=.06;return;
  }
  if(!wolf&&e.teamBurstCounterDue){
@@ -380,9 +389,9 @@ function start(e,t,random){
   if(i>=5){humanExtraWarning(e,pattern,t);if(pursuit){e.telegraph.pursuit=true;e.telegraph.pursuitLocked=true;}return;}
   warning(e,pattern,[sector({x:e.x,y:e.y},t,175,Math.PI*.40)],.9);return;
  }
- // Publish the two falling ice blocks during the PRECEDING move, not after
- // the side-breath warning. The preselected side is reused at the actual breath.
- if(i!==3&&e.fenrirCycle===3&&!e.iceCover)prepareIceCover(e,random()<.5?-1:1,random);
+ // Select the side during the preceding attack; land both crystals in its
+ // final recovery, when the player can see the separate drop cues.
+ if(i!==3&&e.fenrirCycle===3&&!e.iceCover)e.fenrirCoverSide=random()<.5?-1:1;
  head(e,i===3?(e.iceCover.side<0?'left':'right'):'top');
  if(i===5){biteWarning(e,t);return;}
  if(i===6){howlWarning(e);return;}
@@ -421,7 +430,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
    dashWarning(e,retarget?.(target,FENRIR_HUMAN[0],d.segment+1)||target,d.segment+1,d.sign,d.pursuit);
   }else{const fast=fastRecovery(e,target);humanRecovery(e,fast?.60:.9);}}return;}
  tickStompRocks(e,dt,strike,flash);
- if(tickHowl(e,dt,strike))return;
+ if(tickHowl(e,dt,strike,random))return;
  // Guard never interrupts a danger warning, paw strike, or the previous
  // attack's normal opening. The head remains a valid target throughout.
  if(e.fenrirGuard){
@@ -435,7 +444,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
   else if(q.pattern===FENRIR_WOLF[2]&&q.segment<2)clawWarning(e,q.pattern,retarget?.(target,q.pattern,q.segment+1)||target,q.segment+1,q.sequenceSide);
   else if(q.pattern===FENRIR_WOLF[4]&&q.segment<2)stompWarning(e,retarget?.(target,q.pattern,q.segment+1)||target,q.segment+1,-q.paw);
   else if(q.pattern===FENRIR_WOLF[7]&&q.segment===0)collapseWarning(e,target,random,1,q.plan);
-  else{if(e.fenrirForm==='wolf')wolfRecovery(e);else humanRecovery(e,q.comboBreak?.9:fastRecovery(e,target)?.55:.85);}
+  else{if(e.fenrirForm==='wolf')wolfRecovery(e,random);else humanRecovery(e,q.comboBreak?.9:fastRecovery(e,target)?.55:.85);}
  }return;}
  if(e.recovery>0){
   if(e.fenrirBiteAnchor&&e.fenrirBiteLand){
@@ -448,7 +457,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
   return;
  }
  if(!e.telegraph){e.cd=Math.max(0,(e.cd||0)-dt);if(e.cd>0)return;
-  if(e.fenrirForm==='wolf'&&e.fenrirGuardDue&&!e.fenrirRocks?.length){
+  if(e.fenrirForm==='wolf'&&e.fenrirGuardDue&&e.fenrirCycle!==3&&!e.iceCover&&!e.fenrirRocks?.length){
    delete e.fenrirGuardDue;head(e);e.fenrirGuard={age:0};return;
   }
   start(e,target,random);return;}

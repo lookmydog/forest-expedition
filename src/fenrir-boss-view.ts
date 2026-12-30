@@ -105,9 +105,16 @@ export class FenrirBossArt {
   }
   for(const b of e.iceCover.blocks){
    g.fillStyle(0x273747,b.landed?.42:.17+.19*b.fallProgress).fillEllipse(b.x,b.y+6,b.radius*1.95,b.radius*.65);
-   if(!b.landed){if(b.fallProgress>0){const h=(1-b.fallProgress)*255,sz=b.radius*2.45;this.paint('frost-ink-effects',2,b.x,b.y-h-sz*.16,sz,sz,1,0,2.05,0xc6ecff);}continue;}
+   if(!b.landed){
+    // Non-red physical frost gathering and visible falling crystal, even
+    // if the optional danger-warning setting is disabled.
+    const r=b.radius,alpha=.30+.30*(1-b.remaining/b.total);
+    this.ink(3,Math.floor(time*14)%FENRIR_INK_FRAMES,b.x,b.y,r*1.8,r*.75,alpha,0,0xb3e7f5,1.88);
+    if(b.fallProgress>0){const h=(1-b.fallProgress)*180,sz=r*2.45;this.paint('frost-ink-effects',2,b.x,b.y-h-sz*.16,sz,sz,1,0,2.32,0xc6ecff);}
+    continue;
+   }
    const sz=b.radius*2.65;
-   this.paint('frost-ink-effects',1,b.x,b.y-sz*.31,sz,sz,1,0,2.08,0xc9eeff);
+   this.paint('frost-ink-effects',1,b.x,b.y-sz*.31,sz,sz,1,0,2.32,0xc9eeff);
    this.ink(3,Math.floor(time*9)%FENRIR_INK_FRAMES,b.x,b.y+2,b.radius*1.8,b.radius*.82,.30,0,0xc6f2ff,1.24);
   }
  }
