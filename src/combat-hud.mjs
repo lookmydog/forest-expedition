@@ -36,6 +36,7 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(e.ritual)parts.push(e.ritual.type==='channel'?'中斷儀式':'護盾核心');
  else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
  else if(e.awakenTime>0)parts.push('覺醒');
+ else if(e.fenrirBoss&&e.fenrirReactiveDodge){parts.push('閃避');action='霜步閃避 · 準備反擊';}
  else if(e.fenrirBoss&&e.fenrirGuard){
   const age=e.fenrirGuard.age,active=fenrirGuardActive(e),left=active?FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER-age:age<FENRIR_GUARD_RAISE?FENRIR_GUARD_RAISE-age:FENRIR_GUARD_TOTAL-age;
   parts.push(active?'護首・無敵':'護首');action=FENRIR_GUARD+' · '+(active?'攻擊無效':age<FENRIR_GUARD_RAISE?'抬爪防禦':'放下前爪')+' · '+Math.max(0,left).toFixed(1)+' 秒';

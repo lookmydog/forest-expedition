@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive} from './fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive,FENRIR_REACTIVE_COUNTER} from './fenrir-boss.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
@@ -93,7 +93,7 @@ export class FenrirBossArt {
   if(e.hp<=0)return;
   if(e.fenrirForm==='human'){
    if(e.fenrirAfterimage)this.paint('fenrir-boss-human',8,e.fenrirAfterimage.x,e.fenrirAfterimage.y-28,124,124,cap(e.fenrirAfterimage.ttl),0,1.9,0xaad6ed);
-   const i=fenrirHumanPose(e,time),cast=e.fenrirCast,q=e.telegraph,d=e.fenrirDash;
+   const i=fenrirHumanPose(e,time),cast=e.fenrirCast,q=e.telegraph,d=e.fenrirDash||e.fenrirReactiveDodge;
    const impact=cast?Math.sin(Math.PI*cap(1-cast.left/cast.total)):(d?1:0),wind=q?1-q.remaining/q.total:0;
    const flip=Math.cos(e.facing)<0,sign=flip?-1:1,sz=124*(1+impact*.075);
    g.fillStyle(0x253545,.24).fillEllipse(e.x,e.y+4,65,20);
@@ -147,7 +147,7 @@ export class FenrirBossArt {
    }else this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,f.x,f.y,f.radius*2,f.radius*2,a,0,1.25,0x8797a8);
    return;
   }
-  const humanIndex=FENRIR_HUMAN.indexOf(pattern);
+  const humanIndex=pattern===FENRIR_REACTIVE_COUNTER?12:FENRIR_HUMAN.indexOf(pattern);
   if(humanIndex>=0){this.humanImpact(f,humanIndex,p);return;}
   if(f.shape==='strip'){
    if(pattern===FENRIR_WOLF[0]){

@@ -6,7 +6,7 @@ import {isActiveRun,makeRunCheckpoint} from './src/run-checkpoint.mjs';
 import {resultReport} from './src/ui-flow.mjs';
 import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_GUARD_MULTIPLIER,fenrirGuardActive,fenrirGuardAmount} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_GUARD_MULTIPLIER,fenrirGuardActive,fenrirGuardAmount,FENRIR_HUMAN_RANGE_SCALE,fenrirHumanZone,FENRIR_REACTIVE_COUNTER,FENRIR_REACTIVE_WINDOW,FENRIR_REACTIVE_COOLDOWN,FENRIR_REACTIVE_SLIDE,fenrirReactiveDodging,tryFenrirReactiveDodge} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
@@ -690,4 +690,60 @@ test('existing bleed and poison expire normally during full guard, with no defer
  Object.assign(p,{x:480,y:231,facing:-Math.PI/2});tick(g,3);
  assert.equal(e.hp,8000);assert(!e.fenrirBleed);assert(e.dotUntil<=0);assert(g.fx.some(f=>f.fenrirBlocked));
  setInput(g,p.id,{action:'skill1',aimX:480,aimY:155});tick(g,8);assert.equal(e.hp,8000);assert(!(e.frozen>0));assert(!(e.slow>0));
+});
+
+test('all human regions enlarge identically for warnings and hits while every wolf region stays untouched',()=>{
+ for(const pattern of FENRIR_HUMAN){
+  const strip={x:480,y:200,shape:'strip',radius:400,angle:Math.PI/2,halfWidth:50};
+  const circ={x:480,y:200,radius:100},ring={...circ,inner:60};
+  const a=fenrirHumanZone(strip,pattern),b=fenrirHumanZone(circ,pattern),c=fenrirHumanZone(ring,pattern);
+  assert.equal(a.halfWidth,60);assert.equal(b.radius,120);assert(Math.abs((c.radius-c.inner)-48)<1e-8);
+  assert(attackContains({x:535,y:350},a));assert(!attackContains({x:535,y:350},strip));assert(!attackContains({x:480,y:200},c));
+ }
+ for(const pattern of FENRIR_WOLF){const z={x:480,y:155,radius:100,inner:40};assert.equal(fenrirHumanZone(z,pattern),z);}
+ assert.equal(FENRIR_HUMAN_RANGE_SCALE,1.2);
+});
+test('new reactive dodge is armed after the opening, evades one incoming hit, slides sideways and then telegraphs the exact counter lane',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:380};Object.assign(e,{x:480,y:240,fenrirCycle:2,recovery:.1,cd:.1});
+ assert.equal(tryFenrirReactiveDodge(e,p),false); // never deny an opening hit
+ const got=[];const next=()=>tickFenrirBoss(e,.05,p,(boss,z,pat)=>{got.push({z,pat});return 0;},()=>{});
+ next();next();assert.equal(e.recovery,0);assert.equal(e.fenrirReactiveWindow,FENRIR_REACTIVE_WINDOW);
+ assert(tryFenrirReactiveDodge(e,p));assert(fenrirReactiveDodging(e));assert.equal(e.fenrirReactiveCooldown,FENRIR_REACTIVE_COOLDOWN);
+ assert(tryFenrirReactiveDodge(e,p));assert.equal(e.fenrirCycle,2);assert(e.fenrirAfterimage);
+ while(e.fenrirReactiveDodge){assert.equal(got.length,0);assert(!e.telegraph);next();}
+ assert(Math.abs(e.x-480)>100);assert(e.telegraph);assert.equal(e.telegraph.pattern,FENRIR_REACTIVE_COUNTER);assert.equal(e.telegraph.total,.92);
+ assert(attackContains(p,e.telegraph));const z={...e.telegraph,remaining:0};delete z.extra;
+ while(e.telegraph){assert(!tryFenrirReactiveDodge(e,p));next();}
+ assert.equal(got.length,1);assert.equal(got[0].pat,FENRIR_REACTIVE_COUNTER);assert.deepEqual(got[0].z,[z]);assert.equal(e.fenrirCycle,2);
+ assert(!tryFenrirReactiveDodge(e,p));
+});
+test('counter reaction blocks actual incoming player attack after recovery but never during the opening or cooldown',()=>{
+ for(const job of ['warrior','mage','archer']){
+  const g=createFenrirBossPreview(job),e=g.enemies[0],p=g.players[0];g.fenrirIntro=false;
+  Object.assign(e,{x:480,y:230,hp:9000,fenrirCycle:1,cd:0,fenrirReactiveWindow:.48});Object.assign(p,{x:480,y:300,facing:-Math.PI/2});
+  const hp=e.hp;setInput(g,p.id,{action:'attack',aimX:480,aimY:230});
+  let evaded=false;
+  for(let i=0;i<10;i++){tick(g);evaded||=g.fx.some(f=>f.fenrirEvaded);}
+  assert(evaded,job);assert.equal(e.hp,hp,job);assert(e.fenrirReactiveCooldown>0);assert.equal(e.fenrirCycle,1);
+  assert(e.fenrirReactiveDodge||e.telegraph?.pattern===FENRIR_REACTIVE_COUNTER);
+  Object.assign(e,{fenrirReactiveDodge:null,telegraph:null,fenrirCast:null,recovery:.65,cd:.65,x:480,y:230});
+  Object.assign(p,{x:480,y:300,facing:-Math.PI/2});p.cooldowns.attack=0;p.cast=null;p.basicCharge=null;
+  setInput(g,p.id,{action:'attack',aimX:480,aimY:230});tick(g,10);assert(e.hp<hp,job+' opening');
+ }
+});
+test('counter warning can be dodged by ordinary movement on every playable role and still hurts a stationary player',()=>{
+ for(const job of jobs)for(const moveAway of [false,true]){
+  const g=createFenrirBossPreview(job),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{x:480,y:220,hp:9000,fenrirCycle:1,cd:0,fenrirReactiveWindow:.48});Object.assign(p,{x:480,y:360,inv:0,shield:0,hp:p.maxHp});
+  assert(tryFenrirReactiveDodge(e,p));while(e.fenrirReactiveDodge)tick(g);const q=e.telegraph;
+  assert(q&&attackContains(p,q));const hp=p.hp;
+  if(moveAway)setInput(g,p.id,{dx:-Math.sin(q.angle),dy:Math.cos(q.angle)});
+  while(e.telegraph)tick(g);
+  assert.equal(p.hp<hp,!moveAway,job+' '+moveAway);
+ }
+});
+test('human dodge/counter cancels immediately on transformation; wolf guard unchanged',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:400};Object.assign(e,{fenrirReactiveWindow:.48,fenrirCycle:1});assert(tryFenrirReactiveDodge(e,p));e.hp=3600;
+ tickFenrirBoss(e,.05,p,()=>{throw Error('unexpected strike');},()=>{});
+ assert.equal(e.fenrirForm,'transform');assert(!fenrirReactiveDodging(e));assert(!e.telegraph);assert.equal(e.fenrirReactiveWindow,0);
 });
