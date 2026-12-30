@@ -17,7 +17,7 @@ test('both forms cover eight actions, movement and hurt without changing battle 
     const f=frame(state,0);assert.equal(f.atlas,fenrirForm?'wolf':'human');assert.equal(f.flip,true);
     seen.add(f.index);
    }
-   assert.equal(seen.size,n,kind);if(kind==='fenrirTornado')assert.deepEqual([...seen],[52,54,65,66,58,0]);else {assert.equal(Math.min(...seen),offset);assert.equal(Math.max(...seen),offset+n-1);}
+   assert.equal(seen.size,n,kind);if(kind==='fenrirTornado')assert.deepEqual([...seen],fenrirForm?[52,53,41,43,45,58]:[52,54,65,66,58,0]);else {assert.equal(Math.min(...seen),offset);assert.equal(Math.max(...seen),offset+n-1);}
   }
   const walking={...p,walk:1};const distance=fenrirForm?104:88;
   assert.equal(new Set(Array.from({length:8},(_,i)=>frame(walking,0,{moving:true,distance:distance*(i+.1)/8}).index)).size,8);

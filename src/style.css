@@ -1023,3 +1023,5 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #touch .actions .skillButton[data-combo-color=blood]{--combo-color:#eaa0b0}
 .fenrirTrialModes[hidden]{display:none}
 .fenrirDifficultyModes button{min-width:0;padding-inline:3px;white-space:nowrap}
+
+.actions button[data-action="attack"][data-charge-job="fenrir"]{--charge-first:#a7dfff;--charge-second:#f2c78e}
