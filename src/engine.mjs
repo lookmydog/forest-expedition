@@ -1,3 +1,4 @@
+import {FENRIR_TORNADO, FENRIR_TORNADO_TYPE,makeFenrirTornado,tickFenrirTornado} from './fenrir-tornado.mjs';
 import {fenrirIsUnlocked,beginFenrirPact} from './fenrir-unlock.mjs';
 import {CHAPTER_FOUR_STAGES,CHAPTER_FOUR_CARDS,CHAPTER_FOUR_HP,CHAPTER_FOUR_XP,CHAPTER_FOUR_BOSS_HP,CHAPTER_FOUR_REWARDS,chapterFourStage} from './chapter-four.mjs';
 import {chapter4Boss,chapter4Tick,chapter4Damage,chapter4Hidden,chapter4ArmorHit} from './chapter-four-boss.mjs';
@@ -411,7 +412,7 @@ export function changeLoadout(g,id,cmd){
  if(cmd.type==='specialty'){if(g.wave!==0||p.profile.level<4||!specialtyAllowed(p.profile,p.job,cmd.specialty))return false;p.profile.specialty=cmd.specialty;return true}
  if(cmd.type==='warriorLoadout'||cmd.type==='classLoadout'){
   if(!kitEnabled(p)||g.party&&!g.partyKit||g.camp!==true||g.wave!==0||!validKitLoadout(cmd.skills,p.profile,p.job))return false;
-  if(p.job==='warrior')p.profile.warriorLoadout=[...cmd.skills];else {p.profile.classKitJob=p.job;p.profile.classLoadout=[...cmd.skills];}return true;
+  if(p.job==='warrior')p.profile.warriorLoadout=[...cmd.skills];else {p.profile.classKitJob=p.job;p.profile.classLoadout=sanitizeKitLoadout(cmd.skills,p.profile,p.job);}return true;
  }
  if(cmd.type==='warriorUpgrade'||cmd.type==='classUpgrade'){
   const index=cmd.index;
@@ -985,7 +986,7 @@ export function step(g,seconds){
  const v2=(dmg+flat)*growth(effectiveLevel(p))*(1+weaponFactor(p)*Math.max(0,statScale))*attackMultiplier(g,p,e,kind,1+specBonus+talentDamage/100)*(e.armor>0||e.kind==='boss'&&e.foxVulnerable>0?1.15:1)*(crit?1.5:1);
  const value=Math.round(balanced(p)?v2:(boosted+((p.profile.level-1)*2+stat(p,'weapon'))*statScale)*bonuses.damage*conditionalGearDamage(p,e,kind)*treasureDamage(p,e,kind)*(rule(g).damage||1)*(crit?1.5:1));const derived=!!(p.gearKit&&source?.derived)||!!source?.chargeSecondary,linkPlan=derived?null:evaluatePartyLink(g,p,e,kind,source);let extra=derived?0:talentFlatHit(p,e,kind,crit,g.time)+kitPreHit(g,p,e,kind,flash)+(linkPlan?.extra||0);if(warriorKitEnabled(p)&&kind==='spin'&&e.warriorWoundOwner===p.id&&e.warriorWoundUntil>g.time&&e.warriorWoundBroken&&e.armor>0){e.warriorWoundUntil=0;e.warriorWoundBroken=false;extra+=Math.min(18,6+talentValue(p,'w_kit_wound')+(talentValue(p,'w_kit_blade')?6:0));flash(talentValue(p,'w_kit_blade')?'warriorCleave':'combo',e.x,e.y,52,p.id,{ttl:.7,text:talentValue(p,'w_kit_blade')?'裂風斬':'裂傷連攜',facing:p.facing});}if(g.expedition&&!source?.chargeSecondary){const c=activeCard(p,'weapon');if(kind==='attack'&&['wolf','temple_boss','lava_lizard','volcano_boss','frost_wolf','thornling','poisoncap','root_wolf'].includes(c)&&!p.procs.bleed){e.dot=Math.max(e.dot||0,c==='wolf'?9:c==='lava_lizard'?13:c==='volcano_boss'?22:c==='frost_wolf'?18:c==='thornling'?20:c==='poisoncap'?24:c==='root_wolf'?26:16);if(c==='frost_wolf')e.slow=Math.max(e.slow||0,1.5);e.dotUntil=3;e.dotTick=.8;if(g.fenrirBossPreview)e.trialDotOwner=p.id;p.procs.bleed=5;}if(crit&&['phantom','ruins_boss','castle_boss','shadowbat','astral_boss','toxin_boss','rose_boss'].includes(c)&&!p.procs.burst){extra+=c==='phantom'?24:c==='castle_boss'?62:c==='shadowbat'?35:c==='astral_boss'?74:c==='toxin_boss'?85:c==='rose_boss'?105:44;p.procs.burst=4;flash('combo',e.x,e.y,38,p.id,{ttl:.65,text:'卡片連擊'});}}if(balanced(p))extra=Math.min(extra,Math.max(8,value*.40));const hpBefore=e.hp,actual=Math.max(1,Math.round((value+extra)*guardMultiplier(g,e,kind)*openingMultiplier(e)*fenrirDefenseMultiplier(e,damageType)));if(absorbAmber(e,actual))return;e.hp=Math.min(e.hp,Math.max(bossHpFloor(g,e),e.hp-actual));e.hit=.18;recordTrainingDamage(g,kind,hpBefore-e.hp,crit);damageThreat(g,e,p,hpBefore-e.hp);if(p.job==='summoner'&&kind==='attack'&&e.hp<hpBefore)markDream(p,e,talentValue);if((g.expedition||g.party)&&e.hp<hpBefore){
   if(!derived)foxGain(p,kind==='attack'?7:4);const wolfHeal=fenrirDirectHit(p,g.time,kind,talentValue);if(wolfHeal>0){recordTrainingHealing(g,wolfHeal);trialStat(g,p.id,'healing',wolfHeal);flash('heal',p.x,p.y-22,22,p.id,{ttl:.55,text:'獵狼回血 +'+wolfHeal});}if(kind==='fenrirPounce'&&e.kind!=='boss'&&!e.ritualAnchor&&!e.awakenTime&&!e.interruptLock){e.stagger=Math.max(e.stagger||0,.22);interruptWindup(e,'fenrirPounce');}if(['break','charge','ice','moonStep','foxCharm','bloomBurst'].includes(kind))interruptEnemyTactic(g,e);if(interruptWindup(e,kind))flash('combo',e.x,e.y-35,0,p.id,{ttl:.65,text:'攻擊中斷'});
-  if(p.job==='cat'&&!source?.catCharge&&['attack','moonBlade','moonStep','moonField'].includes(kind)){addMoonMarks(e,p,kind==='moonStep'?2+talentValue(p,'c_stepmark'):kind==='moonBlade'&&p.profile.evolutions[0]==='cat_double'?2:1,moonMarkCap(p),9);}const [kx,ky]=unit(e.x-source.x,e.y-source.y),heavy=crit||['spin','charge','break','fire','lightning','rain','moonStep','moonBurst','fenrirClaw','fenrirPounce','fenrirBite'].includes(kind),push=e.trainingDummy||e.kind==='boss'||(e.kind==='treantFlower'||e.bloomOwner||e.venomRush||e.venomOrder)?0:e.ritualAnchor?0:e.kind==='sentry'?3:kind==='attack'&&['warrior','cat','fenrir'].includes(p.job)?3:heavy?17:7;
+  if(p.job==='cat'&&!source?.catCharge&&['attack','moonBlade','moonStep','moonField'].includes(kind)){addMoonMarks(e,p,kind==='moonStep'?2+talentValue(p,'c_stepmark'):kind==='moonBlade'&&p.profile.evolutions[0]==='cat_double'?2:1,moonMarkCap(p),9);}const [kx,ky]=unit(e.x-source.x,e.y-source.y),heavy=crit||['spin','charge','break','fire','lightning','rain','moonStep','moonBurst','fenrirClaw','fenrirPounce','fenrirBite'].includes(kind),push=kind===FENRIR_TORNADO_TYPE||e.trainingDummy||e.kind==='boss'||(e.kind==='treantFlower'||e.bloomOwner||e.venomRush||e.venomOrder)?0:e.ritualAnchor?0:e.kind==='sentry'?3:kind==='attack'&&['warrior','cat','fenrir'].includes(p.job)?3:heavy?17:7;
   if(push){e.recoil={dx:kx,dy:ky,left:push,time:.12};e.stagger=Math.max(e.stagger||0,e.kind==='sentry'?.025:heavy?.10:.035);}
   flash('hitSpark',e.x,e.y-9,crit?29:heavy?21:13,p.id,{ttl:.20,heavy,crit,kindOfHit:kind,dirX:kx,dirY:ky});
   if(!derived){const beforeGearHeal=p.hp;triggerGearHit(p,kind,flash);recordTrainingHealing(g,p.hp-beforeGearHeal);trialStat(g,p.id,'healing',p.hp-beforeGearHeal);treasureOnHit(p,e,kind,flash);const dotBefore=e.dot,dotUntilBefore=e.dotUntil;afterTalentHit(g,p,e,kind,crit,hit,flash);if(g.fenrirBossPreview&&(e.dot!==dotBefore||e.dotUntil!==dotUntilBefore)&&e.dotUntil>0)e.trialDotOwner=p.id;kitAfterHit(g,p,e,kind,flash,hit);variantOnHit(p,kind);commitPartyHit(g,p,e,kind,source,linkPlan,flash);}
@@ -1053,6 +1054,17 @@ export function step(g,seconds){
  }
  function updateProjectiles(){
   for(const q of g.projectiles){const p=g.players.find(a=>a.id===q.owner);if(!p||p.hp<=0){q.done=true;continue;}
+   if(q.type===FENRIR_TORNADO_TYPE){
+    tickFenrirTornado(q,dt,(x,y)=>x>=38&&x<=922&&y>=38&&y<=602&&!blocked(x,y,g.walls,4),t=>{
+     const targets=livingTargets(t.x,t.y,t.radius).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y));
+     for(const e of targets){if(!t.targetIds.includes(e.id)&&t.targetIds.length>=FENRIR_TORNADO.targets)continue;
+      const before=e.hp;hit(e,p,t.damage,FENRIR_TORNADO_TYPE,.25,{x:t.x,y:t.y,chargeSecondary:true});
+      if(e.hp>=before)continue;
+      if(!t.targetIds.includes(e.id))t.targetIds.push(e.id);
+      if(e.kind!=='boss'&&!e.ritualAnchor)e.slow=Math.max(e.slow||0,FENRIR_TORNADO.slow);
+     }
+    });continue;
+   }
    if(q.type==='rain'){q.left-=dt;if(q.left<=0){impactProjectile(q,p,q.x,q.y);q.done=true;}continue;}
    if(q.delay>0){q.delay-=dt;if(q.delay>0)continue;}
    if(q.type==='foxfire'){const target=g.enemies.find(e=>e.id===q.target&&e.hp>0&&!venomHidden(e)&&!fenrirBossHidden(e)&&!chapter4Hidden(e)&&sight(q.x,q.y,e.x,e.y,g.walls));if(target){[q.dx,q.dy]=unit(target.x-q.x,target.y-q.y);}}
@@ -1265,9 +1277,11 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
        targets.forEach((e,i)=>hit(e,p,damage*(i?.7:1),kind));
        flash(kind,p.x,p.y,s.r,p.id,{facing:p.facing,ttl:.55});continue;
       }
-      if(kind==='fenrirWard'){
-       p.shield=Math.max(p.shield,1.25+runtime.up.guardBonus+(m.duration||0));
-       flash(kind,p.x,p.y,48,p.id,{ttl:.65});continue;
+      if(kind===FENRIR_TORNADO_TYPE){
+       // Replace the prior defensive skill, keep one tornado per caster.
+       g.projectiles=g.projectiles.filter(q=>q.owner!==p.id||q.type!==FENRIR_TORNADO_TYPE);
+       g.projectiles.push(makeFenrirTornado(p,ax,ay,s.r,damage));
+       pose(p,kind,.32,0);flash(kind,p.x,p.y,0,p.id,{ttl:.36,facing:p.facing,soundOnly:true});continue;
       }
       if(kind==='fenrirMark'){
        const e=line(s.r,55)[0];if(e){const before=e.hp;hit(e,p,damage,kind);if(e.hp<before&&e.hp>0)e.fenrirMark={owner:p.id,until:g.time+4+(m.duration||0)};}

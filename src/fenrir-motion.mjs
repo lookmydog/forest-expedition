@@ -6,7 +6,7 @@ export const FENRIR_MOTION_COLS=8;
 export const FENRIR_MOTION_SEQUENCES=Object.freeze({
  idle:[0,4], walk:[4,8], dodge:[12,6], slash:[18,6],
  fenrirClaw:[24,8], fenrirPounce:[32,8], fenrirBite:[40,6],
- fenrirFang:[46,6], fenrirWard:[52,6], fenrirMark:[58,6],
+ fenrirFang:[46,6], fenrirTornado:[52,6], fenrirMark:[58,6],
  fenrirSweep:[64,8], hurt:[72,4]
 });
 export const FENRIR_MOTION_COUNT=76;
@@ -14,7 +14,8 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const fraction=(n,d)=>clamp(n/Math.max(.001,d));
 function sample(kind,t,reduced=false){
  const [start,count]=FENRIR_MOTION_SEQUENCES[kind];
- return start+Math.min(count-1,Math.floor((reduced&&kind!=='idle' ? .45 : clamp(t))*count));
+ const i=Math.min(count-1,Math.floor((reduced&&kind!=='idle' ? .45 : clamp(t))*count));
+ return kind==='fenrirTornado'?[52,54,65,66,58,0][i]:start+i;
 }
 export function fenrirMotionFrame(p,time=0,track=null,reduced=false){
  const wolf=wolfForm(p),atlas=wolf?'wolf':'human',size=wolf?89:69;

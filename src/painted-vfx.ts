@@ -1,3 +1,4 @@
+import {fenrirTornadoVisual} from './fenrir-tornado.mjs';
 import {isRangedSmoothAtlas,rangedArtJob,rangedFxLoop,rangedFxKey,smoothCelBase} from './ranged-smooth-vfx.mjs';
 import {warriorSkillFx,warriorWaveArt} from './warrior-skill-motion.mjs';
 import {flowerChargeOrbVisual,flowerChargeLandingVisual} from './flower-basic-charge.mjs';
@@ -114,9 +115,15 @@ export class PaintedVfx {
   if(f.kind==='playerImpact')return this.forestEffect(1,f.x,f.y-33,62*(.75+.25*Math.sin(p*Math.PI)),a,.1,0xff9878);
   return false;
  }
+ fenrirTornado(q:any){
+  const p=fenrirTornadoVisual(q,this.reduced.matches),key='fenrir-tornado-loop',layer='ground';
+  if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
+  const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,key,p.frame).setDepth(1.12);this.pool[layer].push(obj);}
+  obj.setTexture(key,p.frame).setOrigin(.5).setPosition(p.x,p.y).setDisplaySize(p.width,p.height).setRotation(0).setAlpha(p.alpha).setVisible(true).setFlipX(false).setTint(0xc1fff0);return true;
+ }
  fenrirPlayerCast(f:any){
   const kind=f.kind,progress=effectProgress(f),alpha=Math.max(.15,1-progress*.8),r=f.radius||48;
-  if(['fenrirWard','fenrirTransform','fenrirRevert'].includes(kind))return this.draw('ground','ice',f.x,f.y,kind==='fenrirWard'?80:120,alpha,0,progress);
+  if(['fenrirTransform','fenrirRevert'].includes(kind))return this.draw('ground','ice',f.x,f.y,120,alpha,0,progress);
   if(kind==='fenrirSweep')return this.draw('impact','spin',f.x,f.y,r*2,alpha,0,progress,0xb6eaff);
   if(kind==='fenrirMark')return this.draw('impact','ice',f.x+Math.cos(f.facing||0)*r*.48,f.y+Math.sin(f.facing||0)*r*.48,52,alpha,0,progress);
   const key='fenrir-player-claws';if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,'impact'))return false;

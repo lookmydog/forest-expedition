@@ -21,6 +21,7 @@ export const CUES={
  fenrirPounce:[thud(115,.22,.85),air(.22,.6),noise(2100,380,.22,.4,.03)],
  fenrirBite:[sweep(235,85,.20,.62,'growl'),thud(150,.18,.68),noise(2400,600,.12,.48)],
  fenrirTransform:[sweep(175,370,.52,.68,'growl'),sweep(370,225,.38,.48,'soft',.36),...chime([392,659,988],.48,.10),air(.55,.42)],
+ fenrirTornado:[air(.56,.52),noise(1800,520,.48,.38,.10),sweep(520,190,.62,.25,'soft'),bell(1420,.25,.16,.24)],
  fenrirRevert:[sweep(720,195,.36,.42,'soft'),air(.28,.38)],
  hit:[thud(170,.11,.7),noise(2200,420,.09,.48)],
  heavy:[thud(130,.23,.9),noise(4000,420,.22,.6),sweep(320,92,.16,.25,'metal')],
