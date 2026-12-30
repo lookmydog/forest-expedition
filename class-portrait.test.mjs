@@ -26,3 +26,14 @@ test('selection, loadout and skill guide share class portrait styles without cha
  assert.match(read('./src/main.ts'),/heroPortrait'\)\.className='jobPortrait '\+p\.job/);
  assert.match(read('./src/style.css'),/\.skillGuideHero \.jobPortrait\{width:62px;flex:0 0 62px;height:62px\}/);
 });
+
+test('Fenrir party card uses the same transparent combat sprite as all other roles, not the full portrait',()=>{
+ const main=read('./src/main.ts'),css=read('./src/style.css');
+ const picker=main.slice(main.indexOf('function openFenrirPartyPicker('),main.indexOf('function openIceMobPreview('));
+ assert.match(picker,/const portrait=Object\.assign\(document\.createElement\('img'\),\{src:'\/art\/battle\/'\+j\+'\.webp',alt:''\}\)/);
+ assert.doesNotMatch(picker,/fenrirPartyPortrait|fenrir-portrait/);
+ assert.match(css,/\.fenrirPartyCard img\{width:49px;height:59px;object-fit:contain;flex:none\}/);
+ assert.match(css,/\.jobPortrait\.fenrir\{background-image:url\('\/art\/battle\/fenrir-portrait\.webp'\)/);
+ const sprite=fs.readFileSync(new URL('./public/art/battle/fenrir.webp',import.meta.url));
+ assert.deepEqual(dimensions(sprite),[192,192]);assert(sprite.includes(Buffer.from('ALPH'))||(sprite.subarray(12,16).toString()==='VP8L'));
+});
