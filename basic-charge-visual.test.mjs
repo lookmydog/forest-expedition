@@ -30,7 +30,7 @@ test('release/cancel/death/disconnection never leaves a false ready visual; unsu
  for(const extra of [{hp:0},{disconnected:true},{dodge:{}},{cast:{}},{chargeMotion:{}},{basicCharge:null},{basicCharge:{elapsed:2,release:{}}}]){
   assert.equal(basicChargeVisual({...p,...extra},900),null);
  }
- for(const j of ['lancer','fenrir'])assert.equal(basicChargeVisual(actor(j,2),900),null);
+ for(const j of ['lancer'])assert.equal(basicChargeVisual(actor(j,2),900),null);
 });
 test('reduced motion stays static; cheap mode bounds particles and uses same readiness; pulse derives from real event',()=>{
  const p=actor('archer',2),event={kind:'basicChargeReady',tier:2,ttl:.14,visualDuration:.28};

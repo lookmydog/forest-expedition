@@ -1,4 +1,5 @@
-import {hasAnyClear} from './difficulty.mjs';
+import {hasDifficultyClear} from './difficulty.mjs';
+import {isFenrirOfficial,FENRIR_STAGE} from './fenrir-stage20.mjs';
 
 // A pact is claimed once, across the roster, only after a real chapter-four win.
 export const FENRIR_VICTORY_DIALOGUE=Object.freeze([
@@ -8,10 +9,7 @@ export const FENRIR_VICTORY_DIALOGUE=Object.freeze([
 export const fenrirIsUnlocked=profiles=>Object.values(profiles||{}).some(p=>p?.fenrirUnlocked===true);
 export const fenrirPactPending=profiles=>!fenrirIsUnlocked(profiles)&&Object.values(profiles||{}).some(p=>p?.fenrirPactPending===true);
 export function fenrirPactEligible(game,profile){
- return !!game?.fenrirBossPreview&&game.phase==='won'&&!game.fenrirDevFixture&&
-  !game.iceMobPreview&&!game.training&&!game.fenrirLab&&
-  (!game.party||game.trialMode==='challenge')&&hasAnyClear(profile,'permafrost')&&
-  game.players?.[0]?.hp>0;
+ return isFenrirOfficial(game)&&game.phase==='won'&&hasDifficultyClear(profile,FENRIR_STAGE.id,game.difficulty)&&game.players[0].hp>0;
 }
 export function beginFenrirPact(game,profile,roster){
  if(fenrirIsUnlocked(roster)||!fenrirPactEligible(game,profile))return null;

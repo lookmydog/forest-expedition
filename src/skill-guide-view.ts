@@ -1,3 +1,5 @@
+import {FENRIR_WOLF_NAMES,fenrirChargeName} from './fenrir-wolf-form.mjs';
+import {basicChargeVisual} from './basic-charge-visual.mjs';
 import {FENRIR_SKILL_FX_CELL,FENRIR_SKILL_FX_COLS,fenrirSkillFx,fenrirComboFx,fenrirMarkVisual,fenrirPounceShadow,fenrirBloodParticles} from './fenrir-skill-vfx.mjs';
 import {fenrirTornadoVisual} from './fenrir-tornado.mjs';
 import {fenrirMotionFrame,FENRIR_MOTION_CELL,FENRIR_MOTION_COLS} from './fenrir-motion.mjs';
@@ -25,7 +27,7 @@ import {INK_FX_ATLAS,INK_FX_CELL,inkFrame,combatFloat,numberLayout} from './ink-
 import {classHasKit,kitIds,sanitizeKitLoadout,kitStoredLoadout} from './class-kits.mjs';
 import {WARRIOR_IDS,sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {isSuspendedJob} from './roster-availability.mjs';
-import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,archerEvolutionPreview,tickSkillPreview,comboPreviews,comboPreviewArena} from './skill-guide.mjs';
+import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,fenrirWolfPreview,archerEvolutionPreview,tickSkillPreview,comboPreviews,comboPreviewArena} from './skill-guide.mjs';
 import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose,lancerFxLayout,flowerFxLayout,persistentFx,playerFxLayout,rainPose,archerFlashPose} from './vfx.mjs';
 import {ActorMotionTracker,paintedActorMotion,motionCell} from './actor-motion.mjs';
 const path='/art/battle/';
@@ -55,7 +57,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  const panel=$('skillGuidePanel'),canvas=$('skillGuideCanvas') as HTMLCanvasElement,ctx=canvas.getContext('2d')!;
  const tabs=$('skillGuideJobs'),list=$('skillGuideList'),content=$('skillGuideContent'),evoContent=$('skillGuideEvolution'),play=$('skillGuidePlay') as HTMLButtonElement,close=$('skillGuideClose') as HTMLButtonElement;
  let job='warrior',index=0,demo:any=null,frame=0,last=0,returnFocus:HTMLElement|null=null;
- let comboId='',evolutionId='';let comboDetail:HTMLElement|null=null,comboStatus:HTMLElement|null=null;const cloneMotion=new ActorMotionTracker();let previousDemo:any=null,cloneScope=0;const hiddenFloats=new Set<string>(),floatPlacements=new Map<string,number[]>();
+ let comboId='',evolutionId='',wolfPreview=false,chargePreview=0;let comboDetail:HTMLElement|null=null,comboStatus:HTMLElement|null=null;const cloneMotion=new ActorMotionTracker();let previousDemo:any=null,cloneScope=0;const hiddenFloats=new Set<string>(),floatPlacements=new Map<string,number[]>();
  const X=(x:number)=>(x-245)*.9+15,Y=(y:number)=>(y-320)*.72+108;
  function sprite(name:string,x:number,y:number,size:number,flip=false,alpha=1,rot=0){const i=getImage(name);if(!ready(i))return;const h=size,w=size*i.naturalWidth/i.naturalHeight;ctx.save();ctx.translate(X(x),Y(y));ctx.scale(flip?-1:1,1);ctx.rotate(rot);ctx.globalAlpha=alpha;ctx.drawImage(i,-w/2,-h+.16*h,w,h);ctx.restore();}
  function painted(o:any,scale:number,rm:boolean,opacity=1,stage='forest'){
@@ -150,7 +152,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   if(ready(i)){const n=brush===null?atlasCellSize(pose.frame.atlas):INK_FX_CELL,idx=brush??pose.frame.frame,cols=Math.floor(i.naturalWidth/n);ctx.save();ctx.translate(X(l.x),Y(l.y));ctx.scale(.9,.72);ctx.rotate(l.angle);ctx.globalAlpha=.86*pose.alpha;ctx.drawImage(i,idx%cols*n,Math.floor(idx/cols)*n,n,n,-l.width/2,-l.height/2,l.width,l.height);ctx.restore();}
   return true;
  }
- function fenrirInk(l:any){if(!l)return;const img=getImage('fenrir-player/skill-fx'),c=FENRIR_SKILL_FX_CELL;if(!ready(img))return;ctx.save();ctx.translate(X(l.x),Y(l.y));ctx.scale(.9,.72);ctx.rotate(l.angle||0);ctx.globalAlpha=l.opacity;ctx.drawImage(img,l.frame%FENRIR_SKILL_FX_COLS*c,Math.floor(l.frame/FENRIR_SKILL_FX_COLS)*c,c,c,-l.width/2,-l.height/2,l.width,l.height);ctx.restore();}
+ function fenrirInk(l:any){if(!l)return;const img=getImage('fenrir-player/'+(l.atlas==='wolf'?'wolf-skill-fx':'skill-fx')),c=FENRIR_SKILL_FX_CELL;if(!ready(img))return;ctx.save();ctx.translate(X(l.x),Y(l.y));ctx.scale(.9,.72);ctx.rotate(l.angle||0);ctx.globalAlpha=l.opacity;ctx.drawImage(img,l.frame%FENRIR_SKILL_FX_COLS*c,Math.floor(l.frame/FENRIR_SKILL_FX_COLS)*c,c,c,-l.width/2,-l.height/2,l.width,l.height);ctx.restore();}
  function fenrirGuideTornado(q:any,rm:boolean){const l=fenrirTornadoVisual(q,rm),img=getImage('fenrir-boss/tornado-loop');if(!ready(img))return;ctx.save();ctx.translate(X(l.x),Y(l.y));ctx.scale(.9,.72);ctx.globalAlpha=l.alpha;ctx.drawImage(img,l.frame%4*224,Math.floor(l.frame/4)*224,224,224,-l.width/2,-l.height/2,l.width,l.height);ctx.restore();}
  function paint(){
   if(!demo||!ctx)return;const {g,p}=demo,t=g.time*1000,rm=reduced();ctx.clearRect(0,0,canvas.width,canvas.height);const floor=getImage('forest-showcase-floor');if(ready(floor)){ctx.globalAlpha=.92;ctx.drawImage(floor,0,0,480,210);ctx.globalAlpha=1;}else{ctx.fillStyle='#294239';ctx.fillRect(0,0,480,210);}
@@ -184,12 +186,13 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   const pose=playerCastPose(p,rm);if(job==='fenrir'){const f=fenrirMotionFrame(p,g.time,cloneMotion.observe(p),rm),img=getImage('fenrir-player/'+f.atlas+'-motion'),size=f.size*.94,c=FENRIR_MOTION_CELL;if(ready(img)){ctx.save();ctx.translate(X(p.x),Y(p.y));ctx.scale((f.flip??(Math.cos(p.facing)<0))?-1:1,1);ctx.drawImage(img,f.index%FENRIR_MOTION_COLS*c,Math.floor(f.index/FENRIR_MOTION_COLS)*c,c,c,-size/2,-size*.93,size,size);ctx.restore();}}else if(!painted(p,.72,rm)){const hero=job==='lancer'&&p.pose?(p.pose.kind==='lanceSweep'?'lancer-sweep':'lancer-attack'):job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);}
   for(const partner of g.players.filter((q:any)=>q.id!==p.id)){if(!painted(partner,.72,rm))sprite(partner.job,partner.x,partner.y,78,Math.cos(partner.facing)<0);}
   for(const pet of p.summons||[]){if(pet.hp<=0)continue;const name=pet.summonKind+(pet.attackPose>0?'-attack':pet.walk?'-move':'');if(!painted(pet,.62,rm))sprite(name,pet.x,pet.y,pet.summonKind==='summonGolem'?75:53,Math.cos(pet.facing)<0);if(job==='summoner'){const status=summonStatus(pet,p,g.time);if(status){ctx.save();ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#e9e0ff';ctx.strokeStyle='#223124';ctx.lineWidth=2;ctx.strokeText(status,X(pet.x),Y(pet.y)+11);ctx.fillText(status,X(pet.x),Y(pet.y)+11);ctx.restore();}}}
+  if(job==='fenrir'&&p.basicCharge){const v=basicChargeVisual(p,t,null,rm);if(v){const l={atlas:v.wolf?'wolf':'human',frame:6*8+3,x:v.x,y:v.y+4,width:v.haloWidth,height:v.haloHeight,opacity:.55+.3*v.energy};fenrirInk(l);ctx.save();ctx.fillStyle='#d9f2ff';ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.fillText(v.tier===2?'二段就緒':v.tier===1?'一段就緒':v.elapsed.toFixed(1)+'s',X(p.x),Y(p.y)+23);ctx.restore();}}
   paintLayer('windup');paintLayer('shot');
   for(const q of g.projectiles){if(q.delay>0)continue;if(q.type==='fenrirTornado')continue;if(q.type==='warriorWave'){archerFrame({frame:fxFrame(warriorWaveArt(q,t,rm)),alpha:1},q.x,q.y-15,48,54,q.angle||0,.97);continue;}if(isMageSpiritOrb(q,job)){spiritGuide(q,t,rm);continue;}if(q.type==='rain'){if(archerRainVisible(q)){const pose=rainPose(q,rm);archerFrame(pose,q.x,q.y,q.radius/.487,q.radius/.487,0,.94,archerVisualTint('rain',q.mods));}continue;}const aShot=archerShotLayout(q,job);if(aShot){archerFrame(projectilePose(aShot.art,t,rm,'archer'),aShot.x,aShot.y,aShot.width,aShot.height,aShot.angle,.97,aShot.tint);continue;}const sShot=summonShot(q,job);if(sShot){const pose=projectilePose(sShot.art,t,rm,'summoner')||(sShot.vertical?effectPose(sShot.art,rm?.25:.25+(Math.floor(t/90)%2)*.25,rm):sustainPose(sShot.art,t,1,rm));archerFrame({...pose,alpha:1},sShot.x,sShot.y,sShot.width,sShot.height,sShot.angle,.97,sShot.tint);continue;}const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm,job)||sustainPose(a,t,1,rm,true),q.x,q.y-20,a==='vineA'?(q.type==='vineBolt'?70:45):q.kind==='backshot'?68:q.type==='summonFeather'?55:40,Math.atan2(q.dy||0,q.dx||0),1,a);}
   if(job==='fenrir')for(const e of g.enemies)fenrirInk(fenrirMarkVisual(e,[p],g.time,rm));
-  for(const f of g.fx){const combo=fenrirComboFx(f,effectProgress(f),rm);if(combo.length){for(const l of combo)if(l.layer==='impact')fenrirInk(l);continue;}if(f.kind==='fenrirTornado')continue;
+  for(const f of g.fx){const combo=fenrirComboFx(f,effectProgress(f),rm);if(combo.length){for(const l of combo)if(l.layer==='impact')fenrirInk(l);continue;}if(f.kind==='fenrirTornado'&&!f.wolfCast)continue;
    if(job==='fenrir'){
-    const l=fenrirSkillFx(f,effectProgress(f),rm);if(l){if(l.layer!=='ground')fenrirInk(l);continue;}
+    const l=fenrirSkillFx(f,effectProgress(f),rm);if(l){if(l.layer!=='ground')fenrirInk(l);if(f.kind==='fenrirChargeRelease'){ctx.save();ctx.textAlign='center';ctx.font='bold 13px system-ui';ctx.lineWidth=2;ctx.strokeStyle='#18312e';ctx.strokeText(f.text,X(f.x),Y(f.y)-35);ctx.fillStyle='#def3ff';ctx.fillText(f.text,X(f.x),Y(f.y)-35);ctx.restore();}continue;}
     if(f.kind==='fenrirBloodReturn'){for(const q of fenrirBloodParticles(f,effectProgress(f))){ctx.save();ctx.globalAlpha=q.alpha;ctx.fillStyle='#c15d76';ctx.beginPath();ctx.ellipse(X(q.x),Y(q.y),q.size*.85,q.size*.5,0,0,Math.PI*2);ctx.fill();ctx.restore();}continue;}
    }
    if(demo.partner&&f.owner===demo.partner.id&&['mage','archer'].includes(demo.partner.job)){if(demo.partner.job==='mage'&&mageGuideFx(f,rm)||demo.partner.job==='archer'&&archerGuideFx(f,rm))continue;}
@@ -202,7 +205,8 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  function stop(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;play.textContent=comboId?'重新播放連攜':'播放技能演示';}
  function loop(now:number){if(panel.hidden||document.hidden){stop();return;}if(!last||now-last>=48){last=now;const more=tickSkillPreview(demo,.05);paint();if(comboStatus&&demo.combo){const action=demo.activeStep||demo.combo.steps[Math.max(0,demo.nextCast-1)];comboStatus.textContent=demo.triggered?'✓ 實際觸發 '+demo.combo.name:demo.started?'演示中：'+(skillCatalog(job).find((x:any)=>x.kind===action)?.name||action||'準備'):'準備演示';if(!more&&!demo.triggered)comboStatus.textContent='本次未觸發，請重新播放';}if(!more){stop();return;}}frame=requestAnimationFrame(loop);}
  function replay(){
-  stop();demo=comboId?comboPreviewArena(job,comboId):evolutionId&&job==='archer'?archerEvolutionPreview(index,evolutionId):skillPreviewArena(job,index);paint();
+  stop();demo=comboId?comboPreviewArena(job,comboId):evolutionId&&job==='archer'?archerEvolutionPreview(index,evolutionId):(job==='fenrir'?fenrirWolfPreview(index,wolfPreview,chargePreview):skillPreviewArena(job,index));if(demo?.combo&&job==='fenrir'&&wolfPreview){demo.p.fenrirForm=7;demo.p.fenrirFormMax=7;}paint();
+  if(job==='fenrir'&&!demo?.combo)panel.querySelector('.skillGuideDemoBar small')!.textContent='Lv.60 · '+(wolfPreview&&index!==3?'銀狼型態':'人形')+' · '+(demo.chargeName||(wolfPreview&&index!==3?FENRIR_WOLF_NAMES[demo.kind]:'基礎演示'));
   if(demo?.evolution)panel.querySelector('.skillGuideDemoBar small')!.textContent='Lv.'+demo.p.profile.level+' '+demo.evolution+'・獨立進化演示';
   if(demo?.combo){const c=demo.combo;panel.querySelector('.skillGuideDemoBar small')!.textContent=c.name+' · '+(c.party?'雙角色實戰演示':c.talent?'Lv.60 天賦演示':'基礎連攜演示')+'・獨立模擬';if(comboStatus)comboStatus.textContent='準備演示';}
   play.textContent=comboId?'重新播放連攜':'重新播放';frame=requestAnimationFrame(loop);
@@ -221,11 +225,17 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   replay();canvas.scrollIntoView({block:'end'});
  }
  function render(){
-  stop();comboId='';evolutionId='';comboDetail=null;comboStatus=null;play.textContent='播放技能演示';const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;render();};return b;}));
+  stop();comboId='';evolutionId='';comboDetail=null;comboStatus=null;play.textContent='播放技能演示';const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;wolfPreview=false;chargePreview=0;render();};return b;}));
   $('skillGuidePortrait').className='jobPortrait '+job;$('skillGuideJobTitle').textContent=GUIDE_JOBS[job]+(getUnlocked(job)?'':'（尚未解鎖・可預覽）');$('skillGuideJobDesc').textContent=JOB_GUIDES[job];
-  list.replaceChildren(...(classHasKit(job)?[-1,0,1,2,3,4,5,6,7]:[-1,0,1,2,3]).map(i=>{const s=guideEntry(job,i,profile)!,b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(index===i));b.append(text('b',s.name),text('small',i===-1?'Space':classHasKit(job)?(['Q','E','R','F'][sanitizeKitLoadout(kitStoredLoadout(profile,job),profile,job).indexOf(kitIds(job)[i])]||'未配置'):['Q','E','R','F'][i]));b.onclick=()=>{index=i;render();};return b;}));
+  list.replaceChildren(...(classHasKit(job)?[-1,0,1,2,3,4,5,6,7]:[-1,0,1,2,3]).map(i=>{const s=guideEntry(job,i,profile)!,b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(index===i));b.append(text('b',s.name),text('small',i===-1?'Space':classHasKit(job)?(['Q','E','R','F'][sanitizeKitLoadout(kitStoredLoadout(profile,job),profile,job).indexOf(kitIds(job)[i])]||'未配置'):['Q','E','R','F'][i]));b.onclick=()=>{index=i;if(i===3)wolfPreview=false;chargePreview=0;render();};return b;}));
   const s=guideEntry(job,index,profile)!;const hint=panel.querySelector('.skillGuideDemoBar small')!;hint.textContent='Lv.1 基礎技能演示 · '+(s.kind==='lightning'?'已冰凍目標':s.kind==='moonBurst'?'預先疊三層月印':s.kind==='summonResonance'?'預先召喚狼與鳥':s.pet?'首次召喚 → 冷卻完再次指令':s.kind==='warriorRiposte'?'預先取得反擊機會':'獨立模擬');const stats=document.createElement('div');stats.className='guideStats';for(const [label,value] of [['消耗',s.pet?s.cost+'／指令 '+s.pet.commandCost+' MP':s.cost],['冷卻',s.cd],['基礎效果值',s.damage],['持續／機制',s.duration]]){const n=document.createElement('div');n.append(text('small',label),text('b',value));stats.append(n);}
   content.replaceChildren(text('h3',s.name+'　'+s.level),text('p',s.description),stats,text('p',s.upgrade,'guideUpgrade'));
+  if(job==='fenrir'){
+   const row=document.createElement('div');row.className='guideStats comboGuideButtons';
+   for(const wolf of [false,true]){const b=document.createElement('button');b.type='button';b.dataset.fenrirForm=wolf?'wolf':'human';b.textContent=wolf?'銀狼型態':'人形';b.disabled=wolf&&index===3;b.setAttribute('aria-pressed',String(wolfPreview===wolf));b.onclick=()=>{wolfPreview=wolf;render();};row.append(b);}
+   if(index===-1)for(const tier of [0,1,2]){const b=document.createElement('button');b.type='button';b.dataset.fenrirCharge=String(tier);b.textContent=tier?fenrirChargeName(tier,wolfPreview):'普通攻擊';b.setAttribute('aria-pressed',String(chargePreview===tier));b.onclick=()=>{chargePreview=tier;render();};row.append(b);}
+   content.append(text('p',index===-1?'長按1秒重擊、2秒短撲；不耗MP、不給無敵幀，不觸發額外流血、刻痕或吸血。':wolfPreview&&index!==3?'獸化招式：'+(FENRIR_WOLF_NAMES[s.kind]||s.name)+'；保留技能原有資源及判定。':'可切換人形或銀狼型態，查看實際招式差異。','muted'),row);
+  }
   const combos=comboPreviews(job);
   if(combos.length){
    const row=document.createElement('div');row.className='guideStats comboGuideButtons';
@@ -241,7 +251,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
 
   if(s.pet)content.append(text('p','夢靈原始 HP 係數 '+s.pet.hp+'｜攻擊間隔 '+s.pet.interval+' 秒｜射程 '+s.pet.range+'。實際 HP 隨角色等級、最大 HP 與強化增加。','muted'));
   evoContent.replaceChildren();if(s.evolutions.length){evoContent.append(text('h3','技能進化（Lv.'+s.evolutions[0].unlocks+' 開放）'));if(job==='archer'){const b=document.createElement('button');b.type='button';b.textContent='播放基礎動畫';b.dataset.guideEvolution='base';b.onclick=()=>{comboId='';comboStatus=null;if(comboDetail)comboDetail.hidden=true;evolutionId='';render();canvas.scrollIntoView({block:'end'});};evoContent.append(b);}for(const e of s.evolutions){const box=document.createElement('div');box.className='guideEvolution';box.append(text('b',e.name+(e.active?' ✓ 已啟用':!e.available?' · 未解鎖':'')),text('small',e.desc));if(job==='archer'){const b=document.createElement('button');b.type='button';b.dataset.guideEvolution=e.id;b.textContent='試看 '+e.name;b.onclick=()=>{comboId='';comboStatus=null;if(comboDetail)comboDetail.hidden=true;content.querySelectorAll('[data-guide-combo]').forEach(el=>el.setAttribute('aria-pressed','false'));evolutionId=e.id;replay();canvas.scrollIntoView({block:'end'});};box.append(b);}evoContent.append(box);}}
-  demo=skillPreviewArena(job,index);paint();if(!reduced())replay();else setTimeout(()=>{if(!panel.hidden)paint()},180);
+  demo=job==='fenrir'?fenrirWolfPreview(index,wolfPreview,chargePreview):skillPreviewArena(job,index);paint();if(!reduced())replay();else setTimeout(()=>{if(!panel.hidden)paint()},180);
  }
  play.onclick=replay;
  close.onclick=()=>{stop();panel.hidden=true;demo=null;returnFocus?.focus();};
