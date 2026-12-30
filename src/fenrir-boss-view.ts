@@ -1,3 +1,6 @@
+import {iceCoverShelters,FENRIR_ICE_DROP} from './fenrir-ice-cover.mjs';
+import {PULL_PATTERN,TORNADO_PATTERN} from './fenrir-human-hazards.mjs';
+import {TEAM_HUNT,TEAM_FROST} from './fenrir-team-pressure.mjs';
 import {fenrirHumanSmoothPose} from './fenrir-human-smooth.mjs';
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
@@ -91,9 +94,53 @@ export class FenrirBossArt {
   if(index===5)this.ink(0,n,f.x,f.y-r*.08,r*.62,r*1.28,a*.9,Math.PI/2,0xe9f9ff,1.26);
   if(index===8){const theta=f.plan?.angle||0;this.ink(0,n,f.x,f.y,r*1.75,r*.68,a*.95,theta,0xe6fcff,1.26);}
  }
- warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true||q.biteLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);}
+ // Each crystal exists before the breath. Draw the geometrically correct
+ // shadow beneath actors, and a physical ice silhouette without body overlap.
+ private coverArt(g:G,e:any,time:number){
+  if(!e.iceCover)return;
+  const active=e.telegraph?.pattern===FENRIR_WOLF[3]||e.fenrirCast?.pattern===FENRIR_WOLF[3];
+  for(const r of iceCoverShelters(e)){
+   g.fillStyle(0x70b4ca,active?.14:.045).fillRect(r.x,r.y,r.width,r.height);
+   g.lineStyle(active?2:1,0x9fe7d8,active?.66:.30).strokeRect(r.x,r.y,r.width,r.height);
+  }
+  for(const b of e.iceCover.blocks){
+   g.fillStyle(0x273747,b.landed?.42:.17+.19*b.fallProgress).fillEllipse(b.x,b.y+6,b.radius*1.95,b.radius*.65);
+   if(!b.landed){if(b.fallProgress>0){const h=(1-b.fallProgress)*255,sz=b.radius*2.45;this.paint('frost-ink-effects',2,b.x,b.y-h-sz*.16,sz,sz,1,0,2.05,0xc6ecff);}continue;}
+   const sz=b.radius*2.65;
+   this.paint('frost-ink-effects',1,b.x,b.y-sz*.31,sz,sz,1,0,2.08,0xc9eeff);
+   this.ink(3,Math.floor(time*9)%FENRIR_INK_FRAMES,b.x,b.y+2,b.radius*1.8,b.radius*.82,.30,0,0xc6f2ff,1.24);
+  }
+ }
+ private tornadoArt(g:G,e:any,time:number){
+  for(const t of e.fenrirTornadoes||[]){
+   const r=t.radius,alpha=Math.min(1,t.age/.16,t.remaining/.25);
+   g.fillStyle(0x3d7491,.17*alpha).fillCircle(t.x,t.y,r);
+   g.lineStyle(1.8,0x86d6ec,.82*alpha).strokeCircle(t.x,t.y,r);
+   // Hand-painted ice strokes spiral around the same ground contact circle.
+   // Layered rising strokes widen the upper funnel, not the hit radius.
+   for(let k=0;k<3;k++){
+    const n=Math.floor(time*15+k*3+t.age*3)%FENRIR_INK_FRAMES,theta=time*5+k*2.07+t.angle;
+    this.ink(2,n,t.x+Math.cos(theta)*r*.15,t.y-r*(.08+k*.54),r*(1.30+k*.27),r*.48,alpha*(.72+k*.10),theta*.42,0xb4e8ff,1.24+k*.04);
+   }
+   this.paint('frost-ink-effects',0,t.x,t.y-r*.85,r*1.86,r*2.1,.53*alpha,-Math.PI/2+Math.sin(time*5+t.angle)*.22,1.38,0xc8f2ff);
+  }
+ }
+ private pullArt(g:G,e:any,time:number){
+  const q=e.telegraph;if(q?.pattern!==PULL_PATTERN)return;
+  const r=q.radius,n=Math.floor(time*12)%FENRIR_INK_FRAMES,p=cap(1-q.remaining/q.total);
+  // Visible migrating frost marks flow from the rim toward the fixed core.
+  // They are a preview/visual cue; the only hit occurs at circle detonation.
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3+time*.35,k=1-((time*.55+i/6)%1),d=r*(.20+.70*k);
+   this.ink(2,n,q.x+Math.cos(a)*d,q.y+Math.sin(a)*d,r*.28,r*.13,.50,a+Math.PI,0xbfeeff,1.24);
+  }
+  this.ink(3,n,q.x,q.y,r*.45+r*.25*p,r*.45+r*.25*p,.48,0,0x8bd7ef,1.23);
+ }
+ warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true||q.biteLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);for(const r of e.teamWarnings||[])drawZone(g,r,1-r.remaining/r.total,r.locked);for(const b of e.iceCover?.blocks||[])if(!b.landed)drawZone(g,b,1-b.remaining/b.total,true);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
+  this.coverArt(g,e,time);this.tornadoArt(g,e,time);this.pullArt(g,e,time);
+  for(const field of e.teamFrostFields||[]){const n=Math.floor(time*10)%FENRIR_INK_FRAMES,r=field.radius,alpha=Math.min(.76,.25+field.remaining/field.total*.47);this.ink(3,n,field.x,field.y,r*1.92,r*1.92,alpha,0,0x9edbf4,1.19);g.lineStyle(2,0x8bd9ef,alpha).strokeCircle(field.x,field.y,r);}
   if(e.fenrirForm==='human'){
    if(e.fenrirAfterimage)this.paint('fenrir-boss-human',8,e.fenrirAfterimage.x,e.fenrirAfterimage.y-28,124,124,cap(e.fenrirAfterimage.ttl),0,1.9,0xaad6ed);
    const pose=fenrirHumanSmoothPose(e,window.matchMedia('(prefers-reduced-motion: reduce)').matches),i=fenrirHumanPose(e,time),cast=e.fenrirCast,q=e.telegraph,d=e.fenrirDash||e.fenrirReactiveDodge;
@@ -168,6 +215,11 @@ export class FenrirBossArt {
  effect(f:any){
   if(f.kind==='fenrirTransform')return;
   const p=cap(1-f.ttl/f.visualDuration),a=1-.65*p,n=fenrirInkFrame(0,p),pattern=f.pattern;
+  if(pattern===FENRIR_ICE_DROP){this.paint('frost-ink-effects',3,f.x,f.y-f.radius*.16,f.radius*2,f.radius*2,a,0,1.25,0xd2f1ff);return;}
+  if(pattern===TORNADO_PATTERN){this.ink(3,n,f.x,f.y,f.radius*1.8,f.radius*1.8,a*.70,0,0x91d5ef,1.23);return;}
+  if(pattern===PULL_PATTERN){this.paint('frost-ink-effects',3,f.x,f.y-f.radius*.13,f.radius*2,f.radius*2,a,0,1.25,0xe1f7ff);this.ink(3,n,f.x,f.y,f.radius*1.94,f.radius*1.94,a*.74,0,0x7fc3e9,1.23);return;}
+  if(pattern===TEAM_HUNT){this.humanImpact(f,5,p);return;}
+  if(pattern===TEAM_FROST)return;
   if(pattern===FENRIR_ROCK){
    if(f.airborne){const x=f.fromX+(f.x-f.fromX)*p,y=f.fromY+(f.y-f.fromY)*p-Math.sin(Math.PI*p)*38;
     // Retain a solid, tumbling ice-coated fragment throughout flight;
@@ -213,6 +265,11 @@ export class FenrirBossArt {
     // far end of the long lane; it remains below the actors.
     const tx=Number.isFinite(f.aimX)?f.aimX:f.x+Math.cos(f.angle)*f.radius,ty=Number.isFinite(f.aimY)?f.aimY:f.y+Math.sin(f.angle)*f.radius;
     this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,tx,ty,f.halfWidth*2,f.halfWidth*2,a,0,1.25);return;}
+   if(pattern===FENRIR_WOLF[3]){
+    const d=f.radius*.5,theta=f.angle,x=f.x+Math.cos(theta)*d,y=f.y+Math.sin(theta)*d;
+    this.ink(2,n,x,y,f.radius*.96,f.halfWidth*1.88,a,theta,0x98dcf9,1.23);
+    return;
+   }
    const breath=pattern===FENRIR_WOLF[3],row=breath?2*FENRIR_INK_FRAMES:0,d= f.radius*.5,angle=f.angle;
    this.paint('fenrir-boss-ink',row+n,f.x+Math.cos(angle)*d,f.y+Math.sin(angle)*d,f.radius*1.05,f.halfWidth*2.15,a,angle,1.25);return;
   }

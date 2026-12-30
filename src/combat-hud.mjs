@@ -1,3 +1,4 @@
+import {PULL_PATTERN,TORNADO_PATTERN} from './fenrir-human-hazards.mjs';
 import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo,fenrirGuardActive,FENRIR_GUARD,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_WOLF} from './fenrir-boss.mjs';
 // Pure presentation: no state mutation, no changes to battle rules or timing.
 export function combatHudStatus(player,state){
@@ -46,6 +47,12 @@ export function bossHudSummary(e,name,showWarning=true){
  if(e.fenrirBoss&&e.fenrirForm==='human'&&e.fenrirSiphon>0)parts.push('嗜血 '+Math.ceil(e.fenrirSiphon)+'s');
  if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&(fenrirClawCombo(q.pattern)||fenrirHumanCombo(q.pattern)||[FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q.pattern))?' '+(q.segment+1)+'/'+(q.segments||3):'';action=(q.comboBreak?'斷招追擊 · ':'')+q.pattern+(q.pursuit?(q.pursuitLocked?' · 追獵鎖定':' · 追獵追蹤'):'')+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):q.pattern===FENRIR_WOLF[5]?(q.biteLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
  else if(showWarning&&e.fenrirBoss&&(fenrirClawCombo(e.fenrirCast?.pattern)||fenrirHumanCombo(e.fenrirCast?.pattern)||e.fenrirCast?.pattern===FENRIR_WOLF[7]))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/'+(e.fenrirCast.segments||3);
+ if(showWarning&&e.fenrirBoss&&e.telegraph?.pattern===FENRIR_WOLF[3])action='全域橫貫冰息 · 躲到冰塊後方 · '+e.telegraph.remaining.toFixed(1)+' 秒';
+ else if(showWarning&&e.fenrirBoss&&e.telegraph?.pattern===PULL_PATTERN)action='冰核坍縮 · 向外跑或閃避 · '+e.telegraph.remaining.toFixed(1)+' 秒';
+ else if(showWarning&&e.fenrirBoss&&e.iceCover?.blocks?.some(b=>!b.landed))action+=(action?' · ':'')+'巨冰落墜・準備掩蔽';
+ else if(showWarning&&e.fenrirBoss&&e.iceCover?.ready)action+=(action?' · ':'')+'冰塊後方可躲避冰息';
+ if(showWarning&&e.fenrirBoss&&e.fenrirTornadoes?.length)action+=(action?' · ':'')+'冰龍捲 '+e.fenrirTornadoes.length+' 道';
+ if(showWarning&&e.fenrirBoss&&e.teamWarnings?.length)action+=(action?' · ':'')+'寒獵追封 '+e.teamWarnings.length+' 人';
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(e.fenrirBoss&&e.fenrirForm==='wolf'?' · 物防/魔防 +50%':'')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){
