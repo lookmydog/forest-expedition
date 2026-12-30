@@ -1,3 +1,4 @@
+import {mobSmoothPose} from './monster-smooth-motion.mjs';
 import {rangedHeroPose} from './ranged-smooth-motion.mjs';
 import {warriorSkillPose} from './warrior-skill-motion.mjs';
 import {warriorSmoothPose} from './warrior-smooth-motion.mjs';
@@ -45,8 +46,9 @@ export function worldMobFrame(o,track,reduced=false){
  if(o.telegraph)return 1;
  return track?.moving?1+Math.floor(track.distance/17)%2:0;
 }
-export function worldActorArt(o,stage,track,reduced=false){
- if(o.chargeBatVisual)return {key:'world-mob-shadowbat',frame:reduced?0:o.attackPose>0?3:Math.floor((o.age||0)*7)%3,size:81,type:'mob'};
+export function worldActorArt(o,stage,track,reduced=false,originalMotion=false){
+ const smoothMob=originalMotion?null:mobSmoothPose(o,track,reduced);
+ if(o.chargeBatVisual)return {key:'world-mob-shadowbat',frame:reduced?0:o.attackPose>0?3:Math.floor((o.age||0)*7)%3,...smoothMob,size:81,type:'mob'};
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;
  if(o.job){
   if(o.job==='warrior'){
@@ -59,22 +61,23 @@ export function worldActorArt(o,stage,track,reduced=false){
   if(WORLD_HEROES.includes(o.job))return {key:'world-hero-'+o.job,frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
  }
  if(isPaintedTreant(o)&&worldInkStage(stage)&&stage!=='training')return {key:stage==='forest'?'forest-showcase-boss':'world-boss-'+stage,frame:forestBossFrame(o),size:worldBossSize(stage,o),type:'boss'};
- if(['slime','wolf'].includes(o.kind))return {key:'forest-showcase-mobs',frame:forestMobFrame(o,track,reduced),size:FOREST_MOB_SIZE*actorVisualScale(stage,o),type:'mob'};
+ if(['slime','wolf'].includes(o.kind))return {key:'forest-showcase-mobs',frame:forestMobFrame(o,track,reduced),...smoothMob,size:FOREST_MOB_SIZE*actorVisualScale(stage,o),type:'mob'};
  const kind=o.summonKind||o.kind;
- if(WORLD_MOBS.includes(kind))return {key:'world-mob-'+kind,frame:worldMobFrame(o,track,reduced),size:worldMobSize(kind),type:o.summonKind?'summon':'mob'};
+ if(WORLD_MOBS.includes(kind))return {key:'world-mob-'+kind,frame:worldMobFrame(o,track,reduced),...smoothMob,size:worldMobSize(kind),type:o.summonKind?'summon':'mob'};
  return null;
 }
 // Same V3 atlas, foot pivot, size and travel cadence before and after
 // a patrol event engages. Patrol distance is maintained by the engine.
 export const WORLD_MOB_ORIGIN_Y=.94,WORLD_MOB_FOOT_OFFSET=8;
-export function worldPatrolArt(q,stage,track=null,reduced=false){
+export function worldPatrolArt(q,stage,track=null,reduced=false,originalMotion=false){
  if(!q||!worldInkStage(stage))return null;
  const t={
+  ...track,
   distance:Number.isFinite(q.patrolDistance)?q.patrolDistance:track?.distance||0,
   moving:typeof q.patrolMoving==='boolean'?q.patrolMoving:!!track?.moving,
   flip:typeof q.patrolFlip==='boolean'?q.patrolFlip:!!track?.flip
  };
- const art=worldActorArt(q,stage,t,reduced);
+ const art=worldActorArt(q,stage,t,reduced,originalMotion);
  if(!art)return null;
  const attackFacing=q.telegraph?Math.atan2(q.telegraph.y-q.y,q.telegraph.x-q.x):q.attackPose>0?q.attackFacing:undefined;
  return {...art,flip:Number.isFinite(attackFacing)?Math.cos(attackFacing)<-.15:t.flip};

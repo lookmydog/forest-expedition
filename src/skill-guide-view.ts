@@ -1,3 +1,4 @@
+import {monsterSmoothCell} from './monster-smooth-motion.mjs';
 import {RANGED_HERO_KEYS,RANGED_HERO_CELL} from './ranged-smooth-motion.mjs';
 import {isRangedSmoothAtlas,rangedFxLoop,rangedFxKey} from './ranged-smooth-vfx.mjs';
 import {WARRIOR_SKILL_KEY,WARRIOR_SKILL_CELL,warriorSkillFx,warriorWaveArt} from './warrior-skill-motion.mjs';
@@ -57,7 +58,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  function painted(o:any,scale:number,rm:boolean,opacity=1,stage='forest'){
   const track=cloneMotion.observe(o),a=worldActorArt(o,stage,track,rm);if(!a)return false;
   const i=getImage(a.key);if(!ready(i))return false;
-  const n=RANGED_HERO_KEYS.includes(a.key)?RANGED_HERO_CELL:a.key===WARRIOR_SKILL_KEY?WARRIOR_SKILL_CELL:a.key===WARRIOR_SMOOTH_KEY?WARRIOR_SMOOTH_CELL:a.key==='forest-showcase-hero'?FOREST_HERO_CELL:a.key==='forest-showcase-boss'?FOREST_BOSS_CELL:a.key==='forest-showcase-mobs'?FOREST_MOB_CELL:a.type==='hero'?WORLD_HERO_CELL:a.type==='boss'?WORLD_BOSS_CELL:WORLD_MOB_CELL,cols=Math.floor(i.naturalWidth/n),size=a.size*scale/actorVisualScale(stage,o);
+  const n=monsterSmoothCell(a.key)??(RANGED_HERO_KEYS.includes(a.key)?RANGED_HERO_CELL:a.key===WARRIOR_SKILL_KEY?WARRIOR_SKILL_CELL:a.key===WARRIOR_SMOOTH_KEY?WARRIOR_SMOOTH_CELL:a.key==='forest-showcase-hero'?FOREST_HERO_CELL:a.key==='forest-showcase-boss'?FOREST_BOSS_CELL:a.key==='forest-showcase-mobs'?FOREST_MOB_CELL:a.type==='hero'?WORLD_HERO_CELL:a.type==='boss'?WORLD_BOSS_CELL:WORLD_MOB_CELL),cols=Math.floor(i.naturalWidth/n),size=a.size*scale/actorVisualScale(stage,o);
   ctx.save();ctx.translate(X(o.x),Y(o.y));ctx.scale((a.flip??(Math.cos(o.pose?.facing??o.facing??0)<-.15))?-1:1,1);ctx.globalAlpha=opacity;
   if(o.shadowDouble)ctx.filter='hue-rotate(165deg) saturate(.8)';
   ctx.drawImage(i,a.frame%cols*n,Math.floor(a.frame/cols)*n,n,n,-size/2,-size*.94,size,size);ctx.restore();return true;

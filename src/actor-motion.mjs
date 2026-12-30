@@ -21,16 +21,17 @@ export const NORMAL_MOTION=Object.freeze({...PATROL_MOTION,...newEnemies});
 export const BOSS_MOTION=Object.freeze(bosses);
 export function visualMotionScope(g){return g?[g.serial,g.stage,g.wave,g.graph?.current||g.room?.name||'',!!g.detour,g.room?.type||''].join(':'):'menu'}
 export function observeActorMotion(previous,o,now=null){
- const x=Number(o.x),y=Number(o.y);
- if(!Number.isFinite(x)||!Number.isFinite(y))return {x:0,y:0,distance:0,flip:false,moving:false,lastMoved:null};
+ const x=Number(o.x),y=Number(o.y),attackLeft=Math.max(0,Number(o.attackPose)||0);
+ const attackSpan=attackLeft>0?(attackLeft>(previous?.attackLeft??0)+.001?attackLeft:Math.max(attackLeft,previous?.attackSpan||attackLeft)):0;
+ if(!Number.isFinite(x)||!Number.isFinite(y))return {x:0,y:0,distance:0,flip:false,moving:false,lastMoved:null,attackLeft,attackSpan:attackLeft};
  const dx=previous?x-previous.x:0,dy=previous?y-previous.y:0,d=Math.hypot(dx,dy);
- if(!previous||d>120)return {x,y,distance:0,flip:Math.cos(o.facing||0)<-.15,moving:false,lastMoved:null};
+ if(!previous||d>120)return {x,y,distance:0,flip:Math.cos(o.facing||0)<-.15,moving:false,lastMoved:null,attackLeft,attackSpan:attackLeft};
  const allowed=!!(o.walk>0&&!o.dodge&&!o.chargeMotion&&!o.leap),advanced=allowed&&d>.002;
  // LAN snapshots may hold one position for multiple render frames. Keep the
  // same gait frame briefly rather than flicker between walking and idle; no
  // distance is added until a new real position arrives.
  const lastMoved=advanced?now:previous.lastMoved??null,held=allowed&&Number.isFinite(now)&&Number.isFinite(lastMoved)&&now-lastMoved<85;
- return {x,y,distance:previous.distance+(advanced?d:0),flip:advanced&&Math.abs(dx)>.01?dx<0:previous.flip,moving:advanced||held,lastMoved};
+ return {x,y,distance:previous.distance+(advanced?d:0),flip:advanced&&Math.abs(dx)>.01?dx<0:previous.flip,moving:advanced||held,lastMoved,attackLeft,attackSpan};
 }
 const frame=(distance,stride)=>Math.floor((Math.max(0,distance||0)%stride)/stride*4)%4;
 const facingFlip=(o,track)=>Number.isFinite(o.pose?.facing)?Math.cos(o.pose.facing)<-.15:Number.isFinite(o.attackFacing)&&o.attackPose>0?Math.cos(o.attackFacing)<-.15:Number.isFinite(o.facing)?Math.cos(o.facing)<-.15:track.flip;

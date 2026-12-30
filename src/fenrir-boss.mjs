@@ -455,9 +455,9 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random){
 // poses, rather than holding one rigid pose for the entire warning/cast.
 // Visual-only: no changes to gameplay wind-up, movement or recovery time.
 export const FENRIR_INK_FRAMES=12;
-export function fenrirHumanPose(e,time=0){
+export function fenrirHumanPoseSequence(e){
  const q=e.telegraph,c=e.fenrirCast,d=e.fenrirDash;
- const sequence=(frames,p)=>frames[Math.min(frames.length-1,Math.floor(clamp(p,0,1)*frames.length))];
+ const sequence=(frames,p)=>({frames,progress:clamp(p,0,1)});
  const pattern=q?.pattern||c?.pattern,i=pattern===FENRIR_REACTIVE_COUNTER?1:FENRIR_HUMAN.indexOf(pattern);
  const wind=[[0,1,2,3,4],[0,1,3,4],[0,1,2,4],[8,9,3,4],[0,12,14,15],[0,12,14,15],[0,1,2,4,5],[0,8,9,3],[0,1,8,10],[0,12,14,15],[0,12,14,15],[8,9,3,4]];
  const hit=[[9,3,9,13],[5,6,7,13],[5,6,7,13],[9,5,7,13],[14,5,6,12],[14,10,12,1],[5,6,7,13],[9,3,9,13],[10,11,12,1],[14,7,6,13],[14,10,12,1],[9,5,7,13]];
@@ -466,8 +466,9 @@ export function fenrirHumanPose(e,time=0){
  if(q&&i>=0)return sequence(wind[i],1-q.remaining/q.total);
  if(c&&i>=0)return sequence(hit[i],1-c.left/c.total);
  if(e.recovery>0)return sequence([13,12,1,0],1-e.recovery/(e.fenrirRecoveryTotal||fenrirHumanTime(.9)));
- return 0;
+ return sequence([0],0);
 }
+export function fenrirHumanPose(e,time=0){const {frames,progress}=fenrirHumanPoseSequence(e);return frames[Math.min(frames.length-1,Math.floor(progress*frames.length))];}
 export const fenrirInkFrame=(row,progress)=>row*FENRIR_INK_FRAMES+Math.min(FENRIR_INK_FRAMES-1,Math.floor(clamp(progress,0,1)*FENRIR_INK_FRAMES));
 
 // Preserve the ordinary portrait zoom; pan only when both the player and

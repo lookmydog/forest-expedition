@@ -87,10 +87,10 @@ test('every stage patrol uses exactly the V3 combat atlas, walk cadence, facing,
    art.begin();art.render(g,{stage:stage.id,room},null,0,label);art.end();
    const s=sprites.find(x=>x.visible&&x.key===descriptor.key);assert(s,stage.id);assert.equal(s.w,combat.size);assert.equal(s.h,combat.size);assert.equal(s.frame,combat.frame);assert.equal(s.x,q.x);assert.equal(s.y,q.y+WORLD_MOB_FOOT_OFFSET);assert.equal(s.oy,WORLD_MOB_ORIGIN_Y);assert.equal(s.flip,false);assert.deepEqual(q,before);seen.add(s.frame);last=descriptor;
   }
-  assert.equal(seen.size,2,stage.id);
+  assert.equal(seen.size,8,stage.id);
   q.next=0;advanceGraphPatrol(q,.05);art.begin();art.render(g,{stage:stage.id,room},null,0,label);art.end();assert.equal(sprites.find(s=>s.visible&&s.key===last.key).flip,true,stage.id);
   const idle=worldPatrolArt({...q,patrolMoving:false},stage.id),reduced=worldPatrolArt(q,stage.id,null,true);
-  assert.equal(idle.key,last.key);assert.equal(reduced.key,last.key);assert.equal(reduced.size,last.size);
+  assert.notEqual(idle.key,last.key);assert.equal(reduced.key,idle.key);assert.equal(reduced.size,last.size);
   const attack=worldPatrolArt({...q,patrolGuard:true,attackPose:.3,attackFacing:0},stage.id);assert.equal(attack.key,last.key);assert.equal(attack.size,last.size);assert.equal(attack.flip,false);assert.notEqual(attack.frame,idle.frame);
   q.engaged=true;art.begin();art.render(g,{stage:stage.id,room},null,0,label);art.end();assert(!sprites.some(s=>s.visible&&s.key===last.key));
  }
