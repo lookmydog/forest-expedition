@@ -9,7 +9,7 @@ import {PARTY_LINKS} from './party-links.mjs';
 import {RESCUE_RANGE,RESCUE_LIMIT} from './party-coop.mjs';
 import {partyHP} from './combat-balance.mjs';
 import {moonCount} from './moon-marks.mjs';
-export const TRIAL_JOBS=Object.freeze(['warrior','mage','archer','fox','cat','flower','summoner']);
+export const TRIAL_JOBS=Object.freeze(['warrior','mage','archer','fox','cat','flower','summoner','fenrir']);
 export const TRIAL_MODES=Object.freeze(['practice','challenge']);
 const SLOTS=['skill','skill1','skill2','skill3'];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -21,7 +21,7 @@ const idle={dx:0,dy:0};
 const aim=(action,p,target,move=idle)=>({...move,action,aimX:target.x,aimY:target.y});
 export function trialRoster(main,companions=[]){
  const seen=new Set([main]);return (Array.isArray(companions)?companions:[]).filter(x=>{
-  if(!x||!TRIAL_JOBS.includes(x.job)||!x.profile||seen.has(x.job))return false;seen.add(x.job);return true;
+  if(!x||!TRIAL_JOBS.includes(x.job)||!x.profile||x.job==='fenrir'&&!x.profile.fenrirUnlocked||seen.has(x.job))return false;seen.add(x.job);return true;
  }).slice(0,3);
 }
 export const trialBossHp=(mode,n)=>Math.round(FENRIR_BOSS_HP*(mode==='challenge'?partyHP(clamp(n,1,4)):1));
@@ -68,7 +68,7 @@ function rangeFor(p,k,r){
   foxOrbit:305,foxCharm:340,foxTail:165,foxBind:325,foxSoul:400,foxDouble:300,
   moonBlade:325,moonStep:220,moonField:300,moonBurst:145,moonTwin:110,moonReturn:125,moonReap:145,
   vineBolt:370,bloomBurst:175,thornSeed:325,spiritBloom:325,
-  summonWolf:360,summonBird:360,summonGolem:360,summonResonance:360,dreamDeploy:325,dreamBurst:325};
+  fenrirTornado:200,summonWolf:360,summonBird:360,summonGolem:360,summonResonance:360,dreamDeploy:325,dreamBurst:325};
  return range[k]??Math.max(50,r?.r||130);
 }
 const isSupport=k=>['healBloom','bloomField','springWard','pureDew','bloomBurst'].includes(k);
@@ -166,7 +166,7 @@ export function trialAiCommand(g,p,tools){
  const now=g.time,slots=SLOTS.map((action,i)=>{const r=tools.runtime(g,p,i);return {action,r,kind:r?.base.kind,ready:tools.wait(g,p,action)===0};}).filter(s=>s.kind);
  for(const s of slots)if(!s.ready&&p.trialLinkHold)delete p.trialLinkHold[s.kind];
  const targetable=trialBossTargetable(e),zones=warnings(e,p),d=dist(p,e),lead=g.players[0],injured=lowest(g,p);
- const melee=['warrior','cat'].includes(p.job),base=tools.reach(p.job)?.range||300;
+ const melee=['warrior','cat','fenrir'].includes(p.job),base=tools.reach(p.job)?.range||300;
  const wantsMelee=melee||slots.some(s=>s.ready&&s.kind==='trap'&&!p.traps?.length&&g.players.some(q=>q.job==='summoner'&&q.hp>0))||slots.some(s=>s.ready&&s.kind==='foxTail'&&g.players.some(q=>q.job==='mage'&&q.hp>0));
  const team=teamChallenge(g),guardPreparing=team&&e.fenrirGuard&&e.fenrirGuard.age<fenrirGuardTotal(e)-FENRIR_GUARD_LOWER;
  const desiredRange=(targetable||guardPreparing)?(wantsMelee?(p.job==='warrior'?75:p.job==='archer'?64:95):p.job==='archer'?280:p.job==='flower'?215:Math.min(240,base*.72)):210;

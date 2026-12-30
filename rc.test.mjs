@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {roomGeometry,blocked,moveOnFloor,sight,routeAround,chase} from './src/dungeon.mjs';
 import {makeBackup,parseBackup,restoreBackup,profileKey,jobs} from './src/save.mjs';
-import {evolutions,evolutionFor} from './src/builds.mjs';
+import {evolutionOptions,evolutions,evolutionFor} from './src/builds.mjs';
 import {createGame,addPlayer,step,setInput,changeLoadout,freshProfile,sanitizeProfile,combatBonuses} from './src/engine.mjs';
 const clear=g=>{g.enemies.forEach(e=>e.hp=0);step(g,.05);if(g.enemies.some(e=>e.mushroomChild)){g.enemies.forEach(e=>e.hp=0);step(g,.05);}};
 const enter=(g,p,gate)=>{p.x=gate.x;p.y=gate.y;setInput(g,p.id,{});step(g,.05);};
@@ -29,7 +29,7 @@ test('boss wakes exactly once, summons reinforcement, and remains challenging in
  clear(g);assert.equal(g.phase,'passage');assert.equal(p.profile.wins,1);enter(g,p,g.portal);assert.equal(g.phase,'won');
 });
 test('all 40 evolutions are unlockable by the correct class and preserved, not changeable mid-run',()=>{
- for(const j of jobs){const g=createGame('forest',false,true),p=addPlayer(g,'p',j,{level:11});for(let i=0;i<4;i++)for(const o of evolutions[j][i]){assert.ok(changeLoadout(g,p.id,{type:'evolution',index:i,evolution:o.id}));assert.equal(evolutionFor(p,i).id,o.id);assert.equal(sanitizeProfile(p.profile).evolutions[i],o.id);}step(g,.05);assert.equal(changeLoadout(g,p.id,{type:'evolution',index:0,evolution:''}),false);}
+ for(const j of jobs){const g=createGame('forest',false,true),p=addPlayer(g,'p',j,{level:11,fenrirUnlocked:j==='fenrir'});for(let i=0;i<4;i++)for(const o of evolutionOptions(j)[i]){assert.ok(changeLoadout(g,p.id,{type:'evolution',index:i,evolution:o.id}));assert.equal(evolutionFor(p,i).id,o.id);assert.equal(sanitizeProfile(p.profile).evolutions[i],o.id);}step(g,.05);assert.equal(changeLoadout(g,p.id,{type:'evolution',index:0,evolution:''}),false);}
  const g=createGame(),p=addPlayer(g,'p','warrior');assert.equal(changeLoadout(g,p.id,{type:'evolution',index:0,evolution:'rend'}),false);assert.equal(addPlayer(createGame(),'m','mage',{level:11,evolutions:['rend','','','']}).profile.evolutions[0],'');
 });
 test('evolved skills have real effects: bleed, extra MP cost, pierce',()=>{

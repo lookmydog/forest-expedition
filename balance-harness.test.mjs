@@ -4,7 +4,7 @@ import {JOBS,LEVELS,STRESS,fixture,seeded,trainingTrial,bossRoom,partyTrial} fro
 import {stages,sanitizeProfile} from './src/engine.mjs';
 import {talentSpent} from './src/talents.mjs';
 test('benchmark roster is public only; every synthetic build uses sanitized legal point allocation',()=>{
- assert.equal(JOBS.length,7);assert(!JOBS.includes('lancer'));assert(!JOBS.includes('fenrir'));
+ assert.equal(JOBS.length,8);assert(!JOBS.includes('lancer'));assert(JOBS.includes('fenrir'));
  for(const j of JOBS)for(const level of LEVELS)for(const b of ['naked','regular',...STRESS])for(const v of [0,1]){
   const p=fixture(j,level,b,v);
   assert.deepEqual(sanitizeProfile(p,j),p);

@@ -14,7 +14,7 @@ test('all public classes expose independent genuine combo recipes, including all
   assert(comboPreviews(job).length>=3);
   for(const c of comboPreviews(job)){assert(c.condition&&c.result&&c.steps.length>=2);assert(c.steps.every(k=>k==='attack'||skillCatalog(job).some(s=>s.kind===k)),job+' '+c.id);}
  }
- assert.deepEqual(comboPreviews('lancer'),[]);assert.deepEqual(comboPreviews('fenrir'),[]);
+ assert.deepEqual(comboPreviews('lancer'),[]);assert.equal(comboPreviews('fenrir').length,5);
 });
 for(const job of jobs)for(const c of comboPreviews(job))test('guide actual engine event: '+job+' / '+c.name,()=>{
  const d=comboPreviewArena(job,c.id),other=comboPreviewArena(job,c.id),original=JSON.stringify(other.p.profile);

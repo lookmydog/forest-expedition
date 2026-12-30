@@ -13,7 +13,7 @@ test('all stage floors, hero, boss, normal mob and summon atlases are complete a
  for(const id of WORLD_STAGES.filter(k=>!['forest','training'].includes(k)))checkWebp('world-boss-'+id+'.webp',WORLD_BOSS_CELL*2,WORLD_BOSS_CELL*2);
  for(const id of WORLD_MOBS)checkWebp('world-mob-'+id+'.webp',WORLD_MOB_CELL*2,WORLD_MOB_CELL*2);
  const normal=[...new Set(stages.flatMap(s=>s.waves.flat()).filter(x=>x!=='boss'))];
- assert.equal(normal.length,26);
+ assert.equal(normal.length,38);
  for(const kind of normal)assert(worldActorArt({kind,hp:1},'forest',null));
 });
 test('slower gait advances only after 28 distance, stays still when stopped and does not change speed',()=>{

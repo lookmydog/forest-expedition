@@ -23,7 +23,7 @@ function bossRoom(stage){
 function navigate(g,p,id){const gate=g.graph.gates.find(x=>x.to===id);assert(gate,id);Object.assign(p,{x:gate.x,y:gate.y});setInput(g,p.id,{});tick(g);assert.equal(g.graph.current,id);}
 const clear=(g)=>{g.enemies.forEach(e=>e.hp=0);tick(g);};
 test('third chapter is exactly stage 11–15, sequential and old ten-boss challenge intact',()=>{
- assert.equal(stages.length,15);assert.deepEqual(stages.slice(11).map(s=>s.id),['toxin','pollen','roots','rose']);
+ assert.equal(stages.length,19);assert.deepEqual(stages.slice(11,15).map(s=>s.id),['toxin','pollen','roots','rose']);
  const profile=freshProfile();profile.clears.bloom=1;
  assert(stageAvailable(profile,'toxin','normal'));assert(!stageAvailable(profile,'pollen','normal'));
  const chapter=stageChapters(stages,profile,'toxin',stageAvailable)[2];assert.equal(chapter.first,11);assert.equal(chapter.last,15);assert.equal(chapter.entries.length,5);assert.equal(RUSH_ROUNDS,10);
@@ -36,7 +36,7 @@ test('actual graph clears and victory gates across all four stages, cards, XP, r
   assert(p.profile.xp>before||p.profile.level>50);navigate(g,p,'hall');navigate(g,p,'battle2');clear(g);navigate(g,p,'battle3');assert(g.enemies.every(e=>Number.isFinite(e.hp)&&e.hp>0));p.profile.cardPity[s.id+'_boss']=2;clear(g);
   assert.equal(p.profile.clears[s.id],1);assert.equal(p.profile.cards[s.id+'_boss'].rank,1);assert(p.profile.materials>=120);
   Object.assign(p,{x:g.portal.x,y:g.portal.y});tick(g);assert.equal(g.phase,'won');
-  const next=nextStoryStage(g,p);if(i<3){assert.equal(next.stage.id,CHAPTER_THREE_STAGES[i+1].id);assert.equal(next.difficulty,'normal');assert.equal(continueStory(g,'p').stage,next.stage.id);}else assert.equal(next,null);
+  const next=nextStoryStage(g,p);if(i<3){assert.equal(next.stage.id,CHAPTER_THREE_STAGES[i+1].id);assert.equal(next.difficulty,'normal');assert.equal(continueStory(g,'p').stage,next.stage.id);}else assert.equal(next.stage.id,'frostwood');
   carried=p.profile;
  }
  const saved=parseBackup(makeBackup({mage:carried},123)).profiles.mage;

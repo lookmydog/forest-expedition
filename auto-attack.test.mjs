@@ -53,7 +53,7 @@ test('all 15 real stages and 4 difficulties spawn no interior walls, preserve bo
   const g=createGame(s.id,false,true,()=>.01,{difficulty,advanced:true,graph:true}),p=addPlayer(g,'p','warrior',{...freshProfile(),level:60,clears});
   g.discoveryPlan=null;step(g,.05);assert.equal(g.phase,'playing',s.id+' '+difficulty);assert(g.enemies.length);assert.deepEqual(g.walls,[]);
   g.enemies.forEach(e=>e.hp=0);step(g,.05);const gate=g.graph.gates.find(q=>q.to==='hall');assert(gate);
-  p.x=gate.x;p.y=gate.y;setInput(g,p.id,{});step(g,.05);assert.equal(g.graph.current,'hall');assert.deepEqual(g.walls,[]);assert(g.room.rest);assert(g.graph.runeObjects.length);
+  p.x=gate.x;p.y=gate.y;setInput(g,p.id,{});step(g,.05);assert.equal(g.graph.current,'hall');assert.deepEqual(g.walls,[]);assert(g.room.rest);if(stages.indexOf(s)<15)assert(g.graph.runeObjects.length);else assert.equal(g.graph.runeObjects.length,0);
  }
  const p={x:435,y:320};moveOnFloor(p,2000,0,[]);assert.equal(p.x,922);moveOnFloor(p,-2000,0,[]);assert.equal(p.x,38);
 });

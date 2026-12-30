@@ -6,7 +6,7 @@ import {capturePreset,applyPreset,writePreset,readPresets} from './src/build-pre
 const run=(g,n=25)=>{for(let i=0;i<n;i++)step(g,.05)};
 test('all eight jobs can enter each training mode without roster unlock or mutable source profile',()=>{
  for(const job of TRAINING_JOBS)for(const scenario of ['dummy','moving','boss']){
-  const profile=freshProfile(),before=structuredClone(profile),g=createTrainingGame(job,scenario,profile),p=g.players[0];
+  const profile={...freshProfile(),fenrirUnlocked:job==='fenrir'},before=structuredClone(profile),g=createTrainingGame(job,scenario,profile),p=g.players[0];
   assert.equal(p.job,job);assert.equal(g.training.scenario,scenario);assert(g.enemies.length>0);
   p.profile.materials=50;assert.deepEqual(profile,before);assert(!p.profile.foxUnlocked&&!p.profile.catUnlocked&&!p.profile.flowerUnlocked&&!p.profile.summonerUnlocked);
  }

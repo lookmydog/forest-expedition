@@ -1,13 +1,13 @@
 import {iceCoverSafePoint} from '../src/fenrir-ice-cover.mjs';
-import {humanHazardDanger,PULL_PATTERN} from '../src/fenrir-human-hazards.mjs';
+import {humanHazardDanger,PULL_PATTERN,tornadoDanger} from '../src/fenrir-human-hazards.mjs';
 import {fenrirHowlZone,FENRIR_WOLF} from '../src/fenrir-boss.mjs';
 import {moonPattern,moonHazard} from '../src/moon-knight.mjs';
 import {attackContains,attackExit} from '../src/attack-geometry.mjs';
 // Headless benchmark only. Never imported by the game or LAN server.
 // All damage, healing, movement, costs and cooldowns resolve in the live engine.
 import {actionWait,addPlayer,characterEngineStats,createGame,freshProfile,monsterCards,
-  sanitizeProfile,setInput,skillRuntime,slots,specialties,stages,step} from '../src/engine.mjs';
-import {evolutions,evolutionLevel} from '../src/builds.mjs';
+  sanitizeProfile,setInput,skillRuntime,slots,allSpecialties,stages,step} from '../src/engine.mjs';
+import {evolutionOptions,evolutionLevel} from '../src/builds.mjs';
 import {talentTrees,talentState,talentSpent} from '../src/talents.mjs';
 import {relicKeys} from '../src/relics.mjs';
 import {DIFFICULTY_IDS,difficultyKey,recommendedLevel} from '../src/difficulty.mjs';
@@ -38,21 +38,21 @@ function bestCard(slot,effect){
 // Reproducible legal fixture, not a claim that a new Lv.1 player owns gear,
 // not an optimizer and not a player save. Stress affixes are intentionally stacked.
 export function fixture(job,level,build='naked',variant=0){
- const p=freshProfile();p.level=level;p.points=level-1;
+ const p=freshProfile();p.level=level;p.points=level-1;if(job==='fenrir')p.fenrirUnlocked=true;
  if(build==='naked')return sanitizeProfile(p,job);
  const stress=STRESS.includes(build);
  const rarity=stress?3:level===1?0:level<40?1:2;
  const rank=stress?5:level===1?0:level<40?1:3;
- p.specialty=level>=4?specialties[job][variant%2].id:'none';
+ p.specialty=level>=4?allSpecialties(job)[variant%2].id:'none';
  for(let i=0;i<4;i++){
   const r=Math.min(3,Math.floor(p.points/(4-i)),stress?3:level<20?0:level<40?1:2);
   p.upgrades[i]=r;p.points-=r;
-  if(level>=evolutionLevel(i))p.evolutions[i]=evolutions[job][i][(variant+i)%2].id;
+  if(level>=evolutionLevel(i))p.evolutions[i]=evolutionOptions(job)[i][(variant+i)%2].id;
  }
  for(const [i,slot] of slots.entries()){
   const id='bench-'+slot,affix=rarity===0?'':stress?build:['fierce','ward','focus'][i];
   const item={id,slot,rarity,rank,affix,set:stress?job:''};
-  if(stress&&slot==='weapon')item.relic=relicKeys(job)[variant%relicKeys(job).length];
+  if(stress&&slot==='weapon'&&relicKeys(job).length)item.relic=relicKeys(job)[variant%relicKeys(job).length];
   p.inventory.push(item);p.equipped[slot]=id;
   if(rarity>0){const card=bestCard(slot,stress?build:affix);if(card){p.cards[card]={rank:stress?3:1,copies:0};p.cardSlots[slot]=card;}}
  }
@@ -80,7 +80,7 @@ export function panel(g,p){
   skills:actions.map((_,i)=>{const x=skillRuntime(g,p,i);return {name:x.base.name,cost:x.cost,cd:round(x.cd),baseResolvedDamage:round(x.damage)};})};
 }
 function closest(g,p){return g.enemies.filter(e=>e.hp>0).sort((a,b)=>(b.ritualAnchor?1:0)-(a.ritualAnchor?1:0)||dist(a,p)-dist(b,p)||a.id.localeCompare(b.id))[0];}
-const priorities={
+const priorities={fenrir:[3,0,2,1],
  warrior:[2,1,0,3],mage:[1,2,0,3],archer:[2,1,0,3],fox:[3,0,2,1],
  cat:[1,0,2,3],flower:[1,2,3,0],summoner:[0,1,2,3]
 };
@@ -94,14 +94,14 @@ export function drive(g,p,policy,counts,options={}){
   // A separate playability probe, not comparable to the fixed no-dodge baseline.
   // React only to real authored telegraphs and the actual available dash/potion.
   if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});counts.requests.potion=(counts.requests.potion||0)+1;return;}
-  if(e.fenrirBoss&&e.telegraph?.pattern===FENRIR_WOLF[3]&&e.iceCover){
-   const q=iceCoverSafePoint(e,p);if(q){const d=dist(p,q);if(d>5){setInput(g,p.id,{dx:(q.x-p.x)/d,dy:(q.y-p.y)/d,...(e.telegraph.remaining<.35&&d>55&&actionWait(g,p,'dash')<=DT?{action:'dash'}:{})});return;}setInput(g,p.id,{dx:0,dy:0});return;}
+  if(e.iceCover&&(e.telegraph?.pattern===FENRIR_WOLF[3]||e.telegraph?.coverBreath||e.c4CoverPreparing)){
+   const q=iceCoverSafePoint(e,p);if(q){const d=dist(p,q);if(d>5){setInput(g,p.id,{dx:(q.x-p.x)/d,dy:(q.y-p.y)/d,...((e.telegraph?.remaining??1)<.35&&d>55&&actionWait(g,p,'dash')<=DT?{action:'dash'}:{})});return;}setInput(g,p.id,{dx:0,dy:0});return;}
   }
   if(e.fenrirBoss&&e.telegraph?.pattern===PULL_PATTERN&&attackContains(p,e.telegraph)){
    const q=e.telegraph;let dx=p.x-q.x,dy=p.y-q.y;if(Math.hypot(dx,dy)<1){dx=1;dy=0;}const d=Math.hypot(dx,dy);
    setInput(g,p.id,{dx:dx/d,dy:dy/d,...(q.remaining<.65&&actionWait(g,p,'dash')<=DT?{action:'dash'}:{})});return;
   }
-  const threats=[...g.enemies.flatMap(q=>humanHazardDanger(q).map(a=>a.z)),...g.enemies.flatMap(q=>(q.iceCover?.blocks||[]).filter(b=>!b.landed&&b.remaining<=.27)),...g.enemies.flatMap(q=>q.fenrirHowl&&!q.fenrirHowl.hitIds.includes(p.id)?[{...fenrirHowlZone(q.fenrirHowl,.18),howl:true}]:[]),...g.enemies.flatMap(q=>(q.fenrirRocks||[]).filter(r=>r.remaining<=.27)),...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=(moonPattern(q.telegraph.pattern)?.58:.27)?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27),...(g.hazards||[]).filter(z=>z.kind==='crystalMine'&&z.remaining<=.27||z.kind==='crystalShard'||moonHazard(z)&&z.delay<=0)];
+  const threats=[...g.enemies.flatMap(q=>[...humanHazardDanger(q),...tornadoDanger(q.c4Tornadoes)].map(a=>a.z)),...g.enemies.flatMap(q=>(q.iceCover?.blocks||[]).filter(b=>!b.landed&&b.remaining<=.27)),...g.enemies.flatMap(q=>q.fenrirHowl&&!q.fenrirHowl.hitIds.includes(p.id)?[{...fenrirHowlZone(q.fenrirHowl,.18),howl:true}]:[]),...g.enemies.flatMap(q=>(q.fenrirRocks||[]).filter(r=>r.remaining<=.27)),...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=(moonPattern(q.telegraph.pattern)?.58:.27)?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27),...(g.hazards||[]).filter(z=>z.kind==='crystalMine'&&z.remaining<=.27||z.kind==='crystalShard'||moonHazard(z)&&z.delay<=0)];
   const danger=threats.find(z=>attackContains(p,z,5));
   if(danger){
    let {x:dx,y:dy}=danger.howl?{x:danger.x-p.x,y:danger.y-p.y}:attackExit(p,danger);const collapse=g.enemies.find(q=>q.telegraph?.pattern===FENRIR_WOLF[7]&&q.telegraph.remaining<=.27)?.telegraph;if(collapse&&[collapse,...collapse.extra].some(z=>attackContains(p,z,5))){const c=(collapse.safeLane+.5)*collapse.plan.width;dx=collapse.plan.vertical?c-p.x:0;dy=collapse.plan.vertical?0:c-p.y;}if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
@@ -109,7 +109,7 @@ export function drive(g,p,policy,counts,options={}){
    setInput(g,p.id,{dx:dx/l,dy:dy/l,...(wantDash?{action:'dash'}:{})});if(wantDash)counts.requests.dash=(counts.requests.dash||0)+1;return;
   }
  }
- const d=dist(e,p),melee=['warrior','cat'].includes(p.job);
+ const d=dist(e,p),melee=['warrior','cat','fenrir'].includes(p.job);
  const wanted=options.kiteRange??(melee?65:Math.min(220,characterEngineStats(g,p).reach*.60));
  let dx=0,dy=0;if(d>wanted+(options.kiteRange?4:12)){dx=(e.x-p.x)/d;dy=(e.y-p.y)/d;}
  else if(options.kiteRange&&d<wanted-4&&d>0){

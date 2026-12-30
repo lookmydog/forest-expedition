@@ -3,7 +3,7 @@ import {isRoseDragon,ROSE_DRAGON} from './rose-dragon.mjs';
 // Measured minimum alpha-visible top across every pose of the V3 atlas.
 // Values conservatively rounded DOWN; proportions refer to the texture cell.
 // Account separately for the HP bar anchor. No change to hitbox or movement.
-export const BOSS_ATLAS_TOP=Object.freeze({forest:.210,marsh:.137,ruins:.187,temple:.215,shrine:.137,volcano:.240,castle:.227,moonprison:.130,frost:.296,astral:.137,bloom:.208,toxin:.240,pollen:.227,roots:.230,rose:.187});
+export const BOSS_ATLAS_TOP=Object.freeze({forest:.210,marsh:.137,ruins:.187,temple:.215,shrine:.137,volcano:.240,castle:.227,moonprison:.130,frost:.296,astral:.137,bloom:.208,toxin:.240,pollen:.227,roots:.230,rose:.187,frostwood:.02,glacier:.02,blizzard:.02,permafrost:.02});
 export const BOSS_ENTRY_TOP_MARGIN=22;
 export function bossEntryTop(stage,e){
  if(e?.kind!=='boss')return 38;

@@ -12,10 +12,10 @@ const close=(x,y,n=.01)=>assert(Math.abs(x-y)<n,`${x} != ${y}`);
 function lab(){const {g,p}=createFenrirLab('dummy');p.x=400;p.y=320;const e=g.enemies[0];e.x=475;e.y=320;g.enemies=[e];e.kind='wolf';return {g,p,e};}
 function doAction(g,p,action,x=1,y=0,moveX=0,moveY=0){setInput(g,p.id,{action,dx:moveX,dy:moveY,dirX:x,dirY:y,dirDistance:150});step(g,.05);}
 function tick(g,p,n,dx=0,dy=0){for(let i=0;i<n;i++){setInput(g,p.id,{dx,dy});step(g,.05);}}
-test('Fenrir stays out of all normal chapter, skill-guide and backup rosters, even if join passes the job',()=>{
- assert.equal(jobs.length,8);assert(!jobs.includes('fenrir'));assert(jobs.includes('lancer'));assert.equal(Object.keys(skills).length,8);assert.equal(stages.length,15);
+test('Fenrir is a saved selectable role but locked until the pact',()=>{
+ assert.equal(jobs.length,9);assert(jobs.includes('fenrir'));assert(jobs.includes('lancer'));assert.equal(Object.keys(skills).length,9);assert.equal(stages.length,19);
  for(const g of [createGame('forest',false,true),createGame('forest',false,false,Math.random,{fenrirLab:true}),createGame('forest',false,true,Math.random,{fenrirLab:true,party:true})])assert.equal(addPlayer(g,'x','fenrir').job,'warrior');
- const b=parseBackup(makeBackup({fenrir:freshProfile()}));assert(!('fenrir' in b.profiles));const {g,p}=createFenrirLab();assert(g.fenrirLab);assert.equal(p.job,'fenrir');assert.equal(p.profile.level,1);assert.equal(g.graph,null);
+ const b=parseBackup(makeBackup({fenrir:freshProfile()}));assert('fenrir' in b.profiles);assert(!b.profiles.fenrir.fenrirUnlocked);const {g,p}=createFenrirLab();assert(g.fenrirLab);assert.equal(p.job,'fenrir');assert.equal(p.profile.level,1);assert.equal(g.graph,null);
 });
 test('melee attack moves while striking, misses do not build hunt, three-hit combo and wolf direction reject rear enemies',()=>{
  const {g,p,e}=lab();doAction(g,p,'attack',-1,0);assert.equal(p.fenrirPower,0);assert.equal(e.hp,2500);
@@ -56,7 +56,7 @@ test('perfect dodge in actual engine earns hunt once; idle dodge does not',()=>{
 test('two specializations, eight evolutions and all 21 talent nodes are usable in separate lab camp',()=>{
  const g=createGame('forest',false,true,Math.random,{fenrirLab:true});g.camp=true;const p=addPlayer(g,'gear','fenrir',{...freshProfile(),level:60,points:59});
  assert(changeLoadout(g,p.id,{type:'specialty',specialty:'fen_warden'}));close(combatBonuses(p).defense,.94);
- for(const [i,opts] of FENRIR_EVOLUTIONS.entries())for(const o of opts){assert(changeLoadout(g,p.id,{type:'evolution',index:i,evolution:o.id}));assert.equal(skillRuntime(g,p,i).evo.id,o.id);}
+ for(const [i,opts] of FENRIR_EVOLUTIONS.slice(0,4).entries())for(const o of opts){assert(changeLoadout(g,p.id,{type:'evolution',index:i,evolution:o.id}));assert.equal(skillRuntime(g,p,i).evo.id,o.id);}
  for(const b of FENRIR_TALENT_TREES)for(const n of b.nodes)for(let i=0;i<n.max;i++){assert(talentState(p.profile,'fenrir',n.id).canBuy);assert(changeLoadout(g,p.id,{type:'talent',id:n.id}));}
  assert.equal(talentSpent(p.profile,'fenrir'),57);assert.equal(p.profile.points,2);
  assert(changeLoadout(g,p.id,{type:'talentReset'}));assert.equal(p.profile.points,59);assert.equal(talentSpent(p.profile,'fenrir'),0);
