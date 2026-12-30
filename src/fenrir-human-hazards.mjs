@@ -41,7 +41,7 @@ export function spawnTornadoes(e,q,players=[],flash){
  e.fenrirTornadoSerial=(e.fenrirTornadoSerial||0)+1;
  e.fenrirTornadoes=warned.map((w,i)=>{
   const z=w||fallback[i],target=ordered[i%Math.max(1,ordered.length)],angle=Math.atan2(z.y-e.y,z.x-e.x);
-  return {id:'fenrir-tornado-'+e.fenrirTornadoSerial+'-'+i,x:z.x,y:z.y,radius:z.radius,remaining:TORNADO_LIFE,total:TORNADO_LIFE,age:0,speed:TORNADO_SPEEDS[i],targetId:target?.id||'',angle,heading:angle,vx:0,vy:0};
+  return {id:'fenrir-tornado-'+e.fenrirTornadoSerial+'-'+i,x:z.x,y:z.y,radius:z.radius,remaining:TORNADO_LIFE,total:TORNADO_LIFE,age:0,speed:e.fenrirTeamWolfSize>=3?Math.round(TORNADO_SPEEDS[i]*1.23):TORNADO_SPEEDS[i],targetId:target?.id||'',angle,heading:angle,vx:0,vy:0};
  });
  e.fenrirTornadoCooldowns??=[];
  for(const t of e.fenrirTornadoes)flash?.('fenrirStrike',t.x,t.y,t.radius,e.id,{pattern:TORNADO_PATTERN,ttl:.36});
