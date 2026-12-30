@@ -1,3 +1,4 @@
+import {rangedFxLoop} from './ranged-smooth-vfx.mjs';
 import {ARCHER_PIERCE,archerPierceWeight} from './archer-role-balance.mjs';
 // Archer's two releases are basic attacks, never the snipe or windPierce skill.
 // A bounded total damage budget includes all four possible piercing contacts.
@@ -16,5 +17,6 @@ export function archerChargeShot(q,time=0,reduced=false){
   frame='ABCD'[reduced?1:Math.floor(Math.max(0,time)/68)%4];
  // Head of the actual travelling arrow stays close to the contact point.
  // Tapered ink tail extends behind it; it is never a second attack.
- return {art:(tier===2?'archerChargePierce':'archerChargeSnipe')+frame,width,height,angle:a,x:q.x-Math.cos(a)*width*.42,y:q.y-Math.sin(a)*width*.42-15};
+ const base=tier===2?'archerChargePierce':'archerChargeSnipe';
+ return {art:rangedFxLoop('archer',base+'A',time,reduced,544)||base+frame,width,height,angle:a,x:q.x-Math.cos(a)*width*.42,y:q.y-Math.sin(a)*width*.42-15};
 }

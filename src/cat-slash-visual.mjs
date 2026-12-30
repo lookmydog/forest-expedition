@@ -1,3 +1,4 @@
+import {rangedFxKey,smoothCelBase} from './ranged-smooth-vfx.mjs';
 // Presentation only: hit geometry and consumed marks come from the engine.
 // A twin slash's second stroke is a visual beat, not another damage event.
 export const CAT_SLASH_KINDS=['moonTwin','moonReap'];
@@ -34,4 +35,14 @@ export function catSlashFallback(l){
  }
  if(l.role==='mark')return [{points:Array.from({length:9},(_,i)=>{const a=(.2+i*.78)*Math.PI/1.5;return point(Math.cos(a)*.32,Math.sin(a)*.32)}),color:0xe7e1ff,width:2,alpha:.9}];
  return Array.from({length:Math.min(7,l.marks+2)},(_,i)=>{const a=i*2*Math.PI/Math.min(7,l.marks+2);return {points:[point(Math.cos(a)*.16,Math.sin(a)*.16),point(Math.cos(a)*.43,Math.sin(a)*.43)],width:2.4,color:i%2?0xeccfff:0xffe6ad,alpha:.95}});
+}
+
+// Keep the authored 0.12/0.28/0.46 second strike transitions. Interpolate
+// within each beat only, not by showing the second cut ahead of its time.
+export function catSlashSmoothArt(layer,f,progress,reduced=false){
+ const p=clamp(progress,0,1),base=smoothCelBase(layer.art);
+ if(layer.role!=='strike')return rangedFxKey('cat',base,p,reduced)||layer.art;
+ const duration=f.visualDuration||.64,t=p*duration,bounds=[0,.12,.28,.46,Math.max(.461,duration)],i=layer.frame;
+ const within=clamp((t-bounds[i])/Math.max(.001,bounds[i+1]-bounds[i]),0,.9999);
+ return rangedFxKey('cat',base,(i+within)/4,reduced)||layer.art;
 }

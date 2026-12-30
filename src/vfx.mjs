@@ -1,3 +1,4 @@
+import {RANGED_MAGE_VFX_KEYS,RANGED_ARCHER_VFX_KEYS,RANGED_VFX_CELL,OTHER_SMOOTH_VFX_CELL,OTHER_SMOOTH_VFX_KEYS,rangedFxKey,rangedFxLoop,rangedArtJob} from './ranged-smooth-vfx.mjs';
 import {WARRIOR_VFX_KEYS,warriorVfxLoop} from './warrior-skill-motion.mjs';
 import {isDreamSpiritBasic} from './summoner-visual.mjs';
 import {foxVisualLayout} from './fox-visual.mjs';
@@ -43,7 +44,8 @@ FX_ATLASES.push(['catTwinInk','catReapInk','catTwinMark','catReapBreak'].flatMap
 FX_ATLASES.push(['catChargeBlade','catChargeFan','catChargeFocus','catChargeFull'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['flowerChargePearl','flowerChargeGold','flowerChargePetals','flowerChargeBloom'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push([...WARRIOR_VFX_KEYS]);
-export const atlasCellSize=i=>i===39?112:i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
+FX_ATLASES.push([...RANGED_MAGE_VFX_KEYS],[...RANGED_ARCHER_VFX_KEYS],...OTHER_SMOOTH_VFX_KEYS.map(row=>[...row]));
+export const atlasCellSize=i=>i>=42?OTHER_SMOOTH_VFX_CELL:i>=40?RANGED_VFX_CELL:i===39?112:i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -123,8 +125,8 @@ export function flowerFxLayout(f){
  if(kind==='bloomBurst')return {x:f.x,y:f.y,size:r*2.13,angle:0,opacity:.91};
  return null;
 }
-export function effectPose(art,progress,reduced=false){
- const p=clamp(safe(progress),0,1),seq=animated[art],idx=seq?.length===4?Math.min(3,Math.floor(p*4)):p<.20?0:p<.76?1:2,key=seq?seq[reduced?1:idx]:art;
+export function effectPose(art,progress,reduced=false,job){
+ const p=clamp(safe(progress),0,1),seq=animated[art],idx=seq?.length===4?Math.min(3,Math.floor(p*4)):p<.20?0:p<.76?1:2,key=rangedFxKey(job,art,p,reduced)||(seq?seq[reduced?1:idx]:art);
  // The first visible impact must be immediate; its following frames dissipate rather than
  // sitting on the terrain. Four-frame brush strokes keep their proportions and anchor.
  const size=reduced?1:seq?.length===4?1:seq?.length===3?.86+.18*p:.78+.22*Math.sin(p*Math.PI);
@@ -136,14 +138,15 @@ export function archerFlashPose(f,art,reduced=false){
  const p=archerEffectProgress(f,effectProgress(f));
  if(f.kind==='trap'&&!f.impact)return effectPose(art,0,false);
  if(f.kind==='rain'&&f.impact&&reduced)return {...effectPose(art,.60,false),alpha:.72};
- return effectPose(art,p,reduced);
+ return effectPose(art,p,reduced,'archer');
 }
 const groundLoops={foxCloneBurstA:['foxCloneBurstA','foxCloneBurstA','foxCloneBurstA','foxCloneBurstA'],foxReleaseRingA:['foxReleaseRingB','foxReleaseRingC','foxReleaseRingB','foxReleaseRingC'],foxBindV2A:['foxBindV2B','foxBindV2C','foxBindV2B','foxBindV2C'],foxCharmMarkA:newSequences.foxCharmMarkA,moonVeilA:newSequences.moonVeilA,springWardA:newSequences.springWardA,dreamProtectA:newSequences.dreamProtectA,dreamDeployA:newSequences.dreamDeployA,eagleFocusA:['eagleFocusA','eagleFocusB','eagleFocusC','eagleFocusD'],iceWallA:['iceWallB','iceWallC'],mageMagmaSigilA:newSequences.mageMagmaSigilA,warriorRallyA:newSequences.warriorRallyA,lanceParryA:['lanceParryB','lanceParryC','lanceParryB','lanceParryA'],warriorWardA:newSequences.warriorWardA,mageWardA:newSequences.mageWardA,archerTrapA:['archerTrapA','archerTrapA','archerTrapA','archerTrapA'],thornVolleyA:newSequences.thornVolleyA,foxAuraA:newSequences.foxAuraA,moonDomainA:newSequences.moonDomainA,dreamResonanceA:newSequences.dreamResonanceA,foxCharm:['charmB','charmC','charmB','charmC'],foxFire:['foxFlameB','foxFlameC','foxFlameB','foxFlameC'],foxClone:['cloneB','cloneC','cloneB','cloneC'],bloomFieldA:['bloomFieldA','bloomFieldB','bloomFieldC','bloomFieldD'],moonField:['wardA','wardB','wardC','wardD']};
-export function sustainPose(art,t,ttl=Infinity,reduced=false){
+export function sustainPose(art,t,ttl=Infinity,reduced=false,smooth=false){
  if(art==='warriorRallyA'||art==='warriorSkillWard0'){const key=warriorVfxLoop(art==='warriorRallyA'?'Rally':'Ward',t,reduced);return {key,frame:fxFrame(key),size:1,alpha:Number.isFinite(ttl)?clamp(ttl/.45,0,1)*.86:.86,angle:0};}
  const seconds=Math.max(0,safe(t))/1000,cycle=seconds*(art==='moonField'||art==='moonDomainA'?5:art==='bloomFieldA'?3.5:art==='foxFire'?8:3),p=cycle%1,seq=groundLoops[art];
  const fade=Number.isFinite(ttl)?clamp(ttl/.45,0,1):1;
- const key=seq?seq[reduced?1:Math.floor(cycle)%seq.length]:art;
+ const job=smooth&&!['archerTrapA','foxCloneBurstA'].includes(art)?rangedArtJob(art):null;
+ const key=rangedFxLoop(job,art,t,reduced,960)||(seq?seq[reduced?1:Math.floor(cycle)%seq.length]:art);
  return {frame:fxFrame(key),key,size:reduced?1:.96+.04*Math.sin(seconds*4.6),alpha:fade*(reduced?.78:.72+.20*Math.sin(p*Math.PI)),angle:reduced?0:art==='foxRelease'?seconds*.9:groundLoops[art]||art==='trap'?0:art==='foxFire'?Math.sin(seconds*4)*.13:Math.sin(seconds*2)*.10};
 }
 // Visual-only motion: directional windup, strike, settle. Timing comes from simulation.
@@ -160,7 +163,8 @@ export function playerCastPose(o,reduced=false){
  if(o.job==='warrior'&&o.walk>0&&['spin','break','guard','warriorRend','warriorBash','warriorRiposte','warriorRally'].includes(q.kind))return {facing,lean:0,squash:0,rotation:pull?-.10*p:.20*release};
  return {facing,lean:pull?-4*p:(melee?13:drawing?6:4)*(1-p),squash:pull?.12*p:-.10*release,rotation:pull?(melee?-.25:-.10)*p:(melee?.36:drawing?.14:.10)*(1-p)};
 }
-export function projectilePose(art,t,reduced=false){
+export function projectilePose(art,t,reduced=false,job){
+ const ranged=rangedFxLoop(job,art,t,reduced,560);if(ranged)return {frame:fxFrame(ranged),key:ranged,size:1,alpha:1,angle:0};
  if(art==='dreamSpiritShotA'){const key=animated[art][reduced?1:Math.floor(Math.max(0,safe(t))/90)%4];return {frame:fxFrame(key),key,size:1,alpha:1,angle:0};}
  const seq=animated[art];if(!['vineA','foxFire','moonBlade','archerBackA','archerTripleShotA','archerPoisonShotA','archerPierceShotA'].includes(art)||!seq)return null;
  const key=seq[art.startsWith('archer')&&art!=='archerBackA'?(reduced?1:Math.floor(Math.max(0,safe(t))/75)%4):art==='archerBackA'?(reduced?2:2+Math.floor(Math.max(0,safe(t))/115)%2):reduced?1:art==='vineA'?Math.floor(Math.max(0,safe(t))/115)%4:1+Math.floor(Math.max(0,safe(t))/110)%2];
@@ -245,5 +249,5 @@ export function playerFxLayout(f,job){
 }
 export function rainPose(q,reduced=false){
  const p=clamp(1-safe(q.left,.28)/.28,0,1);
- return effectPose('archerRainA',reduced?.28:Math.min(.49,p*.49),reduced);
+ return effectPose('archerRainA',reduced?.28:Math.min(.49,p*.49),reduced,'archer');
 }

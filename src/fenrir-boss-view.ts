@@ -1,3 +1,4 @@
+import {fenrirHumanSmoothPose} from './fenrir-human-smooth.mjs';
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
 import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive,FENRIR_REACTIVE_COUNTER,fenrirHowlZone} from './fenrir-boss.mjs';
@@ -6,7 +7,7 @@ export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-
 export function loadFenrirBossArt(scene:Phaser.Scene){
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
  for(const [key,file] of [['fenrir-bite-full','bite-full.webp'],['fenrir-howl-wave','howl-wave.webp'],['fenrir-collapse-fissure','collapse-fissure.webp']] as const)scene.load.image(key,'/art/fenrir-boss/'+file);
- for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-boss/human-atlas.webp',192],['fenrir-boss-transform','/art/fenrir-boss/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-stomp-paws','/art/fenrir-boss/stomp-paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink-smooth.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
+ for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-boss/human-atlas.webp',192],['fenrir-boss-human-smooth','/art/fenrir-boss/human-smooth.webp',192],['fenrir-boss-transform','/art/fenrir-boss/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-stomp-paws','/art/fenrir-boss/stomp-paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink-smooth.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
 }
 type G=Phaser.GameObjects.Graphics;
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
@@ -95,14 +96,14 @@ export class FenrirBossArt {
   if(e.hp<=0)return;
   if(e.fenrirForm==='human'){
    if(e.fenrirAfterimage)this.paint('fenrir-boss-human',8,e.fenrirAfterimage.x,e.fenrirAfterimage.y-28,124,124,cap(e.fenrirAfterimage.ttl),0,1.9,0xaad6ed);
-   const i=fenrirHumanPose(e,time),cast=e.fenrirCast,q=e.telegraph,d=e.fenrirDash||e.fenrirReactiveDodge;
+   const pose=fenrirHumanSmoothPose(e,window.matchMedia('(prefers-reduced-motion: reduce)').matches),i=fenrirHumanPose(e,time),cast=e.fenrirCast,q=e.telegraph,d=e.fenrirDash||e.fenrirReactiveDodge;
    const impact=cast?Math.sin(Math.PI*cap(1-cast.left/cast.total)):(d?1:0),wind=q?1-q.remaining/q.total:0;
    const flip=Math.cos(e.facing)<0,sign=flip?-1:1,sz=124*(1+impact*.075);
    g.fillStyle(0x253545,.24).fillEllipse(e.x,e.y+4,65,20);
    if(q&&wind>.12)this.ink(3,Math.floor(wind*8),e.x,e.y+4,82+wind*26,45+wind*8,.18+wind*.26,0,0xc4e3ef,1.2);
    if(d)for(const delay of [.05,.10]){const p=cap((d.age-delay)/d.total);this.paint('fenrir-boss-human',9,d.from.x+(d.to.x-d.from.x)*p,d.from.y+(d.to.y-d.from.y)*p-35,124,124,delay===.05?.32:.17,0,1.9,0x99d7f4,flip);}
    if(e.fenrirSiphon>0){g.lineStyle(3,0xf29fa9,.65).strokeEllipse(e.x,e.y+4,72,25);this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+Math.floor(time*12)%FENRIR_INK_FRAMES,e.x,e.y+8,115,115,.4,0,1.2,0xe397ad);}
-   this.paint('fenrir-boss-human',i,e.x,e.y-35-(sz-124)*.29,sz,sz,1,sign*(impact*.07-wind*.035),2.4,e.hit>0?0xffacac:undefined,flip);
+   const ready=this.scene.textures.exists(pose.key);this.paint(ready?pose.key:'fenrir-boss-human',ready?pose.frame:i,e.x,e.y-35-(sz-124)*.29,sz,sz,1,sign*(impact*.07-wind*.035),2.4,e.hit>0?0xffacac:undefined,flip);
    return;
   }
   if(e.fenrirForm==='transform'){

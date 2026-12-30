@@ -1,3 +1,5 @@
+import {MOB_SMOOTH_SHEETS,BOSS_SMOOTH_SHEETS,monsterSmoothCell,mobSmoothPose,BossSmoothTracker,attackProgress} from './monster-smooth-motion.mjs';
+import {RANGED_HERO_CELL,RANGED_HERO_KEYS} from './ranged-smooth-motion.mjs';
 import {WARRIOR_SKILL_KEY,WARRIOR_SKILL_CELL} from './warrior-skill-motion.mjs';
 import {WARRIOR_SMOOTH_KEY,WARRIOR_SMOOTH_CELL} from './warrior-smooth-motion.mjs';
 import {venomHidden,VENOM_PATTERNS} from './venom-serpent.mjs';
@@ -32,6 +34,7 @@ export function loadVisuals(scene:Phaser.Scene){
  scene.load.spritesheet('forest-showcase-boss','/art/battle/forest-showcase-boss.webp',{frameWidth:FOREST_BOSS_CELL,frameHeight:FOREST_BOSS_CELL});
  scene.load.spritesheet('forest-showcase-hero','/art/battle/forest-showcase-hero.webp',{frameWidth:FOREST_HERO_CELL,frameHeight:FOREST_HERO_CELL});
  scene.load.spritesheet(WARRIOR_SKILL_KEY,'/art/battle/warrior-skill-motion.webp',{frameWidth:WARRIOR_SKILL_CELL,frameHeight:WARRIOR_SKILL_CELL});
+ for(const key of RANGED_HERO_KEYS)scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:RANGED_HERO_CELL,frameHeight:RANGED_HERO_CELL});
  scene.load.spritesheet(WARRIOR_SMOOTH_KEY,'/art/battle/warrior-smooth-motion.webp',{frameWidth:WARRIOR_SMOOTH_CELL,frameHeight:WARRIOR_SMOOTH_CELL});
  scene.load.spritesheet('forest-showcase-mobs','/art/battle/forest-showcase-mobs.webp',{frameWidth:FOREST_MOB_CELL,frameHeight:FOREST_MOB_CELL});
  scene.load.spritesheet('treant-flower-motion','/art/battle/treant-flower-motion.webp',{frameWidth:144,frameHeight:144});
@@ -44,6 +47,7 @@ export function loadVisuals(scene:Phaser.Scene){
  scene.load.spritesheet('world-boss-shrine-special','/art/battle/world-boss-shrine-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  scene.load.spritesheet('world-boss-castle-special','/art/battle/world-boss-castle-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  for(const stage of WORLD_STAGES.filter(k=>k!=='forest'&&k!=='training'))scene.load.spritesheet('world-boss-'+stage,'/art/battle/world-boss-'+stage+'.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
+ for(const key of [...MOB_SMOOTH_SHEETS,...BOSS_SMOOTH_SHEETS]){const n=monsterSmoothCell(key);scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:n,frameHeight:n});}
  for(const kind of WORLD_MOBS)scene.load.spritesheet('world-mob-'+kind,'/art/battle/world-mob-'+kind+'.webp',{frameWidth:WORLD_MOB_CELL,frameHeight:WORLD_MOB_CELL});
  for(const key of Object.keys(BLESSINGS))scene.load.image('blessing-'+key,'/art/battle/blessing-'+key+'.webp');
  scene.load.image('painted-gate','/art/battle/portal.webp');
@@ -53,7 +57,7 @@ export function loadVisuals(scene:Phaser.Scene){
 }
 const col=(k:string)=>({vineBolt:0xa8dd91,healBloom:0xf7e6ad,bloomField:0xb7dca4,bloomBurst:0xf2adc5,moonBlade:0xe5caff,moonStep:0xc4affb,moonField:0xc4affb,moonBurst:0xe6d5ff,foxfire:0xffb56d,foxOrbit:0xffc27d,foxClone:0xd6afff,foxCharm:0xf6a7e2,foxRelease:0xffdea0,fire:0xff9d49,ice:0x8fdfff,lightning:0xc3abff,bolt:0xb9c6ff,guard:0x8ee9db,break:0xff9b83,rain:0xd8ef9d,arrow:0xe7efb1,trap:0xe7c27b,spin:0xffd58b,slash:0xffe4ae,charge:0xffcd80,heal:0x99f4bf,combo:0xd5bbff,level:0xffe9a0} as Record<string,number>)[k]||0xffe8b7;
 export class BattleVisuals {
- sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;foreground?:Phaser.GameObjects.Image;forestShowcase=false;inkWorld=false;motion=new ActorMotionTracker();
+ sprites:Phaser.GameObjects.Image[]=[];used=0;gates:Phaser.GameObjects.Image[]=[];gateUsed=0;chests:Phaser.GameObjects.Image[]=[];chestUsed=0;shrines:Phaser.GameObjects.Image[]=[];shrineUsed=0;foxMotion:Record<string,any>={};floor:Phaser.GameObjects.Image;foreground?:Phaser.GameObjects.Image;forestShowcase=false;inkWorld=false;motion=new ActorMotionTracker();bossMotion=new BossSmoothTracker();
  constructor(private scene:Phaser.Scene,private quality:any){this.floor=scene.add.image(480,320,'floor-forest').setDisplaySize(960,640).setDepth(-2);if(!reduced()){for(const key of ['actor-fox','actor-shrine_boss']){if(scene.textures.exists(key==='actor-fox'?'world-hero-fox':'world-boss-shrine'))continue;try{const atlas=bakeFoxAtlas(scene,key,key==='actor-shrine_boss');if(atlas)this.foxMotion[key]=atlas;}catch{ /* static sprite fallback */ }}}}
  stage(key:string){
   const k=inkFloorKey(key);this.inkWorld=worldInkStage(key)&&this.scene.textures.exists(k);this.forestShowcase=this.inkWorld&&key==='forest';
@@ -67,7 +71,7 @@ export class BattleVisuals {
   // below the interactive objects, and leave world/camera bounds unchanged.
   return true;
  }
- begin(scope='',t=0){this.motion.begin(scope,t);this.used=0;this.gateUsed=0;this.chestUsed=0;this.shrineUsed=0}
+ begin(scope='',t=0){this.motion.begin(scope,t);this.bossMotion.begin(scope,t);this.used=0;this.gateUsed=0;this.chestUsed=0;this.shrineUsed=0}
  end(){for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);for(let i=this.gateUsed;i<this.gates.length;i++)this.gates[i].setVisible(false);for(let i=this.chestUsed;i<this.chests.length;i++)this.chests[i].setVisible(false);for(let i=this.shrineUsed;i<this.shrines.length;i++)this.shrines[i].setVisible(false)}
  hasSealedGateArt(o:any){const texture=sealGateTexture(o);return !!texture&&this.scene.textures.exists(texture);}
  gate(g:G,o:any,c:number,t:number){
@@ -120,17 +124,18 @@ export class BattleVisuals {
   const patrol=this.inkWorld&&o.patrolGuard?worldPatrolArt(o,stage,travelled,reduced()):null;
   if(o.rootOwner&&o.hp>0&&this.scene.textures.exists('root-ink-effects')){
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,'root-ink-effects',2).setDepth(2+this.used*.001);this.sprites.push(s);}
-   const age=Math.min(1,(o.plantAge??1)/.4),pulse=o.attackPose>0?1.12:1,bob=o.walk?Math.sin((o.plantAge||0)*12)*2.6:0,size=60*(.4+.6*age);
+   const age=Math.min(1,(o.plantAge??1)/.4),pulse=o.attackPose>0&&!reduced()?1+.12*Math.sin(Math.PI*attackProgress(o,travelled)):1,bob=o.walk?Math.sin((o.plantAge||0)*12)*2.6:0,size=60*(.4+.6*age);
    s.setTexture('root-ink-effects',o.rootSupport?3:2).setOrigin(.5,.91).setPosition(o.x,o.y+6+bob).setDisplaySize(size*pulse,size/pulse).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
    if(o.hit>0)s.setTint(0xffbcbb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();g.fillStyle(0x27352b,.38).fillEllipse(o.x,o.y+4,26,10);return true;
   }
   if(o.bloomOwner&&o.hp>0&&this.scene.textures.exists('bloom-ink-effects')){
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,'bloom-ink-effects',0).setDepth(2+this.used*.001);this.sprites.push(s);}
-   const age=Math.min(1,(o.plantAge??1)/.5),pulse=o.attackPose>0?1.12:1,size=66*(.4+.6*age);
+   const age=Math.min(1,(o.plantAge??1)/.5),pulse=o.attackPose>0&&!reduced()?1+.12*Math.sin(Math.PI*attackProgress(o,travelled)):1,size=66*(.4+.6*age);
    s.setTexture('bloom-ink-effects',0).setOrigin(.5,.96).setPosition(o.x,o.y+7).setDisplaySize(size*pulse,size/pulse).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
    if(o.hit>0)s.setTint(0xffbcbb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();g.fillStyle(0x27352b,.38).fillEllipse(o.x,o.y+4,30,11);return true;
   }
-  const art=this.inkWorld?(patrol||worldActorArt(o,stage,travelled,reduced())):null;
+  let art=this.inkWorld?(patrol||worldActorArt(o,stage,travelled,reduced())):null;
+  if(art&&monsterSmoothCell(art.key)&&!this.scene.textures.exists(art.key))art=patrol?worldPatrolArt(o,stage,travelled,reduced(),true):worldActorArt(o,stage,travelled,reduced(),true);
   if(o.hp>0&&art&&this.scene.textures.exists(art.key)){
    let {key,frame}=art;const {size,type}=art;if(stage==='rose'&&type==='boss'){if(o.roseOpening)frame=3;else if(o.telegraph||o.roseActive)frame=2;}if(stage==='roots'&&type==='boss'){if(o.rootOpening)frame=3;else if(o.telegraph||o.rootActive)frame=2;}if(stage==='pollen'&&type==='boss'){if(o.amberOpening)frame=3;else if(o.amberCharge||o.amberCocoon||o.telegraph)frame=2;}if(stage==='bloom'&&type==='boss'&&o.bloomOpening)frame=2;if(stage==='toxin'&&type==='boss'){if(o.venomOpening)frame=3;else if(o.telegraph?.pattern===VENOM_PATTERNS[0]||o.telegraph?.pattern===VENOM_PATTERNS[2]||o.attackPose>0)frame=2;}
    if(stage==='castle'&&type==='boss'&&this.scene.textures.exists('world-boss-castle-special')){
@@ -149,9 +154,10 @@ export class BattleVisuals {
     const special=o.wardenOpening?3:o.telegraph?.pattern===WARDEN_PATTERNS[0]?0:o.telegraph?.pattern===WARDEN_PATTERNS[1]?1:o.telegraph?.pattern===WARDEN_PATTERNS[2]?2:-1;
     if(special>=0){key='world-boss-moonprison-special';frame=special;}
    }
+   if(type==='boss'){const m=this.bossMotion.pose(o,key,frame,{reduced:reduced(),instant:!!flight});if(m&&this.scene.textures.exists(m.key)){key=m.key;frame=m.frame;}}
    const customBoss=type==='boss',customHero=type==='hero',customMob=type==='mob',summon=type==='summon';
    const face=o.pose?.facing??(o.telegraph?(stage==='frost'&&Number.isFinite(o.telegraph.angle)?o.telegraph.angle:Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x)):o.attackFacing)??o.facing??0;
-   const flip=patrol?.flip??((key===WARRIOR_SMOOTH_KEY||key===WARRIOR_SKILL_KEY)?!!art.flip:(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15)));
+   const flip=patrol?.flip??((key===WARRIOR_SMOOTH_KEY||key===WARRIOR_SKILL_KEY||RANGED_HERO_KEYS.includes(key))?!!art.flip:(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15)));
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
    if(s.texture.key!==key||String(s.frame.name)!==String(frame))s.setTexture(key,frame);
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
@@ -168,7 +174,8 @@ export class BattleVisuals {
    return true;
   }
   if(o.kind==='treantFlower'&&o.hp>0&&this.scene.textures.exists('treant-flower-motion')){
-   const frame=o.hit>0?3:o.attackPose>0?2:o.telegraph?1:0,key='treant-flower-motion',age=Math.min(1,(o.plantAge??1)/.42);
+   const a=mobSmoothPose(o,travelled,reduced()),use=a&&this.scene.textures.exists(a.key);
+   const frame=use?a.frame:o.hit>0?3:o.attackPose>0?2:o.telegraph?1:0,key=use?a.key:'treant-flower-motion',age=Math.min(1,(o.plantAge??1)/.42);
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
    s.setTexture(key,frame).setOrigin(.5,.96).setPosition(o.x,o.y+8).setDisplaySize(74*(.55+.45*age)*forestScale*bodyScale,74*(.55+.45*age)*forestScale*bodyScale).setFlipX(Math.cos(o.facing||0)<0).setAngle(0).setAlpha(age).setVisible(true);
    if(o.hit>0)s.setTint(0xffc4ae);else s.clearTint();

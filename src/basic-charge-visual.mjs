@@ -1,3 +1,4 @@
+import {rangedFxLoop} from './ranged-smooth-vfx.mjs';
 // Render-only geometry. The authoritative simulation owns elapsed time and
 // charge tier; these halos and symbols are status cues, never hitbox outlines.
 import {basicChargeJob} from './archer-basic-charge.mjs';
@@ -32,5 +33,5 @@ export function basicChargeVisual(player,time,readyEvent=null,quiet=false,cheap=
   const r=(26+energy*14)*(1-travel)+6,xx=focusX+Math.cos(angle)*r,yy=focusY+Math.sin(angle)*r*.78;
   particles.push({x:xx,y:yy,dx:Math.cos(angle),dy:Math.sin(angle)*.78,size:(2.8+energy*1.7)*(.65+.35*travel),alpha:quiet?.76:.52+.46*Math.sin(Math.PI*travel)});
  }
- return {job:player.job,x,y,focusX,focusY,facing,weaponAngle,sign,tier,elapsed,progress,energy,pulse,color,core,first:p.first,second:p.second,ground:p.ground,art:player.job==='cat'?(second?'catChargeFull':'catChargeFocus')+'ABCD'[quiet?1:Math.floor(t*5)%4]:player.job==='flower'?(second?'flowerChargeGold':'flowerChargePearl')+'ABCD'[quiet?1:Math.floor(t*5)%4]:second?p.secondArt:p.firstArt,kind:p.kind,particles,haloWidth:67+14*energy,haloHeight:25+5*energy,focusSize:27+12*energy};
+ return {job:player.job,x,y,focusX,focusY,facing,weaponAngle,sign,tier,elapsed,progress,energy,pulse,color,core,first:p.first,second:p.second,ground:rangedFxLoop(player.job,p.ground,time,quiet,960)||p.ground,art:rangedFxLoop(player.job,second?p.secondArt:p.firstArt,time,quiet,544)||(player.job==='cat'?(second?'catChargeFull':'catChargeFocus')+'ABCD'[quiet?1:Math.floor(t*5)%4]:player.job==='flower'?(second?'flowerChargeGold':'flowerChargePearl')+'ABCD'[quiet?1:Math.floor(t*5)%4]:(second?p.secondArt:p.firstArt)),kind:p.kind,particles,haloWidth:67+14*energy,haloHeight:25+5*energy,focusSize:27+12*energy};
 }

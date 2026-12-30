@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {skills,createGame,addPlayer,step,setInput} from './src/engine.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,playerCastPose,fxFrame,fxLimits,claimFx,enemyArt,effectArt,projectileArt,effectPose,effectProgress,actorAttackPose,lancerFxLayout,flowerFxLayout} from './src/vfx.mjs';
 test('eight classes have artwork routes for all active skills, basic attacks and actual projectiles',()=>{
- const all=FX_ATLASES.flat();assert.equal(new Set(all).size,650);assert.equal(all.length,new Set(all).size);
+ const all=FX_ATLASES.flat();assert.equal(new Set(FX_ATLASES.slice(0,40).flat()).size,650);assert.equal(all.length,new Set(all).size);
  for(const [job,list] of Object.entries(skills)){
   for(const skill of list){const key=effectArt({kind:skill.kind},job);assert(fxFrame(key),job+' '+skill.kind);}
   assert(fxFrame(effectArt({kind:'attack'},job)));
@@ -41,7 +41,7 @@ test('enemy visual preparation and strike remain aligned to authoritative damage
 });
 
 test('original eight atlases remain under 1MB and each new atlas stays bounded',()=>{
- let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<(i===39?850_000:i>=10?180_000:i===9?160_000:120_000));}assert(bytes<1_000_000);
+ let bytes=0;for(let i=0;i<FX_ATLASES.length;i++){const b=readFileSync(new URL('./public/art/battle/vfx-'+i+'.webp',import.meta.url));assert.equal(b.toString('ascii',0,4),'RIFF');assert.equal(b.toString('ascii',8,12),'WEBP');if(i<8)bytes+=b.length;else assert(b.length<(i>=40?1_100_000:i===39?850_000:i>=10?180_000:i===9?160_000:120_000));}assert(bytes<1_000_000);
 });
 
 test('new hand-painted four-frame movement sequences show distinct brush poses',()=>{

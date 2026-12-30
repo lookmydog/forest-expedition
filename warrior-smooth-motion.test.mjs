@@ -58,5 +58,6 @@ test('the compact 20-cell WebP is a true atlas and fallback for reduced motion a
  assert.equal(b.readUIntLE(24,3)+1,5*WARRIOR_SMOOTH_CELL);assert.equal(b.readUIntLE(27,3)+1,4*WARRIOR_SMOOTH_CELL);
  assert.equal(worldActorArt(hero,'forest',track(0,false)).key,'forest-showcase-hero');
  assert.equal(worldActorArt(hero,'forest',track(0,true),true).key,'forest-showcase-hero');
- assert.equal(worldActorArt({...hero,job:'mage'},'forest',track(0,true)).frame,forestHeroFrame({...hero,job:'mage'},track(0,true)));
+ assert.equal(worldActorArt({...hero,job:'mage'},'forest',track(0,true)).key,'mage-smooth-motion');
+ assert.equal(worldActorArt({...hero,job:'mage'},'forest',track(0,true),true).key,'world-hero-mage');
 });
