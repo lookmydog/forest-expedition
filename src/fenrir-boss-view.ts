@@ -88,7 +88,7 @@ export class FenrirBossArt {
   if(index===5)this.ink(0,n,f.x,f.y-r*.08,r*.62,r*1.28,a*.9,Math.PI/2,0xe9f9ff,1.26);
   if(index===8){const theta=f.plan?.angle||0;this.ink(0,n,f.x,f.y,r*1.75,r*.68,a*.95,theta,0xe6fcff,1.26);}
  }
- warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true);}const r=e.fenrirRock;if(r)drawZone(g,r,1-r.remaining/r.total,true);}
+ warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
   if(e.fenrirForm==='human'){

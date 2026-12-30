@@ -11,7 +11,7 @@ export const FENRIR_DIALOGUE=[
 ];
 export const FENRIR_THRESHOLD=.30,FENRIR_TRANSFORM=2.4,FENRIR_HEAD_ASSIST=32;
 export const FENRIR_HUNT_DISTANCE=300,FENRIR_HUNT_DELAY=2,FENRIR_HUNT_COOLDOWN=6,FENRIR_HUNT_LOCK=.45,FENRIR_SIPHON_DURATION=12,FENRIR_SIPHON_RATIO=1,FENRIR_SIPHON_CAP=.05;
-export const FENRIR_ROCK='踏碎飛石',FENRIR_STOMP_LOCK=1.0,FENRIR_ROCK_CHANCE=.35,FENRIR_ROCK_FLIGHT=.55,FENRIR_BREATH_WARNING=.78,FENRIR_BREATH_IMPACT=.42;
+export const FENRIR_ROCK='踏碎飛石',FENRIR_STOMP_LOCK=1.0,FENRIR_ROCK_MAX=3,FENRIR_ROCK_RADIUS=28,FENRIR_ROCK_FLIGHT=.55,FENRIR_BREATH_WARNING=.78,FENRIR_BREATH_IMPACT=.42;
 // During all three stomp warnings and impacts, only the descending paw exists.
 export const fenrirBossHidden=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&(e.telegraph?.pattern===FENRIR_WOLF[4]||e.fenrirCast?.pattern===FENRIR_WOLF[4]));
 export const FENRIR_HUMAN_ATTACK_SPEED=1.25;
@@ -195,19 +195,38 @@ function trackStomp(q,t,dt){
  if(q.pattern!==FENRIR_WOLF[4]||q.stompLocked)return;
  Object.assign(q,point(t.x,t.y),{stompLocked:q.remaining-dt<=FENRIR_STOMP_LOCK+1e-8});
 }
-// One possible airborne shard per three-stomp combo. Its landing point is
-// sampled at launch, and the impact uses the same damage/invulnerability path.
-function launchStompRock(e,q,t,flash,random){
- if(e.fenrirRockUsed||random()>=FENRIR_ROCK_CHANCE)return;
- e.fenrirRockUsed=true;const to=point(t.x,t.y),a=Math.hypot(to.x-q.x,to.y-q.y)>1?angle(q,to):0;
- const from=point(q.x-Math.cos(a)*70,q.y-Math.sin(a)*70);
- e.fenrirRock={...circle(to.x,to.y,28),fromX:from.x,fromY:from.y,remaining:FENRIR_ROCK_FLIGHT,total:FENRIR_ROCK_FLIGHT,pattern:FENRIR_ROCK};
- flash('fenrirStrike',to.x,to.y,28,e.id,{pattern:FENRIR_ROCK,fromX:from.x,fromY:from.y,ttl:FENRIR_ROCK_FLIGHT,airborne:true});
+// Every individual stomp launches 1–3 independent rock trajectories.
+// The first samples the player's position at launch; all others choose
+// random radial angles. Ground circles freeze at launch and never home.
+function launchStompRocks(e,q,t,flash,random){
+ const count=clamp(1+Math.floor(random()*FENRIR_ROCK_MAX),1,FENRIR_ROCK_MAX);
+ const target=point(t.x,t.y),landings=[target];
+ for(let k=1;k<count;k++){
+  const a=random()*Math.PI*2,d=150+random()*120;
+  // At corners reject degenerate or overlapping landings; rotate a
+  // randomized heading inward until a genuinely separate circle fits.
+  const candidates=Array.from({length:24},(_,i)=>point(q.x+Math.cos(a+i*2.39996323)*d,q.y+Math.sin(a+i*2.39996323)*d));
+  const separation=z=>Math.min(...landings.map(c=>Math.hypot(z.x-c.x,z.y-c.y)));
+  const valid=candidates.find(z=>Math.hypot(z.x-q.x,z.y-q.y)>=85&&separation(z)>=FENRIR_ROCK_RADIUS*2+16);
+  landings.push(valid||candidates.sort((a,b)=>separation(b)-separation(a))[0]);
+ }
+ const rocks=landings.map((to,i)=>{
+  const a=Math.hypot(to.x-q.x,to.y-q.y)>1?angle(q,to):0,from=i===0?point(q.x-Math.cos(a)*70,q.y-Math.sin(a)*70):point(q.x,q.y);
+  const r={...circle(to.x,to.y,FENRIR_ROCK_RADIUS),fromX:from.x,fromY:from.y,remaining:FENRIR_ROCK_FLIGHT,total:FENRIR_ROCK_FLIGHT,pattern:FENRIR_ROCK,targeted:i===0,stompSegment:q.segment,rockIndex:i};
+  flash('fenrirStrike',to.x,to.y,r.radius,e.id,{...r,ttl:FENRIR_ROCK_FLIGHT,airborne:true});return r;
+ });
+ e.fenrirRocks=[...(e.fenrirRocks||[]),...rocks];
 }
-function tickStompRock(e,dt,strike,flash){
- const r=e.fenrirRock;if(!r)return;r.remaining-=dt;if(r.remaining>1e-8)return;delete e.fenrirRock;
- strike(e,[circle(r.x,r.y,r.radius)],FENRIR_ROCK,{secondary:true,noFx:true});
- flash('fenrirStrike',r.x,r.y,r.radius,e.id,{pattern:FENRIR_ROCK,ttl:.32});
+function tickStompRocks(e,dt,strike,flash){
+ if(!e.fenrirRocks?.length)return;
+ const landing=[];for(const r of e.fenrirRocks){r.remaining-=dt;if(r.remaining<=1e-8)landing.push(r);}
+ e.fenrirRocks=e.fenrirRocks.filter(r=>r.remaining>1e-8);
+ if(!e.fenrirRocks.length)delete e.fenrirRocks;
+ if(!landing.length)return;
+ // One authoritative hit per player for simultaneous overlapping circles,
+ // so an edge contact cannot receive three unavoidable damage instances.
+ strike(e,landing.map(r=>circle(r.x,r.y,r.radius)),FENRIR_ROCK,{secondary:true,noFx:true});
+ for(const r of landing)flash('fenrirStrike',r.x,r.y,r.radius,e.id,{...r,ttl:.32});
 }
 // No pre-cast walking loop. If a melee attack genuinely cannot reach,
 // a short frost step is part of its wind-up; the warning is drawn at
@@ -251,7 +270,7 @@ function start(e,t,random){
  if(i===1){warning(e,pattern,[sector({x:e.x,y:e.y+30},{x:e.x,y:610},490,Math.PI*54/180)],1.22);return;}
  if(i===2){clawWarning(e,pattern,t,0,t.x>=480?1:-1);return;}
  if(i===3){const side=fenrirSideSign(e);warning(e,pattern,[line({x:e.x-side*35,y:e.y},{x:side>0?35:925,y:e.y},96)],FENRIR_BREATH_WARNING);return;}
- e.fenrirRockUsed=false;delete e.fenrirRock;stompWarning(e,t,0,t.x<480?-1:1);
+ delete e.fenrirRocks;stompWarning(e,t,0,t.x<480?-1:1);
 }
 // Enemy strike callback is the same authoritative damage and invulnerability
 // path as every other boss. All warnings supply the exact zones to that callback.
@@ -273,7 +292,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random){
  if(e.fenrirDash){const d=e.fenrirDash;d.age=Math.min(d.total,d.age+dt);const f=d.age/d.total,old={x:e.x,y:e.y};e.x=d.from.x+(d.to.x-d.from.x)*f;e.y=d.from.y+(d.to.y-d.from.y)*f;
   if(Math.hypot(e.x-old.x,e.y-old.y)>0)siphon(e,strike(e,[line(old,{x:e.x,y:e.y},48),circle(e.x,e.y,35)].map(z=>fenrirHumanZone(z,FENRIR_HUMAN[0])),FENRIR_HUMAN[0],{secondary:true,noFx:true,hitIds:d.hitIds}),flash);
   if(f>=1){delete e.fenrirDash;if(d.segment<2)dashWarning(e,target,d.segment+1,d.sign,d.pursuit);else{const fast=fastRecovery(e,target);humanRecovery(e,fast?.60:.9);}}return;}
- tickStompRock(e,dt,strike,flash);
+ tickStompRocks(e,dt,strike,flash);
  // Guard never interrupts a danger warning, paw strike, or the previous
  // attack's normal opening. The head remains a valid target throughout.
  if(e.fenrirGuard){
@@ -294,7 +313,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random){
   return;
  }
  if(!e.telegraph){e.cd=Math.max(0,(e.cd||0)-dt);if(e.cd>0)return;
-  if(e.fenrirForm==='wolf'&&e.fenrirGuardDue&&!e.fenrirRock){
+  if(e.fenrirForm==='wolf'&&e.fenrirGuardDue&&!e.fenrirRocks?.length){
    delete e.fenrirGuardDue;head(e);e.fenrirGuard={age:0};return;
   }
   start(e,target,random);return;}
@@ -312,7 +331,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random){
  const loss=strike(e,zones,q.pattern,{secondary:true,noFx:true});
  siphon(e,loss,flash);
  for(const a of zones)flash('fenrirStrike',a.x,a.y,a.radius,e.id,{...a,pattern:q.pattern,ttl:human?fenrirHumanTime(.65):q.pattern===FENRIR_WOLF[3]?FENRIR_BREATH_IMPACT:.65});
- if(q.pattern===FENRIR_WOLF[4])launchStompRock(e,q,target,flash,random);
+ if(q.pattern===FENRIR_WOLF[4])launchStompRocks(e,q,target,flash,random);
 }
 
 // Select continuously from the existing 16 individually painted human
