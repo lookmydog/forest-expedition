@@ -306,7 +306,9 @@ export function fenrirPawPose(e,paw){
  const reach=(1-returnT)**2*(1+2*returnT);
  if(!side){
   const guard=fenrirGuardAmount(e);
-  if(guard){x-=paw*82*guard;y+=34*guard;angle=paw*.27*guard;}
+  // Rotate both intact front legs inward across the muzzle and eyes.
+  // The rigid shoulder pivot is applied below, preserving limb proportions.
+  if(guard){x-=paw*88*guard;y+=73*guard;angle=paw*1.12*guard;}
   if(cast?.pattern===FENRIR_WOLF[0]&&cast.paw===paw){
    const a=cast.clawAngle??Math.PI/2;x+=((cast.clawOriginX??x)-x+56*Math.cos(a))*reach;y+=((cast.clawOriginY??75)-75+56*Math.sin(a))*reach;angle=clamp(a-Math.PI/2,-.9,.9)*reach;
   }

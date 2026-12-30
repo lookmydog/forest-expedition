@@ -628,3 +628,17 @@ test('guard mitigation also applies to damage over time',()=>{
   tick(g);assert.equal(8000-e.hp,guard?60:80);
  }
 });
+
+test('head guard crosses two rigid forelegs over the face and restores their original stance',()=>{
+ const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',fenrirSide:'top',x:480,y:155});
+ const idle=[-1,1].map(paw=>fenrirPawPose(e,paw));
+ e.fenrirGuard={age:FENRIR_GUARD_RAISE};
+ const closed=[-1,1].map(paw=>fenrirPawPose(e,paw));
+ for(const [i,paw] of [-1,1].entries()){
+  const p=closed[i];assert.equal(p.size,idle[i].size);assert.equal(p.frame,idle[i].frame);
+  assert(Math.abs(p.x-e.x)<60);assert(Math.abs(p.y-(e.y-34))<20);assert.equal(Math.sign(p.angle),paw);
+  // Lower end of each intact limb crosses the centreline in front of the face.
+  assert((p.x-Math.sin(p.angle)*p.size*.43-e.x)*paw<0);
+ }
+ e.fenrirGuard.age=FENRIR_GUARD_TOTAL;assert.deepEqual([-1,1].map(paw=>fenrirPawPose(e,paw)),idle);
+});

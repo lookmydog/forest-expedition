@@ -126,11 +126,11 @@ export class FenrirBossArt {
   this.paint('fenrir-boss-torso',0,side?480+side*465:e.x,side?e.y:25,570,246,1,side*Math.PI/2,1.95);
   for(const paw of side?[1]:[-1,1]){
    const pose=fenrirPawPose(e,paw);
-   this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,1,pose.angle,2.1,undefined,side<0);
+   this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,1,pose.angle,guard>0?2.57:2.1,undefined,side<0);
   }
   if(guard){
    const n=Math.floor(time*12)%FENRIR_INK_FRAMES;
-   for(const sign of [-1,1])this.ink(1,n,e.x+sign*90,e.y+22,100,155,guard*.82,sign*Math.PI*.28,0x9be9ff,2.18);
+   for(const sign of [-1,1])this.ink(1,n,e.x+sign*58,e.y+8,85,135,guard*.60,sign*Math.PI*.28,0x9be9ff,2.18);
    this.ink(3,n,e.x,e.y+40,220,75,guard*.65,0,0xc6f4ff,1.24);
   }
   this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88,0,2.54,guarded?0x98eaff:e.recovery>0?0xb5ffe0:0xffd789,side<0,true);
