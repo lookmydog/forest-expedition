@@ -1,4 +1,4 @@
-import {FENRIR_SKILL_FX_KEY,FENRIR_SKILL_FX_CELL,fenrirSkillFx,fenrirMarkVisual,fenrirPounceShadow} from './fenrir-skill-vfx.mjs';
+import {FENRIR_SKILL_FX_KEY,FENRIR_WOLF_FX_KEY,FENRIR_SKILL_FX_CELL,fenrirSkillFx,fenrirComboFx,fenrirMarkVisual,fenrirPounceShadow} from './fenrir-skill-vfx.mjs';
 import {fenrirTornadoVisual} from './fenrir-tornado.mjs';
 import {isRangedSmoothAtlas,rangedArtJob,rangedFxLoop,rangedFxKey,smoothCelBase} from './ranged-smooth-vfx.mjs';
 import {warriorSkillFx,warriorWaveArt} from './warrior-skill-motion.mjs';
@@ -36,6 +36,7 @@ import {forestBossFrame} from './forest-showcase.mjs';
 import {FX_ATLASES,atlasCellSize,sustainPose,projectilePose,fxFrame,fxLimits,claimFx,effectArt,projectileArt,effectPose,effectProgress,directionAware,lancerFxLayout,flowerFxLayout,playerFxLayout,rainPose,archerFlashPose} from './vfx.mjs';
 type Layer='shot'|'ground'|'impact'|'windup';
 export function loadPaintedVfx(scene:Phaser.Scene){
+ scene.load.spritesheet(FENRIR_WOLF_FX_KEY,'/art/fenrir-player/wolf-skill-fx.webp',{frameWidth:FENRIR_SKILL_FX_CELL,frameHeight:FENRIR_SKILL_FX_CELL});
  scene.load.spritesheet(FENRIR_SKILL_FX_KEY,'/art/fenrir-player/skill-fx.webp',{frameWidth:FENRIR_SKILL_FX_CELL,frameHeight:FENRIR_SKILL_FX_CELL});
  scene.load.spritesheet(WORLD_BRUSH_GROUND,'/art/battle/world-ink-ground-v2.webp',{frameWidth:WORLD_BRUSH_CELL,frameHeight:WORLD_BRUSH_CELL});
  scene.load.spritesheet(WORLD_BRUSH_ATTACK,'/art/battle/world-ink-attack-v2.webp',{frameWidth:WORLD_BRUSH_CELL,frameHeight:WORLD_BRUSH_CELL});
@@ -127,8 +128,9 @@ export class PaintedVfx {
   const p=fenrirTornadoVisual(q,this.reduced.matches);
   return this.fenrirImage('fenrir-tornado-loop',p.frame,p.x,p.y,p.width,p.height,p.alpha,1.12);
  }
- private fenrirInk(l:any){return l&&this.fenrirImage(FENRIR_SKILL_FX_KEY,l.frame,l.x,l.y,l.width,l.height,l.opacity,l.layer==='ground'?1.12:3.35,l.angle);}
+ private fenrirInk(l:any){return l&&this.fenrirImage(l.atlas==='wolf'?FENRIR_WOLF_FX_KEY:FENRIR_SKILL_FX_KEY,l.frame,l.x,l.y,l.width,l.height,l.opacity,l.layer==='ground'?1.12:3.35,l.angle);}
  fenrirPlayerCast(f:any){return this.fenrirInk(fenrirSkillFx(f,effectProgress(f),this.reduced.matches));}
+ fenrirCombo(f:any){for(const l of fenrirComboFx(f,effectProgress(f),this.reduced.matches))this.fenrirInk(l);}
  fenrirMark(e:any,players:any[],now:number){return this.fenrirInk(fenrirMarkVisual(e,players,now,this.reduced.matches));}
  fenrirShadow(f:any){const p=fenrirPounceShadow(f,this.reduced.matches);return p&&this.fenrirImage('fenrir-player-motion-'+p.atlas,p.frame,p.x,p.y,p.size,p.size,p.opacity,1.65,0,p.flip,.93);}
  // Shared warrior paint placement, driven by the authoritative hit event.
@@ -199,6 +201,7 @@ export class PaintedVfx {
   return this.draw(archerGroundLayer(f,l)?'ground':'impact',art,l.x,l.y,1,f.kind==='trap'?.84:.93,l.angle,undefined,f.starLinked?undefined:f.archerTint,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
  basicCharge(v:any){
+  if(v.job==='fenrir'){const key=v.wolf?FENRIR_WOLF_FX_KEY:FENRIR_SKILL_FX_KEY;return this.fenrirImage(key,6*8+3,v.x,v.y+4,v.haloWidth,v.haloHeight,.45+.3*v.energy,1.12)||false;}
   const a=this.draw('ground',v.ground,v.x,v.y+6,1,.49+.21*v.energy,0,undefined,v.color,undefined,{width:v.haloWidth,height:v.haloHeight});
   const aspect=v.kind==='spirit'||v.kind==='moon'?{width:v.focusSize,height:v.focusSize}:v.kind==='blade'?{width:v.focusSize*.86,height:v.focusSize*1.26}:{width:v.focusSize*1.25,height:v.focusSize*.52};
   const focus=this.draw('windup',v.art,v.focusX,v.focusY,1,.86,v.kind==='spirit'?0:v.weaponAngle,undefined,v.core,undefined,aspect);return a||focus;

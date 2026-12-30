@@ -1,14 +1,21 @@
 // Read-only teaching recipes for existing combat. Each action is sent to the
 // real engine; only the isolated arena's starting conditions are arranged.
-import {freshProfile,skillCatalog,step,setInput} from './engine.mjs';
+import {freshProfile,skillCatalog,step,setInput,addPlayer} from './engine.mjs';
 import {createTrainingGame} from './training-room.mjs';
-import {defaultKit,kitLoadout} from './class-kits.mjs';
+import {defaultKit,kitLoadout,kitSetTrial} from './class-kits.mjs';
 import {talentNode,talentState} from './talents.mjs';
 const cast=(at,kind,aim='enemy',label)=>({at,kind,aim,label});
 const warn=(at,seconds)=>({at,fixture:'warning',seconds});
 const make=(id,name,steps,effect,condition,result,opts={})=>({id,name,steps:[...new Set(steps.filter(s=>s.kind).map(s=>s.kind))],sequence:steps,effect,condition,result,...opts});
 const c=cast;
 const rows={
+fenrir:[
+make('blood','血牙追獵',[c(.3,'fenrirClaw'),c(1.1,'fenrirBite')],'fenrirBloodCombo','裂爪命中造成自己的流血，4 秒內狼牙命中同一敵人。','基礎回復 8% 最大 HP；滿血不額外回血。',{dist:65}),
+make('markClaw','刻痕裂爪',[c(.3,'fenrirMark'),c(1.1,'fenrirClaw')],'fenrirMarkClawCombo','追獵刻痕實際命中，4 秒內裂爪命中同一敵人。','消耗本人刻痕，原有 +12 基礎傷害一次。',{dist:65}),
+make('markBite','刻痕狼牙',[c(.3,'fenrirMark'),c(1.1,'fenrirBite')],'fenrirMarkBiteCombo','追獵刻痕實際命中，4 秒內狼牙命中同一敵人。','消耗本人刻痕，原有 +12 基礎傷害一次；有流血才回血。',{dist:65}),
+make('frostWolf','霜狼碎晶',[{...c(.3,'ice'),partner:true},c(1.25,'fenrirClaw')],'fenrirFrostLink','法師冰霜命中同一敵人，4 秒內芬里爾裂爪命中。','一次 +8 基礎傷害；隊伍冷卻 10 秒，共用附傷限制。',{dist:65,partner:'mage',party:true}),
+make('huntArrow','獵印穿星',[c(.3,'fenrirMark'),{...c(1.15,'snipe'),partner:true}],'fenrirArrowLink','芬里爾追獵刻痕命中同一敵人，4 秒內弓箭手精準狙擊命中。','一次 +8 基礎傷害；隊伍冷卻 10 秒，共用附傷限制。',{dist:65,partner:'archer',party:true})
+],
 warrior:[
 make('wound','裂傷連攜',[c(.3,'warriorRend'),c(1.1,'break'),c(1.9,'spin')],'combo','同一敵人裂刃命中，再破甲；裂傷與破甲有效期間旋風斬命中。','消耗裂傷，一次追加基礎傷害。',{dist:65,text:'裂傷連攜'}),
 make('cleave','裂風斬',[c(.3,'warriorRend'),c(1.1,'break'),c(1.9,'spin')],'warriorCleave','同一敵人先裂傷、再破甲、再旋風斬。','終階追加 +6 基礎傷害；裂傷總附傷至多 18。',{dist:65,talent:'w_kit_blade'}),
@@ -58,20 +65,26 @@ export function comboTalentProfile(job,id){
 }
 export function otherComboPreviewArena(job,id){
  const combo=rows[job]?.find(x=>x.id===id);if(!combo)return null;
- const profile=comboTalentProfile(job,combo.talent),loadout=combo.loadout||[...new Set([...combo.steps.filter(k=>k!=='attack'),...defaultKit(job)])].slice(0,4);
+ const profile=job==='fenrir'?{...freshProfile(),level:60,points:59,fenrirUnlocked:true}:comboTalentProfile(job,combo.talent),loadout=combo.loadout||[...new Set([...combo.sequence.filter(s=>s.kind&&!s.partner&&s.kind!=='attack').map(s=>s.kind),...defaultKit(job)])].slice(0,4);
  const g=createTrainingGame(job,'dummy',profile,loadout),p=g.players[0],e=g.enemies[0];p.x=combo.startX||390;p.y=320;p.facing=0;
  Object.assign(e,{kind:'slime',x:p.x+combo.dist,y:320,hp:100000,maxHp:100000,cd:999,frozen:0});g.enemies=[e];
+ let partner=null;
+ if(combo.party){g.party=true;g.partyLinks=true;g.partyKit=true;
+  const pp={...freshProfile(),level:60,points:59};partner=addPlayer(g,'guide-partner',combo.partner,pp);
+  kitSetTrial(partner,[...new Set([...combo.sequence.filter(s=>s.partner).map(s=>s.kind),...defaultKit(combo.partner)])].slice(0,4));
+  partner.x=combo.partner==='archer'?275:345;partner.y=351;partner.facing=0;
+ }
  if(combo.power)p.foxPower=combo.power;if(combo.poison){p.cleansePoison=2;p.hp=Math.round(p.maxHp*.2);}
- return {g,p,e,combo,sequence:combo.sequence.map(s=>({...s,action:s.kind==='attack'?'attack':s.kind?['skill','skill1','skill2','skill3'][loadout.indexOf(s.kind)]:null})),nextCast:0,elapsed:0,duration:Math.max(3.7,combo.sequence.at(-1).at+1.6),started:false,kind:combo.effect,activeStep:null,triggered:false};
+ return {g,p,e,partner,combo,sequence:combo.sequence.map(s=>({...s,action:s.kind==='attack'?'attack':s.kind?['skill','skill1','skill2','skill3'][(s.partner?kitLoadout(partner):loadout).indexOf(s.kind)]:null})),nextCast:0,elapsed:0,duration:Math.max(3.7,combo.sequence.at(-1).at+1.6),started:false,kind:combo.effect,activeStep:null,triggered:false};
 }
 export function tickOtherCombo(d,delta){
- const s=d.sequence[d.nextCast];let input={};if(s&&d.elapsed+1e-6>=s.at){
+ const s=d.sequence[d.nextCast];let input={},actor=d.p;if(s&&d.elapsed+1e-6>=s.at){
   d.nextCast++;d.started=true;
   if(s.fixture==='warning'){Object.assign(d.e,{trainingDummy:false,frozen:0,cd:999,telegraph:{remaining:s.seconds,total:s.seconds,x:d.p.x,y:d.p.y,radius:75,pattern:'突襲'}});d.activeStep='敵人攻擊預警';}
   else if(s.move){d.moveUntil=d.elapsed+s.move;d.activeStep='靠近目標';}
-  else {const q=s.aim==='self'?d.p:s.aim==='pet'?d.p.summons.find(x=>x.hp>0)||d.e:d.e;input={action:s.action,aimX:q.x,aimY:q.y};d.activeStep=s.label||skillCatalog(d.p.job).find(x=>x.kind===s.kind)?.name||'普攻';}
+  else {actor=s.partner?d.partner:d.p;const q=s.aim==='self'?actor:s.aim==='pet'?actor.summons.find(x=>x.hp>0)||d.e:d.e;input={action:s.action,aimX:q.x,aimY:q.y};d.activeStep=s.label||skillCatalog(actor.job).find(x=>x.kind===s.kind)?.name||'普攻';}
  }
  if(d.moveUntil>d.elapsed){const dx=d.e.x-d.p.x,dy=d.e.y-d.p.y,dist=Math.hypot(dx,dy);if(dist>58)Object.assign(input,{dx:dx/dist,dy:dy/dist});}
- setInput(d.g,d.p.id,input);step(d.g,delta);setInput(d.g,d.p.id,{});
+ setInput(d.g,actor.id,input);step(d.g,delta);setInput(d.g,actor.id,{});
  if(d.g.fx.some(f=>matchesComboEffect(d.combo,f)))d.triggered=true;
 }

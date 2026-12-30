@@ -14,7 +14,7 @@ test('eight active skills have independent effect identity in actual guide, both
     for(const f of d.g.fx.filter(z=>z.kind===s.kind)){const l=fenrirSkillFx(f,.4);if(l)art.add(l.row);}
    }
   }
-  assert.equal(art.size,wolf?7:8);
+  assert.equal(art.size,8);
  }
  assert.equal(new Set(Object.values(FENRIR_SKILL_FX_ROWS)).size,8);assert.equal(FENRIR_SKILL_FX_ROWS.slash,0);
  const a=readFileSync(new URL('./public/art/fenrir-player/skill-fx.webp',import.meta.url));assert(a.length>10000);
@@ -36,7 +36,7 @@ test('mark visible only on a real living owner and actual mark; consumption remo
  assert(e.fenrirMark?.until>g.time);assert(fenrirMarkVisual(e,[p],g.time));assert(!fenrirMarkVisual(e,[{...p,hp:0}],g.time));assert(!fenrirMarkVisual(e,[p],e.fenrirMark.until));
  kitSetTrial(p,['fenrirClaw','fenrirPounce','fenrirBite','fenrirTransform']);p.skillFloorUntil={};p.cooldowns.skill=0;p.mp=p.maxMp;
  setInput(g,p.id,{action:'skill',aimX:e.x,aimY:e.y});step(g,.05);setInput(g,p.id,{});
- assert(!e.fenrirMark);assert(g.fx.some(f=>f.kind==='fenrirMarkBurst'));
+ assert(!e.fenrirMark);assert(g.fx.some(f=>f.kind==='fenrirMarkClawCombo'));
 });
 test('pounce afterimage and blood return are driven by actual engine movement and healing',()=>{
  const leap=skillPreviewArena('fenrir',1);let shadow=false;
