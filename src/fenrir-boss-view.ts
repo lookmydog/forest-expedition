@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive,FENRIR_REACTIVE_COUNTER} from './fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive,FENRIR_REACTIVE_COUNTER,fenrirHowlZone} from './fenrir-boss.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
@@ -88,7 +88,7 @@ export class FenrirBossArt {
   if(index===5)this.ink(0,n,f.x,f.y-r*.08,r*.62,r*1.28,a*.9,Math.PI/2,0xe9f9ff,1.26);
   if(index===8){const theta=f.plan?.angle||0;this.ink(0,n,f.x,f.y,r*1.75,r*.68,a*.95,theta,0xe6fcff,1.26);}
  }
- warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);}
+ warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true||q.biteLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
   if(e.fenrirForm==='human'){
@@ -118,12 +118,25 @@ export class FenrirBossArt {
    return;
   }
   const cast=e.fenrirCast,q=e.telegraph,active=cast?.pattern,side=fenrirSideSign(e),breath=active===FENRIR_WOLF[1]||active===FENRIR_WOLF[3],breathe=breath||q?.pattern===FENRIR_WOLF[1]||q?.pattern===FENRIR_WOLF[3];
+  const bite=q?.pattern===FENRIR_WOLF[5]||active===FENRIR_WOLF[5],howl=q?.pattern===FENRIR_WOLF[6]||!!e.fenrirHowl;
+  const biteOffset=e.fenrirBiteAnchor?e.y-e.fenrirBiteAnchor.y:0;
+  if(e.fenrirHowl){
+   const z=fenrirHowlZone(e.fenrirHowl),r=(z.radius+z.inner)/2,w=z.radius-z.inner,n=Math.floor(time*12)%FENRIR_INK_FRAMES,count=20;
+   // The moving brush ring represents the current swept wave, not a
+   // static filled circle; the hollow centre stays visibly safe.
+   for(let k=0;k<count;k++){
+    const theta=k*Math.PI*2/count,x=z.x+Math.cos(theta)*r,y=z.y+Math.sin(theta)*r;
+    if(x<-130||x>1090||y<-130||y>770)continue;
+    this.ink(2,n,x,y,Math.max(22,2*Math.PI*r/count*1.5),w*.94,.92,theta+Math.PI/2,0x639dbd,1.22);
+    this.ink(0,n,x,y,Math.max(20,2*Math.PI*r/count*1.28),w*.70,.88,theta+Math.PI/2,0xe2f7ff,1.23);
+   }
+  }
   const guard=fenrirGuardAmount(e),guarded=fenrirGuardActive(e);
-  const headFrame=(side?2:0)+(breathe?1:0),bob=(e.recovery>0?9:2*Math.sin(time*2))+guard*13;
+  const headFrame=(side?2:0)+(breathe||bite||howl?1:0),bob=(e.recovery>0?9:2*Math.sin(time*2))+guard*13;
   // Attackable center is the head, not the paws. The pale ring denotes the
   // head's only hitbox; projectiles and all class targeting reuse this point.
   const headSize=215;const headX=e.x+side*35,headY=e.y+(side?0:-34)+bob;
-  this.paint('fenrir-boss-torso',0,side?480+side*465:e.x,side?e.y:25,570,246,1,side*Math.PI/2,1.95);
+  this.paint('fenrir-boss-torso',0,side?480+side*465:e.x,side?e.y:25+biteOffset,570,246,1,side*Math.PI/2,1.95);
   for(const paw of side?[1]:[-1,1]){
    const pose=fenrirPawPose(e,paw);
    this.paint('fenrir-boss-paws',pose.frame,pose.x,pose.y,pose.size,pose.size,1,pose.angle,guard>0?2.57:2.1,undefined,side<0);
@@ -149,6 +162,24 @@ export class FenrirBossArt {
     if(this.scene.textures.exists('frost-ink-effects'))this.paint('frost-ink-effects',2,x,y,46,46,1,heading+p*3.5+(f.rockIndex||0)*.7,1.55,0x8396a5);
     else this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,x,y,53,53,1,p*2,1.55,0x718b9c);
    }else this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,f.x,f.y,f.radius*2,f.radius*2,a,0,1.25,0x8797a8);
+   return;
+  }
+  if(pattern===FENRIR_WOLF[5]){
+   // The jaws snap together over the same locked bite radius.
+   const r=f.radius;
+   this.ink(3,n,f.x,f.y,r*1.85,r*1.85,a,0,0x7db5d9,1.23);
+   for(const sign of [-1,1])this.ink(1,n,f.x+sign*r*.36*(1-p),f.y,r*.85,r*1.68,a,sign===-1?0:Math.PI,0xe1f7ff,1.25);
+   return;
+  }
+  if(pattern===FENRIR_WOLF[7]){
+   // Tile the actual danger strip with painted fractures and ice bursts,
+   // leaving the chosen safe lane untouched. Keep all FX below actors.
+   const c=Math.cos(f.angle),s=Math.sin(f.angle),count=Math.min(6,Math.ceil(f.radius/130)),len=f.radius/count;
+   for(let k=0;k<count;k++){
+    const d=(k+.5)*len,x=f.x+c*d,y=f.y+s*d;
+    if(this.scene.textures.exists('frost-ink-effects'))this.paint('frost-ink-effects',4,x,y,len*1.02,f.halfWidth*1.92,a*.94,f.angle,1.22,0xa7d7f5);
+    this.ink(3,n,x,y,len*.94,f.halfWidth*1.75,a*.8,f.angle,0xc5eaff,1.24);
+   }
    return;
   }
   const humanIndex=pattern===FENRIR_REACTIVE_COUNTER?12:FENRIR_HUMAN.indexOf(pattern);
