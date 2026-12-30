@@ -1,9 +1,10 @@
+import {TORNADO_RADIUS,TORNADO_SPEEDS,TORNADO_LIFE,TORNADO_HIT_COOLDOWN} from './src/fenrir-human-hazards.mjs';
 import {summonThreats} from './src/summon-evade.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFenrirBossPreview,step,setInput,stages,characterEngineStats} from './src/engine.mjs';
 import {FENRIR_HUMAN,FENRIR_WOLF,makeFenrirBoss,fenrirDamageScale,FENRIR_GUARD_TOTAL} from './src/fenrir-boss.mjs';
-import {TEAM_HUNT,TEAM_FROST,TEAM_HUNT_RULES,teamChallenge,selectTeamPrimary,selectTeamContinuation,teamPressureSafe,tickTeamPressure,sampleTeamBurst,teamPressureDanger} from './src/fenrir-team-pressure.mjs';
+import {TEAM_HUNT,TEAM_HUNT_RULES,teamChallenge,selectTeamPrimary,selectTeamContinuation,teamPressureSafe,tickTeamPressure,sampleTeamBurst,teamPressureDanger} from './src/fenrir-team-pressure.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
 import {trialBossHp,trialStat} from './src/fenrir-party-ai.mjs';
 const profile={level:60,clears:Object.fromEntries(stages.map(s=>[s.id,1])),upgrades:[3,2,1,0]};
@@ -11,7 +12,7 @@ const setup=(mode='challenge',jobs=['warrior','mage','archer','flower'])=>{const
 test('new pressure applies only to multi-person scaled challenge; boss HP levels unchanged and practice has original mechanics',()=>{
  for(const [mode,jobs] of [['practice',['mage','cat']],['challenge',['mage']]]){
   const {g,e}=setup(mode,jobs);e.telegraph={x:480,y:330,radius:30,pattern:FENRIR_HUMAN[2],remaining:1,total:1};
-  tickTeamPressure(g,e,.05,()=>assert.fail('not enabled'),()=>{});assert(!teamChallenge(g));assert.equal(e.teamWarnings,undefined);assert.equal(e.hp,trialBossHp(mode,jobs.length));
+  tickTeamPressure(g,e,.05,()=>assert.fail('not enabled'),()=>{});assert(!teamChallenge(g));assert.equal(e.teamTornadoes,undefined);assert.equal(e.hp,trialBossHp(mode,jobs.length));
  }
  const {g,e}=setup();assert(teamChallenge(g));assert.equal(e.maxHp,37200);
 });
@@ -22,30 +23,31 @@ test('human hunting selects actual high-output participant, honors an active tau
  let t=tank;const chosen=new Set([t.id]);for(let i=1;i<=3;i++){const n=selectTeamContinuation(g,e,t,FENRIR_WOLF[0],i);assert.notEqual(n.id,t.id);chosen.add(n.id);t=n;}
  assert(chosen.size>=3);assert.equal(selectTeamContinuation(g,e,t,FENRIR_HUMAN[6],1).id,t.id,'fixed-plan annulus not redirected');
 });
-test('additional warnings track before lock, then remain fixed and create matching real impact plus limited frost field',()=>{
- const {g,e}=setup();const targets=[];const fx=[];const strike=(owner,z,pattern)=>{targets.push({pattern,z:structuredClone(z)});return 0;},flash=(...a)=>fx.push(a);
- e.telegraph={x:480,y:330,radius:40,remaining:.95,total:1.1,pattern:FENRIR_HUMAN[2]};
- tickTeamPressure(g,e,.05,strike,flash);
- assert(e.teamWarnings.length>=2&&e.teamWarnings.length<=3);assert(e.teamWarnings.every(z=>z.targetId!==e.targetId));assert.deepEqual(targets,[]);
- const z=e.teamWarnings[0],p=g.players.find(p=>p.id===z.targetId),firstX=z.x;p.x+=35;
- g.time+=.1;tickTeamPressure(g,e,.1,strike,flash);assert.notEqual(z.x,firstX);assert(!z.locked);
- while(!z.locked){g.time+=.05;tickTeamPressure(g,e,.05,strike,flash);}
- const locked={x:z.x,y:z.y,radius:z.radius};p.x+=35;g.time+=.05;tickTeamPressure(g,e,.05,strike,flash);assert.deepEqual({x:z.x,y:z.y,radius:z.radius},locked);
- // Original danger is over by impact. No untelegraphed retarget at contact.
- delete e.telegraph;
- while(!targets.some(r=>r.pattern===TEAM_HUNT)){g.time+=.05;tickTeamPressure(g,e,.05,strike,flash);}
- const hit=targets.find(r=>r.pattern===TEAM_HUNT).z[0];assert.deepEqual({x:hit.x,y:hit.y,radius:hit.radius},locked);assert(fx.some(a=>a[0]==='fenrirStrike'&&a[6]?.pattern===TEAM_HUNT||a[0]==='fenrirStrike'&&a[5]?.pattern===TEAM_HUNT));
- assert(e.teamFrostFields.length>0);assert(teamPressureDanger(e).length>0);
- for(let i=0;i<65;i++){g.time+=.05;tickTeamPressure(g,e,.05,strike,flash);}
- assert(e.teamWarnings.length===0&&e.teamFrostFields.length===0);assert(targets.some(r=>r.pattern===TEAM_FROST));
-});
-test('secondary warnings never erase a required safe corridor; large full-map patterns are preserved and transform clears pressure',()=>{
- const {g,e}=setup();const players=g.players;
- assert(!teamPressureSafe(players,[{x:480,y:320,radius:1500}]));
- for(const pattern of [FENRIR_HUMAN[9],FENRIR_HUMAN[10],FENRIR_WOLF[4],FENRIR_WOLF[6],FENRIR_WOLF[7]]){
-  e.telegraph={x:480,y:330,radius:40,remaining:1,total:1,pattern};tickTeamPressure(g,e,.05,()=>{},()=>{});assert.equal(e.teamWarnings.length,0,pattern);
+test('two giant tornadoes in both phases: exact size, speed, safe launches, tracking and lifetime',()=>{
+ for(const form of ['human','wolf'])for(const n of [2,3,4]){
+  const {g,e}=setup('challenge',['warrior','mage','archer','flower'].slice(0,n));
+  e.fenrirForm=form;e.telegraph={x:480,y:330,radius:40,remaining:.95,total:1.1,pattern:form==='human'?FENRIR_HUMAN[2]:FENRIR_WOLF[0]};
+  const fx=[],hits=[],strike=(owner,z,pattern,opt)=>{hits.push({z,pattern,opt});return 0;};
+  tickTeamPressure(g,e,.05,strike,(...a)=>fx.push(a));assert.equal(e.teamTornadoes.length,2);assert.equal(new Set(e.teamTornadoes.map(t=>t.targetId)).size,2);
+  assert.equal(e.teamWarnings,undefined);assert.equal(e.teamFrostFields,undefined);assert.equal(hits.length,0);
+  const [a,b]=e.teamTornadoes;assert(Math.hypot(a.x-b.x,a.y-b.y)>=2*a.radius+12);
+  for(const [i,t] of e.teamTornadoes.entries()){
+   assert.equal(t.radius,3*TORNADO_RADIUS);assert.equal(t.speed,(n>=3?Math.round(TORNADO_SPEEDS[i]*1.23):TORNADO_SPEEDS[i])*.60);assert.equal(t.remaining,TORNADO_LIFE);assert(g.players.every(p=>Math.hypot(p.x-t.x,p.y-t.y)>=t.radius+30));
+  }
+  const before={x:a.x,y:a.y};delete e.telegraph;g.time+=.1;tickTeamPressure(g,e,.1,strike,()=>{});
+  assert(Math.hypot(a.x-before.x,a.y-before.y)>0&&Math.hypot(a.x-before.x,a.y-before.y)<=a.speed*.1+1e-6);
+  assert(hits.every(h=>h.pattern===TEAM_HUNT&&h.opt.persistent&&h.opt.hitIds));assert(teamPressureDanger(e).length>0);
+  for(let i=0;i<99;i++){g.time+=.05;tickTeamPressure(g,e,.05,strike,()=>{});}
+  assert(!e.teamTornadoes?.length);assert.equal(teamPressureDanger(e).length,0);
  }
- e.teamWarnings=[{x:480,y:300,radius:80,remaining:.3,total:1,targetId:g.players[0].id}];e.teamFrostFields=[{x:500,y:300,radius:70,remaining:1,total:1,tick:.1}];e.fenrirForm='transform';tickTeamPressure(g,e,.05,()=>assert.fail('transform strike'),()=>{});assert.equal(e.teamWarnings,undefined);assert.equal(e.teamFrostFields,undefined);
+});
+test('protected arena attacks and phase transformation dissipate giant tornadoes',()=>{
+ const {g,e}=setup();assert(!teamPressureSafe(g.players,[{x:480,y:320,radius:1500}]));
+ for(const pattern of [FENRIR_HUMAN[1],FENRIR_HUMAN[9],FENRIR_HUMAN[10],FENRIR_WOLF[3],FENRIR_WOLF[4],FENRIR_WOLF[6],FENRIR_WOLF[7]]){
+  e.teamTornadoes=[{radius:102,x:480,y:320}];e.telegraph={x:480,y:330,radius:40,remaining:1,total:1,pattern};
+  tickTeamPressure(g,e,.05,()=>assert.fail('no overlapping secondary hazard'),()=>{});assert.equal(e.teamTornadoes,undefined);assert.equal(e.telegraph.remaining,1);
+ }
+ e.teamTornadoes=[{radius:102,x:480,y:320}];e.fenrirForm='transform';tickTeamPressure(g,e,.05,()=>assert.fail('transform strike'),()=>{});assert.equal(e.teamTornadoes,undefined);
 });
 test('burst response is based on a real rolling HP-damage tally and uses a bounded queued counter or the original wolf guard',()=>{
  const {g,e}=setup();let triggered=false;for(let i=0;i<10;i++){g.time+=.23;trialStat(g,g.players[1].id,'damage',300);triggered=sampleTeamBurst(g,e)||triggered;}
@@ -64,22 +66,24 @@ test('identical saved role/profile and action have identical effective stats and
   assert.deepEqual(a.g.players[1].profile,b.g.players[1].profile);
  }finally{Math.random=original;}
 });
-test('engine actually damages secondary target only inside the frozen warning; unaffected player remains safe',()=>{
- const {g,e}=setup('challenge',['warrior','mage']);e.cd=999;e.telegraph=null;e.targetId='solo';const [a,b]=g.players;a.x=150;a.y=500;b.x=700;b.y=400;b.trialDecisionAt=999;
- const hp=a.hp,hpB=b.hp;e.teamWarnings=[{x:b.x,y:b.y,radius:83,targetId:b.id,remaining:.05,total:1.15,locked:true}];step(g,.05);
- assert.equal(a.hp,hp);assert(b.hp<hpB);assert(g.trialStats[b.id].taken>0);assert.equal(e.teamWarnings.length,0);assert(e.teamFrostFields.length);
- assert(attackContains(b,{x:700,y:400,radius:83}));
+test('engine giant tornado contact actually damages and freezes for one second; safe player unaffected',()=>{
+ for(const form of ['human','wolf']){
+ const {g,e}=setup('challenge',['warrior','mage']);e.fenrirForm=form;e.cd=999;e.telegraph=null;const [a,b]=g.players;a.x=150;a.y=500;b.x=700;b.y=400;b.trialDecisionAt=999;
+ const hp=a.hp,hpB=b.hp;
+ e.teamTornadoes=[0,1].map(i=>({id:'team-tornado-'+i,x:b.x,y:b.y,radius:102,speed:0,angle:0,targetId:b.id,total:5,age:0,remaining:5,spawnGrace:0}));
+ step(g,.05);assert.equal(a.hp,hp);assert(b.hp<hpB);assert.equal(b.fenrirFrozen,1);assert(g.trialStats[b.id].taken>0);
+ const hitHp=b.hp;for(let i=0;i<20;i++)step(g,.05);assert.equal(b.hp,hitHp);assert(b.fenrirFrozen<1e-6);
+ for(let i=0;i<12;i++)step(g,.05);assert(b.hp<hitHp);
+ }
 });
-test('full-map warning removes pre-existing secondary fields so original safe lanes stay traversable',()=>{
- const {g,e}=setup();e.teamWarnings=[{x:480,y:350,radius:80,targetId:g.players[1].id,remaining:.1,total:1,locked:true}];e.teamFrostFields=[{x:480,y:350,radius:70,remaining:1,total:1,tick:.1}];
- e.telegraph={pattern:FENRIR_WOLF[7],x:240,y:0,radius:640,shape:'strip',angle:Math.PI/2,halfWidth:120,remaining:1.4,total:1.5};
- tickTeamPressure(g,e,.05,()=>assert.fail('secondary hazard must disperse'),()=>{});
- assert.equal(e.teamWarnings.length,0);assert.equal(e.teamFrostFields.length,0);assert.equal(e.telegraph.remaining,1.4);
-});
-
-test('summon avoidance sees visible team warning and next frost field tick through its existing movement rules',()=>{
+test('summon avoidance sees the giant live moving geometry and its extrapolated path',()=>{
  const {g,e}=setup(),pet={id:'pet',x:330,y:425,hp:20};
- e.teamWarnings=[{x:320,y:420,radius:88,remaining:.7,total:1.24,targetId:g.players[1].id}];
- e.teamFrostFields=[{x:370,y:400,radius:71,remaining:1.8,tick:.4,total:2.1},{x:470,y:400,radius:71,remaining:.1,tick:.4,total:2.1}];
- const threats=summonThreats(g,pet);assert(threats.some(t=>t.source===e.teamWarnings[0]));assert(threats.some(t=>t.source===e.teamFrostFields[0]));assert(!threats.some(t=>t.source===e.teamFrostFields[1]));
+ e.teamTornadoes=[{id:'team-tornado-0',x:320,y:420,radius:102,vx:80,vy:0,age:.5,remaining:4.5}];
+ const threats=summonThreats(g,pet);assert(threats.some(t=>t.zones.some(z=>attackContains(pet,z))));assert(teamPressureDanger(e).some(t=>t.z.shape==='strip'));
+});
+test('normal tornado arrival and downed party cleanup do not leave duplicate pressure or fields',()=>{
+ const {g,e}=setup('challenge',['warrior','mage']);e.telegraph={x:480,y:330,radius:40,remaining:.95,total:1.1,pattern:FENRIR_HUMAN[2]};
+ tickTeamPressure(g,e,.05,()=>0,()=>{});assert.equal(e.teamTornadoes.length,2);
+ e.fenrirTornadoes=[{radius:TORNADO_RADIUS,x:480,y:300}];tickTeamPressure(g,e,.05,()=>assert.fail('overlap'),()=>{});assert(!e.teamTornadoes);assert.equal(e.fenrirTornadoes.length,1);
+ delete e.fenrirTornadoes;e.telegraph.teamPressureChecked=false;g.time+=20;tickTeamPressure(g,e,.05,()=>0,()=>{});assert.equal(e.teamTornadoes.length,2);g.players[1].hp=0;tickTeamPressure(g,e,.05,()=>assert.fail('solo'),()=>{});assert(!e.teamTornadoes);
 });

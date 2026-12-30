@@ -1,11 +1,11 @@
-// Stage 20, scaled local team challenge only. No damage buffs, stat changes,
-// added HP, or invulnerability. Secondary hazards are real, independently
-// telegraphed strikes; the same geometry is shared by AI, renderer and hits.
+// Stage 20 team challenge only: two moving giant ice tornadoes, no ground
+// tracking mark or residual frost pool. Boss HP and stats remain unchanged.
 import {trialStat} from './fenrir-party-stats.mjs';
 import {attackContains,attackZones} from './attack-geometry.mjs';
 import {FENRIR_HUMAN,FENRIR_WOLF,fenrirBossHidden,fenrirGuardActive} from './fenrir-boss.mjs';
-export const TEAM_HUNT='寒獵追封',TEAM_FROST='追封殘霜';
-export const TEAM_HUNT_RULES=Object.freeze({humanRadius:88,wolfRadius:102,lock:.60,warning:1.24,stagger:.26,fieldLife:2.10,fieldTick:.70});
+import {TORNADO_PATTERN,TORNADO_RADIUS,TORNADO_SPEEDS,TORNADO_LIFE,tickTornadoGroup,tornadoDanger} from './fenrir-human-hazards.mjs';
+export const TEAM_HUNT='寒獵追封';
+export const TEAM_HUNT_RULES=Object.freeze({count:2,radius:TORNADO_RADIUS*3,speedFactor:.60,life:TORNADO_LIFE,spawnClearance:30});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const alive=g=>g.players.filter(p=>p.hp>0&&!p.disconnected);
@@ -67,25 +67,39 @@ export function teamPressureSafe(players,zones){
   return false;
  });
 }
-const point=p=>({x:clamp(p.x,48,912),y:clamp(p.y,55,585)});
-const rawZones=e=>[...attackZones(e.telegraph),...(e.fenrirRocks||[]),...(e.teamFrostFields||[])];
-const protectedPattern=q=>[FENRIR_HUMAN[9],FENRIR_HUMAN[10],FENRIR_WOLF[3],FENRIR_WOLF[4],FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q?.pattern);
-function addPressure(g,e,flash){
- if(e.iceCover||!canPressure(e)||alive(g).length<2||!e.telegraph||e.telegraph.teamPressureChecked||e.telegraph.remaining<.48||protectedPattern(e.telegraph)||g.time<(e.teamPressureAt||0)||e.teamWarnings?.length)return;
- e.telegraph.teamPressureChecked=true;
- const target=e.targetId,party=alive(g),rules=TEAM_HUNT_RULES,number=party.length-1;
- const queue=[];for(const p of orderTargets(g,e,[target]).slice(0,number)){
-  const c=point(p),total=rules.warning+queue.length*rules.stagger,radius=e.fenrirForm==='wolf'?rules.wolfRadius:rules.humanRadius;
-  const z={...c,radius,total,remaining:total,targetId:p.id,locked:false};
-  if(!teamPressureSafe(party,[...rawZones(e),...queue,z]))continue;
-  queue.push(z);countTarget(g,e,p);
+const rawZones=e=>[...attackZones(e.telegraph),...(e.fenrirRocks||[])];
+const protectedPattern=q=>[TORNADO_PATTERN,FENRIR_HUMAN[9],FENRIR_HUMAN[10],FENRIR_WOLF[3],FENRIR_WOLF[4],FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q?.pattern);
+// Pick separate launch points near the pursued players, never directly on
+// a player. At least 30 world units of empty space beyond the true radius.
+export function teamTornadoSpawn(g,e,party,targets){
+ const r=TEAM_HUNT_RULES.radius,clearance=z=>Math.min(...party.map(p=>dist(p,z)));
+ const points=target=>[160,205,250,330,420].flatMap(d=>Array.from({length:16},(_,i)=>{
+  const a=i*Math.PI/8;return {x:clamp(target.x+Math.cos(a)*d,38+r,922-r),y:clamp(target.y+Math.sin(a)*d,38+r,602-r),radius:r,angle:a};
+ })).filter(z=>clearance(z)>=r+TEAM_HUNT_RULES.spawnClearance&&teamPressureSafe(party,[...rawZones(e),z]));
+ const list=targets.map(t=>points(t).sort((a,b)=>dist(a,t)-dist(b,t)));let best=null,score=Infinity;
+ for(const a of list[0])for(const b of list[1]){
+  const cost=dist(a,targets[0])+dist(b,targets[1]);if(cost>=score)break;
+  if(dist(a,b)<2*r+12||!teamPressureSafe(party,[...rawZones(e),a,b]))continue;
+  best=[a,b];score=cost;
  }
- if(!queue.length)return;
- e.teamWarnings=queue;
- // More active threats for a larger party, fixed minimum between waves.
- e.teamPressureAt=g.time+(e.fenrirForm==='human'&&party.length>=3?(party.length>=4?1.65:2.05):party.length===2?2.9:party.length===3?2.45:2.20);
+ return best;
+}
+function addPressure(g,e,flash){
+ if(e.iceCover||e.fenrirTornadoes?.length||!canPressure(e)||alive(g).length<2||!e.telegraph||e.telegraph.teamPressureChecked||e.telegraph.remaining<.48||protectedPattern(e.telegraph)||g.time<(e.teamPressureAt||0)||e.teamTornadoes?.length)return;
+ e.telegraph.teamPressureChecked=true;
+ const party=alive(g),rules=TEAM_HUNT_RULES,targets=orderTargets(g,e,[e.targetId]).slice(0,2);
+ // Two-player groups still receive two tornadoes, one for each living role.
+ if(targets.length<2)targets.push(...orderTargets(g,e,targets.map(p=>p.id)).slice(0,2-targets.length));
+ if(targets.length!==2)return;
+ const zones=teamTornadoSpawn(g,e,party,targets);if(!zones)return;
+ e.teamTornadoSerial=(e.teamTornadoSerial||0)+1;
+ e.teamTornadoes=zones.map((z,i)=>({...z,id:'team-tornado-'+e.teamTornadoSerial+'-'+i,targetId:targets[i].id,age:0,total:rules.life,remaining:rules.life,speed:(party.length>=3?Math.round(TORNADO_SPEEDS[i]*1.23):TORNADO_SPEEDS[i])*rules.speedFactor,heading:z.angle,vx:0,vy:0,spawnGrace:0}));
+ for(const p of targets)countTarget(g,e,p);
+ // The previous circle can finish sooner than the five-second chaser.
+ // Never stack additional giant pairs or share an authored safe corridor.
+ e.teamPressureAt=g.time+rules.life+(party.length===2?3.5:1.4);
  e.teamHuntWaves=(e.teamHuntWaves||0)+1;g.trialHuntWaves=(g.trialHuntWaves||0)+1;
- flash('combo',e.x,e.y-28,0,e.id,{ttl:.7,text:TEAM_HUNT});
+ flash('combo',e.x,e.y-28,0,e.id,{ttl:.7,text:TEAM_HUNT+'・巨型冰龍捲'});
 }
 // Detect genuine burst from actual HP damage, not displayed numbers or
 // gear level. This uses a two-second rolling window and a long shared
@@ -110,40 +124,20 @@ export function sampleTeamBurst(g,e){
  return true;
 }
 export function tickTeamPressure(g,e,dt,strike,flash){
- if(!teamChallenge(g)||e.hp<=0)return;
- if(e.fenrirForm==='transform'){delete e.teamWarnings;delete e.teamFrostFields;sampleTeamBurst(g,e);return;}
+ const clear=()=>{delete e.teamTornadoes;delete e.teamTornadoCooldowns;delete e.teamWarnings;delete e.teamFrostFields;};
+ if(!teamChallenge(g)||e.hp<=0||alive(g).length<2){clear();return;}
+ if(e.fenrirForm==='transform'){clear();sampleTeamBurst(g,e);return;}
  sampleTeamBurst(g,e);
- // Never let independent hazards invalidate an authored whole-arena safe
- // lane. Disperse earlier secondary marks before such a warning resolves.
- if(protectedPattern(e.telegraph)||e.iceCover?.blocks?.some(b=>!b.landed)){e.teamWarnings=[];e.teamFrostFields=[];return;}
- // Existing fields tick independently. No body obstruction or permanent ice.
- const party=alive(g),fields=(e.teamFrostFields||[]).filter(f=>f.remaining>0);
- for(const f of fields){f.remaining-=dt;f.tick-=dt;if(f.tick<=1e-8&&f.remaining>0){f.tick+=TEAM_HUNT_RULES.fieldTick;strike(e,[f],TEAM_FROST,{secondary:true,noFx:true,persistent:true});}}
- e.teamFrostFields=fields.filter(f=>f.remaining>1e-8);
- const warnings=e.teamWarnings||[],active=[];
- for(const z of warnings){
-  const p=party.find(p=>p.id===z.targetId);
-  if(!p){continue;} // downed target's pending secondary warning dissipates
-  if(!z.locked){
-   const next={...z,...point(p)};
-   const others=warnings.filter(q=>q!==z&&q.remaining>0);
-   if(dist(z,next)>1.5&&teamPressureSafe(party,[...rawZones(e),...others,next]))Object.assign(z,next);
-   if(z.remaining-dt<=TEAM_HUNT_RULES.lock+1e-8)z.locked=true;
-  }
-  z.remaining=Math.max(0,z.remaining-dt);
-  if(z.remaining>1e-8){active.push(z);continue;}
-  // Keep exact fixed impact circle. If a different primary pattern has made
-  // the visible hazard combination unsafe, fizzle the secondary only.
-  if(!teamPressureSafe(party,[...rawZones(e),z])){flash('combo',z.x,z.y,0,e.id,{ttl:.35,text:'冰印消散'});continue;}
-  const loss=strike(e,[z],TEAM_HUNT,{secondary:true,noFx:true});e.teamHuntHits=(e.teamHuntHits||0)+(loss>0?1:0);g.trialHuntHits=(g.trialHuntHits||0)+(loss>0?1:0);
-  flash('fenrirStrike',z.x,z.y,z.radius,e.id,{pattern:TEAM_HUNT,ttl:.62,teamPressure:true});
-  const life=TEAM_HUNT_RULES.fieldLife;const f={x:z.x,y:z.y,radius:z.radius*.82,remaining:life,total:life,tick:TEAM_HUNT_RULES.fieldTick};
-  if(e.teamFrostFields.length<4&&teamPressureSafe(party,[...rawZones(e),f]))e.teamFrostFields.push(f);
+ // Do not invalidate the normal tornado spell, cover shadow, or a mandated
+ // safe corridor. The giant pair dissipates before those attacks begin.
+ if(protectedPattern(e.telegraph)||e.fenrirTornadoes?.length||e.iceCover?.blocks?.some(b=>!b.landed)||fenrirBossHidden(e)){clear();return;}
+ if(e.teamTornadoes?.length){
+  tickTornadoGroup(e,dt,alive(g),(owner,z,pattern,opt)=>{
+   const loss=strike(owner,z,pattern,opt);
+   if(loss>0){e.teamHuntHits=(e.teamHuntHits||0)+1;g.trialHuntHits=(g.trialHuntHits||0)+1;}
+   return loss;
+  },{key:'teamTornadoes',cooldownKey:'teamTornadoCooldowns',pattern:TEAM_HUNT});
  }
- e.teamWarnings=active;
  addPressure(g,e,flash);
 }
-export function teamPressureDanger(e){return [
- ...(e?.teamWarnings||[]).map(z=>({z,t:z.remaining})),
- ...(e?.teamFrostFields||[]).map(z=>({z,t:Math.max(0,z.tick)}))
-];}
+export const teamPressureDanger=e=>tornadoDanger(e?.teamTornadoes,.75);
