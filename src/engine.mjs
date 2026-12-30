@@ -273,7 +273,7 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
 export function createFenrirBossPreview(job='warrior',profile={level:60},random=Math.random,options={}){
  const roster=trialRoster(job,options.companions),party=roster.length>0,trialMode=options.mode==='challenge'?'challenge':'practice';
  const tier=difficultyId(options.difficulty),official=options.official===true&&!party&&!options.devFixture;
- if(official&&fenrirStageReason(profile,tier))throw Error(fenrirStageReason(profile,tier));
+ if((official||options.publicEntry===true)&&!options.devFixture&&fenrirStageReason(profile,tier))throw Error(fenrirStageReason(profile,tier));
  const g=createGame('frost',tier!=='normal',true,random,{advanced:true,party,partyKit:party,partyLinks:party,difficulty:tier});g.fenrirBossPreview=true;g.fenrirOfficial=official;g.combatFocus=true;g.wave=g.totalWaves=1;g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.terrain=null;g.walls=[];g.room={type:'normal',name:'孤狼雪境',variant:0,openArena:true};g.rooms=['孤狼雪境'];g.trialMode=trialMode;g.trialBossHP=fenrirStageHP(trialBossHp(trialMode,roster.length+1),tier);g.trialStats={};g.hostId='solo';g.enemies=[makeFenrirBoss(g.trialBossHP)];g.fenrirIntro=true;const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;for(const [i,entry] of roster.entries()){const q=addPlayer(g,'trial-ai-'+entry.job,entry.job,entry.profile);q.trialAI=true;q.x=480+(i%2===0?-1:1)*(i===2?115:82);q.y=510-(i===2?55:0);}return g;
 }
 // An independent Chapter 4 mob-only room: no boss, progression, XP, loot or save.
