@@ -1394,7 +1394,7 @@ function openFenrirPartyPicker(selected='warrior',selectedDifficulty='normal'){
   practice.setAttribute('aria-pressed',String(trialMode==='practice'));challenge.setAttribute('aria-pressed',String(trialMode==='challenge'));
   list.replaceChildren(...TRIAL_JOBS.map(j=>{
    const selected=j===main,on=companions.includes(j),p=previews[j],b=make('button') as HTMLButtonElement;b.type='button';b.className='fenrirPartyCard';b.disabled=!p||selected||(!on&&companions.length>=3);b.setAttribute('aria-pressed',String(selected||on));b.dataset.job=j;
-   const portrait=j==='fenrir'?Object.assign(document.createElement('span'),{className:'fenrirPartyPortrait'}):Object.assign(document.createElement('img'),{src:'/art/battle/'+j+'.webp',alt:''});portrait.setAttribute('aria-hidden','true');
+   const portrait=Object.assign(document.createElement('img'),{src:'/art/battle/'+j+'.webp',alt:''});portrait.setAttribute('aria-hidden','true');
    const data=make('div');data.append(make('b',jobs[j].name+(selected?'・自己':on?'・AI':'')),make('small',p?'Lv.'+p.profile.level+' · HP '+p.maxHp+' / MP '+p.maxMp:'尚未解鎖'),make('span',p?[0,1,2,3].map(i=>skillAtSlot(p,i)?.name).join('・'):'保留原解鎖條件'));
    b.append(portrait,data);b.onclick=()=>{companions=on?companions.filter(k=>k!==j):[...companions,j].slice(0,3);render();};return b;
   }));
