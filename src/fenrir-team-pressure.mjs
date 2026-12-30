@@ -27,7 +27,7 @@ export function selectTeamPrimary(g,e,current,dt){
 }
 export function selectTeamContinuation(g,e,current,pattern,segment){
  if(!teamChallenge(g)||alive(g).length<2)return current;
- const allowed=[FENRIR_HUMAN[0],FENRIR_HUMAN[5],FENRIR_HUMAN[7],FENRIR_HUMAN[11],FENRIR_WOLF[0],FENRIR_WOLF[2],FENRIR_WOLF[4]];
+ const allowed=[FENRIR_HUMAN[0],FENRIR_HUMAN[7],FENRIR_HUMAN[11],FENRIR_WOLF[0],FENRIR_WOLF[2],FENRIR_WOLF[4]];
  if(!allowed.includes(pattern))return current;
  const q=orderTargets(g,e,[current?.id])[0];if(!q)return current;
  e.targetId=q.id;e.teamFocusId=q.id;countTarget(g,e,q);
@@ -52,9 +52,9 @@ export function teamPressureSafe(players,zones){
 }
 const point=p=>({x:clamp(p.x,48,912),y:clamp(p.y,55,585)});
 const rawZones=e=>[...attackZones(e.telegraph),...(e.fenrirRocks||[]),...(e.teamFrostFields||[])];
-const protectedPattern=q=>[FENRIR_HUMAN[9],FENRIR_HUMAN[10],FENRIR_WOLF[4],FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q?.pattern);
+const protectedPattern=q=>[FENRIR_HUMAN[9],FENRIR_HUMAN[10],FENRIR_WOLF[3],FENRIR_WOLF[4],FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q?.pattern);
 function addPressure(g,e,flash){
- if(!canPressure(e)||alive(g).length<2||!e.telegraph||e.telegraph.teamPressureChecked||e.telegraph.remaining<.48||protectedPattern(e.telegraph)||g.time<(e.teamPressureAt||0)||e.teamWarnings?.length)return;
+ if(e.iceCover||!canPressure(e)||alive(g).length<2||!e.telegraph||e.telegraph.teamPressureChecked||e.telegraph.remaining<.48||protectedPattern(e.telegraph)||g.time<(e.teamPressureAt||0)||e.teamWarnings?.length)return;
  e.telegraph.teamPressureChecked=true;
  const target=e.targetId,party=alive(g),rules=TEAM_HUNT_RULES,number=party.length-1;
  const queue=[];for(const p of orderTargets(g,e,[target]).slice(0,number)){
@@ -98,7 +98,7 @@ export function tickTeamPressure(g,e,dt,strike,flash){
  sampleTeamBurst(g,e);
  // Never let independent hazards invalidate an authored whole-arena safe
  // lane. Disperse earlier secondary marks before such a warning resolves.
- if(protectedPattern(e.telegraph)){e.teamWarnings=[];e.teamFrostFields=[];return;}
+ if(protectedPattern(e.telegraph)||e.iceCover?.blocks?.some(b=>!b.landed)){e.teamWarnings=[];e.teamFrostFields=[];return;}
  // Existing fields tick independently. No body obstruction or permanent ice.
  const party=alive(g),fields=(e.teamFrostFields||[]).filter(f=>f.remaining>0);
  for(const f of fields){f.remaining-=dt;f.tick-=dt;if(f.tick<=1e-8&&f.remaining>0){f.tick+=TEAM_HUNT_RULES.fieldTick;strike(e,[f],TEAM_FROST,{secondary:true,noFx:true,persistent:true});}}

@@ -1,3 +1,5 @@
+import {iceCoverSafePoint} from './fenrir-ice-cover.mjs';
+import {humanHazardDanger,PULL_PATTERN} from './fenrir-human-hazards.mjs';
 import {teamPressureDanger,teamChallenge} from './fenrir-team-pressure.mjs';
 // Local trial only. AI sends the same input commands as a human player; the
 // combat engine still owns movement, MP, cooldowns, hits, and all nine links.
@@ -27,8 +29,9 @@ export function trialActiveBoss(g){return g.enemies.find(e=>e.fenrirBoss&&e.hp>0
 export function trialBossTargetable(e){return !!(e&&e.hp>0&&e.fenrirForm!=='transform'&&!fenrirBossHidden(e)&&!fenrirGuardActive(e)&&!fenrirReactiveDodging(e));}
 function warnings(e,p){
  if(!e)return [];
- const out=[...attackZones(e.telegraph).map(z=>({z,t:e.telegraph.remaining??1})),...teamPressureDanger(e)];
+ const out=[...attackZones(e.telegraph).map(z=>({z,t:e.telegraph.remaining??1})),...teamPressureDanger(e),...humanHazardDanger(e,p)];
  for(const r of e.fenrirRocks||[])out.push({z:r,t:r.remaining??1});
+ for(const r of e.iceCover?.blocks||[])if(!r.landed)out.push({z:r,t:r.remaining});
  const w=e.fenrirHowl;if(w&&!w.hitIds?.includes(p.id)){
   // Ring arrival is calculated from the visible current wave, not a future attack.
   const d=dist(p,w),t=Math.max(0,(d-w.radius)/510);
@@ -167,6 +170,21 @@ export function trialAiCommand(g,p,tools){
  for(const q of g.players)if(q!==p&&q.hp>0&&dist(p,q)<28)desired=at(p,angle(q,p)+.35,65);
  const imminent=zones.filter(a=>a.t<=(teamChallenge(g)?.90:.72)),unsafe=imminent.some(a=>inDanger(p,a.z));
  if(p.dodge)return idle;
+ if(e.telegraph?.pattern===FENRIR_WOLF[3]&&e.iceCover){
+  const shelter=iceCoverSafePoint(e,p);
+  if(shelter){const d=dist(p,shelter);if(d<=9)return idle;
+   if(e.telegraph.remaining<.42&&d>55&&tools.wait(g,p,'dash')===0)return aim('dash',p,shelter,vec(p,shelter));
+   return vec(p,shelter,5);
+  }
+ }
+ // During the suction, choose a true outward escape rather than repeatedly
+ // stepping toward the boss. Use ordinary dodge only when time is short.
+ if(e.telegraph?.pattern===PULL_PATTERN&&inDanger(p,e.telegraph)){
+  const q=e.telegraph,dir=dist(p,q)>1?angle(q,p):angle(q,g.players[0])+.5;
+  const escape=at(q,dir,q.radius+22);
+  if(q.remaining<.62&&tools.wait(g,p,'dash')===0)return aim('dash',p,escape,vec(p,escape));
+  return vec(p,escape);
+ }
  if(unsafe){
   // For a shield–moon pair, a healthy warrior may deliberately time a real
   // guard instead of fleeing early. The engine rewards only an actual hit.
