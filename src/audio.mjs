@@ -97,7 +97,7 @@ function musicTick(){
  if(!running()||!active||!musicVolume)return;
  try{
   const now=ctx.currentTime;if(nextBeat>now+.07)return;
-  const [root,notes,ambience]=THEMES[theme]||THEMES.forest;
+  const [root,notes,ambience]=THEMES[theme]||(['frostwood','glacier','blizzard','permafrost'].includes(theme)?THEMES.frost:THEMES.forest);
   const interval=boss ? .48 : .86,n=beat++,step=notes[n%notes.length],f=root*2**(step/12);
   const when=now+.025;nextBeat=now+interval;
   note(f,boss ? .36 : .68,boss ? .075 : .10,'sine',when);

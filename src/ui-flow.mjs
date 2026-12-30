@@ -2,10 +2,13 @@
 // rewards, training records, and checkpoint behaviour.
 export const SETUP_VIEWS=['role','route','camp','modes'];
 export function setupView(value){return SETUP_VIEWS.includes(value)?value:'role';}
-export function resultReport({phase,profile,stageName,difficultyName,modeName='',time=0,progress='',route=[],record='',training=null,best='',bossTrial=false}) {
+export function resultReport({phase,profile,stageName,difficultyName,modeName='',time=0,progress='',route=[],record='',training=null,best='',bossTrial=false,mobTrial=false}) {
  const outcome=phase==='won'?'won':phase==='retreated'?'retreated':'lost';
  const symbols={won:'✦',retreated:'◇',lost:'✧'};
  const kicker=training?'TRAINING REPORT':outcome==='won'?'EXPEDITION COMPLETE':outcome==='retreated'?'SAFE RETREAT':'EXPEDITION REPORT';
+ if(mobTrial)return {outcome,kicker:'MOB TRIAL',badge:symbols[outcome],subtitle:stageName,metrics:[
+ ['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['測試結果',outcome==='won'?'清除小怪':'測試結束'],['本次經驗','0'],['本次戰利品','無'],['正式通關紀錄','不計入']
+ ],notes:'此獨立測試不發放經驗、材料、裝備或正式進度；保留角色與暫存遠征。'};
  if(bossTrial)return {outcome,kicker:'BOSS TRIAL',badge:symbols[outcome],subtitle:'第四章 · 第 20 關 孤狼雪境（獨立試玩）',metrics:[
   ['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['挑戰結果',outcome==='won'?'擊敗芬里爾':outcome==='retreated'?'離開試玩':'挑戰失敗'],
   ['本次經驗','0'],['本次戰利品','無'],['正式通關紀錄','不計入']

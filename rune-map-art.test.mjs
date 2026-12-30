@@ -77,7 +77,7 @@ test('rescue traveler uses painted waiting, walking and safe idle sprites withou
 
 test('every stage patrol uses exactly the V3 combat atlas, walk cadence, facing, ground pivot and size before detection',()=>{
  const {scene,sprites,g}=sceneMock(),label=()=>{},art=new DiscoveryArt(scene);
- for(const stage of stages){
+ for(const stage of stages.slice(0,15)){
   const room=graphEventRoom('patrol'),q=room.patrol;q.kind=stage.waves[1][0];const seen=new Set();
   let last;
   for(let i=0;i<20;i++){

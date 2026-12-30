@@ -1,5 +1,5 @@
 import {teamPressureDanger} from './fenrir-team-pressure.mjs';
-import {humanHazardDanger} from './fenrir-human-hazards.mjs';
+import {humanHazardDanger,tornadoDanger} from './fenrir-human-hazards.mjs';
 import {fenrirHowlZone} from './fenrir-boss.mjs';
 // Summons react to authoritative, visibly announced Boss geometry. No changes
 // to hit resolution, invulnerability, HP, MP, speed buffs or player inputs.
@@ -27,7 +27,7 @@ export function summonThreats(g,s){
  if(!bosses.length)return out;
  const ids=new Set(bosses.map(e=>e.id));
  const put=(zones,remaining,source)=>{const z=zones.filter(valid);if(z.length&&finite(remaining)&&remaining>0&&remaining<=SUMMON_EVADE.warningLead)out.push({zones:z,remaining,source});};
- for(const boss of bosses){if(boss.fenrirHowl&&!boss.fenrirHowl.hitIds.includes(s.id))put([fenrirHowlZone(boss.fenrirHowl,SUMMON_EVADE.lookAhead)],SUMMON_EVADE.lookAhead,boss.fenrirHowl);for(const rock of boss.fenrirRocks||[])put([rock],rock.remaining,rock);for(const b of boss.iceCover?.blocks||[])if(!b.landed)put([b],b.remaining,b);for(const hazard of humanHazardDanger(boss,s))put([hazard.z],Math.max(.001,hazard.t),hazard.z);for(const hazard of teamPressureDanger(boss))put([hazard.z],Math.max(.001,hazard.t),hazard.z);const q=boss.telegraph;if(!q||nonThreat.has(q.pattern)||q.ghostVolley||!finite(q.remaining)||q.remaining<=0)continue;
+ for(const boss of bosses){if(boss.fenrirHowl&&!boss.fenrirHowl.hitIds.includes(s.id))put([fenrirHowlZone(boss.fenrirHowl,SUMMON_EVADE.lookAhead)],SUMMON_EVADE.lookAhead,boss.fenrirHowl);for(const rock of boss.fenrirRocks||[])put([rock],rock.remaining,rock);for(const b of boss.iceCover?.blocks||[])if(!b.landed)put([b],b.remaining,b);for(const hazard of [...humanHazardDanger(boss,s),...tornadoDanger(boss.c4Tornadoes)])put([hazard.z],Math.max(.001,hazard.t),hazard.z);for(const hazard of teamPressureDanger(boss))put([hazard.z],Math.max(.001,hazard.t),hazard.z);const q=boss.telegraph;if(!q||nonThreat.has(q.pattern)||q.ghostVolley||!finite(q.remaining)||q.remaining<=0)continue;
   put(attackZones(q),q.coverBreath?Math.min(q.remaining,SUMMON_EVADE.warningLead):q.remaining,q);
  }
  // Already published delayed impact circles and short look-ahead for visible

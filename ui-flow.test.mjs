@@ -13,7 +13,7 @@ test('preparation navigation offers four valid views with explicit fallback and 
  for(const id of ['solo','launchHero','launchStage','notice'])assert(dock.includes('id="'+id+'"'));
  assert.match(css,/#setupScreen:not\(\[hidden\]\)\{display:grid;grid-template-rows:auto minmax\(0,1fr\) auto/);
  assert.match(css,/#setupContent\{overflow:auto;min-height:0/);
- for(const stage of stages)assert(existsSync(new URL('./public/art/battle/floor-'+stage.theme+'.webp',import.meta.url)));
+ for(const stage of stages)assert(existsSync(new URL('./public/art/battle/'+(stages.indexOf(stage)>=15?'world-':'')+'floor-'+stage.theme+'.webp',import.meta.url)));
 });
 test('outcome summary distinguishes total holdings from run results and does not mutate the profile',()=>{
  const p={...freshProfile(),level:12,materials:526,wins:15,inventory:[{id:'a'}]},before=JSON.stringify(p);

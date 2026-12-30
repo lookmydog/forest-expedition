@@ -1,3 +1,6 @@
+import {CHAPTER_FOUR_IDS} from './chapter-four.mjs';
+import {chapter4BossArt} from './chapter-four-boss.mjs';
+import {iceMob,iceMobArt} from './chapter-four-mobs.mjs';
 import {mobSmoothPose} from './monster-smooth-motion.mjs';
 import {rangedHeroPose} from './ranged-smooth-motion.mjs';
 import {warriorSkillPose} from './warrior-skill-motion.mjs';
@@ -6,7 +9,7 @@ import {actorVisualScale} from './actor-visual-size.mjs';
 import {FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestBossFrame,forestHeroFrame,forestMobFrame,isPaintedTreant} from './forest-showcase.mjs';
 import {moonKnightScale} from './moon-knight.mjs';
 import {mushroomScale} from './mushroom-boss.mjs';
-export const WORLD_STAGES=Object.freeze(['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose','training']);
+export const WORLD_STAGES=Object.freeze(['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose',...CHAPTER_FOUR_IDS,'training']);
 export const WORLD_HEROES=Object.freeze(['mage','archer','fox','cat','flower','summoner','lancer']);
 export const WORLD_MOBS=Object.freeze(['spore','wisp','sentry','phantom','lava_lizard','ember','haunted','mirror','shadowbat','locksentinel','frost_wolf','ice_sprite','astrolabe','star_knight','thornling','blight_sprite','poisoncap','venom_moth','amber_beetle','pollen_priest','root_wolf','seed_wisp','rose_knight','orchid_wisp','summonWolf','summonBird','summonGolem']);
 export const WORLD_HERO_CELL=256,WORLD_BOSS_CELL=320,WORLD_MOB_CELL=176;
@@ -14,6 +17,7 @@ export const worldInkStage=key=>WORLD_STAGES.includes(key);
 export const inkFloorKey=key=>key==='forest'?'forest-showcase-floor':'world-floor-'+key;
 export const inkFloorFile=key=>inkFloorKey(key)+'.webp';
 export function worldBossBaseSize(stage,o){
+ if(CHAPTER_FOUR_IDS.includes(stage))return stage==='permafrost'?348:316;
  if(stage==='forest')return FOREST_BOSS_SIZE;
  if(stage==='marsh')return 270*mushroomScale(o);
  if(stage==='temple')return 174*moonKnightScale(stage,o);
@@ -24,6 +28,7 @@ export function worldBossBaseSize(stage,o){
 }
 export const worldBossSize=(stage,o)=>worldBossBaseSize(stage,o)*actorVisualScale(stage,{...o,kind:'boss'});
 export function worldMobBaseSize(kind){
+ if(iceMob(kind))return iceMob(kind).role==='guard'?160:144;
  if(kind==='summonGolem')return 148;
  if(kind==='summonBird'||kind==='summonWolf')return 123;
  if(['wolf','slime'].includes(kind))return FOREST_MOB_SIZE;
@@ -47,6 +52,8 @@ export function worldMobFrame(o,track,reduced=false){
  return track?.moving?1+Math.floor(track.distance/17)%2:0;
 }
 export function worldActorArt(o,stage,track,reduced=false,originalMotion=false){
+ const iceBoss=chapter4BossArt(o,stage,reduced,track);if(iceBoss)return iceBoss;
+ const ice=iceMobArt(o,track,reduced);if(ice)return ice;
  const smoothMob=originalMotion?null:mobSmoothPose(o,track,reduced);
  if(o.chargeBatVisual)return {key:'world-mob-shadowbat',frame:reduced?0:o.attackPose>0?3:Math.floor((o.age||0)*7)%3,...smoothMob,size:81,type:'mob'};
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;

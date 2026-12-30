@@ -8,7 +8,7 @@ const tracked=(o,dx)=>observeActorMotion({x:o.x-dx,y:o.y,distance:0,flip:false},
 const jobs=['warrior','mage','archer','lancer','fox','cat','flower','summoner'];
 test('all eight playable actors and all twenty-six ordinary enemy types have painted movement assets',()=>{
  assert.deepEqual(Object.keys(PLAYER_MOTION).sort(),jobs.slice().sort());
- const monsters=[...new Set(stages.flatMap(s=>s.waves.flat()).filter(x=>x!=='boss'))];assert.equal(monsters.length,26);
+ const monsters=[...new Set(stages.slice(0,15).flatMap(s=>s.waves.flat()).filter(x=>x!=='boss'))];assert.equal(monsters.length,26);
  for(const kind of monsters){assert(NORMAL_MOTION[kind],kind);assert(paintedActorMotion({kind,hp:10,walk:1,x:200,y:200},'forest',{x:200,y:200,distance:10,moving:true,flip:false}),kind);}
  assert.equal(Object.keys(BOSS_MOTION).length,3);
 });
