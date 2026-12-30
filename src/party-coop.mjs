@@ -1,3 +1,4 @@
+import {trialStat} from './fenrir-party-stats.mjs';
 // Server-authoritative LAN-only combat cooperation. State is per expedition, not a saved profile.
 import {sight} from './dungeon.mjs';
 export const RESCUE_RANGE=96,RESCUE_SECONDS=2,RESCUE_LIMIT=2,TAUNT_RANGE=260,TAUNT_SECONDS=4;
@@ -10,9 +11,11 @@ function addThreat(e,p,n){
  e.threat[p.id]=Math.min(1000000,(e.threat[p.id]||0)+n);
 }
 export function damageThreat(g,e,p,actual){
+ if(e?.fenrirBoss)trialStat(g,p.id,'damage',actual);
  if(g.party&&p.hp>0&&!e.ritualAnchor)addThreat(e,p,actual*(p.job==='warrior'?1.65:1));
 }
 export function healingThreat(g,p,ally,amount){
+ trialStat(g,p.id,'healing',amount);
  if(!g.party||p.hp<=0||amount<=0)return;
  // Only effective healing creates threat; nearby enemies hear the spell.
  for(const e of g.enemies)if(e.hp>0&&!e.ritualAnchor&&distance(e,ally)<=420&&visible(g,e,ally))

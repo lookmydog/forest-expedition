@@ -987,3 +987,34 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .fenrirBossDialogue.playerSpeaking{flex-direction:row-reverse}
 .fenrirDialogueText{flex:1;min-width:0}.fenrirDialogueText b{color:#c6e3ef}.fenrirDialogueText p{margin:7px 0 12px;font-size:14px;line-height:1.6}.fenrirDialogueText button{margin-right:8px;min-height:34px;padding:4px 10px}
 @media(max-width:500px){.fenrirDialoguePortrait{width:76px;height:76px;flex-basis:76px}.fenrirBossDialogue{bottom:31%;gap:7px;padding:8px}.fenrirDialogueText p{font-size:13px}}
+
+/* Stage 20 party trial. Reuses the existing stage without changing camera size. */
+.fenrirPartyPicker{position:absolute;inset:0;z-index:65;background:#101d1bdf;display:flex;align-items:center;justify-content:center;padding:12px;touch-action:pan-y}
+.fenrirPartyPanel{width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(150deg,#263d37,#172b28);border:1px solid #91ad9d;border-radius:14px;padding:16px;color:#e6f0e7;box-shadow:0 16px 48px #07120fc0}
+.fenrirPartyPanel h2{font-size:22px;margin:0 0 7px;color:#e9dfb8}
+.fenrirPartyPanel p{font-size:13px;line-height:1.5;margin:8px 0}
+.fenrirPartyPanel label{font-size:13px;display:grid;gap:4px}
+.fenrirPartyPanel select{min-height:40px;background:#1c332c;color:#e9eddf;border:1px solid #79988a;border-radius:8px;padding:6px}
+.fenrirTrialModes{display:flex;gap:8px;margin:10px 0}
+.fenrirTrialModes button{flex:1;min-height:40px}
+.fenrirTrialModes button[aria-pressed=true]{background:#6a8b70;border-color:#e3cf90;color:#fff}
+.fenrirPartyGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.fenrirPartyCard{display:flex;text-align:left;align-items:center;gap:5px;padding:7px;min-width:0;background:#20342d;border:1px solid #648477;border-radius:9px;min-height:74px}
+.fenrirPartyCard[aria-pressed=true]{border:2px solid #e2cc87;background:#425440}
+.fenrirPartyCard:disabled{opacity:.60}
+.fenrirPartyCard[aria-pressed=true]:disabled{opacity:1}
+.fenrirPartyCard img{width:49px;height:59px;object-fit:contain;flex:none}
+.fenrirPartyCard div{min-width:0;display:grid;gap:3px}
+.fenrirPartyCard b{font-size:13px;color:#eae5c7}
+.fenrirPartyCard small{font-size:11px;color:#c8d9cb}
+.fenrirPartyCard span{font-size:10px;line-height:1.4;color:#b7cbbf;overflow-wrap:anywhere}
+.fenrirPartyBody{min-height:0;overflow:auto;scrollbar-width:thin;padding-right:3px}
+.fenrirPartyFooter{flex-shrink:0;display:flex;gap:9px;padding:8px 0 0;background:#20342f}
+.fenrirPartyFooter button{flex:1;min-height:42px}
+.trialLinks{background:#263c33;border-radius:8px;padding:9px;font-size:12px;display:grid;gap:4px}
+#trialPartyReport{border-top:1px solid #9aae85;margin:10px 0;padding-top:8px;display:grid;gap:5px;text-align:left;font-size:12px}
+#trialPartyReport[hidden]{display:none}
+#trialPartyReport h3{margin:4px 0;color:#f2dfaa;font-size:14px}
+.trialReportCard{display:grid;gap:3px;padding:7px;border:1px solid #6f8c77;border-radius:7px;background:#253e32;color:#e5edd9}
+.trialReportCard small{color:#c1d6c4;overflow-wrap:anywhere}
+@media(max-width:550px){.fenrirPartyPanel{padding:11px}.fenrirPartyGrid{grid-template-columns:1fr}.fenrirPartyCard{min-height:57px}.fenrirPartyCard img{width:42px;height:48px}.fenrirPartyPanel h2{font-size:19px}}
