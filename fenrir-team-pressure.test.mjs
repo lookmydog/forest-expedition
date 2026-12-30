@@ -1,3 +1,4 @@
+import {summonThreats} from './src/summon-evade.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFenrirBossPreview,step,setInput,stages,characterEngineStats} from './src/engine.mjs';
@@ -74,4 +75,11 @@ test('full-map warning removes pre-existing secondary fields so original safe la
  e.telegraph={pattern:FENRIR_WOLF[7],x:240,y:0,radius:640,shape:'strip',angle:Math.PI/2,halfWidth:120,remaining:1.4,total:1.5};
  tickTeamPressure(g,e,.05,()=>assert.fail('secondary hazard must disperse'),()=>{});
  assert.equal(e.teamWarnings.length,0);assert.equal(e.teamFrostFields.length,0);assert.equal(e.telegraph.remaining,1.4);
+});
+
+test('summon avoidance sees visible team warning and next frost field tick through its existing movement rules',()=>{
+ const {g,e}=setup(),pet={id:'pet',x:330,y:425,hp:20};
+ e.teamWarnings=[{x:320,y:420,radius:88,remaining:.7,total:1.24,targetId:g.players[1].id}];
+ e.teamFrostFields=[{x:370,y:400,radius:71,remaining:1.8,tick:.4,total:2.1},{x:470,y:400,radius:71,remaining:.1,tick:.4,total:2.1}];
+ const threats=summonThreats(g,pet);assert(threats.some(t=>t.source===e.teamWarnings[0]));assert(threats.some(t=>t.source===e.teamFrostFields[0]));assert(!threats.some(t=>t.source===e.teamFrostFields[1]));
 });
