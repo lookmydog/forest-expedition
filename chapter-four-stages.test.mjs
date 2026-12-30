@@ -22,7 +22,7 @@ for(const [id,patterns] of Object.entries(C4_PATTERNS))for(const [i,pattern] of 
  test(id+' '+pattern+' actual engine telegraph/contact/render motion',()=>{
   const {g,p,e}=fixture(id);p.inv=99;chapter4Start(g,e,p,i,()=>.3);assert.equal(e.c4Pattern,pattern);
   const seen=new Set(),effects=[];let inAction=false;
-  for(let j=0;j<150;j++){const a=chapter4BossArt(e,id,false,{moving:e.walk>0,distance:j*2});assert(a.frame>=0&&a.frame<73);seen.add(a.frame);for(const f of g.fx)if(f.kind==='chapter4Strike')effects.push(f.pattern);if(e.telegraph||e.c4Armor||e.c4Dash||e.c4CoverPreparing)inAction=true;tick(g);for(const f of g.fx)if(f.kind==='chapter4Strike')effects.push(f.pattern);if(e.recovery>0&&!e.telegraph&&!e.c4Dash&&!e.c4Armor&&!e.c4CoverPreparing&&pattern!=='追風雪旋')break;}
+  for(let j=0;j<150;j++){const a=chapter4BossArt(e,id,false,{moving:e.walk>0,distance:j*2});assert(a.frame>=0&&a.frame<103);seen.add(a.frame);for(const f of g.fx)if(f.kind==='chapter4Strike')effects.push(f.pattern);if(e.telegraph||e.c4Armor||e.c4Dash||e.c4CoverPreparing)inAction=true;tick(g);for(const f of g.fx)if(f.kind==='chapter4Strike')effects.push(f.pattern);if(e.recovery>0&&!e.telegraph&&!e.c4Dash&&!e.c4Armor&&!e.c4CoverPreparing&&pattern!=='追風雪旋')break;}
   assert(inAction);assert(seen.size>1);assert(e.hp>0);
   if(pattern!=='追風雪旋')assert(effects.includes(pattern)||effects.includes('巨冰落墜'),pattern);
  });
@@ -32,4 +32,27 @@ test('scorpion two separate falling ice blocks deal damage; both sides preserve 
 });
 test('golem breakable shield absorbs real hit and grants fixed opening without inflating HP',()=>{
  const {g,p,e}=fixture('permafrost');chapter4Start(g,e,p,3);const hp=e.hp,pool=e.c4Armor.hp;Object.assign(p,{x:e.x,y:e.y+55});p.cooldowns.attack=0;setInput(g,p.id,{action:'attack',aimX:e.x,aimY:e.y});tick(g,12);assert.equal(e.hp,hp);assert(e.c4Armor.hp<pool);chapter4ArmorHit(e,e.c4Armor.hp);tick(g);assert(!e.c4Armor);assert(e.recovery>=2);assert.equal(e.hp,hp);
+});
+test('boss dash ends in a monotonic recovery rather than replaying the attack',()=>{
+ for(const [stage,index] of [['frostwood',0],['blizzard',0]]){
+  const {g,e,p}=fixture(stage);p.inv=99;chapter4Start(g,e,p,index);
+  let active=false,frames=[];
+  for(let i=0;i<180;i++){step(g,1/60);if(e.c4Dash)active=true;if(active&&(e.c4Dash||e.c4VisualRelease))frames.push(chapter4BossArt(e,stage).frame);if(active&&!e.c4Dash&&!e.c4VisualRelease)break;}
+  assert(frames.length>20);assert(frames.every((f,i)=>i===0||f>=frames[i-1]));assert(frames.includes(38));
+ }
+});
+test('owl descent tracks its locked warning continuously and strikes only at its original endpoint',()=>{
+ const {g,e,p}=fixture('blizzard');Object.assign(p,{x:830,y:480});p.inv=99;chapter4Start(g,e,p,4);
+ let maxStep=0,previous={x:e.x,y:e.y},last;
+ while(e.telegraph){last={x:e.telegraph.x,y:e.telegraph.y};step(g,1/60);maxStep=Math.max(maxStep,Math.hypot(e.x-previous.x,e.y-previous.y));previous={x:e.x,y:e.y};}
+ assert(maxStep<45,'no single-frame teleport: '+maxStep);assert(Math.hypot(e.x-last.x,e.y-last.y)<.01);assert(g.fx.some(f=>f.kind==='chapter4Strike'&&f.pattern==='蒼穹墜擊'));
+});
+test('both two-stage attacks show contact and recover before the second warning pose',()=>{
+ for(const [stage,index] of [['blizzard',3],['permafrost',2]]){
+  const {g,e,p}=fixture(stage);p.inv=99;chapter4Start(g,e,p,index);
+  while(e.telegraph?.segment===0)step(g,1/60);
+  const base=23+index*16;assert.equal(e.telegraph.segment,1);assert(e.c4VisualRelease);assert.equal(chapter4BossArt(e,stage).frame,base+9);
+  for(let i=0;i<35;i++)step(g,1/60);
+  assert(!e.c4VisualRelease);assert(e.telegraph?.segment===1);assert(chapter4BossArt(e,stage).frame<base+6);
+ }
 });

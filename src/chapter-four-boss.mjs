@@ -65,7 +65,7 @@ export function chapter4Start(g,e,target,index,random=Math.random){
  case '冰羽亂舞':warn(g,e,pattern,[-.65,-.32,0,.32,.65].map(o=>line(e,at(e,400,a+o),19)),1.00);break;
  case '追風雪旋':{const zones=[circle(at(e,115,a+1.4),39),circle(at(e,115,a-1.4),39)];warn(g,e,pattern,zones,.85,{spawnTornado:true});break;}
  case '寒翼拍擊':warn(g,e,pattern,[sector(e,a,185,1.15)],.82,{segment:0,segments:2});break;
- case '蒼穹墜擊':warn(g,e,pattern,[circle(target,142)],1.30,{track:true,landing:true});break;
+ case '蒼穹墜擊':warn(g,e,pattern,[circle(target,142)],1.30,{track:true,landing:true,flightFrom:{x:e.x,y:e.y}});break;
  case '冰拳震地':warn(g,e,pattern,[circle(at(e,92,a),91)],.92);break;
  case '永凍冰牆':warn(g,e,pattern,[line(e,at(e,440,a),57)],1.10);break;
  case '地脈寒震':warn(g,e,pattern,[circle(e,240,92)],1.05,{segment:0,segments:2});break;
@@ -79,21 +79,29 @@ function strikeFx(e,zones,pattern,strike,flash,opt={}){
 }
 export function chapter4Tick(g,e,dt,players,strike,flash,move,random=Math.random){
  const target=targetOf(e,players);if(!target)return;
- e.c4Stage=g.stage;e.c4Age=(e.c4Age||0)+dt;if(e.hp<e.maxHp*.5)e.phase2=true;
+ e.c4Stage=g.stage;e.c4Age=(e.c4Age||0)+dt;if(e.c4VisualRelease){e.c4VisualRelease.left=Math.max(0,e.c4VisualRelease.left-dt);if(!e.c4VisualRelease.left)delete e.c4VisualRelease;}if(e.hp<e.maxHp*.5)e.phase2=true;
  if(e.c4Pools?.length){for(const f of e.c4Pools){f.remaining-=dt;f.tick-=dt;if(f.tick<=0&&f.remaining>0){f.tick+=.75;strike(e,[f],'碎冰毒潭',{secondary:true,noFx:true,persistent:true});}}e.c4Pools=e.c4Pools.filter(f=>f.remaining>0);}
  if(e.c4Tornadoes?.length)tickTornadoGroup(e,dt,players,strike,{key:'c4Tornadoes',cooldownKey:'c4TornadoCooldowns',pattern:'追風雪旋'});
  if(e.c4CoverPreparing){tickIceCover(e,dt,strike,(kind,x,y,r,owner,fx)=>flash('chapter4Strike',x,y,r,owner,{...fx,pattern:'巨冰落墜'}));if(iceCoverReady(e)){delete e.c4CoverPreparing;warn(g,e,'玄冰橫掃',iceBreathZones(e),2.25,{coverBreath:true});e.telegraph.total=e.telegraph.remaining=2.25;}return;}
  if(e.c4Armor){const a=e.c4Armor;a.remaining-=dt;a.tick-=dt;if(a.hp<=0){delete e.c4Armor;flash('chapter4Strike',e.x,e.y,80,e.id,{pattern:'霜岩碎甲',ttl:.65});recover(e,2.1);return;}if(a.remaining<=0){delete e.c4Armor;strikeFx(e,[circle(e,190,55)],'霜岩重甲',strike,flash);recover(e,1.2);return;}if(a.tick<=0){a.tick+=1.15;strikeFx(e,[circle(e,133,72)],'霜岩重甲',strike,flash);}return;}
- if(e.c4Dash){const d=e.c4Dash,old={x:e.x,y:e.y};d.elapsed=Math.min(d.total,d.elapsed+dt);const t=d.elapsed/d.total,desired={x:d.from.x+(d.to.x-d.from.x)*t,y:d.from.y+(d.to.y-d.from.y)*t};move(e,desired.x-e.x,desired.y-e.y);e.walk=1;const path=[line(old,e,d.width),circle(e,d.width)];strike(e,path,d.pattern,{secondary:true,noFx:true,hitIds:d.hitIds});if(d.elapsed>=d.total-1e-8){delete e.c4Dash;e.walk=0;if(d.segment+1<d.segments)dashWarn(g,e,target,d.pattern,d.segment+1);else recover(e,1.05);}return;}
+ if(e.c4Dash){const d=e.c4Dash,old={x:e.x,y:e.y};d.elapsed=Math.min(d.total,d.elapsed+dt);const t=d.elapsed/d.total,desired={x:d.from.x+(d.to.x-d.from.x)*t,y:d.from.y+(d.to.y-d.from.y)*t};move(e,desired.x-e.x,desired.y-e.y);e.walk=1;const path=[line(old,e,d.width),circle(e,d.width)];strike(e,path,d.pattern,{secondary:true,noFx:true,hitIds:d.hitIds});if(d.elapsed>=d.total-1e-8){delete e.c4Dash;e.walk=0;e.c4VisualRelease={pattern:d.pattern,left:.28,total:.28,recoveryOnly:true};if(d.segment+1<d.segments)dashWarn(g,e,target,d.pattern,d.segment+1);else recover(e,1.05);}return;}
  if(e.telegraph){const q=e.telegraph;e.walk=0;
   if(q.track&&q.remaining>q.total*.40){const d=dist(q,target),m=Math.min(d,dt*245);if(d>0){q.x+=(target.x-q.x)/d*m;q.y+=(target.y-q.y)/d*m;}}
-  q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>1e-8)return;
+  q.remaining=Math.max(0,q.remaining-dt);
+  // Owl flies along the locked landing trajectory rather than teleporting.
+  // Its authoritative body follows the rendered ground anchor. The warning,
+  // contact frame, strike area and damage remain unchanged.
+  if(q.landing&&q.flightFrom){
+   const t=clamp(1-q.remaining/(q.total*.40),0,1),ease=t*t*(3-2*t);
+   Object.assign(e,pos(q.flightFrom.x+(q.x-q.flightFrom.x)*ease,q.flightFrom.y+(q.y-q.flightFrom.y)*ease));
+  }
+  if(q.remaining>1e-8)return;
   delete e.telegraph;e.c4Cast={pattern:q.pattern,left:.52,total:.52};e.attackPose=.52;
   const zones=attackZones(q);
   if(q.dashTo){e.c4Dash={pattern:q.pattern,from:{x:e.x,y:e.y},to:q.dashTo,width:q.halfWidth,elapsed:0,total:.32,segment:q.segment,segments:q.segments,hitIds:[]};flash('chapter4Strike',q.x,q.y,q.radius,e.id,{...q,ttl:.34});return;}
   if(q.track){Object.assign(e,pos(q.x,q.y));}
   if(q.spawnTornado){e.c4Tornadoes=zones.map((z,i)=>({...z,id:'snow-'+i,targetId:players[i%players.length]?.id,angle:i*Math.PI,age:0,remaining:4,total:4,speed:92+i*10,vx:0,vy:0,spawnGrace:.24}));recover(e,.8);return;}
-  strikeFx(e,zones,q.pattern,strike,flash);
+  strikeFx(e,zones,q.pattern,strike,flash);e.c4VisualRelease={pattern:q.pattern,left:.52,total:.52};
   if(q.pattern==='碎冰毒彈')e.c4Pools=zones.map(z=>({...circle(z,z.radius*.75),remaining:3,total:3,tick:.75}));
   if(q.pattern==='玄冰橫掃'){clearIceCover(e);recover(e,1.8);return;}
   if(q.pattern==='寒翼拍擊'&&q.segment===0){warn(g,e,q.pattern,[sector(e,angle(e,target),185,1.15)],.75,{segment:1,segments:2});return;}
@@ -108,16 +116,27 @@ export function chapter4Tick(g,e,dt,players,strike,flash,move,random=Math.random
  if(e.cd>0){if(dist(e,target)>260){const a=angle(e,target);move(e,Math.cos(a)*65*dt,Math.sin(a)*65*dt);e.facing=a;e.walk=1;}else e.walk=0;return;}
  const i=(e.c4Cycle||0)%5;e.c4Cycle=i+1;chapter4Start(g,e,target,i,random);
 }
+export const C4_BOSS_FRAMES=103;
 export function chapter4BossArt(o,stage,reduced=false,track=null){
  const patterns=C4_PATTERNS[stage];if(!patterns||o.kind!=='boss'||o.secretGuardian)return null;
  const pattern=o.telegraph?.pattern||o.c4Dash?.pattern||o.c4Cast?.pattern||o.c4Pattern,index=patterns.indexOf(pattern);
  const step=(v,n)=>Math.max(0,Math.min(n-1,Math.floor(v*n)));
- let frame=0;
+ const base=i=>23+i*16;
+ let frame=0,height=0;
+ const release=o.c4VisualRelease,ri=patterns.indexOf(release?.pattern);
  if(o.hp<=0)frame=22;
- else if(o.telegraph&&index>=0)frame=23+index*10+step(1-o.telegraph.remaining/o.telegraph.total,5);
- else if(index>=0&&(o.c4Dash||o.c4CoverPreparing||o.c4Armor||o.attackPose>0))frame=23+index*10+5+step(o.c4Dash?o.c4Dash.elapsed/o.c4Dash.total:o.c4Armor?1-o.c4Armor.remaining/3.4:o.c4CoverPreparing?Math.min(1,(o.iceCover?.age||0)/1.06):1-(o.attackPose||0)/.52,5);
+ else if(o.c4Dash&&index>=0)frame=base(index)+6+step(o.c4Dash.elapsed/o.c4Dash.total,4);
+ else if(release?.left>0&&ri>=0)frame=base(ri)+(release.recoveryOnly?10+step(1-release.left/release.total,6):9+step(1-release.left/release.total,7));
+ else if(o.telegraph&&index>=0){
+  const q=o.telegraph;
+  const p=clamp(1-q.remaining/q.total,0,1);
+  frame=base(index)+(q.coverBreath?3+step(p,3):step(p,6));
+  if(q.landing){height=reduced?0:Math.min(44,44*Math.sin(Math.PI*p));}
+ }
+ else if(index>=0&&o.c4CoverPreparing)frame=base(index)+step(Math.min(1,(o.iceCover?.age||0)/1.5),4);
+ else if(index>=0&&o.c4Armor)frame=base(index)+Math.min(9,step(1-o.c4Armor.remaining/3.4,10));
  else if(o.hit>0)frame=13+step(1-o.hit/.18,5);
- else if(!reduced&&track?.moving)frame=4+Math.floor((track.distance||0)/4)%9;
+ else if(!reduced&&track?.moving)frame=4+Math.floor(((track.distance||0)%73)/73*9);
  else if(!reduced)frame=Math.floor((o.c4Age||0)*6)%4;
- return {key:'chapter4-boss-'+stage,frame,type:'boss',size:stage==='permafrost'?174:158,flip:Math.cos(o.facing||0)<-.15};
+ return {key:'chapter4-boss-'+stage,frame,type:'boss',size:stage==='permafrost'?174:158,flip:Math.cos(o.facing||0)<-.15,height};
 }
