@@ -19,7 +19,7 @@ test('independent trial does not add a story stage or reinforcements; intro trul
 });
 test('all twelve human patterns and eight giant wolf patterns scheduled, exact strike zones',()=>{
  const e=makeFenrirBoss(),p={x:480,y:420,facing:-Math.PI/2};const observed=new Set(),strikes=[];const flash=()=>{};const strike=(boss,z,p,opt)=>{strikes.push({p,z,opt,cover:p===FENRIR_WOLF[3]?iceCoverShelters(boss):null,side:boss.iceCover?.side});return 0;};
- for(let i=0;i<1500;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);}
+ for(let i=0;i<1500;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);if(e.fenrirCast?.pattern===TORNADO_PATTERN)observed.add(TORNADO_PATTERN);}
  for(const a of FENRIR_HUMAN){assert(observed.has(a),a);assert(strikes.some(s=>s.p===a),a);}
  e.hp=Math.ceil(e.maxHp*FENRIR_THRESHOLD);tickFenrirBoss(e,.05,p,strike,flash);assert.equal(e.fenrirForm,'transform');assert.equal(e.fenrirSiphon,0);assert.equal(e.telegraph,null);
  const hp=e.hp;for(let i=0;i<Math.ceil(FENRIR_TRANSFORM/.05)+1;i++)tickFenrirBoss(e,.05,p,strike,flash);assert.equal(e.fenrirForm,'wolf');assert.equal(e.hp,hp);assert.equal(e.phase2,true);
@@ -805,7 +805,7 @@ test('human attacks run at 1.50x authored speed except the independently timed s
    lastQ=e.telegraph;lastCast=e.fenrirCast;lastDash=e.fenrirDash;
    if(e.recovery>0)break;
   }
-  assert.deepEqual(timings,base.map(fenrirHumanTime),FENRIR_HUMAN[i]);
+  assert.deepEqual(timings,i===1?[]:base.map(fenrirHumanTime),FENRIR_HUMAN[i]);
   if(i===0)assert.deepEqual(motions,[.22,.22,.22].map(fenrirHumanTime));
   else assert.deepEqual(contacts,base.map(()=>fenrirHumanTime(i>=6?.36:.65)));
   assert(e.recovery>0);assert.equal(e.recovery,e.cd);assert.equal(e.recovery,e.fenrirRecoveryTotal);

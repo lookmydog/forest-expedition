@@ -156,7 +156,7 @@ function escapeSkill(g,p,e,slots,zones,to){
  return null;
 }
 export function trialAiCommand(g,p,tools){
- if(!p?.trialAI||p.hp<=0||g.phase!=='playing'||g.fenrirIntro)return idle;
+ if(!p?.trialAI||p.hp<=0||p.fenrirFrozen>0||g.phase!=='playing'||g.fenrirIntro)return idle;
  const e=trialActiveBoss(g);if(!e)return idle;
  const now=g.time,slots=SLOTS.map((action,i)=>{const r=tools.runtime(g,p,i);return {action,r,kind:r?.base.kind,ready:tools.wait(g,p,action)===0};}).filter(s=>s.kind);
  for(const s of slots)if(!s.ready&&p.trialLinkHold)delete p.trialLinkHold[s.kind];

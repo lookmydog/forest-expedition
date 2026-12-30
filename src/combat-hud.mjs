@@ -6,7 +6,7 @@ export function combatHudStatus(player,state){
  const result=[],now=state?.time||0;
  function timed(short,full,seconds){if(Number.isFinite(seconds)&&seconds>0){const t=seconds.toFixed(1)+'s';result.push({short:short+' '+t,full:full+' '+t});}}
  function value(short,full){result.push({short,full});}
- timed('花粉','腐化花粉攻速下降',player.bloomPollen);timed(player.venomStacks>0?'中毒×'+player.venomStacks:'中毒','中毒剩餘',player.cleansePoison);timed('燃燒','燃燒剩餘',player.dragonBurn);timed('緩速','地形緩速剩餘',player.terrainSlow);timed(player.amberFrozen>0?'凝固':'禁錮',player.amberFrozen>0?'琥珀凝固剩餘':'禁錮剩餘',player.wardenBind);timed('怨寒','鬼火怨念緩速剩餘',player.wardenChill);
+ timed('冰凍','冰龍捲冰凍・無法行動剩餘',player.fenrirFrozen);timed('花粉','腐化花粉攻速下降',player.bloomPollen);timed(player.venomStacks>0?'中毒×'+player.venomStacks:'中毒','中毒剩餘',player.cleansePoison);timed('燃燒','燃燒剩餘',player.dragonBurn);timed('緩速','地形緩速剩餘',player.terrainSlow);timed(player.amberFrozen>0?'凝固':'禁錮',player.amberFrozen>0?'琥珀凝固剩餘':'禁錮剩餘',player.wardenBind);timed('怨寒','鬼火怨念緩速剩餘',player.wardenChill);
  timed('護盾','魔法護盾剩餘',player.shield);timed('護盾恢復','護盾恢復剩餘',player.shieldRecovery);
  timed('反擊','強化反擊斬可用',player.warriorCounterUntil-now);
  timed('戰意','戰意連攜剩餘',player.warriorRallyComboUntil-now);
@@ -54,7 +54,7 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(showWarning&&e.fenrirBoss&&e.telegraph?.pattern===PULL_PATTERN)action='冰核坍縮 · 向外跑或閃避 · '+e.telegraph.remaining.toFixed(1)+' 秒';
  else if(showWarning&&e.fenrirBoss&&e.iceCover?.blocks?.some(b=>!b.landed))action+=(action?' · ':'')+'巨冰落墜 '+(e.iceCover.blocks.filter(b=>b.landed).length)+'/2 · '+(e.iceCover.side===-1?'左':'右')+'側冰息準備';
  else if(showWarning&&e.fenrirBoss&&e.iceCover?.ready)action+=(action?' · ':'')+'冰塊後方可躲避冰息';
- if(showWarning&&e.fenrirBoss&&e.fenrirTornadoes?.length)action+=(action?' · ':'')+'冰龍捲 '+e.fenrirTornadoes.length+' 道';
+ if(e.fenrirBoss&&e.fenrirTornadoes?.length)action+=(action?' · ':'')+'冰龍捲 '+e.fenrirTornadoes.length+' 道';
  if(showWarning&&e.fenrirBoss&&e.teamWarnings?.length)action+=(action?' · ':'')+'寒獵追封 '+e.teamWarnings.length+' 人';
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(e.fenrirBoss&&e.fenrirForm==='wolf'?' · 物防/魔防 +50%':'')+(action?' · '+action:''),action};
 }

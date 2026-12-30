@@ -120,9 +120,8 @@ export class FenrirBossArt {
  }
  private tornadoArt(g:G,e:any,time:number){
   for(const t of e.fenrirTornadoes||[]){
-   const r=t.radius,alpha=Math.min(1,t.age/.16,t.remaining/.25);
-   g.fillStyle(0x3d7491,.17*alpha).fillCircle(t.x,t.y,r);
-   g.lineStyle(1.8,0x86d6ec,.82*alpha).strokeCircle(t.x,t.y,r);
+   const r=t.radius,alpha=Math.min(1,.78+t.age/.16,t.remaining/.25);
+   // No ground warning circle or trajectory. The actual painted moving funnel is the hazard.
    // Hand-painted ice strokes spiral around the same ground contact circle.
    // Layered rising strokes widen the upper funnel, not the hit radius.
    for(let k=0;k<3;k++){
@@ -131,6 +130,11 @@ export class FenrirBossArt {
    }
    this.paint('frost-ink-effects',0,t.x,t.y-r*.85,r*1.86,r*2.1,.53*alpha,-Math.PI/2+Math.sin(time*5+t.angle)*.22,1.38,0xc8f2ff);
   }
+ }
+ freezeActor(p:any,time:number){
+  const n=Math.floor(time*12)%FENRIR_INK_FRAMES,a=Math.min(1,p.fenrirFrozen*4);
+  this.ink(3,n,p.x,p.y+3,36,15,a*.85,0,0xbdebff,1.24);
+  for(const sign of [-1,1])this.paint('frost-ink-effects',1,p.x+sign*13,p.y-3,21,25,a*.92,sign*.14,2.24,0xc4f1ff);
  }
  private pullArt(g:G,e:any,time:number){
   const q=e.telegraph;if(q?.pattern!==PULL_PATTERN)return;

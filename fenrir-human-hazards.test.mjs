@@ -18,23 +18,23 @@ const strike=(players,events=[])=> (e,zones,pattern,opts)=>{
  return loss;
 };
 const move=(p,x,y)=>moveOnFloor(p,x,y,[]);
-test('four exact and separated summon circles stay in bounds; cast reads exact locked warning',()=>{
+test('two exact and separated launch circles stay in bounds; cast uses direct spawn positions',()=>{
  const e=boss(45,48),p=player('a',300,380),areas=tornadoSpawnZones(e,p);
  assert.equal(areas.length,TORNADO_COUNT);
  for(const q of areas){assert.equal(q.radius,TORNADO_RADIUS);assert(q.x-q.radius>=38-1e-8);assert(q.y-q.radius>=38-1e-8);}
- assert.equal(new Set(areas.map(q=>q.x+':'+q.y)).size,4);
- for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)assert(Math.hypot(areas[i].x-areas[j].x,areas[i].y-areas[j].y)>2*TORNADO_RADIUS);
+ assert.equal(new Set(areas.map(q=>q.x+':'+q.y)).size,2);
+ for(let i=0;i<TORNADO_COUNT;i++)for(let j=i+1;j<TORNADO_COUNT;j++)assert(Math.hypot(areas[i].x-areas[j].x,areas[i].y-areas[j].y)>2*TORNADO_RADIUS);
  const q={...areas[0],extra:areas.slice(1),pattern:TORNADO_PATTERN,targetId:p.id};
  // Moving the target and boss before release must not move the warnings.
  p.x=444;e.x=777;
  const flashes=[];const list=spawnTornadoes(e,q,[p],(...v)=>flashes.push(v));
- assert.equal(list.length,4);assert.equal(flashes.length,4);
- for(let i=0;i<4;i++){assert.equal(list[i].x,areas[i].x);assert.equal(list[i].y,areas[i].y);assert.equal(list[i].radius,areas[i].radius);assert.equal(list[i].remaining,TORNADO_LIFE);assert.equal(list[i].speed,TORNADO_SPEEDS[i]);}
+ assert.equal(list.length,2);assert.equal(flashes.length,2);
+ for(let i=0;i<TORNADO_COUNT;i++){assert.equal(list[i].x,areas[i].x);assert.equal(list[i].y,areas[i].y);assert.equal(list[i].radius,areas[i].radius);assert.equal(list[i].remaining,TORNADO_LIFE);assert.equal(list[i].speed,TORNADO_SPEEDS[i]);}
 });
-test('four moving tornadoes independently chase living party members and retarget a downed target',()=>{
+test('two moving tornadoes independently chase living party members and retarget a downed target',()=>{
  const e=boss(),a=player('a',480,500),b=player('b',810,490),c=player('c',140,480),ps=[a,b,c];
  spawnTornadoes(e,warn(e,a),ps);
- assert.deepEqual(e.fenrirTornadoes.map(t=>t.targetId),['a','b','c','a']);
+ assert.deepEqual(e.fenrirTornadoes.map(t=>t.targetId),['a','b']);
  const before=e.fenrirTornadoes.map(t=>({x:t.x,y:t.y}));
  b.hp=0;
  tickTornadoes(e,.25,ps,strike(ps));
@@ -42,7 +42,7 @@ test('four moving tornadoes independently chase living party members and retarge
  assert(e.fenrirTornadoes.every(t=>t.targetId!=='b'&&t.age>0&&t.age<=.25+1e-7));
  const warning=humanHazardDanger(e);assert(warning.length>=4);assert(warning.some(v=>v.z.shape==='strip'));
 });
-test('four overlapping actual swept tornadoes apply one shared collision cooldown, not four attacks',()=>{
+test('two overlapping actual swept tornadoes apply one shared collision cooldown, not two attacks',()=>{
  const e=boss(),a=player('a',460,399),b=player('b',820,500),players=[a,b],events=[];
  spawnTornadoes(e,warn(e,a),[a,b]);
  // Force overlap on a player while a far player remains safe. All circles
@@ -57,7 +57,7 @@ test('four overlapping actual swept tornadoes apply one shared collision cooldow
 });
 test('moving circle collision uses actual path and expires exactly at five seconds',()=>{
  const e=boss(),a=player('a',900,350),cross=player('cross',476,350),ps=[a,cross];
- const zs=Array.from({length:4},()=>({x:400,y:350,radius:4}));
+ const zs=Array.from({length:TORNADO_COUNT},()=>({x:400,y:350,radius:4}));
  spawnTornadoes(e,zs,ps);
  // Use very fast travel and a small circle to explicitly exercise substep
  // tunneling protection. It passes cross before the chase target.
@@ -69,7 +69,7 @@ test('moving circle collision uses actual path and expires exactly at five secon
 });
 test('tornadoes reach boundary campers without allowing the center off the arena',()=>{
  const e=boss(),a=player('edge',38,320);
- spawnTornadoes(e,[{x:110,y:320,radius:34},...Array(3).fill({x:110,y:320,radius:34})],[a]);
+ spawnTornadoes(e,[{x:110,y:320,radius:34},...Array(1).fill({x:110,y:320,radius:34})],[a]);
  tickTornadoes(e,1,[a],strike([a]));
  assert(a.hp<1000);assert(e.fenrirTornadoes.every(t=>t.x>=38&&t.y>=38));
 });
@@ -100,4 +100,12 @@ test('transformation or death clears all persistent human hazards immediately',(
  const e=boss(),p=player('a',480,420);
  spawnTornadoes(e,warn(e,p),[p]);e.fenrirForm='transform';assert.equal(tickTornadoes(e,.1,[p],()=>{throw Error('must not hit');}),0);assert(!e.fenrirTornadoes);
  e.fenrirForm='human';spawnTornadoes(e,warn(e,p),[p]);e.hp=0;tickTornadoes(e,.1,[p],()=>{throw Error('must not hit');});assert(!e.fenrirTornadoes);clearHumanHazards(e);clearHumanHazards(null);
+});
+
+test('direct launches choose separated positions clear of nearby living players, also at arena edges',()=>{
+ for(const [x,y] of [[45,55],[915,55],[45,585],[915,585],[480,320]])for(const a of [0,Math.PI/4,Math.PI/2,Math.PI]){
+  const e=boss(x,y),ps=Array.from({length:4},(_,i)=>player('p'+i,Math.max(38,Math.min(922,x+75*Math.cos(a+i*Math.PI/2))),Math.max(38,Math.min(602,y+75*Math.sin(a+i*Math.PI/2)))));
+  const z=tornadoSpawnZones(e,ps[0],ps);assert.equal(z.length,2);assert(Math.hypot(z[0].x-z[1].x,z[0].y-z[1].y)>2*TORNADO_RADIUS);
+  const list=spawnTornadoes(e,{...z[0],extra:[z[1]],targetId:ps[0].id},ps);for(const t of list){const near=ps.some(p=>Math.hypot(t.x-p.x,t.y-p.y)<t.radius+16);assert.equal(t.spawnGrace,near?.24:0);assert(t.x-t.radius>=38&&t.x+t.radius<=922&&t.y-t.radius>=38&&t.y+t.radius<=602);}
+ }
 });
