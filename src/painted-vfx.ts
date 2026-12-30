@@ -1,3 +1,4 @@
+import {isRangedSmoothAtlas,rangedArtJob,rangedFxLoop} from './ranged-smooth-vfx.mjs';
 import {warriorSkillFx,warriorWaveArt} from './warrior-skill-motion.mjs';
 import {flowerChargeOrbVisual,flowerChargeLandingVisual} from './flower-basic-charge.mjs';
 import {catChargeVisual} from './cat-basic-charge.mjs';
@@ -78,8 +79,8 @@ export class PaintedVfx {
   return this.worldBrush(frame,e.x,e.y,size,size,e.opacity*Math.max(.2,Math.min(1,e.ttl/.45)),e.angle||0,true);
  }
  private draw(layer:Layer,art:string,x:number,y:number,size:number,alpha:number,angle=0,progress?:number,tint?:number,override?:any,aspect?:{width:number,height:number},inkOverride?:number){
-  const a=override||(progress===undefined?null:effectPose(art,progress,this.reduced.matches)),ref=a?.frame||fxFrame(art);
-  const brush=inkOverride??inkFrame(art,undefined,undefined),useInk=brush!==null&&this.scene.textures.exists(INK_FX_ATLAS);
+  const a=override||(progress===undefined?null:effectPose(art,progress,this.reduced.matches,rangedArtJob(art))),ref=a?.frame||fxFrame(art);
+  const brush=inkOverride??inkFrame(art,undefined,undefined),useInk=!isRangedSmoothAtlas(ref?.atlas)&&brush!==null&&this.scene.textures.exists(INK_FX_ATLAS);
   const key=useInk?INK_FX_ATLAS:ref?'vfx-'+ref.atlas:'',frame=useInk?brush:ref?.frame;
   if(!key||frame===undefined||frame===null||!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,layer))return false;
   const i=this.counts[layer]-1;let obj=this.pool[layer][i];if(!obj){obj=this.scene.add.image(0,0,key,frame).setDepth(layer==='ground'?1.12:layer==='windup'?2.8:3.6);this.pool[layer].push(obj);}
@@ -134,14 +135,16 @@ export class PaintedVfx {
  spiritOrb(q:any,t:number){
   if(!this.scene.textures.exists(MAGE_SPIRIT_ORB)||!claimFx(this.counts,this.limits,'shot'))return false;
   const i=this.counts.shot-1;let obj=this.pool.shot[i];if(!obj){obj=this.scene.add.image(0,0,MAGE_SPIRIT_ORB).setDepth(3.6);this.pool.shot.push(obj);}
-  if(obj.texture.key!==MAGE_SPIRIT_ORB)obj.setTexture(MAGE_SPIRIT_ORB);
+  const art=rangedFxLoop('mage','mageSpiritOrb',t,this.reduced.matches,560),ref=art?fxFrame(art):null,key=ref?'vfx-'+ref.atlas:MAGE_SPIRIT_ORB;
+  if(this.scene.textures.exists(key)){if(obj.texture.key!==key||ref&&String(obj.frame.name)!==String(ref.frame))obj.setTexture(key,ref?.frame);}
+  else if(obj.texture.key!==MAGE_SPIRIT_ORB)obj.setTexture(MAGE_SPIRIT_ORB);
   const size=51*(this.reduced.matches?1:.97+.03*Math.sin(t*.018));
   obj.setOrigin(.62,.5).setPosition(q.x,q.y).setDisplaySize(size,size).setRotation(Math.atan2(q.dy||0,q.dx||0)).setAlpha(.98).setVisible(true).setFlipX(false).clearTint();return true;
  }
  mageCast(f:any){
   const progress=effectProgress(f),l=magePaintLayout(f,'mage',progress,this.reduced.matches);if(!l||f.miss)return false;
   const art=effectArt(f,'mage');if(!art)return false;
-  const pose=effectPose(art,magePoseProgress(f.kind,progress),this.reduced.matches);
+  const pose=effectPose(art,magePoseProgress(f.kind,progress),this.reduced.matches,'mage');
   // Actual ground extent is calibrated to the visible alpha envelope;
   // don't apply the generic capped square or raised impact offset.
   const ground=f.kind==='iceWall'||f.kind==='blindMist';
@@ -193,15 +196,15 @@ export class PaintedVfx {
    return this.draw('shot',sShot.art,sShot.x,sShot.y,1,.97,sShot.angle,undefined,sShot.tint,pose?{...pose,size:1,angle:0,alpha:1}:undefined,{width:sShot.width,height:sShot.height});}
   const charge=archerChargeShot(q,t,this.reduced.matches);if(charge)return this.draw('shot',charge.art,charge.x,charge.y,1,.99,charge.angle,undefined,undefined,undefined,{width:charge.width,height:charge.height});if(q.type==='warriorWave'){const art=warriorWaveArt(q,t,this.reduced.matches);return this.draw('shot',art,q.x,q.y-15,1,.97,q.angle||0,undefined,undefined,undefined,{width:48,height:54});}if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
   if(q.type==='rain'){if(!archerRainVisible(q))return true;return this.draw('shot','archerRainA',q.x,q.y,q.radius/.487,.94,0,undefined,archerVisualTint('rain',q.mods),{...rainPose(q,this.reduced.matches),size:1,angle:0});}
-  const aShot=archerShotLayout(q,job);if(aShot)return this.draw('shot',aShot.art,aShot.x,aShot.y,1,.97,aShot.angle,undefined,aShot.tint,{...projectilePose(aShot.art,t,this.reduced.matches),size:1,angle:0},{width:aShot.width,height:aShot.height});
+  const aShot=archerShotLayout(q,job);if(aShot)return this.draw('shot',aShot.art,aShot.x,aShot.y,1,.97,aShot.angle,undefined,aShot.tint,{...projectilePose(aShot.art,t,this.reduced.matches,'archer'),size:1,angle:0},{width:aShot.width,height:aShot.height});
   const size=art==='vineA'?(q.type==='vineBolt'?87:56):q.type==='fire'?88:q.type==='foxfire'?59:q.type==='moonBlade'?66:q.type==='bolt'?53:q.type==='summonFeather'?68:q.kind==='backshot'?84:61,
     ang=Math.atan2(q.dy||0,q.dx||0),pulse=this.reduced.matches?1:.95+.06*Math.sin(t*.016);
   // The tip stays near the hit position; the brush trail extends behind it.
-  return this.draw('shot',art,q.x-(q.dx||0)*size*.17,q.y-(this.inkWorld?29:14)-(q.dy||0)*size*.17,size*pulse,.96,ang,undefined,job==='summoner'?(q.type==='summonFeather'?0xe8dfff:0xdbb4ff):undefined,projectilePose(art,t,this.reduced.matches));
+  return this.draw('shot',art,q.x-(q.dx||0)*size*.17,q.y-(this.inkWorld?29:14)-(q.dy||0)*size*.17,size*pulse,.96,ang,undefined,job==='summoner'?(q.type==='summonFeather'?0xe8dfff:0xdbb4ff):undefined,projectilePose(art,t,this.reduced.matches,job));
  }
- persistent(e:any,t:number){if(e.art==='eagleFocusA')return this.draw('ground',e.art,e.x,e.y,e.size,e.opacity,0,undefined,e.tint,sustainPose(e.art,t,e.ttl,this.reduced.matches));return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,e.tint,sustainPose(e.art,t,e.ttl,this.reduced.matches));}
+ persistent(e:any,t:number){if(e.art==='eagleFocusA')return this.draw('ground',e.art,e.x,e.y,e.size,e.opacity,0,undefined,e.tint,sustainPose(e.art,t,e.ttl,this.reduced.matches,true));return this.draw(e.layer,e.art,e.x,e.y,e.size,e.opacity,e.angle,undefined,e.tint,sustainPose(e.art,t,e.ttl,this.reduced.matches,true));}
  ground(art:string,x:number,y:number,r:number,t:number,opacity=.53,ttl=Infinity){
-  return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches));
+  return this.draw('ground',art,x,y,r*2.05,opacity,0,undefined,undefined,sustainPose(art,t,ttl,this.reduced.matches,true));
  }
  roseSprite=(frame:number,x:number,y:number,width:number,height:number,alpha:number,angle=0,_ground=false)=>{
   // Rose skills and feathers sit between the floor and actors.

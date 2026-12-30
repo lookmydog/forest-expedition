@@ -24,7 +24,7 @@ test('each skill has its own painted character motion and 8 distinct VFX cels',(
   assert.equal(refs.size,8);for(const key of refs)assert(fxFrame(key));
   assert.equal(warriorSkillPose(o,track,true),null);
  }
- assert.equal(FX_ATLASES.at(-1).length,112);assert.equal(new Set(WARRIOR_VFX_KEYS).size,112);
+ assert.equal(FX_ATLASES[39].length,112);assert.equal(new Set(WARRIOR_VFX_KEYS).size,112);
 });
 test('actual skills keep immediate hits, guard/field state, charge motion and do not mutate game when rendered',()=>{
  for(const kind of types){

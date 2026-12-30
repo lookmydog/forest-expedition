@@ -1,3 +1,4 @@
+import {rangedHeroPose} from './ranged-smooth-motion.mjs';
 import {warriorSkillPose} from './warrior-skill-motion.mjs';
 import {warriorSmoothPose} from './warrior-smooth-motion.mjs';
 import {actorVisualScale} from './actor-visual-size.mjs';
@@ -53,6 +54,8 @@ export function worldActorArt(o,stage,track,reduced=false){
    if(motion)return {...motion,size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
    return {key:'forest-showcase-hero',frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
   }
+  const ranged=rangedHeroPose(o,track,reduced);
+  if(ranged)return {...ranged,size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
   if(WORLD_HEROES.includes(o.job))return {key:'world-hero-'+o.job,frame:forestHeroFrame(o,track,reduced),size:FOREST_HERO_SIZE*actorVisualScale(stage,o),type:'hero'};
  }
  if(isPaintedTreant(o)&&worldInkStage(stage)&&stage!=='training')return {key:stage==='forest'?'forest-showcase-boss':'world-boss-'+stage,frame:forestBossFrame(o),size:worldBossSize(stage,o),type:'boss'};
