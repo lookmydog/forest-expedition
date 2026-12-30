@@ -1,4 +1,4 @@
-import {fenrirBossHidden} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirGuardActive} from './fenrir-boss.mjs';
 import {resetSummonEvade,tickSummonEvade} from './summon-evade.mjs';
 import {SUMMON_COMMAND_QUAKE_RADIUS} from './summoner-command.mjs';
 import {venomHidden} from './venom-serpent.mjs';
@@ -97,7 +97,7 @@ export function tickSummons(g,p,dt,{hit,flash,tv,relic,shoot,combat=true}){
   else{
    const hpBefore=target.hp,bonusHit=s.classNextBonus||0;hit(target,p,value+bonusHit,command?(wolf?'summonCommandWolf':'summonCommandGolem'):(wolf?'summonBite':'summonSmash'),.40,s);if(bonusHit&&target.hp<hpBefore)flash('dreamPack',target.x,target.y,53,p.id,{ttl:.72,text:'雙影圍獵'});s.classNextBonus=0;
    if(command&&golem){if(target.kind!=='boss'&&!target.ritualAnchor)interruptWindup(target,'break');for(const e of g.enemies.filter(e=>e!==target&&e.hp>0&&distance(s,e)<SUMMON_COMMAND_QUAKE_RADIUS&&sight(s.x,s.y,e.x,e.y,g.walls)).slice(0,3)){hit(e,p,value*.65,'summonCommandGolem',.30,s);if(e.kind!=='boss'&&!e.ritualAnchor)interruptWindup(e,'break');}}
-   if(wolf&&tv(p,'s_wolfbleed')){target.dot=Math.max(target.dot||0,tv(p,'s_wolfbleed'));target.dotUntil=Math.max(target.dotUntil||0,3);target.dotTick=.8;}
+   if(wolf&&tv(p,'s_wolfbleed')&&!fenrirGuardActive(target)){target.dot=Math.max(target.dot||0,tv(p,'s_wolfbleed'));target.dotUntil=Math.max(target.dotUntil||0,3);target.dotTick=.8;}
    if(wolf&&tv(p,'s_packcleave'))for(const e of g.enemies.filter(e=>e!==target&&e.hp>0&&distance(target,e)<90&&sight(s.x,s.y,e.x,e.y,g.walls)).slice(0,2))hit(e,p,tv(p,'s_packcleave'),'summonBite',.15,s);
    flash(wolf?'summonBite':'summonSmash',command&&golem?s.x:target.x,command&&golem?s.y:target.y,wolf?52:command?SUMMON_COMMAND_QUAKE_RADIUS:65,p.id,{ttl:.40,facing:s.facing,fromX:s.x,fromY:s.y,source:s.id,target:target.id,command:!!command});
   }

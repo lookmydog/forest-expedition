@@ -1,4 +1,4 @@
-import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo,fenrirGuardActive,FENRIR_GUARD,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_WOLF} from './fenrir-boss.mjs';
 // Pure presentation: no state mutation, no changes to battle rules or timing.
 export function combatHudStatus(player,state){
  if(!player)return [];
@@ -32,14 +32,20 @@ export function bossHudSummary(e,name,showWarning=true){
  const hp=Math.max(0,Math.min(100,Math.ceil(e.hp/Math.max(1,e.maxHp)*100)));
  const phase=e.phase3?3:e.phase2?2:1,parts=[hp+'%', 'P'+phase];
  let action='';
- if(fenrirBossHidden(e)){parts.push('無法攻擊');const q=e.telegraph,c=e.fenrirCast;action='連環踏碎 '+((q?.segment??c?.segment??0)+1)+'/3 · '+(showWarning&&q?(q.stompLocked?'鎖定':'追蹤')+' · '+Math.max(0,q.remaining).toFixed(1)+' 秒 · ':'')+(showWarning&&e.fenrirRock?'飛石 · ':'')+'無法攻擊';}
+ if(fenrirBossHidden(e)){parts.push('無法攻擊');const q=e.telegraph,c=e.fenrirCast;action='連環踏碎 '+((q?.segment??c?.segment??0)+1)+'/3 · '+(showWarning&&q?(q.stompLocked?'鎖定':'追蹤')+' · '+Math.max(0,q.remaining).toFixed(1)+' 秒 · ':'')+(showWarning&&e.fenrirRocks?.length?'飛石 '+e.fenrirRocks.length+' 顆 · ':'')+'無法攻擊';}
  else if(e.ritual)parts.push(e.ritual.type==='channel'?'中斷儀式':'護盾核心');
  else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
  else if(e.awakenTime>0)parts.push('覺醒');
+ else if(e.fenrirBoss&&e.fenrirReactiveDodge){parts.push('閃避');action='霜步閃避 · 準備反擊';}
+ else if(e.fenrirBoss&&e.fenrirHowl){action='凍原狼嘯 '+(e.fenrirHowl.segment+1)+'/3 · 震波擴散';}
+ else if(e.fenrirBoss&&e.fenrirGuard){
+  const age=e.fenrirGuard.age,active=fenrirGuardActive(e),left=active?FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER-age:age<FENRIR_GUARD_RAISE?FENRIR_GUARD_RAISE-age:FENRIR_GUARD_TOTAL-age;
+  parts.push(active?'護首・無敵':'護首');action=FENRIR_GUARD+' · '+(active?'攻擊無效':age<FENRIR_GUARD_RAISE?'抬爪防禦':'放下前爪')+' · '+Math.max(0,left).toFixed(1)+' 秒';
+ }
  else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
  if(e.fenrirBoss&&e.fenrirForm==='human'&&e.fenrirSiphon>0)parts.push('嗜血 '+Math.ceil(e.fenrirSiphon)+'s');
- if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&(fenrirClawCombo(q.pattern)||fenrirHumanCombo(q.pattern))?' '+(q.segment+1)+'/'+(q.segments||3):'';action=q.pattern+(q.pursuit?(q.pursuitLocked?' · 追獵鎖定':' · 追獵追蹤'):'')+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
- else if(showWarning&&e.fenrirBoss&&(fenrirClawCombo(e.fenrirCast?.pattern)||fenrirHumanCombo(e.fenrirCast?.pattern)))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/'+(e.fenrirCast.segments||3);
+ if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&(fenrirClawCombo(q.pattern)||fenrirHumanCombo(q.pattern)||[FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q.pattern))?' '+(q.segment+1)+'/'+(q.segments||3):'';action=q.pattern+(q.pursuit?(q.pursuitLocked?' · 追獵鎖定':' · 追獵追蹤'):'')+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):q.pattern===FENRIR_WOLF[5]?(q.biteLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
+ else if(showWarning&&e.fenrirBoss&&(fenrirClawCombo(e.fenrirCast?.pattern)||fenrirHumanCombo(e.fenrirCast?.pattern)||e.fenrirCast?.pattern===FENRIR_WOLF[7]))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/'+(e.fenrirCast.segments||3);
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(e.fenrirBoss&&e.fenrirForm==='wolf'?' · 物防/魔防 +50%':'')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){

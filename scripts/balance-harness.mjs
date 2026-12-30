@@ -1,3 +1,4 @@
+import {fenrirHowlZone,FENRIR_WOLF} from '../src/fenrir-boss.mjs';
 import {moonPattern,moonHazard} from '../src/moon-knight.mjs';
 import {attackContains,attackExit} from '../src/attack-geometry.mjs';
 // Headless benchmark only. Never imported by the game or LAN server.
@@ -91,10 +92,10 @@ export function drive(g,p,policy,counts,options={}){
   // A separate playability probe, not comparable to the fixed no-dodge baseline.
   // React only to real authored telegraphs and the actual available dash/potion.
   if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});counts.requests.potion=(counts.requests.potion||0)+1;return;}
-  const threats=[...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=(moonPattern(q.telegraph.pattern)?.58:.27)?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27),...(g.hazards||[]).filter(z=>z.kind==='crystalMine'&&z.remaining<=.27||z.kind==='crystalShard'||moonHazard(z)&&z.delay<=0)];
+  const threats=[...g.enemies.flatMap(q=>q.fenrirHowl&&!q.fenrirHowl.hitIds.includes(p.id)?[{...fenrirHowlZone(q.fenrirHowl,.18),howl:true}]:[]),...g.enemies.flatMap(q=>(q.fenrirRocks||[]).filter(r=>r.remaining<=.27)),...g.enemies.flatMap(q=>q.telegraph&&q.telegraph.remaining<=(moonPattern(q.telegraph.pattern)?.58:.27)?[q.telegraph,...(q.telegraph.extra||[])]:[]),...(g.terrain?.zones||[]).filter(z=>z.remaining<=.27),...(g.hazards||[]).filter(z=>z.kind==='crystalMine'&&z.remaining<=.27||z.kind==='crystalShard'||moonHazard(z)&&z.delay<=0)];
   const danger=threats.find(z=>attackContains(p,z,5));
   if(danger){
-   let {x:dx,y:dy}=attackExit(p,danger);if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
+   let {x:dx,y:dy}=danger.howl?{x:danger.x-p.x,y:danger.y-p.y}:attackExit(p,danger);const collapse=g.enemies.find(q=>q.telegraph?.pattern===FENRIR_WOLF[7]&&q.telegraph.remaining<=.27)?.telegraph;if(collapse&&[collapse,...collapse.extra].some(z=>attackContains(p,z,5))){const c=(collapse.safeLane+.5)*collapse.plan.width;dx=collapse.plan.vertical?c-p.x:0;dy=collapse.plan.vertical?0:c-p.y;}if(Math.hypot(dx,dy)<1){dx=p.x-e.x;dy=p.y-e.y;}if(Math.hypot(dx,dy)<1)dx=1;
    const l=Math.hypot(dx,dy),wantDash=actionWait(g,p,'dash')<=DT+1e-8;
    setInput(g,p.id,{dx:dx/l,dy:dy/l,...(wantDash?{action:'dash'}:{})});if(wantDash)counts.requests.dash=(counts.requests.dash||0)+1;return;
   }

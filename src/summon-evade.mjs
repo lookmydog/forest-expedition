@@ -1,3 +1,4 @@
+import {fenrirHowlZone} from './fenrir-boss.mjs';
 // Summons react to authoritative, visibly announced Boss geometry. No changes
 // to hit resolution, invulnerability, HP, MP, speed buffs or player inputs.
 import {attackContains,attackZones} from './attack-geometry.mjs';
@@ -24,7 +25,7 @@ export function summonThreats(g,s){
  if(!bosses.length)return out;
  const ids=new Set(bosses.map(e=>e.id));
  const put=(zones,remaining,source)=>{const z=zones.filter(valid);if(z.length&&finite(remaining)&&remaining>0&&remaining<=SUMMON_EVADE.warningLead)out.push({zones:z,remaining,source});};
- for(const boss of bosses){const q=boss.telegraph;if(!q||nonThreat.has(q.pattern)||q.ghostVolley||!finite(q.remaining)||q.remaining<=0)continue;
+ for(const boss of bosses){if(boss.fenrirHowl&&!boss.fenrirHowl.hitIds.includes(s.id))put([fenrirHowlZone(boss.fenrirHowl,SUMMON_EVADE.lookAhead)],SUMMON_EVADE.lookAhead,boss.fenrirHowl);for(const rock of boss.fenrirRocks||[])put([rock],rock.remaining,rock);const q=boss.telegraph;if(!q||nonThreat.has(q.pattern)||q.ghostVolley||!finite(q.remaining)||q.remaining<=0)continue;
   put(attackZones(q),q.remaining,q);
  }
  // Already published delayed impact circles and short look-ahead for visible

@@ -9,9 +9,9 @@ for(const [policy,seeds] of [['rotation',[123]],['evade',[123,456,789]]])for(con
   const counts={requests:{},manaLimitedTicks:0};let wolfStart=null;const attacks=new Set();
   for(let i=0;i<2400&&g.phase==='playing';i++){
    drive(g,p,policy,counts);step(g,.05);
-   if(e.fenrirForm==='wolf'){wolfStart??=g.time;if(e.fenrirCast)attacks.add(e.fenrirCast.pattern);}
+   if(e.fenrirForm==='wolf'){wolfStart??=g.time;if(e.telegraph)attacks.add(e.telegraph.pattern);if(e.fenrirCast)attacks.add(e.fenrirCast.pattern);if(e.fenrirHowl)attacks.add(e.fenrirHowl.pattern);}
   }
-  return {seed,job,build,policy,outcome:g.phase,seconds:+g.time.toFixed(1),wolfSeconds:wolfStart===null?null:+(g.time-wolfStart).toFixed(1),wolfAttacks:attacks.size,playerHp:p.hp,bossHp:e.hp};
+  return {seed,job,build,policy,outcome:g.phase,seconds:+g.time.toFixed(1),wolfSeconds:wolfStart===null?null:+(g.time-wolfStart).toFixed(1),wolfAttacks:attacks.size,wolfAttackNames:[...attacks],playerHp:p.hp,bossHp:e.hp};
  }));
 }
 console.log(JSON.stringify(results,null,2));
