@@ -1,4 +1,4 @@
-import {FENRIR_SKILL_FX_KEY,FENRIR_SKILL_FX_CELL,fenrirSkillFx,fenrirMarkVisual,fenrirPounceShadow} from './fenrir-skill-vfx.mjs';
+import {FENRIR_SKILL_FX_KEY,FENRIR_SKILL_FX_CELL,fenrirSkillFx,fenrirComboFx,fenrirMarkVisual,fenrirPounceShadow} from './fenrir-skill-vfx.mjs';
 import {fenrirTornadoVisual} from './fenrir-tornado.mjs';
 import {isRangedSmoothAtlas,rangedArtJob,rangedFxLoop,rangedFxKey,smoothCelBase} from './ranged-smooth-vfx.mjs';
 import {warriorSkillFx,warriorWaveArt} from './warrior-skill-motion.mjs';
@@ -129,6 +129,7 @@ export class PaintedVfx {
  }
  private fenrirInk(l:any){return l&&this.fenrirImage(FENRIR_SKILL_FX_KEY,l.frame,l.x,l.y,l.width,l.height,l.opacity,l.layer==='ground'?1.12:3.35,l.angle);}
  fenrirPlayerCast(f:any){return this.fenrirInk(fenrirSkillFx(f,effectProgress(f),this.reduced.matches));}
+ fenrirCombo(f:any){for(const l of fenrirComboFx(f,effectProgress(f),this.reduced.matches))this.fenrirInk(l);}
  fenrirMark(e:any,players:any[],now:number){return this.fenrirInk(fenrirMarkVisual(e,players,now,this.reduced.matches));}
  fenrirShadow(f:any){const p=fenrirPounceShadow(f,this.reduced.matches);return p&&this.fenrirImage('fenrir-player-motion-'+p.atlas,p.frame,p.x,p.y,p.size,p.size,p.opacity,1.65,0,p.flip,.93);}
  // Shared warrior paint placement, driven by the authoritative hit event.

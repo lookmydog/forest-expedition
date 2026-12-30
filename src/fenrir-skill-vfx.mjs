@@ -45,3 +45,33 @@ export function fenrirSkillGeometry(f){
  if(['fenrirClaw','fenrirBite'].includes(f.kind))return {...base,shape:'melee',halfWidth:f.kind==='fenrirBite'?48:76,back:4};
  return null;
 }
+
+// Separate multi-stage compositions of the painted ink cels. Ground layers
+// stay under actors; all layers are localized contact ornament, not hitboxes.
+export const FENRIR_COMBO_KINDS=Object.freeze(['fenrirMarkClawCombo','fenrirMarkBiteCombo','fenrirBloodCombo','fenrirFrostLink','fenrirArrowLink']);
+export function fenrirComboFx(f,progress=0,reduced=false){
+ if(!FENRIR_COMBO_KINDS.includes(f.kind))return [];
+ const p=cap(progress),a=f.facing||0,fade=Math.min(1,p*5+.35,(1-p)*3),frame=reduced?3:Math.min(7,Math.floor(p*8)),out=[];
+ const paint=(row,x,y,w,h,angle,opacity,layer='ground',offset=0)=>out.push({row,frame:row*8+Math.min(7,Math.max(0,frame+offset)),x,y,width:w,height:h,angle,opacity:fade*opacity,layer});
+ const x=f.x,y=f.y;
+ if(f.kind==='fenrirMarkClawCombo'){
+  paint(6,x,y,72+20*p,72+20*p,-p*.5,.9,'ground',2);
+  paint(1,x,y-5,90+14*p,66,a,.8,'ground',-1);
+ }else if(f.kind==='fenrirMarkBiteCombo'){
+  paint(6,x,y,88,88,p*.6,.95,'ground',2);
+  paint(3,x-8*Math.cos(a),y-5,104,86,a,.95,'ground',-1);
+  paint(5,x+12*Math.cos(a),y-8,65,34,a+Math.PI/2,.65,'ground',1);
+ }else if(f.kind==='fenrirBloodCombo'){
+  paint(3,x,y-4,76,66,a,.9,'ground',1);
+  // Crescent pair rises away from the body, distinct from mark burst.
+  paint(0,x-23,y-13-16*p,52,36,-.8,.9,'impact');
+  paint(0,x+23,y-13-16*p,52,36,.8,.9,'impact');
+ }else if(f.kind==='fenrirFrostLink'){
+  paint(2,x,y,108,91,0,.83,'ground');
+  paint(1,x,y-6,82,67,a,.87,'ground',1);
+ }else{
+  paint(6,x,y,88,88,0,.9,'ground',2);
+  paint(5,x,y-6,114,54,a,.92,'ground',1);
+ }
+ return out;
+}

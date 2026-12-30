@@ -1,4 +1,4 @@
-import {fenrirSkillFx,fenrirSkillGeometry,fenrirBloodParticles} from './fenrir-skill-vfx.mjs';
+import {fenrirSkillFx,FENRIR_COMBO_KINDS,fenrirSkillGeometry,fenrirBloodParticles} from './fenrir-skill-vfx.mjs';
 import {fenrirIsUnlocked,fenrirPactPending,beginFenrirPact,completeFenrirPact,FENRIR_VICTORY_DIALOGUE} from './fenrir-unlock.mjs';
 import {CHAPTER_FOUR_IDS,CHAPTER_FOUR_STAGES} from './chapter-four.mjs';
 import {chapter4Boss,chapter4Hidden} from './chapter-four-boss.mjs';
@@ -99,6 +99,7 @@ import {renderRuneJournal} from './rune-journal';
 import {cleanLetters} from './rune-quest.mjs';
 import {skillButtonState} from './skill-button.mjs';
 import {mageComboHints} from './mage-combo-buttons.mjs';
+import {fenrirComboHints} from './fenrir-combo-buttons.mjs';
 import {classComboHints} from './class-combo-buttons.mjs';
 import {isClassComboArt} from './class-combo-art.mjs';
 import {warriorComboHints} from './warrior-combo-buttons.mjs';
@@ -354,7 +355,7 @@ function updateSkillButton(b:HTMLButtonElement,view:ReturnType<typeof skillButto
  if(combo&&comboIcon&&comboTime){
   const changed=b.dataset.combo!==combo.key;if(changed)b.dataset.combo=combo.key;if(b.dataset.comboColor!==combo.color)b.dataset.comboColor=combo.color;
   const art=changed&&isClassComboArt(combo.key)?fxFrame(combo.key+'B'):null;
-  if(art){const rows=FX_ATLASES[art.atlas].length/4,position=(art.frame%4)/3*100+'% '+(Math.floor(art.frame/4)/Math.max(1,rows-1)*100)+'%';comboIcon.style.backgroundImage='url(/art/battle/vfx-'+art.atlas+'.webp)';comboIcon.style.backgroundSize='400% '+(rows*100)+'%';comboIcon.style.backgroundPosition=position;}else if(changed&&comboIcon.style.backgroundImage){comboIcon.style.removeProperty('background-image');comboIcon.style.removeProperty('background-size');comboIcon.style.removeProperty('background-position');}
+  if(changed&&FENRIR_COMBO_KINDS.includes(combo.key)){const row=combo.key==='fenrirBloodCombo'||combo.key==='fenrirMarkBiteCombo'?3:combo.key==='fenrirArrowLink'?5:combo.key==='fenrirFrostLink'?2:6;comboIcon.style.backgroundImage='url(/art/fenrir-player/skill-fx.webp)';comboIcon.style.backgroundSize='800% 800%';comboIcon.style.backgroundPosition='42.857% '+(row/7*100)+'%';}else if(art){const rows=FX_ATLASES[art.atlas].length/4,position=(art.frame%4)/3*100+'% '+(Math.floor(art.frame/4)/Math.max(1,rows-1)*100)+'%';comboIcon.style.backgroundImage='url(/art/battle/vfx-'+art.atlas+'.webp)';comboIcon.style.backgroundSize='400% '+(rows*100)+'%';comboIcon.style.backgroundPosition=position;}else if(changed&&comboIcon.style.backgroundImage){comboIcon.style.removeProperty('background-image');comboIcon.style.removeProperty('background-size');comboIcon.style.removeProperty('background-position');}
   const progress=(Math.max(0,Math.min(1,combo.fraction))*100).toFixed(1)+'%';if(b.style.getPropertyValue('--combo-progress')!==progress)b.style.setProperty('--combo-progress',progress);
   const remaining=(Math.ceil(combo.seconds*10)/10).toFixed(1)+'s';if(comboTime.textContent!==remaining)comboTime.textContent=remaining;
   comboIcon.hidden=false;comboTime.hidden=false;
@@ -901,6 +902,7 @@ function feed(t:number,dt:number){
  if(ended){setText('leave','返回');renderResultReport(self,!!next&&!next.reason);}
  const preferredComboTarget=controlPrefs.attackMode==='direction'?null:target?.id;
  const comboHints=self?.job==='warrior'?warriorComboHints(self,state,preferredComboTarget):self?.job==='mage'?mageComboHints(self,state,preferredComboTarget):classComboHints(self,state,preferredComboTarget);
+ for(const [kind,hint] of Object.entries(fenrirComboHints(self,state,preferredComboTarget))){const old=comboHints[kind];if(old&&old.targetId===hint.targetId)hint.also.push(old.name,...old.also);comboHints[kind]=hint;}
  actionButtons.forEach(b=>{const action=b.dataset.action!,i=skillActions.indexOf(action),cd=self?.cooldowns?.[action]??0,activeJob=self?.job||job,runtime=i>=0&&self?skillRuntime(state,self,i):null,cost=i>=0?(runtime?.cost??skills[activeJob][i].cost):0;if(b.disabled)b.disabled=false;const unavailable=String(!self||!canBufferAction(action,self));if(b.getAttribute('aria-disabled')!==unavailable)b.setAttribute('aria-disabled',unavailable);if(i>=0){const skill=self?skillAtSlot(self,i):skills[activeJob][i];if(skill.kind==='foxClone')b.dataset.skillName=(runtime?.fold?.left>0||runtime?.fold?.returning)?'狐影歸返':runtime?.evo?.name||skill.name;else if(self?.classKit&&SUMMONS[skill.kind])b.dataset.skillName=summonActors(self).some((q:any)=>q.summonKind===skill.kind)?({summonWolf:'狼・突襲',summonBird:'鳥・貫穿羽刃',summonGolem:'樹靈・震地'} as Record<string,string>)[skill.kind]:runtime?.evo?.name||skill.name;else b.dataset.skillName=runtime?.evo?.name||skill.name;
     updateSkillButton(b,skillButtonState({skill,player:self,index:i,cost,powerCost:runtime?.powerCost,fold:runtime?.fold,cooldown:cd,summonAvailable:summonReady(self,skill.kind)&&kitActionReady(self,skill.kind)}),comboHints[skill.kind]);}else if(action==='attack'){const label=b.querySelector('small')!;const elapsed=Number(self?.basicCharge?.elapsed||0);const tier=chargeTier(elapsed);b.classList.toggle('basicCharging',!!self?.basicCharge);b.dataset.chargeTier=String(tier);b.dataset.chargeJob=activeJob;b.style.setProperty('--basic-charge-angle',Math.min(elapsed,2)*180+'deg');label.textContent=self?.basicCharge?(tier===2?'二段就緒':tier===1?'一段 · '+elapsed.toFixed(1)+'s':elapsed.toFixed(1)+'s'):activeJob==='flower'&&self?.flowerChargeReadyAt>state.time?'花露 '+(self.flowerChargeReadyAt-state.time).toFixed(1)+'s':activeJob==='mage'&&self?.mageChargeReadyAt>state.time?'蓄力 '+(self.mageChargeReadyAt-state.time).toFixed(1)+'s':self?.cast?'準備中':self?.chargeBat?'夢靈 '+Math.max(0,self.chargeBat.until-state.time).toFixed(1)+'s':activeJob==='fox'&&self?.foxDecoyReadyAt>state.time?'幻影 '+(self.foxDecoyReadyAt-state.time).toFixed(1)+'s':controlPrefs.autoAttack?'AUTO':basicChargeJob(activeJob)&&chargeEnabled()?'長按蓄力':'Space';}else if(action==='dash'){const label=b.querySelector('small')!;label.textContent=self?.dodge?'滑步中':cd>.035?cd.toFixed(1)+'s':'Shift';}});
 }
@@ -1189,6 +1191,7 @@ class Arena extends Phaser.Scene{
  const numeric=combatFloat(f);if(numeric&&(f.kind==='damage'||f.kind==='hurt'||f.text==='MISS'))continue;
  if(showRange&&rangeKind==='basic'&&f.job==='lancer'&&f.kind==='lanceThrust')warriorGround(this.g,{shape:'strip',x:f.x,y:f.y,angle:f.facing||0,radius:f.radius,halfWidth:29,back:0,role:'damage'},Math.min(1,f.ttl/.25));
  if(showRange&&rangeKind==='basic'&&f.job==='fenrir'&&f.kind==='slash')warriorGround(this.g,{shape:'melee',x:f.x,y:f.y,angle:f.facing||0,radius:f.radius,halfWidth:70,back:8,role:'damage'},Math.min(1,f.ttl/.25));
+ if(FENRIR_COMBO_KINDS.includes(f.kind)){this.paint.fenrirCombo(f);continue;}
  if(f.kind==='fenrirTornado')continue;
  if(f.kind==='fenrirBloodReturn'){for(const q of fenrirBloodParticles(f,effectProgress(f))){g.fillStyle(0xc15d76,q.alpha).fillEllipse(q.x,q.y,q.size*1.7,q.size);g.fillStyle(0xf8c7ce,q.alpha*.70).fillCircle(q.x,q.y,q.size*.40);}continue;}
  const fenrirEffect=f.job==='fenrir'||state.players.some((p:any)=>p.id===f.owner&&p.job==='fenrir');

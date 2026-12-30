@@ -1,4 +1,4 @@
-import {FENRIR_SKILL_FX_CELL,FENRIR_SKILL_FX_COLS,fenrirSkillFx,fenrirMarkVisual,fenrirPounceShadow,fenrirBloodParticles} from './fenrir-skill-vfx.mjs';
+import {FENRIR_SKILL_FX_CELL,FENRIR_SKILL_FX_COLS,fenrirSkillFx,fenrirComboFx,fenrirMarkVisual,fenrirPounceShadow,fenrirBloodParticles} from './fenrir-skill-vfx.mjs';
 import {fenrirTornadoVisual} from './fenrir-tornado.mjs';
 import {fenrirMotionFrame,FENRIR_MOTION_CELL,FENRIR_MOTION_COLS} from './fenrir-motion.mjs';
 import {monsterSmoothCell} from './monster-smooth-motion.mjs';
@@ -158,6 +158,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   const persistent=persistentFx([p],g.enemies,t,p.id);
   const paintLayer=(layer:string)=>{for(const e of persistent.filter(e=>e.layer===layer)){if(e.range){ctx.strokeStyle='#c9e1aa60';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(X(e.x),Y(e.y),e.range*.9,e.range*.72,0,0,Math.PI*2);ctx.stroke();}if(job==='fox'&&['foxReleaseRingA','foxBindV2A','foxCloneBurstA','foxCharmMarkA','foxDoubleA','foxClone'].includes(e.art)){const p=sustainPose(e.art,t,e.ttl,rm,true);archerFrame(p,e.x,e.y,e.size*(p.size||1),e.size*(p.size||1),e.angle,e.opacity,e.tint);}else if(job==='archer'&&['archerTrapA','thornVolleyA','eagleFocusA'].includes(e.art)){const p=sustainPose(e.art,t,e.ttl,rm,true);archerFrame(p,e.x,e.y,e.size*(p.size||1),e.size*(p.size||1),e.angle,e.opacity,e.tint);}else if(job==='warrior'&&e.art==='warriorRallyA'||job==='mage'&&e.art==='iceWallA'){const p=sustainPose(e.art,t,e.ttl,rm,true),i=getImage('vfx-'+p.frame.atlas);if(ready(i)){const n=atlasCellSize(p.frame.atlas),cols=Math.floor(i.naturalWidth/n),size=e.size*(p.size||1);ctx.save();ctx.translate(X(e.x),Y(e.y));ctx.scale(.9,.72);ctx.globalAlpha=e.opacity*p.alpha;ctx.drawImage(i,p.frame.frame%cols*n,Math.floor(p.frame.frame/cols)*n,n,n,-size/2,-size/2,size,size);ctx.restore();}}else fx(sustainPose(e.art,t,e.ttl,rm,true),e.x,e.y,Math.min(275,e.size*.88),e.angle,e.opacity,e.art);}};
   paintLayer('ground');
+  for(const f of g.fx)for(const l of fenrirComboFx(f,effectProgress(f),rm))if(l.layer==='ground')fenrirInk(l);
   if(job==='fenrir'){
    for(const f of g.fx){const l=fenrirSkillFx(f,effectProgress(f),rm);if(l?.layer==='ground')fenrirInk(l);const sh=fenrirPounceShadow(f,rm);if(sh){const img=getImage('fenrir-player/'+sh.atlas+'-motion'),c=FENRIR_MOTION_CELL;if(ready(img)){ctx.save();ctx.translate(X(sh.x),Y(sh.y));ctx.globalAlpha=sh.opacity;ctx.scale(sh.flip?-1:1,1);ctx.drawImage(img,sh.frame%FENRIR_MOTION_COLS*c,Math.floor(sh.frame/FENRIR_MOTION_COLS)*c,c,c,-sh.size/2,-sh.size*.93,sh.size,sh.size);ctx.restore();}}}
    for(const q of g.projectiles)if(q.type==='fenrirTornado')fenrirGuideTornado(q,rm);
@@ -181,15 +182,17 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   if(p.foxClone){const c={...p.foxClone,job:'fox',hp:1,decoy:true};if(!painted(c,.67,rm,.62))sprite(job,c.x,c.y,76,false,.62);}
   for(const e of g.enemies){if(!painted(e,.64,rm,1,g.stage))sprite(e.kind,e.x,e.y,57);if(e.moonMarks){ctx.fillStyle='#edceff';ctx.font='bold 12px system-ui';ctx.fillText('月印 ×'+e.moonMarks,X(e.x)-22,Y(e.y)-54)}}
   const pose=playerCastPose(p,rm);if(job==='fenrir'){const f=fenrirMotionFrame(p,g.time,cloneMotion.observe(p),rm),img=getImage('fenrir-player/'+f.atlas+'-motion'),size=f.size*.94,c=FENRIR_MOTION_CELL;if(ready(img)){ctx.save();ctx.translate(X(p.x),Y(p.y));ctx.scale((f.flip??(Math.cos(p.facing)<0))?-1:1,1);ctx.drawImage(img,f.index%FENRIR_MOTION_COLS*c,Math.floor(f.index/FENRIR_MOTION_COLS)*c,c,c,-size/2,-size*.93,size,size);ctx.restore();}}else if(!painted(p,.72,rm)){const hero=job==='lancer'&&p.pose?(p.pose.kind==='lanceSweep'?'lancer-sweep':'lancer-attack'):job==='summoner'&&p.pose?'summoner-attack':job;sprite(hero,p.x+pose.lean,p.y,78,Math.cos(p.facing)<0,1,pose.rotation);}
+  for(const partner of g.players.filter((q:any)=>q.id!==p.id)){if(!painted(partner,.72,rm))sprite(partner.job,partner.x,partner.y,78,Math.cos(partner.facing)<0);}
   for(const pet of p.summons||[]){if(pet.hp<=0)continue;const name=pet.summonKind+(pet.attackPose>0?'-attack':pet.walk?'-move':'');if(!painted(pet,.62,rm))sprite(name,pet.x,pet.y,pet.summonKind==='summonGolem'?75:53,Math.cos(pet.facing)<0);if(job==='summoner'){const status=summonStatus(pet,p,g.time);if(status){ctx.save();ctx.font='bold 10px system-ui';ctx.textAlign='center';ctx.fillStyle='#e9e0ff';ctx.strokeStyle='#223124';ctx.lineWidth=2;ctx.strokeText(status,X(pet.x),Y(pet.y)+11);ctx.fillText(status,X(pet.x),Y(pet.y)+11);ctx.restore();}}}
   paintLayer('windup');paintLayer('shot');
   for(const q of g.projectiles){if(q.delay>0)continue;if(q.type==='fenrirTornado')continue;if(q.type==='warriorWave'){archerFrame({frame:fxFrame(warriorWaveArt(q,t,rm)),alpha:1},q.x,q.y-15,48,54,q.angle||0,.97);continue;}if(isMageSpiritOrb(q,job)){spiritGuide(q,t,rm);continue;}if(q.type==='rain'){if(archerRainVisible(q)){const pose=rainPose(q,rm);archerFrame(pose,q.x,q.y,q.radius/.487,q.radius/.487,0,.94,archerVisualTint('rain',q.mods));}continue;}const aShot=archerShotLayout(q,job);if(aShot){archerFrame(projectilePose(aShot.art,t,rm,'archer'),aShot.x,aShot.y,aShot.width,aShot.height,aShot.angle,.97,aShot.tint);continue;}const sShot=summonShot(q,job);if(sShot){const pose=projectilePose(sShot.art,t,rm,'summoner')||(sShot.vertical?effectPose(sShot.art,rm?.25:.25+(Math.floor(t/90)%2)*.25,rm):sustainPose(sShot.art,t,1,rm));archerFrame({...pose,alpha:1},sShot.x,sShot.y,sShot.width,sShot.height,sShot.angle,.97,sShot.tint);continue;}const a=projectileArt(q,job);if(a)fx(projectilePose(a,t,rm,job)||sustainPose(a,t,1,rm,true),q.x,q.y-20,a==='vineA'?(q.type==='vineBolt'?70:45):q.kind==='backshot'?68:q.type==='summonFeather'?55:40,Math.atan2(q.dy||0,q.dx||0),1,a);}
   if(job==='fenrir')for(const e of g.enemies)fenrirInk(fenrirMarkVisual(e,[p],g.time,rm));
-  for(const f of g.fx){if(f.kind==='fenrirTornado')continue;
+  for(const f of g.fx){const combo=fenrirComboFx(f,effectProgress(f),rm);if(combo.length){for(const l of combo)if(l.layer==='impact')fenrirInk(l);continue;}if(f.kind==='fenrirTornado')continue;
    if(job==='fenrir'){
     const l=fenrirSkillFx(f,effectProgress(f),rm);if(l){if(l.layer!=='ground')fenrirInk(l);continue;}
     if(f.kind==='fenrirBloodReturn'){for(const q of fenrirBloodParticles(f,effectProgress(f))){ctx.save();ctx.globalAlpha=q.alpha;ctx.fillStyle='#c15d76';ctx.beginPath();ctx.ellipse(X(q.x),Y(q.y),q.size*.85,q.size*.5,0,0,Math.PI*2);ctx.fill();ctx.restore();}continue;}
    }
+   if(demo.partner&&f.owner===demo.partner.id&&['mage','archer'].includes(demo.partner.job)){if(demo.partner.job==='mage'&&mageGuideFx(f,rm)||demo.partner.job==='archer'&&archerGuideFx(f,rm))continue;}
    const art=effectArt(f,job);if(!catGuideFx(f,rm)&&!summonGuideFx(f,rm)&&!foxGuideFx(f,rm)&&!(POLISHED_JOBS.includes(job)&&classGuideFx(f,rm))&&!(job==='archer'&&archerGuideFx(f,rm))&&!(job==='warrior'&&warriorGuideFx(f,rm))&&!(job==='mage'&&mageGuideFx(f,rm))&&art&&f.kind!=='damage'){const layout=playerFxLayout(f,job)||lancerFxLayout(f)||flowerFxLayout(f);const size=layout?Math.min(job==='flower'?260:205,layout.size*.85):Math.max(35,Math.min(230,(f.radius||35)*1.35));fx(effectPose(art,effectProgress(f),rm,job),layout?.x??f.x,layout?.y??f.y-14,size,layout?.angle??f.facing??0,layout?.opacity??1,art,f);}
    if(f.text&&['damage','heal','combo','summonAppear','dreamProtectHit','lanceThrust','archerStar','archerChase','archerBriar','catReap'].includes(f.kind)){const num=combatFloat(f,rm);if(num)continue;ctx.font=num?'italic bold '+Math.round(num.size*.75)+'px InkDamage, system-ui':'bold 13px system-ui';ctx.textAlign='center';ctx.strokeStyle='#211c1c';ctx.lineWidth=3;const y=Y(f.y)-35-(num?.rise??(1-f.ttl)*14)*.5;const txt=num?.text??String(f.text);ctx.strokeText(txt,X(f.x),y);ctx.fillStyle=num?.color??(f.kind==='heal'?'#b5edaf':'#ffe0a2');ctx.fillText(txt,X(f.x),y);ctx.textAlign='left';}}
   for(const num of numberLayout(g.fx,{reduced:rm,time:g.time,hidden:hiddenFloats,placements:floatPlacements})){if(!drawBrushNumber(ctx,{...num,drift:0},X(num.x),Y(num.y))){ctx.save();ctx.font='bold 16px system-ui';ctx.fillStyle=num.color;ctx.textAlign='center';ctx.fillText(num.text,X(num.x),Y(num.y));ctx.restore();}}
@@ -201,18 +204,18 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
  function replay(){
   stop();demo=comboId?comboPreviewArena(job,comboId):evolutionId&&job==='archer'?archerEvolutionPreview(index,evolutionId):skillPreviewArena(job,index);paint();
   if(demo?.evolution)panel.querySelector('.skillGuideDemoBar small')!.textContent='Lv.'+demo.p.profile.level+' '+demo.evolution+'・獨立進化演示';
-  if(demo?.combo){const c=demo.combo;panel.querySelector('.skillGuideDemoBar small')!.textContent=c.name+' · '+(c.talent?'Lv.60 天賦演示':'基礎連攜演示')+'・獨立模擬';if(comboStatus)comboStatus.textContent='準備演示';}
+  if(demo?.combo){const c=demo.combo;panel.querySelector('.skillGuideDemoBar small')!.textContent=c.name+' · '+(c.party?'雙角色實戰演示':c.talent?'Lv.60 天賦演示':'基礎連攜演示')+'・獨立模擬';if(comboStatus)comboStatus.textContent='準備演示';}
   play.textContent=comboId?'重新播放連攜':'重新播放';frame=requestAnimationFrame(loop);
  }
  function showCombo(c:any){
   comboId=c.id;evolutionId='';
   const catalog=skillCatalog(job),name=(k:string)=>k==='attack'?'普攻':catalog.find((x:any)=>x.kind===k)?.name||k;
-  const steps=c.sequence?c.sequence.filter((x:any)=>x.kind).map((x:any)=>name(x.kind)):c.steps.map(name);
+  const steps=c.sequence?c.sequence.filter((x:any)=>x.kind).map((x:any)=>x.partner?(GUIDE_JOBS[c.partner]+ '・'+(skillCatalog(c.partner).find((v:any)=>v.kind===x.kind)?.name||x.kind)):name(x.kind)):c.steps.map(name);
   const compact:string[]=[];for(let i=0;i<steps.length;i++){let n=1;while(steps[i+n]===steps[i])n++;compact.push(steps[i]+(n>1?' ×'+n:''));i+=n-1;}
   const talent=c.talent?talentNode(c.talent):null,profile=readProfile(job);
   const required=talent?talent.name+'（Lv.'+(talent.level||5)+'；'+((profile.talents?.[talent.id]||0)>0?'已習得':'尚未習得，可試看')+'）':'無指定天賦；須已習得並配置技能';
   comboStatus=text('p','準備演示','comboGuideStatus');
-  comboDetail!.replaceChildren(text('b',c.name+(c.fusion?' · 融合技':talent?' · 天賦衍生':' · 基礎連攜')),text('p',compact.join(' → '),'comboGuideSequence'),text('small','天賦條件：'+required),text('p','觸發：'+c.condition),text('p','效果：'+c.result),comboStatus);
+  comboDetail!.replaceChildren(text('b',c.name+(c.party?' · 跨職業聯攜':c.fusion?' · 融合技':talent?' · 天賦衍生':' · 基礎連攜')),text('p',compact.join(' → '),'comboGuideSequence'),text('small','天賦條件：'+required),text('p','觸發：'+c.condition),text('p','效果：'+c.result),comboStatus);
   comboDetail!.hidden=false;
   content.querySelectorAll<HTMLButtonElement>('[data-guide-combo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.guideCombo===c.id)));
   replay();canvas.scrollIntoView({block:'end'});
@@ -229,7 +232,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
    const related=(c:any)=>c.steps.includes(s.kind)||c.related?.includes(s.kind);
    for(const c of [...combos].sort((a,b)=>Number(!!related(b))-Number(!!related(a)))){
     const b=document.createElement('button');b.type='button';b.dataset.guideCombo=c.id;b.setAttribute('aria-pressed','false');
-    b.append(text('b',c.name),text('small',c.fusion?'融合技':c.talent?'天賦衍生':'基礎連攜'));
+    b.append(text('b',c.name),text('small',c.party?'跨職業聯攜':c.fusion?'融合技':c.talent?'天賦衍生':'基礎連攜'));
     b.onclick=()=>showCombo(c);row.append(b);
    }
    comboDetail=document.createElement('div');comboDetail.className='comboGuideDetail';comboDetail.hidden=true;
