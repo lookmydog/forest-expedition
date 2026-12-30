@@ -48,3 +48,18 @@ test('result reports distinguish formal XP and AI trial, all four clear keys sur
  const trial=resultReport({phase:'won',profile,stageName:FENRIR_STAGE.name,difficultyName:'困難',bossTrial:true});assert(trial.notes.includes('不發放'));assert(trial.metrics.some(([k,v])=>k==='本次經驗'&&v==='0'));
  assert(DIFFICULTY_IDS.every(d=>sanitizeProfile(profile,'warrior').clears[difficultyKey('fenrir20',d)]));
 });
+
+test('stage20 public entry requires the controlled profile to clear stage19 and unlock the difficulty, even with AI',()=>{
+ const blank={...freshProfile(),level:60,clears:{}},pr={...blank,clears:{permafrost:1}},ally={job:'mage',profile};
+ for(const options of [{official:true},{companions:[ally],mode:'practice'},{companions:[ally],mode:'challenge'}]){
+  assert.throws(()=>createFenrirBossPreview('warrior',blank,()=>.1,{...options,publicEntry:true}),/永凍遺城/);
+  assert.throws(()=>createFenrirBossPreview('warrior',pr,()=>.1,{...options,publicEntry:true,difficulty:'hard'}),/孤狼雪境/);
+  const g=createFenrirBossPreview('warrior',pr,()=>.1,{...options,publicEntry:true});
+  assert.equal(isFenrirOfficial(g),!!options.official);
+  for(const d of DIFFICULTY_IDS){
+   const game=createFenrirBossPreview('warrior',profile,()=>.1,{...options,publicEntry:true,difficulty:d});
+   assert.equal(game.difficulty,d);
+   if(options.companions){const before=JSON.stringify(game.players.map(p=>p.profile));finish(game);assert.equal(JSON.stringify(game.players.map(p=>p.profile)),before);}
+  }
+ }
+});
