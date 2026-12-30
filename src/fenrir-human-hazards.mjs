@@ -73,18 +73,24 @@ function retarget(t,party,counts){
 }
 export function tickTornadoes(e,dt,players=[],strike,flash){
  if(!e||e.fenrirForm!=='human'||e.hp<=0){clearHumanHazards(e);return 0;}
- if(!e.fenrirTornadoes?.length||!Number.isFinite(dt)||dt<=0)return 0;
+ return tickTornadoGroup(e,dt,players,strike,{key:'fenrirTornadoes',cooldownKey:'fenrirTornadoCooldowns',pattern:TORNADO_PATTERN});
+}
+// Identical motion/contact algorithm for regular and team tornadoes, with
+// independent state. The caller controls eligibility and overlap.
+export function tickTornadoGroup(e,dt,players=[],strike,{key,cooldownKey,pattern}){
+ const clear=()=>{delete e[key];delete e[cooldownKey];};
+ if(!e[key]?.length||!Number.isFinite(dt)||dt<=0)return 0;
  let time=dt,loss=0;
- while(time>1e-8&&e.fenrirTornadoes.length){
+ while(time>1e-8&&e[key].length){
   // Substep even in a long frame so a brief crossing is detected and chase
   // speed/contact cooldown remain independent of renderer frame rate.
-  const slice=Math.min(time,.05,Math.max(...e.fenrirTornadoes.map(t=>t.remaining)));
-  if(slice<=1e-8){clearHumanHazards(e);break;}
+  const slice=Math.min(time,.05,Math.max(...e[key].map(t=>t.remaining)));
+  if(slice<=1e-8){clear();break;}
   time-=slice;
   const party=players.filter(live),counts=new Map();
-  for(const t of e.fenrirTornadoes)if(party.some(p=>p.id===t.targetId))counts.set(t.targetId,(counts.get(t.targetId)||0)+1);
+  for(const t of e[key])if(party.some(p=>p.id===t.targetId))counts.set(t.targetId,(counts.get(t.targetId)||0)+1);
   const zones=[];
-  for(const t of e.fenrirTornadoes){
+  for(const t of e[key]){
    const age=Math.min(slice,t.remaining),old={x:t.x,y:t.y},target=retarget(t,party,counts);
    if(target){
     // Small individual pursuit offsets keep the four silhouettes from
@@ -100,23 +106,23 @@ export function tickTornadoes(e,dt,players=[],strike,flash){
    t.age=Math.min(t.total,t.age+age);t.remaining=Math.max(0,t.total-t.age);
    if(t.spawnGrace>0)t.spawnGrace=Math.max(0,t.spawnGrace-age);else zones.push(...sweep(old,t,t.radius));
   }
-  const cooling=(e.fenrirTornadoCooldowns||[]).map(c=>({id:c.id,left:c.left-slice})).filter(c=>c.left>1e-8);
+  const cooling=(e[cooldownKey]||[]).map(c=>({id:c.id,left:c.left-slice})).filter(c=>c.left>1e-8);
   const hitIds=cooling.map(c=>c.id),blocked=new Set(hitIds);
   if(zones.length&&typeof strike==='function'){
    // Exactly ONE authoritative strike over the union, so two simultaneous
    // contacts can strike one player only once. The engine appends all
    // contacted actor IDs (including dodges and summoned allies) to hitIds.
-   const amount=strike(e,zones,TORNADO_PATTERN,{secondary:true,noFx:true,persistent:true,hitIds});
+   const amount=strike(e,zones,pattern,{secondary:true,noFx:true,persistent:true,hitIds});
    if(Number.isFinite(amount)&&amount>0)loss+=amount;
    // Also mark real player contacts for a simple callback which does not
    // mutate hitIds, as used by headless fixtures.
    for(const p of party)if(!blocked.has(p.id)&&!hitIds.includes(p.id)&&zones.some(z=>attackContains(p,z)))hitIds.push(p.id);
    for(const id of new Set(hitIds))if(!blocked.has(id))cooling.push({id,left:TORNADO_HIT_COOLDOWN});
   }
-  e.fenrirTornadoCooldowns=cooling;
-  e.fenrirTornadoes=e.fenrirTornadoes.filter(t=>t.remaining>1e-8);
+  e[cooldownKey]=cooling;
+  e[key]=e[key].filter(t=>t.remaining>1e-8);
  }
- if(!e.fenrirTornadoes.length){delete e.fenrirTornadoCooldowns;delete e.fenrirTornadoes;}
+ if(!e[key]?.length){delete e[cooldownKey];delete e[key];}
  return loss;
 }
 
@@ -150,9 +156,12 @@ export function tickIcePull(e,q,dt,players=[],move,speed){
 // AI can avoid both the live current circle and a short extrapolation of
 // its measured velocity. Rendering reads the actual circles directly.
 export function humanHazardDanger(e){
- return (e?.fenrirTornadoes||[]).flatMap(t=>{
-  const next=point(t.x+(t.vx||0)*.28,t.y+(t.vy||0)*.28,0),zones=sweep(t,next,t.radius);
-  return zones.map((z,i)=>({z,t:i===0?.28:0}));
+ return tornadoDanger(e?.fenrirTornadoes);
+}
+export function tornadoDanger(tornadoes,lookAhead=.28){
+ return (tornadoes||[]).flatMap(t=>{
+  const next=point(t.x+(t.vx||0)*lookAhead,t.y+(t.vy||0)*lookAhead,0),zones=sweep(t,next,t.radius);
+  return zones.map((z,i)=>({z,t:i===0?lookAhead:0}));
  });
 }
 export function clearHumanHazards(e){

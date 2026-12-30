@@ -1,6 +1,5 @@
 import {iceCoverShelters,FENRIR_ICE_DROP} from './fenrir-ice-cover.mjs';
 import {PULL_PATTERN,TORNADO_PATTERN} from './fenrir-human-hazards.mjs';
-import {TEAM_HUNT,TEAM_FROST} from './fenrir-team-pressure.mjs';
 import {fenrirHumanSmoothPose} from './fenrir-human-smooth.mjs';
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
@@ -120,9 +119,10 @@ export class FenrirBossArt {
   }
  }
  private tornadoArt(g:G,e:any,time:number){
-  for(const t of e.fenrirTornadoes||[]){
-   const r=t.radius,alpha=Math.min(1,.78+t.age/.16,t.remaining/.25);
+  for(const t of [...(e.fenrirTornadoes||[]),...(e.teamTornadoes||[])]){
+   const r=t.radius,alpha=Math.min(t.id?.startsWith('team-')?.80:1,.78+t.age/.16,t.remaining/.25);
    // Full funnel sprite; its narrow foot stays at the real collision centre.
+   if(t.id?.startsWith('team-'))this.ink(3,Math.floor(time*12)%FENRIR_INK_FRAMES,t.x,t.y,r*2,r*2,.24*alpha,0,0xbfeaf8,1.18);
    const frame=(Math.floor(t.age*16)+(t.id?.endsWith('-1')?4:0))%8;
    this.paint('fenrir-tornado-loop',frame,t.x,t.y-r*1.38,r*2.34,r*3.05,alpha,0,1.38);
    // Individual ice chips orbit inside the painted funnel.
@@ -149,11 +149,10 @@ export class FenrirBossArt {
   }
   this.ink(3,n,q.x,q.y,r*.45+r*.25*p,r*.45+r*.25*p,.48,0,0x8bd7ef,1.23);
  }
- warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true||q.biteLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);for(const r of e.teamWarnings||[])drawZone(g,r,1-r.remaining/r.total,r.locked);for(const b of e.iceCover?.blocks||[])if(!b.landed)drawZone(g,b,1-b.remaining/b.total,true);}
+ warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true||q.biteLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);for(const b of e.iceCover?.blocks||[])if(!b.landed)drawZone(g,b,1-b.remaining/b.total,true);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
   this.coverArt(g,e,time);this.tornadoArt(g,e,time);this.pullArt(g,e,time);
-  for(const field of e.teamFrostFields||[]){const n=Math.floor(time*10)%FENRIR_INK_FRAMES,r=field.radius,alpha=Math.min(.76,.25+field.remaining/field.total*.47);this.ink(3,n,field.x,field.y,r*1.92,r*1.92,alpha,0,0x9edbf4,1.19);g.lineStyle(2,0x8bd9ef,alpha).strokeCircle(field.x,field.y,r);}
   if(e.fenrirForm==='human'){
    if(e.fenrirAfterimage)this.paint('fenrir-boss-human',8,e.fenrirAfterimage.x,e.fenrirAfterimage.y-28,124,124,cap(e.fenrirAfterimage.ttl),0,1.9,0xaad6ed);
    const pose=fenrirHumanSmoothPose(e,window.matchMedia('(prefers-reduced-motion: reduce)').matches),i=fenrirHumanPose(e,time),cast=e.fenrirCast,q=e.telegraph,d=e.fenrirDash||e.fenrirReactiveDodge;
@@ -241,8 +240,6 @@ export class FenrirBossArt {
   if(pattern===FENRIR_ICE_DROP){this.paint('frost-ink-effects',3,f.x,f.y-f.radius*.16,f.radius*2,f.radius*2,a,0,1.25,0xd2f1ff);return;}
   if(pattern===TORNADO_PATTERN){this.ink(3,n,f.x,f.y,f.radius*1.8,f.radius*1.8,a*.70,0,0x91d5ef,1.23);return;}
   if(pattern===PULL_PATTERN){this.paint('frost-ink-effects',3,f.x,f.y-f.radius*.13,f.radius*2,f.radius*2,a,0,1.25,0xe1f7ff);this.ink(3,n,f.x,f.y,f.radius*1.94,f.radius*1.94,a*.74,0,0x7fc3e9,1.23);return;}
-  if(pattern===TEAM_HUNT){this.humanImpact(f,5,p);return;}
-  if(pattern===TEAM_FROST)return;
   if(pattern===FENRIR_ROCK){
    if(f.airborne){const x=f.fromX+(f.x-f.fromX)*p,y=f.fromY+(f.y-f.fromY)*p-Math.sin(Math.PI*p)*38;
     // Retain a solid, tumbling ice-coated fragment throughout flight;

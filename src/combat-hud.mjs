@@ -55,7 +55,7 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(showWarning&&e.fenrirBoss&&e.iceCover?.blocks?.some(b=>!b.landed))action+=(action?' · ':'')+'巨冰落墜 '+(e.iceCover.blocks.filter(b=>b.landed).length)+'/2 · '+(e.iceCover.side===-1?'左':'右')+'側冰息準備';
  else if(showWarning&&e.fenrirBoss&&e.iceCover?.ready)action+=(action?' · ':'')+'冰塊後方可躲避冰息';
  if(e.fenrirBoss&&e.fenrirTornadoes?.length)action+=(action?' · ':'')+'冰龍捲 '+e.fenrirTornadoes.length+' 道';
- if(showWarning&&e.fenrirBoss&&e.teamWarnings?.length)action+=(action?' · ':'')+'寒獵追封 '+e.teamWarnings.length+' 人';
+ if(e.fenrirBoss&&e.teamTornadoes?.length)action+=(action?' · ':'')+'寒獵追封・巨型冰龍捲 '+e.teamTornadoes.length+' 道';
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(e.fenrirBoss&&e.fenrirForm==='wolf'?' · 物防/魔防 +50%':'')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){

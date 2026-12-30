@@ -186,6 +186,8 @@ export function trialAiCommand(g,p,tools){
   if(q.remaining<.62&&tools.wait(g,p,'dash')===0)return aim('dash',p,escape,vec(p,escape));
   return vec(p,escape);
  }
+ const giantChaser=e.teamTornadoes?.find(t=>t.targetId===p.id&&dist(p,t)<t.radius+65);
+ if(giantChaser&&!unsafe){const escape=at(giantChaser,angle(giantChaser,p),giantChaser.radius+100);return vec(p,safeStep(g,p,e,imminent,escape));}
  if(unsafe){
   // For a shield–moon pair, a healthy warrior may deliberately time a real
   // guard instead of fleeing early. The engine rewards only an actual hit.
@@ -201,18 +203,6 @@ export function trialAiCommand(g,p,tools){
   if(urgent&&tools.wait(g,p,'dash')===0&&p.inv<.09)return aim('dash',p,dashTo,vec(p,dashTo));
   const escape=escapeSkill(g,p,e,slots,imminent,to);if(escape&&p.inv<.09)return escape;
   return vec(p,to);
- }
- if(teamChallenge(g)){
-  const mark=e.teamWarnings?.find(z=>z.targetId===p.id);
-  if(mark){
-   // Realistic cautious teammate: while THEIR visibly tracked mark is active,
-   // finish moving out, keep facing the encounter, and don't resume a skill
-   // rotation until the mark resolves. Other teammates can exploit this gap.
-   if(!mark.locked)return vec(p,safeStep(g,p,e,[...imminent,{z:mark,t:mark.remaining}],desired));
-   // Already outside the locked region: stay there instead of stepping back
-   // into it for a melee skill, preserving mana and normal cooldowns.
-   return idle;
-  }
  }
  if(p.rescueCast)return idle;
  if(g.party&&lead.hp<=0&&(lead.rescues||0)<RESCUE_LIMIT&&!g.players.some(a=>a!==p&&a.rescueCast?.target===lead.id)){
