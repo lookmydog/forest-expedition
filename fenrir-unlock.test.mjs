@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {freshProfile,sanitizeProfile,withRosterUnlocks,createGame,addPlayer} from './src/engine.mjs';
 import {fenrirPactEligible,beginFenrirPact,completeFenrirPact,fenrirIsUnlocked,fenrirPactPending,FENRIR_VICTORY_DIALOGUE} from './src/fenrir-unlock.mjs';
 import {makeBackup,parseBackup} from './src/save.mjs';
-const clear={...freshProfile(),clears:{permafrost:1}};
-const win={fenrirBossPreview:true,phase:'won',players:[{hp:20}]};
+const clear={...freshProfile(),clears:{permafrost:1,fenrir20:1}};
+const win={fenrirBossPreview:true,fenrirOfficial:true,difficulty:'normal',phase:'won',players:[{hp:20}]};
 test('chapter four victory only, not practice and not fixture',()=>{
  assert.equal(fenrirPactEligible(win,clear),true);
  for(const g of [{...win,fenrirDevFixture:true},{...win,phase:'lost'},{...win,party:true,trialMode:'practice'},{...win,players:[{hp:0}]}])assert.equal(fenrirPactEligible(g,clear),false);
  assert.equal(fenrirPactEligible(win,freshProfile()),false);
- assert.equal(fenrirPactEligible({...win,party:true,trialMode:'challenge'},clear),true);
+ assert.equal(fenrirPactEligible({...win,party:true,trialMode:'challenge'},clear),false);
+ assert.equal(fenrirPactEligible({...win,fenrirOfficial:false},clear),false);
 });
 test('pact persists pending, is claimed once and shares roster',()=>{
  const pending=beginFenrirPact(win,clear,{warrior:clear});assert.ok(pending.fenrirPactPending);assert.equal(fenrirIsUnlocked({warrior:pending}),false);

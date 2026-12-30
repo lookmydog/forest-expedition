@@ -1,3 +1,4 @@
+import {FENRIR_STAGE,fenrirStageReason,fenrirStageHP,fenrirStageDamage,fenrirStageXP,isFenrirOfficial,fenrirClearKey} from './fenrir-stage20.mjs';
 import {FENRIR_TORNADO, FENRIR_TORNADO_TYPE,makeFenrirTornado,tickFenrirTornado,fenrirTornadoTarget} from './fenrir-tornado.mjs';
 import {fenrirIsUnlocked,beginFenrirPact} from './fenrir-unlock.mjs';
 import {CHAPTER_FOUR_STAGES,CHAPTER_FOUR_CARDS,CHAPTER_FOUR_HP,CHAPTER_FOUR_XP,CHAPTER_FOUR_BOSS_HP,CHAPTER_FOUR_REWARDS,chapterFourStage} from './chapter-four.mjs';
@@ -198,7 +199,7 @@ export function sanitizeProfile(v,job,{legacyPointLedger=false}={}){
  p.foxUnlocked=v.foxUnlocked===true;p.catUnlocked=v.catUnlocked===true;p.flowerUnlocked=v.flowerUnlocked===true;p.summonerUnlocked=v.summonerUnlocked===true;p.fenrirUnlocked=v.fenrirUnlocked===true;p.fenrirPactSeen=p.fenrirUnlocked&&v.fenrirPactSeen===true;p.fenrirPactPending=!p.fenrirUnlocked&&v.fenrirPactPending===true;
  p.endgame=sanitizeEndgame(v.endgame);p.specialty=job?specialtyAllowed(p,job,v.specialty)?v.specialty:'none':specIds.includes(v.specialty)&&p.level>=4&&(!Object.values(HIDDEN_SPECIALTIES).some(q=>q.id===v.specialty)||hiddenSpecialtyUnlocked(p))?v.specialty:'none';
  p.materials=clamp(Math.floor(num(v.materials)),0,999999);
- for(const stage of stages)for(const difficulty of DIFFICULTY_IDS){const key=difficultyKey(stage.id,difficulty);const count=clamp(Math.floor(num(v.clears?.[key])),0,999999);if(count)p.clears[key]=count;const best=num(v.best?.[key]);if(best>0)p.best[key]=clamp(best,1,999999);const rc=num(v.bestRC?.[key]);if(rc>0)p.bestRC[key]=clamp(rc,1,999999)}
+ for(const stage of [...stages,FENRIR_STAGE])for(const difficulty of DIFFICULTY_IDS){const key=difficultyKey(stage.id,difficulty);const count=clamp(Math.floor(num(v.clears?.[key])),0,999999);if(count)p.clears[key]=count;const best=num(v.best?.[key]);if(best>0)p.best[key]=clamp(best,1,999999);const rc=num(v.bestRC?.[key]);if(rc>0)p.bestRC[key]=clamp(rc,1,999999)}
  // MVP2 wins belong to the original forest; keep its unlock without losing progress.
  if(!v.clears&&p.wins)p.clears.forest=p.wins;
  if(hasAnyClear(p,'shrine'))p.foxUnlocked=true;
@@ -251,7 +252,7 @@ export function catIsUnlocked(profiles){return Object.values(profiles||{}).some(
 export function flowerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.flowerUnlocked===true||hasAnyClear(p,'bloom'))}
 export function summonerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.summonerUnlocked===true||hasAnyClear(p,'rose'))}
 export function withRosterUnlocks(profile,profiles){const all={...profiles,current:profile};return {...profile,runeLetters:cleanLetters(Object.values(all).map(p=>p?.runeLetters||'').join('')),foxUnlocked:foxIsUnlocked(all),catUnlocked:catIsUnlocked(all),flowerUnlocked:flowerIsUnlocked(all),summonerUnlocked:summonerIsUnlocked(all),fenrirUnlocked:fenrirIsUnlocked(all)}}
-export function stageAvailable(profile,stageId,hard=false,rosterAccess=[]){if(typeof hard==='string')return !difficultyReason(profile,stageId,hard,stages,rosterAccess);const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
+export function stageAvailable(profile,stageId,hard=false,rosterAccess=[]){if(stageId===FENRIR_STAGE.id)return !fenrirStageReason(profile,hard);if(typeof hard==='string')return !difficultyReason(profile,stageId,hard,stages,rosterAccess);const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
 export const doorCount=roll=>roll<.60?1:roll<.85?2:3;
 export const createGame=(stageId='forest',hard=false,expedition=false,random=Math.random,options={})=>{
  const endgameMode=expedition&&['rush','abyss','bloomRush'].includes(options.mode)?options.mode:'',advanced=!!expedition&&!!options.advanced;
@@ -270,7 +271,9 @@ export const createGame=(stageId='forest',hard=false,expedition=false,random=Mat
 
 export function createFenrirBossPreview(job='warrior',profile={level:60},random=Math.random,options={}){
  const roster=trialRoster(job,options.companions),party=roster.length>0,trialMode=options.mode==='challenge'?'challenge':'practice';
- const g=createGame('frost',false,true,random,{advanced:true,party,partyKit:party,partyLinks:party});g.fenrirBossPreview=true;g.combatFocus=true;g.wave=g.totalWaves=1;g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.terrain=null;g.walls=[];g.room={type:'normal',name:'孤狼雪境',variant:0,openArena:true};g.rooms=['孤狼雪境'];g.trialMode=trialMode;g.trialBossHP=trialBossHp(trialMode,roster.length+1);g.trialStats={};g.hostId='solo';g.enemies=[makeFenrirBoss(g.trialBossHP)];g.fenrirIntro=true;const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;for(const [i,entry] of roster.entries()){const q=addPlayer(g,'trial-ai-'+entry.job,entry.job,entry.profile);q.trialAI=true;q.x=480+(i%2===0?-1:1)*(i===2?115:82);q.y=510-(i===2?55:0);}return g;
+ const tier=difficultyId(options.difficulty),official=options.official===true&&!party&&!options.devFixture;
+ if(official&&fenrirStageReason(profile,tier))throw Error(fenrirStageReason(profile,tier));
+ const g=createGame('frost',tier!=='normal',true,random,{advanced:true,party,partyKit:party,partyLinks:party,difficulty:tier});g.fenrirBossPreview=true;g.fenrirOfficial=official;g.combatFocus=true;g.wave=g.totalWaves=1;g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.terrain=null;g.walls=[];g.room={type:'normal',name:'孤狼雪境',variant:0,openArena:true};g.rooms=['孤狼雪境'];g.trialMode=trialMode;g.trialBossHP=fenrirStageHP(trialBossHp(trialMode,roster.length+1),tier);g.trialStats={};g.hostId='solo';g.enemies=[makeFenrirBoss(g.trialBossHP)];g.fenrirIntro=true;const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;for(const [i,entry] of roster.entries()){const q=addPlayer(g,'trial-ai-'+entry.job,entry.job,entry.profile);q.trialAI=true;q.x=480+(i%2===0?-1:1)*(i===2?115:82);q.y=510-(i===2?55:0);}return g;
 }
 // An independent Chapter 4 mob-only room: no boss, progression, XP, loot or save.
 export function createIceMobPreview(stage=16,job='warrior',profile={level:60},random=Math.random){
@@ -280,14 +283,15 @@ export function createIceMobPreview(stage=16,job='warrior',profile={level:60},ra
 }
 export function nextStoryStage(g,p){
  if(!g?.expedition||g.fenrirBossPreview||g.iceMobPreview||g.training||g.endgameMode||g.phase!=='won'||!p||p.hp<=0)return null;
- const next=stages[stages.findIndex(s=>s.id===g.stage)+1];if(!next)return null;
+ const next=g.stage==='permafrost'?FENRIR_STAGE:stages[stages.findIndex(s=>s.id===g.stage)+1];if(!next)return null;
  const difficulty=difficultyId(g.difficulty??g.hard);
- const reason=difficultyReason(p.profile,next.id,difficulty,stages,g.rosterAccess);
+ const reason=next.id===FENRIR_STAGE.id?fenrirStageReason(p.profile,difficulty):difficultyReason(p.profile,next.id,difficulty,stages,g.rosterAccess);
  return {stage:next,difficulty,reason};
 }
 export function continueStory(g,id,random=Math.random,options={}){
  const old=g?.players?.find(p=>p.id===id),next=nextStoryStage(g,old);
  if(!next||next.reason||g.players.length!==1)return null;
+ if(next.stage.id===FENRIR_STAGE.id)return createFenrirBossPreview(old.job,old.profile,random,{official:true,difficulty:next.difficulty});
  const fresh=createGame(next.stage.id,next.difficulty!=='normal',true,random,{advanced:true,variation:true,difficulty:next.difficulty,graph:!!g.graph,combatFocus:options.combatFocus===true||g.combatFocus===true,rosterAccess:g.rosterAccess});
  const p=addPlayer(fresh,id,old.job,old.profile);
  p.hp=clamp(!balanced(old)&&balanced(p)?Math.round(old.hp/old.maxHp*p.maxHp):old.hp,1,p.maxHp);p.mp=clamp(!balanced(old)&&balanced(p)?Math.round(old.mp/old.maxMp*p.maxMp):old.mp,0,p.maxMp);p.potions=old.potions;p.foxPower=old.foxPower;if(p.job==='summoner'&&balanced(old)===balanced(p)){p.summons=structuredClone(summonActors(old));p.summonSerial=old.summonSerial||0;repositionSummons(p,fresh.walls);}
@@ -295,7 +299,7 @@ export function continueStory(g,id,random=Math.random,options={}){
  return fresh;
 }
 const difficultyHP=g=>balanced(g)&&g.tiered?STORY_HP[g.difficulty]:g.tiered?difficultyInfo(g.difficulty).hp:g.hard?(g.expedition?1.65:1.55):1;
-const difficultyDamage=g=>balanced(g)&&g.tiered?STORY_DAMAGE[g.difficulty]*stageDamage(stages.findIndex(s=>s.id===g.stage)):g.tiered?difficultyInfo(g.difficulty).damage:g.hard?(g.expedition?1.42:1.25):1;
+const difficultyDamage=g=>g.fenrirBossPreview?fenrirStageDamage(g.difficulty):balanced(g)&&g.tiered?STORY_DAMAGE[g.difficulty]*stageDamage(stages.findIndex(s=>s.id===g.stage)):g.tiered?difficultyInfo(g.difficulty).damage:g.hard?(g.expedition?1.42:1.25):1;
 const bossHpFloor=(g,e)=>chapter4Boss(g.stage,e)?0:e.fenrirBoss?fenrirHpFloor(e):g.expedition&&e.kind==='boss'&&!e.mushroomChild?(e.phase2?(chapterThirdPhase(g,e)||g.tiered&&g.difficulty==='abyss')&&!e.phase3?Math.ceil(e.maxHp*.21):0:Math.ceil(e.maxHp*.47)):0;
 export const upgradeCost=item=>12+item.rarity*5+item.rank*9;
 export function setCount(p){return slots.filter(slot=>p.profile.inventory.some(i=>i.id===p.profile.equipped[slot]&&i.set===p.job)).length}
@@ -1961,7 +1965,12 @@ if(kind==='warriorRend'){
   flash('flowerChargeLand',result.x,result.y,result.tier===2?FLOWER_CHARGE.burstRadius:0,p.id,{ttl:.72,tier:result.tier,healed:result.recipients.length,basicAttack:true,job:p.job});
  }
  if(!g.players.some(p=>p.hp>0)){g.phase='lost';return g;}
- if(g.fenrirBossPreview||g.iceMobPreview){if(!g.enemies.length){g.phase='won';if(g.fenrirBossPreview){const p=g.players[0];g.fenrirPactPending=!!beginFenrirPact(g,p.profile,{current:p.profile});}}return g;}
+ if(g.fenrirBossPreview||g.iceMobPreview){if(!g.enemies.length){g.phase='won';if(isFenrirOfficial(g)&&g.players[0].hp>0&&!g.fenrirRewardGranted){const p=g.players[0],pr=p.profile,key=fenrirClearKey(g.difficulty);
+   // Only a successful, living solo player receives the one arena reward.
+   g.fenrirRewardGranted=true;g.fenrirEarnedXP=pr.level<MAX_LEVEL?fenrirStageXP(g.difficulty):0;pr.kills++;pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));
+   pr.xp+=g.fenrirEarnedXP;while(pr.level<MAX_LEVEL&&pr.xp>=xpNeed(pr.level)){pr.xp-=xpNeed(pr.level);pr.level++;reconcileSkillPoints(pr,p.job);stats(p);}if(pr.level===MAX_LEVEL)pr.xp=Math.min(pr.xp,xpNeed(MAX_LEVEL)-1);
+   const pending=beginFenrirPact(g,pr,{current:pr});if(pending){p.profile=pending;g.fenrirPactPending=true;}
+  }}return g;}
  if(g.fenrirLab){g.labCleared=!g.enemies.length;return g;}
  if(g.training){if(!g.enemies.length)g.phase='won';return g;}
  if(objectiveInProgress(g)){const stage=stages.find(s=>s.id===g.stage),outcome=advanceObjective(g,g.players[0],stage,stages.indexOf(stage),difficultyHP(g),dt);if(outcome)finishObjective(g,g.players[0],outcome);return g;}
