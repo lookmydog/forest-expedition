@@ -28,11 +28,19 @@ export function selectTeamPrimary(g,e,current,dt){
   e.teamWolfFocusAt=g.time+1.25;e.teamFocusId=next.id;countTarget(g,e,next);return next;
  }
  if(e.fenrirForm!=='human'||g.time<(e.teamPursuitAt||0))return current;
- const candidate=alive(g).filter(p=>p.id!==current?.id).sort((a,b)=>score(g,e,b)-score(g,e,a))[0];
+ const party=alive(g),large=party.length>=3;
+ // Prefer recent actual HP loss and ranged exposure, not a hard-coded mage
+ // target. A short repeat penalty gives teammates time to re-engage.
+ const oldest=e.teamBurstSamples?.[0],elapsed=Math.max(.4,g.time-(oldest?.at??g.time));
+ const danger=p=>{const recent=oldest?.damageById?Math.max(0,damageOf(g,p)-(oldest.damageById[p.id]||0))/elapsed:0;
+  const v=score(g,e,p)+(large?recent*.60:0);return large&&p.id===e.teamFocusId?v*.72:v;};
+ const candidate=party.filter(p=>large||p.id!==current?.id).sort((a,b)=>danger(b)-danger(a))[0];
  if(!candidate||score(g,e,candidate)<8)return current;
- // Keep the original tank aggro for most casts. A deliberate hunting sweep
- // can instead seek a high-DPS/ranged opponent once per four seconds.
- e.teamPursuitAt=g.time+4.5;e.teamFocusId=candidate.id;countTarget(g,e,candidate);return candidate;
+ e.teamPursuitAt=g.time+(party.length>=4?2.8:large?3.5:4.5);e.teamFocusId=candidate.id;countTarget(g,e,candidate);
+ // Insert one pursuit between scheduled attacks at most. This is a fully
+ // warned existing move (not extra damage or continuous invulnerability).
+ if(large&&e.fenrirCycle>0&&e.fenrirCycle>(e.teamHumanHuntCycle??-1)&&dist(e,candidate)>190)e.teamHumanHuntDue=candidate.id;
+ return candidate;
 }
 export function selectTeamContinuation(g,e,current,pattern,segment){
  if(!teamChallenge(g)||alive(g).length<2)return current;
@@ -40,7 +48,7 @@ export function selectTeamContinuation(g,e,current,pattern,segment){
  if(!allowed.includes(pattern))return current;
  const q=orderTargets(g,e,[current?.id])[0];if(!q)return current;
  e.targetId=q.id;e.teamFocusId=q.id;countTarget(g,e,q);
- if(e.fenrirForm==='human')e.fenrirComboOrigin={x:q.x,y:q.y};
+ if(e.fenrirForm==='human'){e.fenrirComboOrigin={x:q.x,y:q.y};e.fenrirComboRetargeted=e.fenrirTeamWolfSize>=3;}
  return q;
 }
 // Require a safe end position for every living player when adding a new
@@ -75,7 +83,7 @@ function addPressure(g,e,flash){
  if(!queue.length)return;
  e.teamWarnings=queue;
  // More active threats for a larger party, fixed minimum between waves.
- e.teamPressureAt=g.time+(party.length===2?2.9:party.length===3?2.45:2.20);
+ e.teamPressureAt=g.time+(e.fenrirForm==='human'&&party.length>=3?(party.length>=4?1.65:2.05):party.length===2?2.9:party.length===3?2.45:2.20);
  e.teamHuntWaves=(e.teamHuntWaves||0)+1;g.trialHuntWaves=(g.trialHuntWaves||0)+1;
  flash('combo',e.x,e.y-28,0,e.id,{ttl:.7,text:TEAM_HUNT});
 }
@@ -91,12 +99,12 @@ export function sampleTeamBurst(g,e){
  if(g.time<(e.teamBurstSampleAt||0))return false;
  e.teamBurstSampleAt=g.time+.22;
  const sum=g.players.reduce((n,p)=>n+damageOf(g,p),0)+(g.trialStats?.unassigned?.damage||0);
- const samples=e.teamBurstSamples??=[];samples.push({at:g.time,sum});
+ const samples=e.teamBurstSamples??=[];samples.push({at:g.time,sum,...(e.fenrirForm==='human'&&alive(g).length>=3?{damageById:Object.fromEntries(g.players.map(p=>[p.id,damageOf(g,p)]))}:{})});
  while(samples.length>1&&samples[1].at<=g.time-2)samples.shift();
  if(samples.length<2||g.time-samples[0].at<1.55||g.time<(e.teamBurstCooldown||0)||e.teamBurstCounterDue||e.fenrirGuard||e.fenrirGuardDue)return false;
- const delta=sum-samples[0].sum,limit=e.maxHp*(e.fenrirForm==='wolf'?.032:.038);
+ const delta=sum-samples[0].sum,limit=e.maxHp*(e.fenrirForm==='wolf'?.032:alive(g).length>=3?.029:.038);
  if(delta<limit)return false;
- e.teamBurstCooldown=g.time+(alive(g).length>=4?6.8:7.5);e.teamBurstCount=(e.teamBurstCount||0)+1;g.trialBurstCounters=(g.trialBurstCounters||0)+1;
+ e.teamBurstCooldown=g.time+(e.fenrirForm==='human'&&alive(g).length>=3?5.2:alive(g).length>=4?6.8:7.5);e.teamBurstCount=(e.teamBurstCount||0)+1;g.trialBurstCounters=(g.trialBurstCounters||0)+1;
  if(e.fenrirForm==='wolf')e.fenrirGuardDue=true;
  else e.teamBurstCounterDue=true;
  return true;

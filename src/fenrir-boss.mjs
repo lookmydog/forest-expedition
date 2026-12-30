@@ -47,13 +47,14 @@ export function tryFenrirReactiveDodge(e,attacker){
  // Opening damage is always honored, but can arm a future neutral window.
  e.fenrirReactivePressure=2.4;
  if(!(e.fenrirReactiveWindow>0)||e.fenrirReactiveCooldown>1e-8||e.recovery>0||e.telegraph||e.fenrirCast||e.fenrirDash)return false;
- const a=angle(attacker,e),from={x:e.x,y:e.y};
- const sides=[-1,1].map(sign=>point(e.x-Math.sin(a)*108*sign,e.y+Math.cos(a)*108*sign));
+ const team=e.fenrirTeamWolfSize>=3,a=angle(attacker,e),from={x:e.x,y:e.y},travel=team?165:108;
+ const sides=[-1,1].map(sign=>point(e.x-Math.sin(a)*travel*sign,e.y+Math.cos(a)*travel*sign));
  const distance=p=>Math.hypot(p.x-from.x,p.y-from.y);
  const to=sides.sort((a,b)=>distance(b)-distance(a))[0];
  if(distance(to)<40)return false;
- e.fenrirReactiveWindow=0;e.fenrirReactivePressure=0;e.fenrirReactiveCooldown=FENRIR_REACTIVE_COOLDOWN;
- e.fenrirAfterimage={...from,ttl:fenrirHumanTime(.65)};e.fenrirReactiveDodge={from,to,age:0,total:FENRIR_REACTIVE_SLIDE};
+ e.fenrirReactiveWindow=0;e.fenrirReactivePressure=0;e.fenrirReactiveCooldown=team?5.4:FENRIR_REACTIVE_COOLDOWN;
+ e.fenrirReactiveCount=(e.fenrirReactiveCount||0)+1;
+ e.fenrirAfterimage={...from,ttl:fenrirHumanTime(.65)};e.fenrirReactiveDodge={from,to,age:0,total:team?.26:FENRIR_REACTIVE_SLIDE,...(team&&attacker.id?{targetId:attacker.id}:{})};
  return true;
 }
 // Enemy defense is a normalized effective-defense rating: 1.0 in human
@@ -230,7 +231,7 @@ function humanExtraWarning(e,pattern,t,segment=0,plan=null){
 // modifier. A clean single close-range attack replaces it, then the boss
 // gives its ordinary opening before resuming the scheduled rotation.
 const comboEscaped=(e,t)=>e.fenrirForm==='human'&&e.fenrirComboOrigin&&
- !(e.fenrirComboBreakCooldown>1e-8)&&Math.hypot(t.x-e.fenrirComboOrigin.x,t.y-e.fenrirComboOrigin.y)>=FENRIR_COMBO_ESCAPE;
+ !(e.fenrirComboBreakCooldown>1e-8)&&(e.fenrirTeamWolfSize>=3&&e.fenrirComboRetargeted||Math.hypot(t.x-e.fenrirComboOrigin.x,t.y-e.fenrirComboOrigin.y)>=(e.fenrirTeamWolfSize>=3?78:FENRIR_COMBO_ESCAPE));
 function zoneCanReach(t,z){
  // Treat a margin at both annular edges as still potentially reachable.
  return attackContains(t,{...z,inner:z.inner?Math.max(0,z.inner-FENRIR_COMBO_MARGIN):z.inner},FENRIR_COMBO_MARGIN);
@@ -239,7 +240,7 @@ const warningCanReach=(t,q)=>[q,...(q.extra||[])].some(z=>zoneCanReach(t,z));
 function breakHumanCombo(e,t,from){
  if(!comboEscaped(e,t))return false;
  delete e.telegraph;delete e.fenrirCast;delete e.fenrirDash;
- e.fenrirComboBreakCooldown=FENRIR_COMBO_BREAK_COOLDOWN;
+ e.fenrirComboBreakCooldown=e.fenrirTeamWolfSize>=3?2.5:FENRIR_COMBO_BREAK_COOLDOWN;delete e.fenrirComboRetargeted;
  e.fenrirComboBreakCount=(e.fenrirComboBreakCount||0)+1;
  e.fenrirFarTime=0;e.fenrirHuntCooldown=Math.max(e.fenrirHuntCooldown||0,1.4);
  const d=Math.hypot(t.x-e.x,t.y-e.y);
@@ -381,7 +382,7 @@ export const fenrirHumanRecoveryTime=seconds=>Math.max(.32,fenrirHumanTime(secon
 function humanRecovery(e,seconds){e.fenrirRecoveryTotal=fenrirHumanRecoveryTime(seconds);e.recovery=e.fenrirRecoveryTotal;e.cd=e.recovery;}
 function start(e,t,random){
  const wolf=e.fenrirForm==='wolf',scheduled=wolf?e.fenrirCycle%FENRIR_WOLF.length:humanPattern(e);
- let i=scheduled,pursuit=false;
+ let i=scheduled,pursuit=false,teamHunt=false;
  // In the live rotation the preceding attack has already created cover.
  // A restored/forced side-breath state must first publish both ice drops.
  if(wolf&&i===3&&!iceCoverReady(e)){
@@ -389,11 +390,17 @@ function start(e,t,random){
   e.cd=.06;return;
  }
  if(!wolf&&e.teamBurstCounterDue){
-  delete e.teamBurstCounterDue;
+  delete e.teamBurstCounterDue;delete e.teamHumanHuntDue;
   // This is an existing, fully warned counterattack. It does not extend the
   // reactive invulnerability window or erase the following scheduled move.
   i=humanFar(e,t)?11:3;pursuit=true;
   e.fenrirHuntCooldown=Math.max(e.fenrirHuntCooldown||0,2);
+ }else if(!wolf&&e.teamHumanHuntDue){
+  const due=e.teamHumanHuntDue;delete e.teamHumanHuntDue;
+  if(e.fenrirTeamWolfSize>=3&&t.id===due&&e.fenrirCycle>0&&e.fenrirCycle>(e.teamHumanHuntCycle??-1)&&Math.hypot(t.x-e.x,t.y-e.y)>180){
+   teamHunt=pursuit=true;e.teamHumanHuntCycle=e.fenrirCycle;e.teamHumanHuntCount=(e.teamHumanHuntCount||0)+1;
+   i=e.teamHumanHuntCount%2===1?0:3;e.fenrirHuntCooldown=Math.max(e.fenrirHuntCooldown||0,2.7);e.fenrirFarTime=0;
+  }
  }else if(!wolf&&pursuitReady(e)&&humanFar(e,t)){
   // A priority attack never erases the next authored move. A shared
   // cooldown prevents indefinite pursuit loops and close-range punishment.
@@ -415,12 +422,12 @@ function start(e,t,random){
    if(travel>0){e.fenrirAfterimage={x:e.x,y:e.y,ttl:fenrirHumanTime(.65)};Object.assign(e,point(e.x+Math.cos(a)*travel,e.y+Math.sin(a)*travel));}
    e.fenrirFarTime=0;
   }
-  e.fenrirComboOrigin={x:t.x,y:t.y};
+  e.fenrirComboOrigin={x:t.x,y:t.y};delete e.fenrirComboRetargeted;
   humanCastPosition(e,t,i);
-  if(i===0){dashWarning(e,t,0,t.x>=e.x?1:-1,pursuit);return;}
+  if(i===0){dashWarning(e,t,0,t.x>=e.x?1:-1,pursuit);if(teamHunt)e.telegraph.teamHunt=true;return;}
   if(i===1){warning(e,pattern,tornadoSpawnZones(e,t),.86,{tornadoSpawn:true});return;}
   if(i===2){warning(e,pattern,[sector({x:e.x,y:e.y},t,245,Math.PI*75/180)],1.03);return;}
-  if(i===3){const to=backstabTo(e,t);if(!pursuit){e.fenrirAfterimage={x:e.x,y:e.y,ttl:fenrirHumanTime(.8)};Object.assign(e,to);}warning(e,pattern,[circle(to.x,to.y,88)],.86,{pursuit,pursuitLocked:false});return;}
+  if(i===3){const to=backstabTo(e,t);if(!pursuit){e.fenrirAfterimage={x:e.x,y:e.y,ttl:fenrirHumanTime(.8)};Object.assign(e,to);}warning(e,pattern,[circle(to.x,to.y,88)],.86,{pursuit,pursuitLocked:false,...(teamHunt?{teamHunt:true}:{})});return;}
   if(i>=5){humanExtraWarning(e,pattern,t);if(pursuit){e.telegraph.pursuit=true;e.telegraph.pursuitLocked=true;}return;}
   warning(e,pattern,[sector({x:e.x,y:e.y},t,175,Math.PI*.40)],.9);return;
  }
@@ -448,7 +455,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
  for(const k of ['hit','attackPose','stagger','armor','frozen','slow','foxVulnerable','interruptLock'])e[k]=Math.max(0,(e[k]||0)-dt);e.fenrirSiphon=Math.max(0,(e.fenrirSiphon||0)-dt);
  if(e.fenrirForm==='human'){e.fenrirFarTime=humanFar(e,target)?Math.min(FENRIR_HUNT_DELAY,(e.fenrirFarTime||0)+dt):0;e.fenrirHuntCooldown=Math.max(0,(e.fenrirHuntCooldown||0)-dt);e.fenrirCounterCooldown=Math.max(0,(e.fenrirCounterCooldown||0)-dt);e.fenrirReactiveCooldown=Math.max(0,(e.fenrirReactiveCooldown||0)-dt);e.fenrirReactivePressure=Math.max(0,(e.fenrirReactivePressure||0)-dt);e.fenrirComboBreakCooldown=Math.max(0,(e.fenrirComboBreakCooldown||0)-dt);}
  if(e.fenrirAfterimage){e.fenrirAfterimage.ttl-=dt;if(e.fenrirAfterimage.ttl<=0)delete e.fenrirAfterimage;}
- if(e.fenrirForm==='human'&&e.hp<=fenrirHpFloor(e)){clearHumanHazards(e);clearIceCover(e);e.fenrirForm='transform';e.awakenTime=FENRIR_TRANSFORM;e.fenrirTransition=FENRIR_TRANSFORM;e.fenrirSiphon=0;e.fenrirFarTime=0;e.fenrirHuntCooldown=0;e.fenrirCounterCooldown=0;e.fenrirReactiveWindow=0;e.fenrirReactivePressure=0;delete e.fenrirReactiveDodge;delete e.fenrirComboOrigin;e.fenrirComboBreakCooldown=0;e.recovery=0;e.dotUntil=0;e.telegraph=null;e.fenrirDash=null;e.fenrirCast=null;flash('fenrirTransform',e.x,e.y,130,e.id,{ttl:FENRIR_TRANSFORM});return;}
+ if(e.fenrirForm==='human'&&e.hp<=fenrirHpFloor(e)){clearHumanHazards(e);clearIceCover(e);e.fenrirForm='transform';e.awakenTime=FENRIR_TRANSFORM;e.fenrirTransition=FENRIR_TRANSFORM;e.fenrirSiphon=0;e.fenrirFarTime=0;e.fenrirHuntCooldown=0;e.fenrirCounterCooldown=0;e.fenrirReactiveWindow=0;e.fenrirReactivePressure=0;delete e.fenrirReactiveDodge;delete e.fenrirComboOrigin;e.fenrirComboBreakCooldown=0;delete e.teamHumanHuntDue;delete e.fenrirComboRetargeted;e.recovery=0;e.dotUntil=0;e.telegraph=null;e.fenrirDash=null;e.fenrirCast=null;flash('fenrirTransform',e.x,e.y,130,e.id,{ttl:FENRIR_TRANSFORM});return;}
  if(e.fenrirForm==='transform'){e.fenrirTransition=Math.max(0,e.fenrirTransition-dt);e.awakenTime=e.fenrirTransition;if(e.fenrirTransition<=1e-6){e.fenrirForm='wolf';e.phase2=true;e.fenrirWolfAttacks=0;const order=[...FENRIR_WOLF_ORDER];for(let i=order.length-1;i>0;i--){const j=clamp(Math.floor(random()*(i+1)),0,i);[order[i],order[j]]=[order[j],order[i]];}if(order[0]===3)[order[0],order[1]]=[order[1],order[0]];
  // Larger parties otherwise burst through the entire second phase before
  // seeing the cover or stomping mechanic. Keep all eight distinct moves,
@@ -462,7 +469,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
  if(e.fenrirReactiveDodge){
   const d=e.fenrirReactiveDodge;d.age=Math.min(d.total,d.age+dt);const t=d.age/d.total,f=t*t*(3-2*t);
   e.x=d.from.x+(d.to.x-d.from.x)*f;e.y=d.from.y+(d.to.y-d.from.y)*f;
-  if(t>=1){delete e.fenrirReactiveDodge;const a=angle(e,target),r=clamp(Math.hypot(target.x-e.x,target.y-e.y)+80,300,650);warning(e,FENRIR_REACTIVE_COUNTER,[line({x:e.x,y:e.y},{x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r},50)],.92);}
+  if(t>=1){delete e.fenrirReactiveDodge;const counter=players.find(p=>d.targetId&&p.id===d.targetId&&p.hp>0&&!p.disconnected)||target;if(counter.id)e.targetId=counter.id;const a=angle(e,counter),r=clamp(Math.hypot(counter.x-e.x,counter.y-e.y)+80,300,650);warning(e,FENRIR_REACTIVE_COUNTER,[line({x:e.x,y:e.y},{x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r},50)],.92);}
   return;
  }
  if(e.fenrirReactiveWindow>0){e.fenrirReactiveWindow=Math.max(0,e.fenrirReactiveWindow-dt);return;}
