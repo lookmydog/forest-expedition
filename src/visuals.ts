@@ -34,7 +34,6 @@ const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
  for(const form of ['human','wolf','transition'])scene.load.spritesheet('fenrir-player-motion-'+form,'/art/fenrir-player/'+form+'-motion.webp',{frameWidth:FENRIR_MOTION_CELL,frameHeight:FENRIR_MOTION_CELL});
- scene.load.spritesheet('fenrir-player-claws','/art/fenrir-player/claw-motion.webp',{frameWidth:144,frameHeight:144});
  for(const stage of CHAPTER_FOUR_IDS)scene.load.spritesheet('chapter4-boss-'+stage,'/art/battle/chapter4-boss-'+stage+'.webp',{frameWidth:176,frameHeight:176});
  for(const key of ICE_MOB_SHEETS)scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:ICE_MOB_CELL,frameHeight:ICE_MOB_CELL});
  scene.load.image('forest-showcase-floor','/art/battle/forest-showcase-floor.webp');

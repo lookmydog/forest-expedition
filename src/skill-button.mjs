@@ -25,7 +25,7 @@ export function skillButtonState({skill,player,index,cost,powerCost=skill.kind==
   }
  }
  if(skill.kind==='lanceParry'&&player.lanceParry?.left>0)return make('active','架槍','精準反擊時間窗 '+player.lanceParry.left.toFixed(2)+' 秒');
- if(['charge','moonStep','fenrirPounce'].includes(skill.kind)&&player.chargeMotion)return make('active','衝刺中');
+ if(['charge','moonStep','fenrirPounce'].includes(skill.kind)&&player.chargeMotion&&!player.chargeMotion.fenrirBasicPounce)return make('active','衝刺中');
  if(player.cast&&cooldown>.035)return make('active','施放中');
  if(cooldown>.035)return make('cooldown',cooldown.toFixed(1)+'s','冷卻 '+cooldown.toFixed(1)+' 秒');
  if(double&&player.foxDouble?.hp>0&&player.foxDouble.ttl>0)return make('active','分身中');

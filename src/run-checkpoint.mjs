@@ -4,6 +4,7 @@
 // resume rather than rolling back progress.
 import {sanitizeProfile,stages} from './engine.mjs';
 import {jobs,profileKey} from './save.mjs';
+import {isFenrirOfficial} from './fenrir-stage20.mjs';
 import {DIFFICULTY_IDS} from './difficulty.mjs';
 export const RUN_CHECKPOINT_KEY='forest-expedition-active-run-v1';
 const VERSION=1,MAX_BYTES=900000,activePhases=new Set(['playing','passage','explore','choice']);
@@ -14,7 +15,7 @@ const preFenrirStamp=(profile,job,legacy=false)=>{const p=sanitizeProfile(profil
 const matchesTarget=(p)=>[profileStamp(p.state.players[0].profile,p.job),legacyStamp(p.state.players[0].profile,p.job),preFenrirStamp(p.state.players[0].profile,p.job),preFenrirStamp(p.state.players[0].profile,p.job,true)].includes(p.target);
 const validNum=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
-export const isActiveRun=g=>!!(g?.expedition&&!g.camp&&!g.training&&!g.party&&!g.fenrirLab&&!g.fenrirBossPreview&&!g.iceMobPreview&&!g.chapter4DevPreview&&g.players?.length===1&&g.players[0].id==='solo'&&g.players[0].hp>0&&activePhases.has(g.phase));
+export const isActiveRun=g=>!!(g?.expedition&&!g.camp&&!g.training&&!g.party&&!g.fenrirLab&&(!g.fenrirBossPreview||isFenrirOfficial(g))&&!g.iceMobPreview&&!g.chapter4DevPreview&&g.players?.length===1&&g.players[0].id==='solo'&&g.players[0].hp>0&&activePhases.has(g.phase));
 function storageProfile(storage,job){let raw=storage.getItem(profileKey(job));return raw===null?null:JSON.parse(raw);}
 function validate(g){
  if(!isActiveRun(g)||!stages.some(s=>s.id===g.stage)||!DIFFICULTY_IDS.includes(g.difficulty)||!validNum(g.wave,0,100000)||!validNum(g.time,0,1e8))return false;
@@ -74,7 +75,7 @@ export function restoreRunCheckpoint(record){
  // JSON serialization loses aliases between the shared puzzle and its room.
  // Re-associate all copies with the canonical graph rune event. The engine's
  // weak-map input queue is fresh on the restored game; held touch/keys aren't saved.
- const g=structuredClone(record.state),m=g.graph;
+ const g=structuredClone(record.state),m=g.graph;if(isFenrirOfficial(g))g.fenrirIntro=false;
  const p=g.players[0];p.profile=sanitizeProfile(p.profile,p.job);if(p.basicCharge)p.basicCharge=null;if(p.flowerChargeOrb)p.flowerChargeOrb=null;
  if(m?.runeEvent){
   for(const room of [g.room,g.detour?.room,...Object.values(m.states).map(s=>s.room)]){

@@ -17,7 +17,7 @@ export const FENRIR_EVOLUTIONS=[
  [opt('fen_lifebite','雪狼回生','嗜血咬擊對流血目標的回血 +3% 最大 HP。',{heal:.03}),opt('fen_ferocious','破膽狼牙','咬擊傷害 +30%。',{damage:1.3})],
  [opt('fen_longform','長夜狂獵','獸化持續時間 +1.5 秒。',{duration:1.5}),opt('fen_bastion','銀霜之身','獸化額外承傷 −6%。',{formDefense:.06})],
  [opt('fen_far','長牙寒風','射程 +35。',{r:35}),opt('fen_fangcheap','凝霜節制','MP −3。',{cost:-3})],
- [opt('fen_wardtime','厚霜','護身持續 +0.4 秒。',{duration:.4}),opt('fen_wardcheap','冰息','MP −3。',{cost:-3})],
+ [opt('fen_wardtime','寒流擴張','冰龍捲半徑 +10，不增加脈衝次數。',{r:10}),opt('fen_wardcheap','冰息','MP −3。',{cost:-3})],
  [opt('fen_marktime','長獵','刻痕延長 1 秒。',{duration:1}),opt('fen_markcheap','靜獵','MP −3。',{cost:-3})],
  [opt('fen_sweeprange','霜環','範圍 +15。',{r:15}),opt('fen_sweepslow','霜足','普通敵人緩速延長 0.5 秒。',{slow:.5})]
 ];
