@@ -596,36 +596,35 @@ test('wolf guards only after a completed first attack and its opening, then resu
  assert(!fenrirBossHidden(e));assert.equal(e.fenrirGuard.age,0);assert.equal(fenrirGuardAmount(e),0);
  const idle=fenrirPawPose(e,-1);
  for(let i=0;i<8;i++)tick();
- assert(fenrirGuardActive(e));assert.equal(fenrirDefenseMultiplier(e),.5);assert.equal(fenrirGuardAmount(e),1);
- assert(bossHudSummary(e,'芬里爾',false).full.includes('額外減傷 25%'));assert.equal(fenrirPawPose(e,-1).size,idle.size);assert(fenrirPawPose(e,-1).x>idle.x);assert(!fenrirBossHidden(e));
+ assert(fenrirGuardActive(e));assert.equal(fenrirDefenseMultiplier(e),0);assert.equal(fenrirGuardAmount(e),1);
+ assert(bossHudSummary(e,'芬里爾',false).full.includes('攻擊無效'));assert.equal(fenrirPawPose(e,-1).size,idle.size);assert(fenrirPawPose(e,-1).x>idle.x);assert(!fenrirBossHidden(e));
  while(e.fenrirGuard) {assert.equal(hits,3);assert.equal(e.fenrirCycle,1);assert(!e.telegraph&&!e.fenrirCast);tick();}
  assert.equal(fenrirDefenseMultiplier(e),2/3);assert(e.recovery>0);
  while(!e.telegraph)tick();assert.equal(e.telegraph.pattern,FENRIR_WOLF[1]);assert.equal(e.fenrirCycle,2);
 });
-test('guard absorbs 25% of incoming wolf-form damage only while both paws are raised; no invulnerability or permanent inflation',()=>{
+test('guard blocks all incoming wolf-form damage only while both paws are raised',()=>{
  const e=makeFenrirBoss();Object.assign(e,{fenrirForm:'wolf',fenrirGuard:{age:0}});
- for(const [age,active,damage] of [[0,false,80],[.20,false,80],[FENRIR_GUARD_RAISE,true,60],[1,true,60],[FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER,false,80],[FENRIR_GUARD_TOTAL,false,80]]){
+ for(const [age,active,damage] of [[0,false,80],[.20,false,80],[FENRIR_GUARD_RAISE,true,0],[1,true,0],[FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER,false,80],[FENRIR_GUARD_TOTAL,false,80]]){
   e.fenrirGuard.age=age;assert.equal(fenrirGuardActive(e),active);assert.equal(fenrirReceivedDamage(e,120),damage);assert(!fenrirBossHidden(e));
  }
- assert.equal(FENRIR_GUARD_MULTIPLIER,.75);assert.equal(fenrirGuardAmount(e),0);e.fenrirForm='human';assert.equal(fenrirReceivedDamage(e,120),120);
+ assert.equal(FENRIR_GUARD_MULTIPLIER,0);assert.equal(fenrirGuardAmount(e),0);e.fenrirForm='human';assert.equal(fenrirReceivedDamage(e,120),120);
 });
-test('all seven player roles still damage the wolf head while guarding; actual basic and skill damage respects guard factor',async()=>{
+test('all seven roles deal zero basic and skill damage to a fully guarded head',async()=>{
  const {fixture,seeded}=await import('./scripts/balance-harness.mjs');
  for(const job of jobs)for(const action of ['attack','skill']){
   const [normal,guarded]=[false,true].map(guard=>seeded(123,()=>{
    const g=createFenrirBossPreview(job,fixture(job,60,'regular')),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
    Object.assign(e,{fenrirForm:'wolf',x:480,y:155,hp:8000,cd:999,fenrirSide:'top',phase2:true,...(guard?{fenrirGuard:{age:.35}}:{})});
-   Object.assign(p,{x:480,y:231,facing:-Math.PI/2});setInput(g,p.id,{action,aimX:480,aimY:155});tick(g,20);return 8000-e.hp;
+   Object.assign(p,{x:480,y:231,facing:-Math.PI/2});setInput(g,p.id,{action,aimX:480,aimY:155});tick(g,20);if(guard)assert(g.fx.some(f=>f.fenrirBlocked)||e.hp===8000,job+' blocked');return 8000-e.hp;
   }));
-  assert(normal>0,job+' '+action);assert(guarded>0,job+' '+action);assert(guarded<=normal,job+' '+action);
-  assert(Math.abs(guarded-normal*.75)<=4,job+' '+action+' '+normal+'→'+guarded);
+  assert(normal>0,job+' '+action);assert.equal(guarded,0,job+' '+action);
  }
 });
-test('guard mitigation also applies to damage over time',()=>{
+test('guard immunity also applies to damage over time',()=>{
  for(const guard of [false,true]){
   const g=createFenrirBossPreview(),e=g.enemies[0];g.fenrirIntro=false;
   Object.assign(e,{hp:8000,fenrirForm:'wolf',cd:999,dot:120,dotTick:.01,dotUntil:2,...(guard?{fenrirGuard:{age:.5}}:{})});
-  tick(g);assert.equal(8000-e.hp,guard?60:80);
+  tick(g);assert.equal(8000-e.hp,guard?0:80);
  }
 });
 
@@ -641,4 +640,54 @@ test('head guard crosses two rigid forelegs over the face and restores their ori
   assert((p.x-Math.sin(p.angle)*p.size*.43-e.x)*paw<0);
  }
  e.fenrirGuard.age=FENRIR_GUARD_TOTAL;assert.deepEqual([-1,1].map(paw=>fenrirPawPose(e,paw)),idle);
+});
+
+test('guarded head absorbs even 1 point and ongoing DOT ticks without banking them, then damage resumes',()=>{
+ const g=createFenrirBossPreview('warrior'),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+ Object.assign(e,{hp:8000,fenrirForm:'wolf',phase2:true,cd:999,fenrirGuard:{age:.4},x:480,y:155,dot:1,dotTick:.01,dotUntil:2});
+ Object.assign(p,{x:480,y:231,facing:-Math.PI/2});
+ assert.equal(fenrirReceivedDamage(e,1),0);tick(g,17);assert.equal(e.hp,8000);
+ assert(g.fx.some(f=>f.fenrirBlocked&&f.text==='攻擊無效'));assert(!g.fx.some(f=>f.kind==='damage'&&f.text==='0'));
+ tick(g,29);assert(!e.fenrirGuard);e.cd=999;e.recovery=0;
+ const hp=e.hp;setInput(g,p.id,{action:'attack',aimX:480,aimY:155});tick(g,12);assert(e.hp<hp);
+});
+test('guard immunity blocks real fully charged sword and piercing arrow attacks, with valid hit feedback',async()=>{
+ const {fixture,seeded}=await import('./scripts/balance-harness.mjs');
+ for(const job of ['warrior','archer','cat']){
+  const out=[false,true].map(guard=>seeded(321,()=>{
+   const g=createFenrirBossPreview(job,fixture(job,60,'regular')),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+   Object.assign(e,{fenrirForm:'wolf',phase2:true,x:480,y:155,hp:8000,cd:999,fenrirSide:'top'});
+   Object.assign(p,{x:480,y:225,facing:-Math.PI/2});setInput(g,p.id,{action:'basicStart',aimX:480,aimY:155});tick(g,41);
+   if(guard)e.fenrirGuard={age:.35};
+   setInput(g,p.id,{action:'basicRelease',aimX:480,aimY:155});let blocked=false;for(let i=0;i<15;i++){tick(g);blocked||=g.fx.some(f=>f.fenrirBlocked);}
+   return {lost:8000-e.hp,blocked,marks:e.moonMarks||0};
+  }));
+  assert(out[0].lost>0,job);assert.equal(out[1].lost,0,job);assert(out[1].blocked,job);assert.equal(out[1].marks,0);
+ }
+});
+
+test('delayed fox decoy explosion and summoned bat beams are also blocked before the minimum-one damage path',async()=>{
+ const {fixture,seeded}=await import('./scripts/balance-harness.mjs');
+ for(const job of ['fox','summoner']){
+  const out=[false,true].map(guard=>seeded(123,()=>{
+   const g=createFenrirBossPreview(job,fixture(job,60,'regular')),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+   Object.assign(e,{fenrirForm:'wolf',phase2:true,x:480,y:155,hp:8000,cd:999,fenrirSide:'top'});
+   Object.assign(p,{x:480,y:215,facing:-Math.PI/2});
+   setInput(g,p.id,{action:'basicStart',aimX:e.x,aimY:e.y});tick(g,41);
+   setInput(g,p.id,{action:'basicRelease',aimX:e.x,aimY:e.y});tick(g);
+   if(job==='fox'){assert(p.foxClone);while(p.foxClone.ttl>.3)tick(g);}
+   else{assert(p.chargeBat);while(p.chargeBat.shotAt-g.time>.2)tick(g);}
+   if(guard)e.fenrirGuard={age:.35};const before=e.hp;
+   let blocked=false;for(let i=0;i<12;i++){tick(g);blocked||=g.fx.some(f=>f.fenrirBlocked);}
+   return {loss:before-e.hp,blocked};
+  }));
+  assert(out[0].loss>0,job);assert.equal(out[1].loss,0,job);assert(out[1].blocked,job);
+ }
+});
+test('existing bleed and poison expire normally during full guard, with no deferred damage or new status',()=>{
+ const g=createFenrirBossPreview('mage'),e=g.enemies[0],p=g.players[0];g.fenrirIntro=false;
+ Object.assign(e,{hp:8000,fenrirForm:'wolf',phase2:true,x:480,y:155,cd:999,fenrirGuard:{age:.4},dot:999,dotTick:.01,dotUntil:.1,fenrirBleed:{owner:p.id,damage:999,remaining:.1,tick:.01}});
+ Object.assign(p,{x:480,y:231,facing:-Math.PI/2});tick(g,3);
+ assert.equal(e.hp,8000);assert(!e.fenrirBleed);assert(e.dotUntil<=0);assert(g.fx.some(f=>f.fenrirBlocked));
+ setInput(g,p.id,{action:'skill1',aimX:480,aimY:155});tick(g,8);assert.equal(e.hp,8000);assert(!(e.frozen>0));assert(!(e.slow>0));
 });

@@ -24,7 +24,7 @@ const sector=(a,b,radius,halfAngle)=>({...a,shape:'sector',angle:angle(a,b),radi
 // form, 1.5 after transforming. Physical and magical damage share this
 // multiplier (including DOT and summons); +50% defense is not -50% damage.
 export const FENRIR_BOSS_HP=12000,FENRIR_WOLF_DEFENSE=1.5;
-export const FENRIR_GUARD='霜甲護首',FENRIR_GUARD_TOTAL=2.10,FENRIR_GUARD_RAISE=.35,FENRIR_GUARD_LOWER=.40,FENRIR_GUARD_MULTIPLIER=.75;
+export const FENRIR_GUARD='霜甲護首',FENRIR_GUARD_TOTAL=2.10,FENRIR_GUARD_RAISE=.35,FENRIR_GUARD_LOWER=.40,FENRIR_GUARD_MULTIPLIER=0;
 export const fenrirGuardActive=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&e.fenrirGuard&&e.fenrirGuard.age>=FENRIR_GUARD_RAISE-1e-8&&e.fenrirGuard.age<FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER-1e-8);
 export function fenrirGuardAmount(e){
  if(!e?.fenrirGuard||e.fenrirForm!=='wolf')return 0;
@@ -32,7 +32,7 @@ export function fenrirGuardAmount(e){
  return t*t*(3-2*t);
 }
 export const fenrirDefenseMultiplier=e=>e?.fenrirBoss&&e.fenrirForm==='wolf'?(fenrirGuardActive(e)?FENRIR_GUARD_MULTIPLIER:1)/FENRIR_WOLF_DEFENSE:1;
-export const fenrirReceivedDamage=(e,damage)=>fenrirDefenseMultiplier(e)===1?damage:damage>0?Math.max(1,Math.round(damage*fenrirDefenseMultiplier(e))):0;
+export const fenrirReceivedDamage=(e,damage)=>{const factor=fenrirDefenseMultiplier(e);return factor===0?0:factor===1?damage:damage>0?Math.max(1,Math.round(damage*factor)):0;};
 export function makeFenrirBoss(hp=FENRIR_BOSS_HP){return {id:'fenrir-stage20',kind:'boss',fenrirBoss:true,fenrirForm:'human',x:480,y:150,hp,maxHp:hp,cd:1.1,slow:0,armor:0,frozen:0,pattern:0,fenrirCycle:0,fenrirHealed:0,facing:Math.PI/2};}
 export const fenrirHpFloor=e=>e.fenrirBoss&&e.fenrirForm!=='wolf'?Math.ceil(e.maxHp*FENRIR_THRESHOLD):0;
 export const fenrirDamageScale=p=>({[FENRIR_HUMAN[0]]:.56,[FENRIR_HUMAN[1]]:.75,[FENRIR_HUMAN[2]]:.95,[FENRIR_HUMAN[3]]:.88,[FENRIR_HUMAN[4]]:.7,[FENRIR_HUMAN[5]]:.54,[FENRIR_HUMAN[6]]:.66,[FENRIR_HUMAN[7]]:.62,[FENRIR_HUMAN[8]]:.60,[FENRIR_HUMAN[9]]:.68,[FENRIR_HUMAN[10]]:.68,[FENRIR_HUMAN[11]]:.72,[FENRIR_WOLF[0]]:.92,[FENRIR_WOLF[1]]:1.05,[FENRIR_WOLF[2]]:.88,[FENRIR_WOLF[3]]:1.1,[FENRIR_WOLF[4]]:.70,[FENRIR_ROCK]:.38}[p]??1);
