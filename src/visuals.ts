@@ -1,3 +1,4 @@
+import {ICE_MOB_SHEETS,ICE_MOB_CELL} from './chapter-four-mobs.mjs';
 import {MOB_SMOOTH_SHEETS,BOSS_SMOOTH_SHEETS,monsterSmoothCell,mobSmoothPose,BossSmoothTracker,attackProgress} from './monster-smooth-motion.mjs';
 import {RANGED_HERO_CELL,RANGED_HERO_KEYS} from './ranged-smooth-motion.mjs';
 import {WARRIOR_SKILL_KEY,WARRIOR_SKILL_CELL} from './warrior-skill-motion.mjs';
@@ -29,6 +30,7 @@ type G=Phaser.GameObjects.Graphics;
 const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
+ for(const key of ICE_MOB_SHEETS)scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:ICE_MOB_CELL,frameHeight:ICE_MOB_CELL});
  scene.load.image('forest-showcase-floor','/art/battle/forest-showcase-floor.webp');
  scene.load.image('forest-showcase-front','/art/battle/forest-showcase-front.webp');
  scene.load.spritesheet('forest-showcase-boss','/art/battle/forest-showcase-boss.webp',{frameWidth:FOREST_BOSS_CELL,frameHeight:FOREST_BOSS_CELL});
@@ -162,7 +164,7 @@ export class BattleVisuals {
    if(s.texture.key!==key||String(s.frame.name)!==String(frame))s.setTexture(key,frame);
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
-   const alpha=flight?flight.alpha:o.chargeBatVisual?.90:o.shadowDouble?.91:o.decoy?(o.job==='fox'?.62:.43):o.inv>0&&customHero ? .86 : 1;
+   const alpha=o.iceDeath?Math.min(1,o.ttl/.24):flight?flight.alpha:o.chargeBatVisual?.90:o.shadowDouble?.91:o.decoy?(o.job==='fox'?.62:.43):o.inv>0&&customHero ? .86 : 1;
    s.setOrigin(.5,WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon||customBoss&&['volcano','shrine','rose'].includes(stage)?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size*(stage==='toxin'&&o.venomOpening?.78:1)).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
    if(o.chargeBatVisual)s.setTint(o.tier===2?0xb9ffeb:0xe1cdfa);else if(o.roseHaste>0&&!o.roseOpening)s.setTint(0xffc5aa);else if(o.rootOpening)s.setTint(0xc3c0a6);else if(o.venomOpening)s.setTint(0xd5c0c0);else if(o.wardenGlow)s.setTint(0x9deaff);else if(o.kind==='wisp'&&stage==='shrine'&&o.foxResonance)s.setTint(0x9de8ff);else if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0x8acfff);else if(o.decoy)s.setTint(o.chargeTier===2?0xffc18e:0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
