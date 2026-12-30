@@ -142,8 +142,12 @@ export class FenrirBossArt {
   const p=cap(1-f.ttl/f.visualDuration),a=1-.65*p,n=fenrirInkFrame(0,p),pattern=f.pattern;
   if(pattern===FENRIR_ROCK){
    if(f.airborne){const x=f.fromX+(f.x-f.fromX)*p,y=f.fromY+(f.y-f.fromY)*p-Math.sin(Math.PI*p)*38;
-    this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,x,y,53,53,.9,p*2,1.55,0x9da7b3);
-    this.paint('fenrir-boss-ink',2*FENRIR_INK_FRAMES+n,x-(f.x-f.fromX)*.06,y+8,34,17,.55,Math.atan2(f.y-f.fromY,f.x-f.fromX),1.24,0xb3c6d6);
+    // Retain a solid, tumbling ice-coated fragment throughout flight;
+    // the old burst frame faded almost entirely against the snow floor.
+    const heading=Math.atan2(f.y-f.fromY,f.x-f.fromX);
+    this.paint('fenrir-boss-ink',2*FENRIR_INK_FRAMES+n,x-Math.cos(heading)*18,y-Math.sin(heading)*18,54,30,.78,heading,1.24,0x8299af);
+    if(this.scene.textures.exists('frost-ink-effects'))this.paint('frost-ink-effects',2,x,y,46,46,1,heading+p*3.5+(f.rockIndex||0)*.7,1.55,0x8396a5);
+    else this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,x,y,53,53,1,p*2,1.55,0x718b9c);
    }else this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+n,f.x,f.y,f.radius*2,f.radius*2,a,0,1.25,0x8797a8);
    return;
   }
