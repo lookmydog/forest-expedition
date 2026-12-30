@@ -4,7 +4,7 @@ import {teamPressureDanger,teamChallenge} from './fenrir-team-pressure.mjs';
 // Local trial only. AI sends the same input commands as a human player; the
 // combat engine still owns movement, MP, cooldowns, hits, and all nine links.
 import {attackContains,attackZones} from './attack-geometry.mjs';
-import {fenrirBossHidden,fenrirGuardActive,fenrirReactiveDodging,fenrirHowlZone,FENRIR_BOSS_HP,FENRIR_WOLF,FENRIR_HEAD_ASSIST,fenrirGuardTotal,FENRIR_GUARD_LOWER} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirGuardActive,fenrirReactiveDodging,fenrirHowlZone,FENRIR_BOSS_HP,FENRIR_WOLF,FENRIR_HEAD_ASSIST,fenrirGuardTotal,FENRIR_GUARD_LOWER,fenrirFrostArmor,fenrirFrostResists,fenrirDamageType} from './fenrir-boss.mjs';
 import {PARTY_LINKS} from './party-links.mjs';
 import {RESCUE_RANGE,RESCUE_LIMIT} from './party-coop.mjs';
 import {partyHP} from './combat-balance.mjs';
@@ -229,6 +229,9 @@ export function trialAiCommand(g,p,tools){
   const k=s.kind,support=supportScoreAction(g,p,k,e,s.r,desired);
   if(support){choices.push({...s,...support});continue;}
   if(!targetable||guardPreparing)continue;
+  // Do not spend a long-cooldown damage skill just before a known switch;
+  // basic attacks continue normally, and healing/guard remain independent.
+  const frost=fenrirFrostArmor(e);if(frost&&frost.remaining<1.1&&fenrirFrostResists(e,fenrirDamageType(p))&&s.r?.damage>0&&s.r?.cd>2.5&&linkPriority(g,p,e,k)<90)continue;
   if(isSupport(k)&&['healBloom','springWard','pureDew'].includes(k))continue;
   let score=specialScore(g,p,e,k,slots,zones),target=e;
   if(k==='dreamDeploy')target=e;
