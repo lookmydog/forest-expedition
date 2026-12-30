@@ -18,7 +18,16 @@ const orderTargets=(g,e,exclude=[])=>alive(g).filter(p=>!exclude.includes(p.id))
  (e.teamPressureCounts?.[a.id]||0)-(e.teamPressureCounts?.[b.id]||0)||score(g,e,b)-score(g,e,a)||a.id.localeCompare(b.id));
 function countTarget(g,e,p){if(!p)return;(e.teamPressureCounts??={})[p.id]=(e.teamPressureCounts[p.id]||0)+1;trialStat(g,p.id,'targeted',1);}
 export function selectTeamPrimary(g,e,current,dt){
- if(!teamChallenge(g)||alive(g).length<2||e.fenrirForm!=='human'||e.telegraph||e.fenrirCast||e.fenrirDash||e.fenrirReactiveDodge||e.fenrirReactiveWindow>0||e.recovery>0||(e.cd||0)>dt||g.time<(e.teamPursuitAt||0)||e.tauntUntil>g.time)return current;
+ if(!teamChallenge(g)||alive(g).length<2||e.telegraph||e.fenrirCast||e.fenrirDash||e.fenrirHowl||e.fenrirGuard||e.fenrirReactiveDodge||e.fenrirReactiveWindow>0||e.recovery>0||(e.cd||0)>dt||e.tauntUntil>g.time)return current;
+ if(e.fenrirForm==='wolf'){
+  // Rotate the opening target of tracked moves as well as the subsequent
+  // claws. Do not redirect fixed arenas, pending guard or ice preparations.
+  if(![0,2,4,5].includes(e.fenrirCycle)||e.iceCover||e.fenrirGuardDue||g.time<(e.teamWolfFocusAt||0))return current;
+  const next=orderTargets(g,e,[e.teamFocusId||current?.id])[0];
+  if(!next)return current;
+  e.teamWolfFocusAt=g.time+1.25;e.teamFocusId=next.id;countTarget(g,e,next);return next;
+ }
+ if(e.fenrirForm!=='human'||g.time<(e.teamPursuitAt||0))return current;
  const candidate=alive(g).filter(p=>p.id!==current?.id).sort((a,b)=>score(g,e,b)-score(g,e,a))[0];
  if(!candidate||score(g,e,candidate)<8)return current;
  // Keep the original tank aggro for most casts. A deliberate hunting sweep

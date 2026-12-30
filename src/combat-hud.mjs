@@ -1,5 +1,5 @@
 import {PULL_PATTERN,TORNADO_PATTERN} from './fenrir-human-hazards.mjs';
-import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo,fenrirGuardActive,FENRIR_GUARD,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_WOLF} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo,fenrirGuardActive,FENRIR_GUARD,fenrirGuardTotal,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_WOLF} from './fenrir-boss.mjs';
 // Pure presentation: no state mutation, no changes to battle rules or timing.
 export function combatHudStatus(player,state){
  if(!player)return [];
@@ -40,7 +40,7 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(e.fenrirBoss&&e.fenrirReactiveDodge){parts.push('閃避');action='霜步閃避 · 準備反擊';}
  else if(e.fenrirBoss&&e.fenrirHowl){action='凍原狼嘯 '+(e.fenrirHowl.segment+1)+'/3 · 震波擴散';}
  else if(e.fenrirBoss&&e.fenrirGuard){
-  const age=e.fenrirGuard.age,active=fenrirGuardActive(e),left=active?FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER-age:age<FENRIR_GUARD_RAISE?FENRIR_GUARD_RAISE-age:FENRIR_GUARD_TOTAL-age;
+  const age=e.fenrirGuard.age,active=fenrirGuardActive(e),total=fenrirGuardTotal(e),left=active?total-FENRIR_GUARD_LOWER-age:age<FENRIR_GUARD_RAISE?FENRIR_GUARD_RAISE-age:total-age;
   parts.push(active?'護首・無敵':'護首');action=FENRIR_GUARD+' · '+(active?'攻擊無效':age<FENRIR_GUARD_RAISE?'抬爪防禦':'放下前爪')+' · '+Math.max(0,left).toFixed(1)+' 秒';
  }
  else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
