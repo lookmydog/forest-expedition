@@ -1018,7 +1018,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .trialReportCard{display:grid;gap:3px;padding:7px;border:1px solid #6f8c77;border-radius:7px;background:#253e32;color:#e5edd9}
 .trialReportCard small{color:#c1d6c4;overflow-wrap:anywhere}
 @media(max-width:550px){.fenrirPartyPanel{padding:11px}.fenrirPartyGrid{grid-template-columns:1fr}.fenrirPartyCard{min-height:57px}.fenrirPartyCard img{width:42px;height:48px}.fenrirPartyPanel h2{font-size:19px}}
-.jobPortrait.fenrir{background-image:url('/art/battle/fenrir-portrait.webp');background-size:cover;background-position:center;border-color:#a9d5eb}
+.jobPortrait.fenrir{background-image:url('/art/battle/fenrir-portrait.webp');background-size:145% auto;background-position:70% 0;border-color:#a9d5eb}
+.fenrirPartyCard .fenrirPartyPortrait{display:block;flex:none;width:49px;height:59px;border-radius:4px;background:url('/art/battle/fenrir-portrait.webp') no-repeat 70% 0/165% auto}
+@media(max-width:550px){.fenrirPartyCard .fenrirPartyPortrait{width:42px;height:48px}}
 
 #touch .actions .skillButton[data-combo-color=blood]{--combo-color:#eaa0b0}
 .fenrirTrialModes[hidden]{display:none}
