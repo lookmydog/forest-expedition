@@ -4,7 +4,7 @@ import {TEAM_HUNT,TEAM_FROST} from './fenrir-team-pressure.mjs';
 import {fenrirHumanSmoothPose} from './fenrir-human-smooth.mjs';
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive,FENRIR_REACTIVE_COUNTER,fenrirHowlZone} from './fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,fenrirSideSign,fenrirGuardAmount,fenrirGuardActive,fenrirFrostArmor,fenrirFrostBroken,FENRIR_REACTIVE_COUNTER,fenrirHowlZone} from './fenrir-boss.mjs';
 import {wolfBiteArtPose,wolfHowlArtSegments,wolfCollapseArtTiles} from './fenrir-wolf-art.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
@@ -213,8 +213,18 @@ export class FenrirBossArt {
    for(const sign of [-1,1])this.ink(1,n,e.x+sign*58,e.y+8,85,135,guard*.60,sign*Math.PI*.28,0x9be9ff,2.18);
    this.ink(3,n,e.x,e.y+40,220,75,guard*.65,0,0xc6f4ff,1.24);
   }
+  // Ink-wash crest hugs the head, behind the wolf art rather than covering
+  // it. Amber ice = physical resistance; violet ice = magical resistance;
+  // a jade-white dispersing crest marks the ordinary +15% opening.
+  const frost=fenrirFrostArmor(e),fracture=fenrirFrostBroken(e);
+  if((frost||fracture)&&!guarded){
+   const n=Math.floor(time*10)%FENRIR_INK_FRAMES,tint=fracture?0xa7edcf:frost.type==='physical'?0xf4cc85:0xb7a5ff;
+   const fade=fracture?Math.min(.8,.35+fracture*.27):.84;
+   this.ink(3,n,e.x,e.y+61,195,66,fade,0,tint,1.25);
+   for(const sign of [-1,1])this.ink(1,n,e.x+sign*98,e.y+25,50,94,fade*.90,sign*.28,tint,2.2);
+  }
   if(oldAlpha>.001){
-   this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88*oldAlpha,0,2.54,guarded?0x98eaff:e.recovery>0?0xb5ffe0:0xffd789,side<0,true);
+   this.paint('fenrir-boss-head',headFrame,headX,headY,headSize+5,headSize+5,.88*oldAlpha,0,2.54,guarded?0x98eaff:fracture?0xb5ffe0:frost?frost.type==='physical'?0xf4cc85:0xb7a5ff:e.recovery>0?0xb5ffe0:0xffd789,side<0,true);
    this.paint('fenrir-boss-head',headFrame,headX,headY,headSize,headSize,oldAlpha,0,2.55,e.hit>0?0xffb6c0:undefined,side<0);
   }
 

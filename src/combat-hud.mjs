@@ -1,5 +1,5 @@
 import {PULL_PATTERN,TORNADO_PATTERN} from './fenrir-human-hazards.mjs';
-import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo,fenrirGuardActive,FENRIR_GUARD,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_WOLF} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirClawCombo,fenrirHumanCombo,fenrirGuardActive,FENRIR_GUARD,fenrirGuardTotal,fenrirFrostArmor,fenrirFrostBroken,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_WOLF} from './fenrir-boss.mjs';
 // Pure presentation: no state mutation, no changes to battle rules or timing.
 export function combatHudStatus(player,state){
  if(!player)return [];
@@ -40,10 +40,13 @@ export function bossHudSummary(e,name,showWarning=true){
  else if(e.fenrirBoss&&e.fenrirReactiveDodge){parts.push('閃避');action='霜步閃避 · 準備反擊';}
  else if(e.fenrirBoss&&e.fenrirHowl){action='凍原狼嘯 '+(e.fenrirHowl.segment+1)+'/3 · 震波擴散';}
  else if(e.fenrirBoss&&e.fenrirGuard){
-  const age=e.fenrirGuard.age,active=fenrirGuardActive(e),left=active?FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER-age:age<FENRIR_GUARD_RAISE?FENRIR_GUARD_RAISE-age:FENRIR_GUARD_TOTAL-age;
+  const age=e.fenrirGuard.age,active=fenrirGuardActive(e),total=fenrirGuardTotal(e),left=active?total-FENRIR_GUARD_LOWER-age:age<FENRIR_GUARD_RAISE?FENRIR_GUARD_RAISE-age:total-age;
   parts.push(active?'護首・無敵':'護首');action=FENRIR_GUARD+' · '+(active?'攻擊無效':age<FENRIR_GUARD_RAISE?'抬爪防禦':'放下前爪')+' · '+Math.max(0,left).toFixed(1)+' 秒';
  }
- else if(e.recovery>0){parts.push('破綻 '+e.recovery.toFixed(1)+'s');action='破綻剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
+ else if(e.recovery>0){const core=fenrirFrostBroken(e);if(!core)parts.push('破綻 '+e.recovery.toFixed(1)+'s');action=(core?'霜核破綻':'破綻')+'剩餘 '+e.recovery.toFixed(1)+' 秒 · 傷害 +15%';}
+ const frost=fenrirFrostArmor(e),fracture=fenrirFrostBroken(e);
+ if(fracture){parts.push('霜核破綻 '+fracture.toFixed(1)+'s');}
+ else if(frost){parts.push((frost.type==='physical'?'物傷':'魔傷')+'−40% '+frost.remaining.toFixed(1)+'s');}
  if(e.fenrirBoss&&e.fenrirForm==='human'&&e.fenrirSiphon>0)parts.push('嗜血 '+Math.ceil(e.fenrirSiphon)+'s');
  if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&(fenrirClawCombo(q.pattern)||fenrirHumanCombo(q.pattern)||[FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q.pattern))?' '+(q.segment+1)+'/'+(q.segments||3):'';action=(q.comboBreak?'斷招追擊 · ':'')+q.pattern+(q.pursuit?(q.pursuitLocked?' · 追獵鎖定':' · 追獵追蹤'):'')+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):q.pattern===FENRIR_WOLF[5]?(q.biteLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
  else if(showWarning&&e.fenrirBoss&&(fenrirClawCombo(e.fenrirCast?.pattern)||fenrirHumanCombo(e.fenrirCast?.pattern)||e.fenrirCast?.pattern===FENRIR_WOLF[7]))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/'+(e.fenrirCast.segments||3);

@@ -61,14 +61,43 @@ export function tryFenrirReactiveDodge(e,attacker){
 // multiplier (including DOT and summons); +50% defense is not -50% damage.
 export const FENRIR_BOSS_HP=12000,FENRIR_WOLF_DEFENSE=1.5;
 export const FENRIR_GUARD='霜甲護首',FENRIR_GUARD_TOTAL=2.10,FENRIR_GUARD_RAISE=.35,FENRIR_GUARD_LOWER=.40,FENRIR_GUARD_MULTIPLIER=0;
-export const fenrirGuardActive=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&e.fenrirGuard&&e.fenrirGuard.age>=FENRIR_GUARD_RAISE-1e-8&&e.fenrirGuard.age<FENRIR_GUARD_TOTAL-FENRIR_GUARD_LOWER-1e-8);
+// Four-person pressure uses the same visible paw pose, with 1.75 seconds
+// of actual protection. Solo/practice retain their original 2.10s total.
+export const FENRIR_TEAM_GUARD_TOTAL=2.50;
+export const fenrirGuardTotal=e=>e?.fenrirGuard?.total??FENRIR_GUARD_TOTAL;
+export const fenrirGuardActive=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&e.fenrirGuard&&e.fenrirGuard.age>=FENRIR_GUARD_RAISE-1e-8&&e.fenrirGuard.age<fenrirGuardTotal(e)-FENRIR_GUARD_LOWER-1e-8);
 export function fenrirGuardAmount(e){
  if(!e?.fenrirGuard||e.fenrirForm!=='wolf')return 0;
- const a=e.fenrirGuard.age,t=clamp(Math.min(a/FENRIR_GUARD_RAISE,(FENRIR_GUARD_TOTAL-a)/FENRIR_GUARD_LOWER),0,1);
+ const a=e.fenrirGuard.age,t=clamp(Math.min(a/FENRIR_GUARD_RAISE,(fenrirGuardTotal(e)-a)/FENRIR_GUARD_LOWER),0,1);
  return t*t*(3-2*t);
 }
-export const fenrirDefenseMultiplier=e=>e?.fenrirBoss&&e.fenrirForm==='wolf'?(fenrirGuardActive(e)?FENRIR_GUARD_MULTIPLIER:1)/FENRIR_WOLF_DEFENSE:1;
-export const fenrirReceivedDamage=(e,damage)=>{const factor=fenrirDefenseMultiplier(e);return factor===0?0:factor===1?damage:damage>0?Math.max(1,Math.round(damage*factor)):0;};
+// Stage-20 challenge-only damage lanes. The existing engine has no global
+// elemental damage type; classify by the owning profession consistently,
+// including projectiles, pets, chargeds, linked hits and persistent damage.
+export const FENRIR_FROST_ARMOR_TIME=6,FENRIR_FROST_ARMOR_FACTOR=.60,FENRIR_FROST_BREAK_TIME=2;
+export const fenrirDamageType=p=>['warrior','archer','cat','lancer','fenrir'].includes(p?.job)?'physical':['mage','fox','flower','summoner'].includes(p?.job)?'magic':null;
+export const fenrirFrostArmor=e=>e?.fenrirBoss&&e.fenrirForm==='wolf'&&e.fenrirFrost?.broken<=0&&e.fenrirFrost.remaining>0?e.fenrirFrost:null;
+export const fenrirFrostBroken=e=>e?.fenrirBoss&&e.fenrirForm==='wolf'&&e.fenrirFrost?.broken>0?e.fenrirFrost.broken:0;
+export const fenrirFrostResists=(e,type)=>!!(type&&fenrirFrostArmor(e)?.type===type);
+export const fenrirDefenseMultiplier=(e,type=null)=>e?.fenrirBoss&&e.fenrirForm==='wolf'?(fenrirGuardActive(e)?FENRIR_GUARD_MULTIPLIER:fenrirFrostResists(e,type)?FENRIR_FROST_ARMOR_FACTOR:1)/FENRIR_WOLF_DEFENSE:1;
+export const fenrirReceivedDamage=(e,damage,type=null)=>{const factor=fenrirDefenseMultiplier(e,type);return factor===0?0:factor===1?damage:damage>0?Math.max(1,Math.round(damage*factor)):0;};
+function frostArmorTick(e,dt){
+ if(e.fenrirForm!=='wolf'||e.fenrirTeamWolfSize<2){delete e.fenrirFrost;return;}
+ if(!e.fenrirFrost)e.fenrirFrost={type:(e.fenrirWolfOrder?.[1]??0)%2?'magic':'physical',remaining:FENRIR_FROST_ARMOR_TIME,broken:0};
+ const f=e.fenrirFrost;
+ // Six seconds of vulnerable head time, not wasted while the head is off
+ // screen or fully shielded. The visible countdown pauses in those states.
+ if(fenrirBossHidden(e)||fenrirGuardActive(e))return;
+ if(f.broken>0){f.broken=Math.max(0,f.broken-dt);return;}
+ f.remaining-=dt;if(f.remaining<=1e-8){f.type=f.type==='physical'?'magic':'physical';f.remaining=FENRIR_FROST_ARMOR_TIME;}
+}
+function breakFrostArmor(e,pattern){
+ if(!e.fenrirFrost||![FENRIR_WOLF[3],FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(pattern))return false;
+ e.fenrirFrost.broken=FENRIR_FROST_BREAK_TIME;
+ // Preserve the current resistance polarity/counter rather than restarting
+ // six seconds at every opening. A broken core never grants stacked damage.
+ return true;
+}
 export function makeFenrirBoss(hp=FENRIR_BOSS_HP){return {id:'fenrir-stage20',kind:'boss',fenrirBoss:true,fenrirForm:'human',x:480,y:150,hp,maxHp:hp,cd:fenrirHumanTime(1.1),slow:0,armor:0,frozen:0,pattern:0,fenrirCycle:0,fenrirHealed:0,facing:Math.PI/2};}
 export const fenrirHpFloor=e=>e.fenrirBoss&&e.fenrirForm!=='wolf'?Math.ceil(e.maxHp*FENRIR_THRESHOLD):0;
 export const fenrirDamageScale=p=>({'寒獵追封':.75,'追封殘霜':.30,'巨冰落墜':.55,[FENRIR_HUMAN[0]]:.56,[FENRIR_HUMAN[1]]:.38,[FENRIR_HUMAN[2]]:.95,[FENRIR_HUMAN[3]]:.88,[FENRIR_HUMAN[4]]:.7,[FENRIR_HUMAN[5]]:1.02,[FENRIR_HUMAN[6]]:.66,[FENRIR_HUMAN[7]]:.62,[FENRIR_HUMAN[8]]:.60,[FENRIR_HUMAN[9]]:.68,[FENRIR_HUMAN[10]]:.68,[FENRIR_HUMAN[11]]:.72,[FENRIR_REACTIVE_COUNTER]:.70,[FENRIR_WOLF[0]]:.92,[FENRIR_WOLF[1]]:1.05,[FENRIR_WOLF[2]]:.88,[FENRIR_WOLF[3]]:1.1,[FENRIR_WOLF[4]]:.70,[FENRIR_WOLF[5]]:1.0,[FENRIR_WOLF[6]]:.65,[FENRIR_WOLF[7]]:.95,[FENRIR_ROCK]:.38}[p]??1);
@@ -295,7 +324,8 @@ function launchHowl(e,q){
  const maxRadius=Math.max(...[[0,0],[960,0],[0,640],[960,640]].map(([x,y])=>Math.hypot(x-q.x,y-q.y)))+FENRIR_HOWL_WIDTH;
  e.fenrirHowl={x:q.x,y:q.y,radius:FENRIR_HOWL_START,maxRadius,segment:q.segment,segments:3,hitIds:[],age:0,pattern:q.pattern};
 }
-function wolfRecovery(e,random=Math.random){
+function wolfRecovery(e,random=Math.random,pattern=null){
+ const broken=breakFrostArmor(e,pattern);
  // The ice impacts are the visibly separate last beat of the PREVIOUS
  // attack, rather than being hidden underneath a claw/howl/stomp effect.
  if(e.fenrirCycle===3&&!e.iceCover){
@@ -303,7 +333,12 @@ function wolfRecovery(e,random=Math.random){
   delete e.fenrirCoverSide;
   e.recovery=1.16;
  }else e.recovery=1.55;
- e.cd=e.recovery;if((e.fenrirWolfAttacks||0)%2===1)e.fenrirGuardDue=true;
+ if(broken)e.recovery=Math.max(e.recovery,FENRIR_FROST_BREAK_TIME);
+ e.cd=e.recovery;
+ // Each completed move still has its full damage/opening window. A larger
+ // living party forces the wolf to guard more often, never mid-hit or
+ // between cover and breath. A single surviving player gets solo cadence.
+ if(e.fenrirTeamWolfSize>=4||(e.fenrirWolfAttacks||0)%2===1)e.fenrirGuardDue=true;
 }
 function tickHowl(e,dt,strike,random){
  const w=e.fenrirHowl;if(!w)return false;
@@ -311,7 +346,7 @@ function tickHowl(e,dt,strike,random){
  // Swept ring includes the previous trailing edge, eliminating tunnelling.
  // Shared hit IDs prevent repeated damage while a player is inside a wave.
  strike(e,[z],FENRIR_WOLF[6],{secondary:true,noFx:true,hitIds:w.hitIds});
- if(w.radius>=w.maxRadius-1e-8){delete e.fenrirHowl;if(w.segment<2)howlWarning(e,w.segment+1);else wolfRecovery(e,random);}
+ if(w.radius>=w.maxRadius-1e-8){delete e.fenrirHowl;if(w.segment<2)howlWarning(e,w.segment+1);else wolfRecovery(e,random,FENRIR_WOLF[6]);}
  return true;
 }
 function collapseWarning(e,t,random,segment=0,plan=null){
@@ -408,11 +443,19 @@ function siphon(e,loss,flash){if(e.fenrirForm!=='human'||!(e.fenrirSiphon>0)||!(
 export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retarget=null,combatContext=null){
  if(!e.fenrirBoss||e.hp<=0||!target)return;
  const players=combatContext?.players||[target];
+ e.fenrirTeamWolfSize=combatContext?.teamChallenge?players.filter(p=>p.hp>0&&!p.disconnected).length:0;
+ frostArmorTick(e,dt);
  for(const k of ['hit','attackPose','stagger','armor','frozen','slow','foxVulnerable','interruptLock'])e[k]=Math.max(0,(e[k]||0)-dt);e.fenrirSiphon=Math.max(0,(e.fenrirSiphon||0)-dt);
  if(e.fenrirForm==='human'){e.fenrirFarTime=humanFar(e,target)?Math.min(FENRIR_HUNT_DELAY,(e.fenrirFarTime||0)+dt):0;e.fenrirHuntCooldown=Math.max(0,(e.fenrirHuntCooldown||0)-dt);e.fenrirCounterCooldown=Math.max(0,(e.fenrirCounterCooldown||0)-dt);e.fenrirReactiveCooldown=Math.max(0,(e.fenrirReactiveCooldown||0)-dt);e.fenrirReactivePressure=Math.max(0,(e.fenrirReactivePressure||0)-dt);e.fenrirComboBreakCooldown=Math.max(0,(e.fenrirComboBreakCooldown||0)-dt);}
  if(e.fenrirAfterimage){e.fenrirAfterimage.ttl-=dt;if(e.fenrirAfterimage.ttl<=0)delete e.fenrirAfterimage;}
  if(e.fenrirForm==='human'&&e.hp<=fenrirHpFloor(e)){clearHumanHazards(e);clearIceCover(e);e.fenrirForm='transform';e.awakenTime=FENRIR_TRANSFORM;e.fenrirTransition=FENRIR_TRANSFORM;e.fenrirSiphon=0;e.fenrirFarTime=0;e.fenrirHuntCooldown=0;e.fenrirCounterCooldown=0;e.fenrirReactiveWindow=0;e.fenrirReactivePressure=0;delete e.fenrirReactiveDodge;delete e.fenrirComboOrigin;e.fenrirComboBreakCooldown=0;e.recovery=0;e.dotUntil=0;e.telegraph=null;e.fenrirDash=null;e.fenrirCast=null;flash('fenrirTransform',e.x,e.y,130,e.id,{ttl:FENRIR_TRANSFORM});return;}
- if(e.fenrirForm==='transform'){e.fenrirTransition=Math.max(0,e.fenrirTransition-dt);e.awakenTime=e.fenrirTransition;if(e.fenrirTransition<=1e-6){e.fenrirForm='wolf';e.phase2=true;e.fenrirWolfAttacks=0;const order=[...FENRIR_WOLF_ORDER];for(let i=order.length-1;i>0;i--){const j=clamp(Math.floor(random()*(i+1)),0,i);[order[i],order[j]]=[order[j],order[i]];}if(order[0]===3)[order[0],order[1]]=[order[1],order[0]];e.fenrirWolfOrder=order;e.fenrirCycle=order[0];delete e.fenrirGuard;delete e.fenrirGuardDue;head(e);e.cd=1.2;e.awakenTime=0;}return;}
+ if(e.fenrirForm==='transform'){e.fenrirTransition=Math.max(0,e.fenrirTransition-dt);e.awakenTime=e.fenrirTransition;if(e.fenrirTransition<=1e-6){e.fenrirForm='wolf';e.phase2=true;e.fenrirWolfAttacks=0;const order=[...FENRIR_WOLF_ORDER];for(let i=order.length-1;i>0;i--){const j=clamp(Math.floor(random()*(i+1)),0,i);[order[i],order[j]]=[order[j],order[i]];}if(order[0]===3)[order[0],order[1]]=[order[1],order[0]];
+ // Larger parties otherwise burst through the entire second phase before
+ // seeing the cover or stomping mechanic. Keep all eight distinct moves,
+ // but bring the two arena-scale patterns into the first four casts.
+ // Never open with cover: a complete, normally telegraphed attack precedes it.
+ if(e.fenrirTeamWolfSize>=4){const rest=order.filter(i=>i!==3&&i!==4);order.splice(0,order.length,4,rest[0],3,...rest.slice(1));}
+ e.fenrirWolfOrder=order;e.fenrirCycle=order[0];delete e.fenrirGuard;delete e.fenrirGuardDue;head(e);e.cd=1.2;e.awakenTime=0;}return;}
  // Moving spells and falling cover persist during the other attacks.
  if(e.fenrirForm==='human')tickTornadoes(e,dt,players,(owner,z,pattern,opt)=>{const loss=strike(owner,z,pattern,opt);siphon(e,loss,flash);return loss;},flash);
  if(e.fenrirForm==='wolf'&&e.iceCover)tickIceCover(e,dt,strike,flash);
@@ -434,8 +477,9 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
  // Guard never interrupts a danger warning, paw strike, or the previous
  // attack's normal opening. The head remains a valid target throughout.
  if(e.fenrirGuard){
-  e.fenrirGuard.age=Math.min(FENRIR_GUARD_TOTAL,e.fenrirGuard.age+dt);
-  if(e.fenrirGuard.age>=FENRIR_GUARD_TOTAL-1e-8){delete e.fenrirGuard;e.recovery=.65;e.cd=.65;}
+  const total=fenrirGuardTotal(e);
+  e.fenrirGuard.age=Math.min(total,e.fenrirGuard.age+dt);
+  if(e.fenrirGuard.age>=total-1e-8){const team=total>FENRIR_GUARD_TOTAL;delete e.fenrirGuard;e.recovery=team?1.0:.65;e.cd=e.recovery;}
   return;
  }
  if(e.fenrirCast){e.fenrirCast.left-=dt;if(e.fenrirCast.left<=0){const q=e.fenrirCast;delete e.fenrirCast;if(q.pattern===FENRIR_WOLF[3])clearIceCover(e);
@@ -444,7 +488,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
   else if(q.pattern===FENRIR_WOLF[2]&&q.segment<2)clawWarning(e,q.pattern,retarget?.(target,q.pattern,q.segment+1)||target,q.segment+1,q.sequenceSide);
   else if(q.pattern===FENRIR_WOLF[4]&&q.segment<2)stompWarning(e,retarget?.(target,q.pattern,q.segment+1)||target,q.segment+1,-q.paw);
   else if(q.pattern===FENRIR_WOLF[7]&&q.segment===0)collapseWarning(e,target,random,1,q.plan);
-  else{if(e.fenrirForm==='wolf')wolfRecovery(e,random);else humanRecovery(e,q.comboBreak?.9:fastRecovery(e,target)?.55:.85);}
+  else{if(e.fenrirForm==='wolf')wolfRecovery(e,random,q.pattern);else humanRecovery(e,q.comboBreak?.9:fastRecovery(e,target)?.55:.85);}
  }return;}
  if(e.recovery>0){
   if(e.fenrirBiteAnchor&&e.fenrirBiteLand){
@@ -457,8 +501,8 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
   return;
  }
  if(!e.telegraph){e.cd=Math.max(0,(e.cd||0)-dt);if(e.cd>0)return;
-  if(e.fenrirForm==='wolf'&&e.fenrirGuardDue&&e.fenrirCycle!==3&&!e.iceCover&&!e.fenrirRocks?.length){
-   delete e.fenrirGuardDue;head(e);e.fenrirGuard={age:0};return;
+  if(e.fenrirForm==='wolf'&&e.fenrirGuardDue&&!fenrirFrostBroken(e)&&e.fenrirCycle!==3&&!e.iceCover&&!e.fenrirRocks?.length){
+   delete e.fenrirGuardDue;head(e);e.fenrirGuard={age:0,...(e.fenrirTeamWolfSize>=3?{total:FENRIR_TEAM_GUARD_TOTAL}:{})};return;
   }
   start(e,target,random);return;}
  const q=e.telegraph;if(q.pattern===PULL_PATTERN&&combatContext)tickIcePull(e,q,dt,players,combatContext.move,combatContext.speed);trackClaw(e,q,target,dt);trackStomp(q,target,dt);trackBite(e,q,target,dt);trackHumanHunt(e,q,target,dt);

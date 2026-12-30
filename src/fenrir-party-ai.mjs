@@ -4,7 +4,7 @@ import {teamPressureDanger,teamChallenge} from './fenrir-team-pressure.mjs';
 // Local trial only. AI sends the same input commands as a human player; the
 // combat engine still owns movement, MP, cooldowns, hits, and all nine links.
 import {attackContains,attackZones} from './attack-geometry.mjs';
-import {fenrirBossHidden,fenrirGuardActive,fenrirReactiveDodging,fenrirHowlZone,FENRIR_BOSS_HP,FENRIR_WOLF,FENRIR_HEAD_ASSIST} from './fenrir-boss.mjs';
+import {fenrirBossHidden,fenrirGuardActive,fenrirReactiveDodging,fenrirHowlZone,FENRIR_BOSS_HP,FENRIR_WOLF,FENRIR_HEAD_ASSIST,fenrirGuardTotal,FENRIR_GUARD_LOWER,fenrirFrostArmor,fenrirFrostResists,fenrirDamageType} from './fenrir-boss.mjs';
 import {PARTY_LINKS} from './party-links.mjs';
 import {RESCUE_RANGE,RESCUE_LIMIT} from './party-coop.mjs';
 import {partyHP} from './combat-balance.mjs';
@@ -163,17 +163,18 @@ export function trialAiCommand(g,p,tools){
  const targetable=trialBossTargetable(e),zones=warnings(e,p),d=dist(p,e),lead=g.players[0],injured=lowest(g,p);
  const melee=['warrior','cat'].includes(p.job),base=tools.reach(p.job)?.range||300;
  const wantsMelee=melee||slots.some(s=>s.ready&&s.kind==='trap'&&!p.traps?.length&&g.players.some(q=>q.job==='summoner'&&q.hp>0))||slots.some(s=>s.ready&&s.kind==='foxTail'&&g.players.some(q=>q.job==='mage'&&q.hp>0));
- const desiredRange=targetable?(wantsMelee?(p.job==='warrior'?75:p.job==='archer'?64:95):p.job==='archer'?280:p.job==='flower'?215:Math.min(240,base*.72)):210;
+ const team=teamChallenge(g),guardPreparing=team&&e.fenrirGuard&&e.fenrirGuard.age<fenrirGuardTotal(e)-FENRIR_GUARD_LOWER;
+ const desiredRange=(targetable||guardPreparing)?(wantsMelee?(p.job==='warrior'?75:p.job==='archer'?64:95):p.job==='archer'?280:p.job==='flower'?215:Math.min(240,base*.72)):210;
  let desired=at(e,angle(e,p)||Math.PI/2,desiredRange);
  if(p.job==='flower'&&injured.hp/injured.maxHp<.70&&dist(p,injured)>220)desired=at(injured,angle(injured,p),150);
  // Avoid occupying exactly the same spot; do not push the human or alter hitboxes.
  for(const q of g.players)if(q!==p&&q.hp>0&&dist(p,q)<28)desired=at(p,angle(q,p)+.35,65);
  const imminent=zones.filter(a=>a.t<=(teamChallenge(g)?.90:.72)),unsafe=imminent.some(a=>inDanger(p,a.z));
  if(p.dodge)return idle;
- if(e.telegraph?.pattern===FENRIR_WOLF[3]&&e.iceCover){
+ if(e.iceCover&&(e.telegraph?.pattern===FENRIR_WOLF[3]||(team&&e.iceCover.ready&&!e.telegraph&&!e.fenrirCast))){
   const shelter=iceCoverSafePoint(e,p);
   if(shelter){const d=dist(p,shelter);if(d<=9)return idle;
-   if(e.telegraph.remaining<.42&&d>55&&tools.wait(g,p,'dash')===0)return aim('dash',p,shelter,vec(p,shelter));
+   if(e.telegraph&&e.telegraph.remaining<.42&&d>55&&tools.wait(g,p,'dash')===0)return aim('dash',p,shelter,vec(p,shelter));
    return vec(p,shelter,5);
   }
  }
@@ -227,7 +228,10 @@ export function trialAiCommand(g,p,tools){
   if(!s.ready)continue;
   const k=s.kind,support=supportScoreAction(g,p,k,e,s.r,desired);
   if(support){choices.push({...s,...support});continue;}
-  if(!targetable)continue;
+  if(!targetable||guardPreparing)continue;
+  // Do not spend a long-cooldown damage skill just before a known switch;
+  // basic attacks continue normally, and healing/guard remain independent.
+  const frost=fenrirFrostArmor(e);if(frost&&frost.remaining<1.1&&fenrirFrostResists(e,fenrirDamageType(p))&&s.r?.damage>0&&s.r?.cd>2.5&&linkPriority(g,p,e,k)<90)continue;
   if(isSupport(k)&&['healBloom','springWard','pureDew'].includes(k))continue;
   let score=specialScore(g,p,e,k,slots,zones),target=e;
   if(k==='dreamDeploy')target=e;
@@ -249,7 +253,7 @@ export function trialAiCommand(g,p,tools){
  }
  choices.sort((a,b)=>b.score-a.score);
  if(choices.length&&(!p.basicCharge||choices[0].score>=60))return aim(choices[0].action,p,choices[0].target);
- if(targetable&&tools.wait(g,p,'attack')===0&&tools.basicTarget(g,p)){
+ if(targetable&&!guardPreparing&&tools.wait(g,p,'attack')===0&&tools.basicTarget(g,p)){
   // Mage and flower can use their utility charge during safe windows. Others
   // keep ordinary attacks, preserving their own build's actual damage.
   const chargeGoal=p.job==='mage'&&p.mp/p.maxMp<.55?1:p.job==='flower'&&injured.hp/injured.maxHp<.82?1:0;
