@@ -12,7 +12,7 @@ export function resultReport({phase,profile,stageName,difficultyName,modeName=''
  if(bossTrial)return {outcome,kicker:'BOSS TRIAL',badge:symbols[outcome],subtitle:'第四章 · 第 20 關 孤狼雪境（獨立試玩）',metrics:[
   ['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['挑戰結果',outcome==='won'?'擊敗芬里爾':outcome==='retreated'?'離開試玩':'挑戰失敗'],
   ['本次經驗','0'],['本次戰利品','無'],['正式通關紀錄','不計入']
- ],notes:'此試玩不發放經驗、材料、裝備、解鎖或進度；本機角色與暫存遠征保持原樣。'};
+ ],notes:'此挑戰不發放經驗、材料、裝備或一般通關進度；完成第19關後正式勝利可締結芬里爾契約。'};
  if(training)return {outcome,kicker,badge:symbols[outcome],subtitle:'訓練場・不計經驗、戰利品與通關進度',metrics:[
   ['本次時間',training.seconds.toFixed(1)+' 秒'],['實際傷害',String(Math.round(training.totalDamage))],['平均 DPS',training.dps.toFixed(1)],
   ['直接命中暴擊率',training.critRate.toFixed(1)+'%'],['技能＋追加傷害',training.skillShare.toFixed(0)+'%'],['有效治療（非藥水）',String(Math.round(training.skillHealing))]

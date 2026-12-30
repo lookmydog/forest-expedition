@@ -1,4 +1,4 @@
-// Standalone, development-only Fenrir class. Not a story/backup roster entry.
+// Fenrir playable class and shared development lab definitions.
 // All motion and effect timers are battle state, never persistent unlock data.
 export const FENRIR_JOB='fenrir';
 export const FENRIR_SETTINGS=[128,84,232,104,28,.42];
@@ -15,7 +15,11 @@ export const FENRIR_EVOLUTIONS=[
  [opt('fen_wide','裂冰爪','雙爪斬擊範圍 +27。',{r:27}),opt('fen_rend','深霜撕裂','流血持續 +2 秒、每跳傷害 +4。',{bleedTime:2,bleed:4})],
  [opt('fen_long','雪原追獵','最大撲擊距離 +50。',{charge:50}),opt('fen_guard','霜甲落地','撲擊落地獲得 1.2 秒護盾。',{guard:1.2})],
  [opt('fen_lifebite','雪狼回生','嗜血咬擊對流血目標的回血 +3% 最大 HP。',{heal:.03}),opt('fen_ferocious','破膽狼牙','咬擊傷害 +30%。',{damage:1.3})],
- [opt('fen_longform','長夜狂獵','獸化持續時間 +1.5 秒。',{duration:1.5}),opt('fen_bastion','銀霜之身','獸化額外承傷 −6%。',{formDefense:.06})]
+ [opt('fen_longform','長夜狂獵','獸化持續時間 +1.5 秒。',{duration:1.5}),opt('fen_bastion','銀霜之身','獸化額外承傷 −6%。',{formDefense:.06})],
+ [opt('fen_far','長牙寒風','射程 +35。',{r:35}),opt('fen_fangcheap','凝霜節制','MP −3。',{cost:-3})],
+ [opt('fen_wardtime','厚霜','護身持續 +0.4 秒。',{duration:.4}),opt('fen_wardcheap','冰息','MP −3。',{cost:-3})],
+ [opt('fen_marktime','長獵','刻痕延長 1 秒。',{duration:1}),opt('fen_markcheap','靜獵','MP −3。',{cost:-3})],
+ [opt('fen_sweeprange','霜環','範圍 +15。',{r:15}),opt('fen_sweepslow','霜足','普通敵人緩速延長 0.5 秒。',{slow:.5})]
 ];
 export const FENRIR_SPECIALTIES=[
  {id:'fen_ravager',name:'霜牙狂獵',icon:'❄',desc:'裂爪與撲擊傷害 +15%。'},
@@ -70,7 +74,7 @@ export function fenrirActivate(p,rank=0,mods={},tv=()=>0){
  p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*tv(p,'fn_awakening')/100));return true;
 }
 export function fenrirDirectHit(p,time,kind,tv=()=>0){
- if(!isFenrir(p)||!['attack','fenrirClaw','fenrirPounce','fenrirBite'].includes(kind))return 0;
+ if(!isFenrir(p)||!['attack','fenrirClaw','fenrirPounce','fenrirBite','fenrirFang','fenrirMark','fenrirSweep'].includes(kind))return 0;
  if(!wolfForm(p)){if(p.fenrirGainAt!==time){p.fenrirGainAt=time;fenrirGain(p,(kind==='attack'?7:10)+tv(p,'fn_rage'));}return 0;}
  if(p.fenrirHealCd>0||p.hp<=0)return 0;
  p.fenrirHealCd=.8;const before=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.max(1,Math.round(p.maxHp*(.02+tv(p,'fn_wolfheal')/100))));return p.hp-before;
@@ -96,7 +100,7 @@ export function fenrirSpriteFrame(p,time=0){
   const progress=p.chargeMotion.elapsed/p.chargeMotion.duration;return {atlas,index:f?progress<.16?5:progress<.78?10:11:progress<.16?8:progress<.78?9:10};
  }
  const q=p.pose;if(q){const t=1-q.left/q.duration;
-  if(q.kind==='fenrirClaw')return {atlas,index:f?t<.22?5:8:t<.2?4:t<.56?5:7};
+  if(['fenrirClaw','fenrirFang','fenrirSweep','fenrirMark'].includes(q.kind))return {atlas,index:f?t<.22?5:8:t<.2?4:t<.56?5:7};
   if(q.kind==='fenrirBite')return {atlas,index:f?t<.20?5:9:t<.24?12:13};
   if(q.kind==='fenrirPounce')return {atlas,index:f?11:10};
   if(q.kind==='slash')return {atlas,index:f?q.chain===3?9:8:q.chain===3?7:q.chain===2?6:5};

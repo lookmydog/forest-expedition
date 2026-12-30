@@ -6,14 +6,14 @@ import {skillButtonState} from './src/skill-button.mjs';
 import {readFileSync} from 'node:fs';
 test('all 28 skills present a persistent resource label using actual effective cost',()=>{
  for(const [job,entries] of Object.entries(skills)){
-  const g=createGame('forest',false,true,()=>.01),p=addPlayer(g,'player',job);
+  const g=createGame('forest',false,true,()=>.01),p=addPlayer(g,'player',job,job==='fenrir'?{fenrirUnlocked:true}:undefined);
   for(const [index,skill] of entries.entries()){
    p.mp=999;
-   const cost=effectiveSkillCost(g,p,skill.cost),expected=skill.kind==='foxRelease'?'100 妖力':cost+' MP';
+   const cost=effectiveSkillCost(g,p,skill.cost),expected=skill.kind==='fenrirTransform'?'100 獵意':skill.kind==='foxRelease'?'100 妖力':cost+' MP';
    const ready=skillButtonState({skill,player:p,index,cost});
    const cooling=skillButtonState({skill,player:p,index,cost,cooldown:2.35});
    assert.equal(ready.resource,expected);assert.equal(cooling.resource,expected);
-   if(skill.kind!=='foxRelease')assert.equal(cooling.kind,'cooldown');
+   if(!['foxRelease','fenrirTransform'].includes(skill.kind))assert.equal(cooling.kind,'cooldown');
   }
  }
 });

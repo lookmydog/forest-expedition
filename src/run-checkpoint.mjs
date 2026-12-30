@@ -10,7 +10,8 @@ const VERSION=1,MAX_BYTES=900000,activePhases=new Set(['playing','passage','expl
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0')};
 const profileStamp=(profile,job)=>hash(JSON.stringify(sanitizeProfile(profile,job)));
 const legacyStamp=(profile,job)=>hash(JSON.stringify(sanitizeProfile(profile,job,{legacyPointLedger:true})));
-const matchesTarget=(p)=>[profileStamp(p.state.players[0].profile,p.job),legacyStamp(p.state.players[0].profile,p.job)].includes(p.target);
+const preFenrirStamp=(profile,job,legacy=false)=>{const p=sanitizeProfile(profile,job,{legacyPointLedger:legacy});delete p.fenrirUnlocked;delete p.fenrirPactSeen;delete p.fenrirPactPending;return hash(JSON.stringify(p));};
+const matchesTarget=(p)=>[profileStamp(p.state.players[0].profile,p.job),legacyStamp(p.state.players[0].profile,p.job),preFenrirStamp(p.state.players[0].profile,p.job),preFenrirStamp(p.state.players[0].profile,p.job,true)].includes(p.target);
 const validNum=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 export const isActiveRun=g=>!!(g?.expedition&&!g.camp&&!g.training&&!g.party&&!g.fenrirLab&&!g.fenrirBossPreview&&!g.iceMobPreview&&!g.chapter4DevPreview&&g.players?.length===1&&g.players[0].id==='solo'&&g.players[0].hp>0&&activePhases.has(g.phase));
@@ -47,7 +48,7 @@ export function readRunCheckpoint(storage){
   if(raw===null)return {status:'empty'};
   const record=parseRunCheckpoint(raw),stored=storageProfile(storage,record.job);
   const stamp=profileStamp(stored,record.job),old=legacyStamp(stored,record.job),target=profileStamp(record.state.players[0].profile,record.job);
-  return {status:[record.base,record.target,target].includes(stamp)||[record.base,record.target].includes(old)?'ready':'stale',record};
+  return {status:[record.base,record.target,target].includes(stamp)||[old,preFenrirStamp(stored,record.job),preFenrirStamp(stored,record.job,true)].some(x=>[record.base,record.target].includes(x))?'ready':'stale',record};
  }catch{return {status:'invalid'};}
 }
 export function writeRunCheckpoint(storage,g,owner,{claim=false,requireOwned=false,now=Date.now()}={}){

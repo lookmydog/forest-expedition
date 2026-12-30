@@ -1018,3 +1018,4 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .trialReportCard{display:grid;gap:3px;padding:7px;border:1px solid #6f8c77;border-radius:7px;background:#253e32;color:#e5edd9}
 .trialReportCard small{color:#c1d6c4;overflow-wrap:anywhere}
 @media(max-width:550px){.fenrirPartyPanel{padding:11px}.fenrirPartyGrid{grid-template-columns:1fr}.fenrirPartyCard{min-height:57px}.fenrirPartyCard img{width:42px;height:48px}.fenrirPartyPanel h2{font-size:19px}}
+.jobPortrait.fenrir{background-image:url('/art/battle/fenrir.webp');background-size:cover;background-position:center;border-color:#a9d5eb}

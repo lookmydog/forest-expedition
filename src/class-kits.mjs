@@ -1,6 +1,7 @@
 import {WARRIOR_DEFAULT,WARRIOR_EXTRA,WARRIOR_IDS,warriorKitEnabled,warriorRank,warriorLoadout,warriorExtraSpent,warriorSkillLearned,warriorSkillUnlock,SLOT_ACTIONS} from './warrior-kit.mjs';
 // Profile fields are optional; old saves and old active expeditions do not change.
 export const CLASS_DEFAULT=Object.freeze({
+ fenrir:["fenrirClaw","fenrirPounce","fenrirBite","fenrirTransform"],
  "mage": [
   "fire",
   "ice",
@@ -39,6 +40,12 @@ export const CLASS_DEFAULT=Object.freeze({
  ]
 });
 export const CLASS_EXTRA=Object.freeze({
+ fenrir:[
+ {name:'冰牙飛爪',icon:'❄',cost:15,cd:4.8,damage:42,r:210,kind:'fenrirFang',stage:'forest',unlock:'Lv.14',description:'發出短程冰爪，最多命中兩敵，第二敵傷害70%。'},
+ {name:'霜狼之護',icon:'⛨',cost:17,cd:9,damage:0,r:48,kind:'fenrirWard',stage:'marsh',unlock:'Lv.18',description:'短暫護身，承傷降低，不能疊加格擋。'},
+ {name:'追獵刻痕',icon:'◇',cost:14,cd:6,damage:22,r:160,kind:'fenrirMark',stage:'ruins',unlock:'Lv.22',description:'標記一敵4秒，下一次裂爪或狼牙命中消耗，加12基礎傷害。'},
+ {name:'雪痕迴旋',icon:'☾',cost:19,cd:6.5,damage:44,r:120,kind:'fenrirSweep',stage:'temple',unlock:'Lv.26',description:'周身橫掃最多四敵，短暫緩速普通敵人。'}
+ ],
  "mage": [
   {
    "name": "熔火印記",
@@ -1310,7 +1317,7 @@ export const extraKit=job=>job==='warrior'?WARRIOR_EXTRA:CLASS_EXTRA[job]||[];
 const CATALOG_IDS=Object.fromEntries(Object.keys(CLASS_DEFAULT).map(j=>[j,Object.freeze([...CLASS_DEFAULT[j],...CLASS_EXTRA[j].map(s=>s.kind)])]));
 export const kitIds=job=>job==='warrior'?WARRIOR_IDS:CATALOG_IDS[job]||[];
 export const kitEnabled=p=>warriorKitEnabled(p)||!!p?.classKit&&Object.hasOwn(CLASS_DEFAULT,p.job);
-export const kitLearned=(profile,job,kind)=>job==='warrior'?warriorSkillLearned(profile,kind):defaultKit(job).includes(kind)||extraKit(job).some(s=>s.kind===kind&&Object.entries(profile?.clears||{}).some(([k,n])=>n>0&&(k===s.stage||k.startsWith(s.stage+':'))));
+export const kitLearned=(profile,job,kind)=>job==='warrior'?warriorSkillLearned(profile,kind):defaultKit(job).includes(kind)||job==='fenrir'&&extraKit(job).some((s,i)=>s.kind===kind&&profile?.level>=[14,18,22,26][i])||job!=='fenrir'&&extraKit(job).some(s=>s.kind===kind&&Object.entries(profile?.clears||{}).some(([k,n])=>n>0&&(k===s.stage||k.startsWith(s.stage+':'))));
 export const kitUnlock=(job,kind)=>job==='warrior'?warriorSkillUnlock(kind):extraKit(job).find(s=>s.kind===kind)?.unlock||'初始技能';
 export function validKitLoadout(list,profile,job,trial=false){return classHasKit(job)&&Array.isArray(list)&&list.length===4&&new Set(list).size===4&&list.every(k=>kitIds(job).includes(k)&&(trial||kitLearned(profile,job,k)))&&(job!=='summoner'||list.some(k=>['summonWolf','summonBird','summonGolem'].includes(k)))}
 export const sanitizeKitLoadout=(list,profile,job,trial=false)=>validKitLoadout(list,profile,job,trial)?[...list]:[...defaultKit(job)];

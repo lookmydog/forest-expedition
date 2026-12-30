@@ -7,7 +7,7 @@ import {skillPreviewArena,tickSkillPreview,guideEntry} from './src/skill-guide.m
 import {capturePreset,applyPreset} from './src/build-presets.mjs';
 import {fxFrame,effectArt} from './src/vfx.mjs';
 import {summonActors} from './src/summoner.mjs';
-const dt=.05,all=Object.keys(CLASS_EXTRA),base={level:60,points:59,clears:{forest:1,marsh:1,ruins:1,temple:1}};
+const dt=.05,all=Object.keys(CLASS_EXTRA).filter(j=>j!=='fenrir'),base={level:60,points:59,clears:{forest:1,marsh:1,ruins:1,temple:1}};
 const comb=(a,n)=>n?a.flatMap((v,i)=>comb(a.slice(i+1),n-1).map(x=>[v,...x])):[[]];
 const arena=(job,loadout,profile=base)=>{let g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'p',job,profile);kitSetTrial(p,loadout);step(g,dt);g.walls=[];g.terrain=null;g.discoveryPlan=null;p.x=480;p.y=400;const e=g.enemies[0];Object.assign(e,{x:480,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];return {g,p,e};};
 const cast=(g,p,kind,point)=>{const a=kitAction(p,kind);assert(a,kind);setInput(g,p.id,{action:a,aimX:point.x,aimY:point.y});step(g,dt);return a};
