@@ -6,7 +6,7 @@ import {isActiveRun,makeRunCheckpoint} from './src/run-checkpoint.mjs';
 import {resultReport} from './src/ui-flow.mjs';
 import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_GUARD_MULTIPLIER,fenrirGuardActive,fenrirGuardAmount,FENRIR_HUMAN_RANGE_SCALE,fenrirHumanZone,FENRIR_REACTIVE_COUNTER,FENRIR_REACTIVE_WINDOW,FENRIR_REACTIVE_COOLDOWN,FENRIR_REACTIVE_SLIDE,fenrirReactiveDodging,tryFenrirReactiveDodge} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_CHANCE,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_GUARD_MULTIPLIER,fenrirGuardActive,fenrirGuardAmount,FENRIR_HUMAN_RANGE_SCALE,fenrirHumanZone,FENRIR_REACTIVE_COUNTER,FENRIR_REACTIVE_WINDOW,FENRIR_REACTIVE_COOLDOWN,FENRIR_REACTIVE_SLIDE,fenrirReactiveDodging,tryFenrirReactiveDodge,FENRIR_HUMAN_ATTACK_SPEED,fenrirHumanTime} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
@@ -355,7 +355,7 @@ test('five additional human patterns produce independently warned, exact impact 
   for(let i=0;i<250;i++){
    tickFenrirBoss(e,.05,p,(boss,z,pat)=>{assert.equal(pat,pattern);got.push(z.map(coords));return 0;},()=>{});
    if(e.telegraph&&e.telegraph!==prior){const q=e.telegraph;prior=q;
-    assert.equal(q.pattern,pattern);assert.equal(q.segment,warnings.length);assert.equal(q.segments,cases[index-5]);assert(q.total>=.78);
+    assert.equal(q.pattern,pattern);assert.equal(q.segment,warnings.length);assert.equal(q.segments,cases[index-5]);assert(q.total>=fenrirHumanTime(.78));
     warnings.push([q,...q.extra].map(coords));assert(bossHudSummary(e,'芬里爾').action.includes((q.segment+1)+'/'+q.segments));
    }
    if(e.recovery>0)break;
@@ -505,11 +505,11 @@ test('ice spikes accelerate only for the far-target cast and all warnings remain
   const e=makeFenrirBoss(),p={x:480,y:far?530:300};Object.assign(e,{x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),cd:0});
   const next=()=>tickFenrirBoss(e,.05,p,()=>0,()=>{});
   next();for(let i=0;i<3;i++){
-   const q=e.telegraph;assert.equal(q.segment,i);assert.equal(q.total,far?(i===0?.78:.64):(i===0?.92:.80));assert.equal(q.x,p.x);
+   const q=e.telegraph;assert.equal(q.segment,i);assert.equal(q.total,fenrirHumanTime(far?(i===0?.78:.64):(i===0?.92:.80)));assert.equal(q.x,p.x);
    p.x+=19;while(e.telegraph){assert.equal(e.telegraph.x,p.x-19);next();}
    while(e.fenrirCast)next();
   }
-  assert.equal(e.recovery,far?.55:.85);
+  assert.equal(e.recovery,fenrirHumanTime(far?.55:.85));
  }
 });
 
@@ -711,7 +711,7 @@ test('new reactive dodge is armed after the opening, evades one incoming hit, sl
  assert(tryFenrirReactiveDodge(e,p));assert(fenrirReactiveDodging(e));assert.equal(e.fenrirReactiveCooldown,FENRIR_REACTIVE_COOLDOWN);
  assert(tryFenrirReactiveDodge(e,p));assert.equal(e.fenrirCycle,2);assert(e.fenrirAfterimage);
  while(e.fenrirReactiveDodge){assert.equal(got.length,0);assert(!e.telegraph);next();}
- assert(Math.abs(e.x-480)>100);assert(e.telegraph);assert.equal(e.telegraph.pattern,FENRIR_REACTIVE_COUNTER);assert.equal(e.telegraph.total,.92);
+ assert(Math.abs(e.x-480)>100);assert(e.telegraph);assert.equal(e.telegraph.pattern,FENRIR_REACTIVE_COUNTER);assert.equal(e.telegraph.total,fenrirHumanTime(.92));
  assert(attackContains(p,e.telegraph));const z={...e.telegraph,remaining:0};delete z.extra;
  while(e.telegraph){assert(!tryFenrirReactiveDodge(e,p));next();}
  assert.equal(got.length,1);assert.equal(got[0].pat,FENRIR_REACTIVE_COUNTER);assert.deepEqual(got[0].z,[z]);assert.equal(e.fenrirCycle,2);
@@ -746,4 +746,36 @@ test('human dodge/counter cancels immediately on transformation; wolf guard unch
  const e=makeFenrirBoss(),p={x:480,y:400};Object.assign(e,{fenrirReactiveWindow:.48,fenrirCycle:1});assert(tryFenrirReactiveDodge(e,p));e.hp=3600;
  tickFenrirBoss(e,.05,p,()=>{throw Error('unexpected strike');},()=>{});
  assert.equal(e.fenrirForm,'transform');assert(!fenrirReactiveDodging(e));assert(!e.telegraph);assert.equal(e.fenrirReactiveWindow,0);
+});
+
+test('all twelve human attacks and their individual follow-up strikes run at exactly 1.25x authored speed',()=>{
+ const old=[[.92,.58,.58],[.90],[1.03],[.86],[.90],[.92,.80,.80],[1.02,.82],[1,.88],[.94,.78,.78],[1.08,.90],[1.10,.85],[.90,.80]];
+ assert.equal(FENRIR_HUMAN_ATTACK_SPEED,1.25);
+ for(const [i,base] of old.entries()){
+  const e=makeFenrirBoss(),p={x:480,y:360,facing:-Math.PI/2};
+  Object.assign(e,{x:480,y:230,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(i),fenrirHuntCooldown:999,fenrirCounterCooldown:999});
+  let lastQ=null,lastCast=null,lastDash=null;const timings=[],contacts=[],motions=[],fx=[];
+  for(let k=0;k<900;k++){
+   tickFenrirBoss(e,.01,p,()=>0,(...args)=>fx.push(args));
+   if(e.telegraph&&e.telegraph!==lastQ)timings.push(e.telegraph.total);
+   if(e.fenrirCast&&e.fenrirCast!==lastCast)contacts.push(e.fenrirCast.total);
+   if(e.fenrirDash&&e.fenrirDash!==lastDash)motions.push(e.fenrirDash.total);
+   lastQ=e.telegraph;lastCast=e.fenrirCast;lastDash=e.fenrirDash;
+   if(e.recovery>0)break;
+  }
+  assert.deepEqual(timings,base.map(fenrirHumanTime),FENRIR_HUMAN[i]);
+  if(i===0)assert.deepEqual(motions,[.22,.22,.22].map(fenrirHumanTime));
+  else assert.deepEqual(contacts,base.map(()=>fenrirHumanTime(i>=5?.36:.65)));
+  assert(e.recovery>0);assert.equal(e.recovery,e.cd);assert.equal(e.recovery,e.fenrirRecoveryTotal);
+  for(const f of fx.filter(f=>f[0]==='fenrirStrike'))assert.equal(f[5].ttl,fenrirHumanTime(i===0?.40:.65));
+ }
+});
+test('human melee attacks start their real warning immediately, only stepping if out of reach and never dealing damage before the warning',()=>{
+ for(const index of [2,4,6])for(const far of [false,true]){
+  const e=makeFenrirBoss(),p={x:far?850:550,y:230};Object.assign(e,{x:480,y:230,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(index)});
+  tickFenrirBoss(e,.01,p,()=>{throw Error('damage before warning');},()=>{});
+  assert.equal(e.telegraph.pattern,FENRIR_HUMAN[index]);assert.equal(e.fenrirApproach,undefined);
+  assert.equal(e.telegraph.x,e.x);assert.equal(e.telegraph.y,e.y);
+  if(far){assert(e.fenrirAfterimage);assert(e.x>480);}else{assert.equal(e.x,480);assert(!e.fenrirAfterimage);}
+ }
 });
