@@ -8,6 +8,7 @@ import {FENRIR_HUMAN,FENRIR_WOLF,FENRIR_TRANSFORM,fenrirPawPose,fenrirBossHidden
 import {wolfBiteArtPose,wolfHowlArtSegments,wolfCollapseArtTiles} from './fenrir-wolf-art.mjs';
 export const FENRIR_PREVIEW=import.meta.env.DEV||import.meta.env.MODE==='fenrir-boss-lab';
 export function loadFenrirBossArt(scene:Phaser.Scene){
+ scene.load.spritesheet('fenrir-tornado-loop','/art/fenrir-boss/tornado-loop.webp',{frameWidth:224,frameHeight:224});
  scene.load.image('fenrir-boss-torso','/art/fenrir-boss/torso.webp');
  for(const [key,file] of [['fenrir-bite-full','bite-full.webp'],['fenrir-howl-wave','howl-wave.webp'],['fenrir-collapse-fissure','collapse-fissure.webp']] as const)scene.load.image(key,'/art/fenrir-boss/'+file);
  for(const [key,path,cell] of [['fenrir-boss-human','/art/fenrir-boss/human-atlas.webp',192],['fenrir-boss-human-smooth','/art/fenrir-boss/human-smooth.webp',192],['fenrir-boss-transform','/art/fenrir-boss/wolf-atlas.webp',192],['fenrir-boss-head','/art/fenrir-boss/head.webp',384],['fenrir-boss-paws','/art/fenrir-boss/paws.webp',320],['fenrir-stomp-paws','/art/fenrir-boss/stomp-paws.webp',320],['fenrir-boss-ink','/art/fenrir-boss/ink-smooth.webp',224]] as const)scene.load.spritesheet(key,path,{frameWidth:cell,frameHeight:cell});
@@ -121,14 +122,15 @@ export class FenrirBossArt {
  private tornadoArt(g:G,e:any,time:number){
   for(const t of e.fenrirTornadoes||[]){
    const r=t.radius,alpha=Math.min(1,.78+t.age/.16,t.remaining/.25);
-   // No ground warning circle or trajectory. The actual painted moving funnel is the hazard.
-   // Hand-painted ice strokes spiral around the same ground contact circle.
-   // Layered rising strokes widen the upper funnel, not the hit radius.
-   for(let k=0;k<3;k++){
-    const n=Math.floor(time*15+k*3+t.age*3)%FENRIR_INK_FRAMES,theta=time*5+k*2.07+t.angle;
-    this.ink(2,n,t.x+Math.cos(theta)*r*.15,t.y-r*(.08+k*.54),r*(1.30+k*.27),r*.48,alpha*(.72+k*.10),theta*.42,0xb4e8ff,1.24+k*.04);
+   // Full funnel sprite; its narrow foot stays at the real collision centre.
+   const frame=(Math.floor(t.age*16)+(t.id?.endsWith('-1')?4:0))%8;
+   this.paint('fenrir-tornado-loop',frame,t.x,t.y-r*1.38,r*2.34,r*3.05,alpha,0,1.38);
+   // Individual ice chips orbit inside the painted funnel.
+   for(let k=0;k<5;k++){
+     const a=time*5.4+k*2.4+t.angle,band=(k+.5)/5,w=r*(.20+.72*band);
+     const x=t.x+Math.cos(a)*w,y=t.y-r*(.16+2.15*band)+Math.sin(a)*r*.10;
+     this.ink(3,Math.floor(time*15+k*3)%FENRIR_INK_FRAMES,x,y,7+band*4,4+band*3,.83*alpha,a,0xe5f8ff,1.39);
    }
-   this.paint('frost-ink-effects',0,t.x,t.y-r*.85,r*1.86,r*2.1,.53*alpha,-Math.PI/2+Math.sin(time*5+t.angle)*.22,1.38,0xc8f2ff);
   }
  }
  freezeActor(p:any,time:number){
