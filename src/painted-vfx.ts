@@ -1,8 +1,8 @@
-import {isRangedSmoothAtlas,rangedArtJob,rangedFxLoop} from './ranged-smooth-vfx.mjs';
+import {isRangedSmoothAtlas,rangedArtJob,rangedFxLoop,rangedFxKey,smoothCelBase} from './ranged-smooth-vfx.mjs';
 import {warriorSkillFx,warriorWaveArt} from './warrior-skill-motion.mjs';
 import {flowerChargeOrbVisual,flowerChargeLandingVisual} from './flower-basic-charge.mjs';
 import {catChargeVisual} from './cat-basic-charge.mjs';
-import {catSlashVisual} from './cat-slash-visual.mjs';
+import {catSlashVisual,catSlashSmoothArt} from './cat-slash-visual.mjs';
 import {summonVisual,summonShot} from './summoner-visual.mjs';
 import {archerChargeShot} from './archer-basic-charge.mjs';
 import {foxVisualLayout} from './fox-visual.mjs';
@@ -154,27 +154,27 @@ export class PaintedVfx {
  // denied by the bounded GPU pool, so gameplay can draw a small fallback.
  flowerChargeOrb(p:any,t:number){
   const l=flowerChargeOrbVisual(p,t,this.reduced.matches);if(!l)return false;
-  return this.draw('shot',l.art,l.x,l.y,l.size,l.opacity);
+  return this.draw('shot',rangedFxLoop('flower',smoothCelBase(l.art),l.age*1000,this.reduced.matches,890)||l.art,l.x,l.y,l.size,l.opacity);
  }
  flowerChargeLand(f:any){
   const l=flowerChargeLandingVisual(f,effectProgress(f),this.reduced.matches);if(!l)return false;
-  return this.draw(l.tier===2?'ground':'impact',l.art,l.x,l.y,l.size,l.opacity);
+  return this.draw(l.tier===2?'ground':'impact',rangedFxKey('flower',smoothCelBase(l.art),effectProgress(f),this.reduced.matches)||l.art,l.x,l.y,l.size,l.opacity);
  }
  catCharge(f:any){
   const layers=catChargeVisual(f,effectProgress(f),this.reduced.matches);if(!layers)return [];
-  return layers.filter(l=>!this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));
+  return layers.filter(l=>!this.draw(l.layer,rangedFxKey('cat',smoothCelBase(l.art),effectProgress(f),this.reduced.matches)||l.art,l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));
  }
  catSlash(f:any,job:string){
   const layers=catSlashVisual(f,job,effectProgress(f),this.reduced.matches);if(!layers)return [];
-  return layers.filter(l=>!this.draw(l.role==='strike'?'ground':'impact',l.art,l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));
+  return layers.filter(l=>!this.draw(l.role==='strike'?'ground':'impact',catSlashSmoothArt(l,f,effectProgress(f),this.reduced.matches),l.x,l.y,1,l.opacity,l.angle,undefined,undefined,undefined,{width:l.width,height:l.height}));
  }
  classCast(f:any,job:string){
   const l=classPaintLayout(f,job),art=effectArt(f,job);if(!l||!art)return false;
-  const pose=effectPose(art,effectProgress(f),this.reduced.matches);
+  const pose=effectPose(art,effectProgress(f),this.reduced.matches,job);
   return this.draw('ground',art,l.x,l.y,1,.86,l.angle,undefined,undefined,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
  foxCast(f:any){const l=foxVisualLayout(f,'fox');if(!l)return false;
-  const pose=effectPose(l.art,effectProgress(f),this.reduced.matches);
+  const pose=effectPose(l.art,effectProgress(f),this.reduced.matches,'fox');
   return this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,l.tint,{...pose,size:1,angle:0},{width:l.width,height:l.height});}
  archerCast(f:any){
   const l=archerPaintLayout(f,'archer'),art=effectArt(f,'archer');if(!l||!art)return false;
@@ -187,12 +187,12 @@ export class PaintedVfx {
   const focus=this.draw('windup',v.art,v.focusX,v.focusY,1,.86,v.kind==='spirit'?0:v.weaponAngle,undefined,v.core,undefined,aspect);return a||focus;
  }
  summonCast(f:any,job?:string){const art=summonVisual(f,effectProgress(f),job);if(!art)return false;let drawn=false;
-  for(const l of art){if(l.brush!==undefined){drawn=this.worldBrush(l.brush,l.x,l.y,l.width,l.height,l.opacity*Math.min(1,(1-effectProgress(f))*2.6),l.angle,true)||drawn;continue;}const pose=effectPose(l.art,effectProgress(f),this.reduced.matches);
+  for(const l of art){if(l.brush!==undefined){const smooth=l.smoothArt?rangedFxKey('summoner',l.smoothArt,effectProgress(f),this.reduced.matches):null;if(smooth&&this.draw(l.layer,smooth,l.x,l.y,1,l.opacity,l.angle,undefined,l.tint,undefined,{width:l.width,height:l.height})){drawn=true;continue;}drawn=this.worldBrush(l.brush,l.x,l.y,l.width,l.height,l.opacity*Math.min(1,(1-effectProgress(f))*2.6),l.angle,true)||drawn;continue;}const pose=effectPose(l.art,effectProgress(f),this.reduced.matches,'summoner');
    drawn=this.draw(l.layer,l.art,l.x,l.y,1,l.opacity,l.angle,undefined,l.tint,{...pose,size:1,angle:0},{width:l.width,height:l.height})||drawn;}
   return drawn;
  }
  shot(q:any,job:string,t:number){
-  if(q.delay>0)return false;const sShot=summonShot(q,job);if(sShot){const pose=sShot.basic?projectilePose(sShot.art,t,this.reduced.matches):sShot.vertical?effectPose(sShot.art,this.reduced.matches?.25:.25+(Math.floor(t/90)%2)*.25,this.reduced.matches):null;
+  if(q.delay>0)return false;const sShot=summonShot(q,job);if(sShot){const pose=projectilePose(sShot.art,t,this.reduced.matches,'summoner')||(sShot.vertical?effectPose(sShot.art,this.reduced.matches?.25:.25+(Math.floor(t/90)%2)*.25,this.reduced.matches):null);
    return this.draw('shot',sShot.art,sShot.x,sShot.y,1,.97,sShot.angle,undefined,sShot.tint,pose?{...pose,size:1,angle:0,alpha:1}:undefined,{width:sShot.width,height:sShot.height});}
   const charge=archerChargeShot(q,t,this.reduced.matches);if(charge)return this.draw('shot',charge.art,charge.x,charge.y,1,.99,charge.angle,undefined,undefined,undefined,{width:charge.width,height:charge.height});if(q.type==='warriorWave'){const art=warriorWaveArt(q,t,this.reduced.matches);return this.draw('shot',art,q.x,q.y-15,1,.97,q.angle||0,undefined,undefined,undefined,{width:48,height:54});}if(isMageSpiritOrb(q,job))return this.spiritOrb(q,t);const art=projectileArt(q,job);if(!art)return false;
   if(q.type==='rain'){if(!archerRainVisible(q))return true;return this.draw('shot','archerRainA',q.x,q.y,q.radius/.487,.94,0,undefined,archerVisualTint('rain',q.mods),{...rainPose(q,this.reduced.matches),size:1,angle:0});}

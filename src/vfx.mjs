@@ -1,4 +1,4 @@
-import {RANGED_MAGE_VFX_KEYS,RANGED_ARCHER_VFX_KEYS,RANGED_VFX_CELL,rangedFxKey,rangedFxLoop,rangedArtJob} from './ranged-smooth-vfx.mjs';
+import {RANGED_MAGE_VFX_KEYS,RANGED_ARCHER_VFX_KEYS,RANGED_VFX_CELL,OTHER_SMOOTH_VFX_CELL,OTHER_SMOOTH_VFX_KEYS,rangedFxKey,rangedFxLoop,rangedArtJob} from './ranged-smooth-vfx.mjs';
 import {WARRIOR_VFX_KEYS,warriorVfxLoop} from './warrior-skill-motion.mjs';
 import {isDreamSpiritBasic} from './summoner-visual.mjs';
 import {foxVisualLayout} from './fox-visual.mjs';
@@ -44,8 +44,8 @@ FX_ATLASES.push(['catTwinInk','catReapInk','catTwinMark','catReapBreak'].flatMap
 FX_ATLASES.push(['catChargeBlade','catChargeFan','catChargeFocus','catChargeFull'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(['flowerChargePearl','flowerChargeGold','flowerChargePetals','flowerChargeBloom'].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push([...WARRIOR_VFX_KEYS]);
-FX_ATLASES.push([...RANGED_MAGE_VFX_KEYS],[...RANGED_ARCHER_VFX_KEYS]);
-export const atlasCellSize=i=>i>=40?RANGED_VFX_CELL:i===39?112:i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
+FX_ATLASES.push([...RANGED_MAGE_VFX_KEYS],[...RANGED_ARCHER_VFX_KEYS],...OTHER_SMOOTH_VFX_KEYS.map(row=>[...row]));
+export const atlasCellSize=i=>i>=42?OTHER_SMOOTH_VFX_CELL:i>=40?RANGED_VFX_CELL:i===39?112:i>=10?144:i===9?144:i===8?128:i===7?112:i===6?160:192;
 const frames=Object.fromEntries(FX_ATLASES.flatMap((list,atlas)=>list.map((key,frame)=>[key,{atlas,frame}])));
 export const fxFrame=key=>frames[key]||null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -145,7 +145,7 @@ export function sustainPose(art,t,ttl=Infinity,reduced=false,smooth=false){
  if(art==='warriorRallyA'||art==='warriorSkillWard0'){const key=warriorVfxLoop(art==='warriorRallyA'?'Rally':'Ward',t,reduced);return {key,frame:fxFrame(key),size:1,alpha:Number.isFinite(ttl)?clamp(ttl/.45,0,1)*.86:.86,angle:0};}
  const seconds=Math.max(0,safe(t))/1000,cycle=seconds*(art==='moonField'||art==='moonDomainA'?5:art==='bloomFieldA'?3.5:art==='foxFire'?8:3),p=cycle%1,seq=groundLoops[art];
  const fade=Number.isFinite(ttl)?clamp(ttl/.45,0,1):1;
- const job=smooth&&art!=='archerTrapA'?rangedArtJob(art):null;
+ const job=smooth&&!['archerTrapA','foxCloneBurstA'].includes(art)?rangedArtJob(art):null;
  const key=rangedFxLoop(job,art,t,reduced,960)||(seq?seq[reduced?1:Math.floor(cycle)%seq.length]:art);
  return {frame:fxFrame(key),key,size:reduced?1:.96+.04*Math.sin(seconds*4.6),alpha:fade*(reduced?.78:.72+.20*Math.sin(p*Math.PI)),angle:reduced?0:art==='foxRelease'?seconds*.9:groundLoops[art]||art==='trap'?0:art==='foxFire'?Math.sin(seconds*4)*.13:Math.sin(seconds*2)*.10};
 }

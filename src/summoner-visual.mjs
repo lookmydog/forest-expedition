@@ -17,7 +17,7 @@ export function summonVisual(f,progress=0,job){
  if(f.kind==='batChargeSpawn')return [sprite('dreamSwapA',f.x,f.y-6,60,56,0,'ground',.92,0xc3f4e4)];
  if(f.kind==='batChargeFire')return [sprite('dreamMarkA',f.x,f.y-12,36,34,a,'impact',.88,0xdec8ff)];
  if(f.kind==='batChargeImpact')return [sprite('dreamBurstA',f.x,f.y-9,43,43,a,'impact',.84,f.tier===2?0xb7f3ef:0xd8bdff)];
- if(f.kind==='batChargeBeam'&&f.length>0)return [brush(BRUSH.starBeam,f.x+Math.cos(a)*f.length/2,f.y+Math.sin(a)*f.length/2-9,f.length,48,a,.99)];
+ if(f.kind==='batChargeBeam'&&f.length>0)return [{...brush(BRUSH.starBeam,f.x+Math.cos(a)*f.length/2,f.y+Math.sin(a)*f.length/2-9,f.length,48,a,.99),smoothArt:'dreamBatBeam'}];
  if(f.kind==='summonEvade')return [sprite('dreamSwapA',f.x,f.y-3,55,34,a,'ground',.83,0xc2e9f1)];
  if(f.kind==='summonBite'){
   if(!f.command)return [sprite('clawA',f.x,f.y-11,48,37,a,'impact',.9,0xd8c5ff)];
