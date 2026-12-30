@@ -66,13 +66,14 @@ test('identical saved role/profile and action have identical effective stats and
   assert.deepEqual(a.g.players[1].profile,b.g.players[1].profile);
  }finally{Math.random=original;}
 });
-test('engine giant tornado contact actually damages and freezes for one second; safe player unaffected',()=>{
+test('engine giant tornado damages without freeze or movement/skill lock in either phase; safe player unaffected',()=>{
  for(const form of ['human','wolf']){
- const {g,e}=setup('challenge',['warrior','mage']);e.fenrirForm=form;e.cd=999;e.telegraph=null;const [a,b]=g.players;a.x=150;a.y=500;b.x=700;b.y=400;b.trialDecisionAt=999;
+ const {g,e}=setup('challenge',['warrior','mage']);e.fenrirForm=form;e.cd=999;e.telegraph=null;const [a,b]=g.players;a.x=150;a.y=500;b.x=700;b.y=400;b.trialDecisionAt=999;b.trialAI=false;
  const hp=a.hp,hpB=b.hp;
  e.teamTornadoes=[0,1].map(i=>({id:'team-tornado-'+i,x:b.x,y:b.y,radius:102,speed:0,angle:0,targetId:b.id,total:5,age:0,remaining:5,spawnGrace:0}));
- step(g,.05);assert.equal(a.hp,hp);assert(b.hp<hpB);assert.equal(b.fenrirFrozen,1);assert(g.trialStats[b.id].taken>0);
- const hitHp=b.hp;for(let i=0;i<20;i++)step(g,.05);assert.equal(b.hp,hitHp);assert(b.fenrirFrozen<1e-6);
+ step(g,.05);assert.equal(a.hp,hp);assert(b.hp<hpB);assert(!b.fenrirFrozen);assert(characterEngineStats(g,b).currentMove>0);assert(g.trialStats[b.id].taken>0);
+ const from=b.x;setInput(g,b.id,{dx:1,dy:0});step(g,.05);assert(b.x>from,'can move immediately after contact');setInput(g,b.id,{dx:0,dy:0});
+ const hitHp=b.hp;for(let i=0;i<20;i++)step(g,.05);assert.equal(b.hp,hitHp);assert(!b.fenrirFrozen);
  for(let i=0;i<12;i++)step(g,.05);assert(b.hp<hitHp);
  }
 });

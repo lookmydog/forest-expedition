@@ -51,7 +51,12 @@ function safeStep(g,p,e,zones,desired,kind='walk'){
   const danger=risk(q,zones),edge=Math.min(q.x-24,936-q.x,q.y-32,608-q.y),targetDist=dist(q,desired);
   // End point safety dominates. Walking through a dangerous area before impact
   // is allowed; the dash uses its normal 0.32s invulnerability, never extra.
-  const v=danger*1000+targetDist*.20+Math.max(0,55-edge)*.35+Number(dist(q,e)<30)*40;
+  // Giant funnels are moving threats, not stationary marks. Prefer
+  // genuine clearance, particularly when already near the wide footprint.
+  const giantPenalty=(e.teamTornadoes||[]).reduce((sum,t)=>{
+   const margin=dist(q,t)-t.radius;return sum+Math.max(0,65-margin)*2.4;
+  },0);
+  const v=danger*1000+targetDist*.20+Math.max(0,55-edge)*.35+Number(dist(q,e)<30)*40+giantPenalty;
   if(v<score){score=v;best=q;}
  }
  return best||p;
@@ -186,8 +191,14 @@ export function trialAiCommand(g,p,tools){
   if(q.remaining<.62&&tools.wait(g,p,'dash')===0)return aim('dash',p,escape,vec(p,escape));
   return vec(p,escape);
  }
- const giantChaser=e.teamTornadoes?.find(t=>t.targetId===p.id&&dist(p,t)<t.radius+65);
- if(giantChaser&&!unsafe){const escape=at(giantChaser,angle(giantChaser,p),giantChaser.radius+100);return vec(p,safeStep(g,p,e,imminent,escape));}
+ const giantChaser=(e.teamTornadoes||[]).filter(t=>dist(p,t)<t.radius+65).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+ if(giantChaser){
+  const escape=at(giantChaser,angle(giantChaser,p),giantChaser.radius+115);
+  // Prefer lateral movement around the funnel. Do not stop in its path to
+  // finish a cast, even when the ordinary warning circle is already clear.
+  desired=escape;
+  if(!unsafe)return vec(p,safeStep(g,p,e,imminent,escape));
+ }
  if(unsafe){
   // For a shield–moon pair, a healthy warrior may deliberately time a real
   // guard instead of fleeing early. The engine rewards only an actual hit.
