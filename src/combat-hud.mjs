@@ -46,6 +46,7 @@ export function bossHudSummary(e,name,showWarning=true){
  if(e.fenrirBoss&&e.fenrirForm==='human'&&e.fenrirSiphon>0)parts.push('嗜血 '+Math.ceil(e.fenrirSiphon)+'s');
  if(showWarning&&e.telegraph&&!e.ritual&&!fenrirBossHidden(e)){const q=e.telegraph;const count=e.fenrirBoss&&(fenrirClawCombo(q.pattern)||fenrirHumanCombo(q.pattern)||[FENRIR_WOLF[6],FENRIR_WOLF[7]].includes(q.pattern))?' '+(q.segment+1)+'/'+(q.segments||3):'';action=(q.comboBreak?'斷招追擊 · ':'')+q.pattern+(q.pursuit?(q.pursuitLocked?' · 追獵鎖定':' · 追獵追蹤'):'')+count+(e.fenrirBoss&&fenrirClawCombo(q.pattern)?(q.clawLocked?' · 鎖定':' · 追蹤'):q.pattern===FENRIR_WOLF[5]?(q.biteLocked?' · 鎖定':' · 追蹤'):'')+' · '+Math.max(0,Number(q.remaining)||0).toFixed(1)+' 秒';}
  else if(showWarning&&e.fenrirBoss&&(fenrirClawCombo(e.fenrirCast?.pattern)||fenrirHumanCombo(e.fenrirCast?.pattern)||e.fenrirCast?.pattern===FENRIR_WOLF[7]))action=e.fenrirCast.pattern+' '+(e.fenrirCast.segment+1)+'/'+(e.fenrirCast.segments||3);
+ if(showWarning&&e.fenrirBoss&&e.teamWarnings?.length)action+=(action?' · ':'')+'寒獵追封 '+e.teamWarnings.length+' 人';
  return {compact:parts.join(' · '),full:name+' · '+parts.join(' · ')+(e.fenrirBoss&&e.fenrirForm==='wolf'?' · 物防/魔防 +50%':'')+(action?' · '+action:''),action};
 }
 export function shortCombatStatus(status,max=2){

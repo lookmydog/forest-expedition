@@ -1,3 +1,4 @@
+import {TEAM_HUNT,TEAM_FROST} from './fenrir-team-pressure.mjs';
 import {fenrirHumanSmoothPose} from './fenrir-human-smooth.mjs';
 import type Phaser from 'phaser';
 import {attackOutline} from './attack-geometry.mjs';
@@ -91,9 +92,10 @@ export class FenrirBossArt {
   if(index===5)this.ink(0,n,f.x,f.y-r*.08,r*.62,r*1.28,a*.9,Math.PI/2,0xe9f9ff,1.26);
   if(index===8){const theta=f.plan?.angle||0;this.ink(0,n,f.x,f.y,r*1.75,r*.68,a*.95,theta,0xe6fcff,1.26);}
  }
- warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true||q.biteLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);}
+ warning(g:G,e:any){const q=e.telegraph;if(q){const p=1-q.remaining/q.total;for(const z of [q,...(q.extra||[])])drawZone(g,z,p,q.clawLocked===true||q.stompLocked===true||q.pursuitLocked===true||q.biteLocked===true);}for(const r of e.fenrirRocks||[])drawZone(g,r,1-r.remaining/r.total,true);for(const r of e.teamWarnings||[])drawZone(g,r,1-r.remaining/r.total,r.locked);}
  actor(g:G,e:any,time:number){
   if(e.hp<=0)return;
+  for(const field of e.teamFrostFields||[]){const n=Math.floor(time*10)%FENRIR_INK_FRAMES,r=field.radius,alpha=Math.min(.76,.25+field.remaining/field.total*.47);this.ink(3,n,field.x,field.y,r*1.92,r*1.92,alpha,0,0x9edbf4,1.19);g.lineStyle(2,0x8bd9ef,alpha).strokeCircle(field.x,field.y,r);}
   if(e.fenrirForm==='human'){
    if(e.fenrirAfterimage)this.paint('fenrir-boss-human',8,e.fenrirAfterimage.x,e.fenrirAfterimage.y-28,124,124,cap(e.fenrirAfterimage.ttl),0,1.9,0xaad6ed);
    const pose=fenrirHumanSmoothPose(e,window.matchMedia('(prefers-reduced-motion: reduce)').matches),i=fenrirHumanPose(e,time),cast=e.fenrirCast,q=e.telegraph,d=e.fenrirDash||e.fenrirReactiveDodge;
@@ -168,6 +170,8 @@ export class FenrirBossArt {
  effect(f:any){
   if(f.kind==='fenrirTransform')return;
   const p=cap(1-f.ttl/f.visualDuration),a=1-.65*p,n=fenrirInkFrame(0,p),pattern=f.pattern;
+  if(pattern===TEAM_HUNT){this.humanImpact(f,5,p);return;}
+  if(pattern===TEAM_FROST)return;
   if(pattern===FENRIR_ROCK){
    if(f.airborne){const x=f.fromX+(f.x-f.fromX)*p,y=f.fromY+(f.y-f.fromY)*p-Math.sin(Math.PI*p)*38;
     // Retain a solid, tumbling ice-coated fragment throughout flight;

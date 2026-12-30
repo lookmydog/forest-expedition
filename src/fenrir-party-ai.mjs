@@ -1,3 +1,4 @@
+import {teamPressureDanger,teamChallenge} from './fenrir-team-pressure.mjs';
 // Local trial only. AI sends the same input commands as a human player; the
 // combat engine still owns movement, MP, cooldowns, hits, and all nine links.
 import {attackContains,attackZones} from './attack-geometry.mjs';
@@ -26,7 +27,7 @@ export function trialActiveBoss(g){return g.enemies.find(e=>e.fenrirBoss&&e.hp>0
 export function trialBossTargetable(e){return !!(e&&e.hp>0&&e.fenrirForm!=='transform'&&!fenrirBossHidden(e)&&!fenrirGuardActive(e)&&!fenrirReactiveDodging(e));}
 function warnings(e,p){
  if(!e)return [];
- const out=attackZones(e.telegraph).map(z=>({z,t:e.telegraph.remaining??1}));
+ const out=[...attackZones(e.telegraph).map(z=>({z,t:e.telegraph.remaining??1})),...teamPressureDanger(e)];
  for(const r of e.fenrirRocks||[])out.push({z:r,t:r.remaining??1});
  const w=e.fenrirHowl;if(w&&!w.hitIds?.includes(p.id)){
   // Ring arrival is calculated from the visible current wave, not a future attack.
@@ -164,7 +165,7 @@ export function trialAiCommand(g,p,tools){
  if(p.job==='flower'&&injured.hp/injured.maxHp<.70&&dist(p,injured)>220)desired=at(injured,angle(injured,p),150);
  // Avoid occupying exactly the same spot; do not push the human or alter hitboxes.
  for(const q of g.players)if(q!==p&&q.hp>0&&dist(p,q)<28)desired=at(p,angle(q,p)+.35,65);
- const imminent=zones.filter(a=>a.t<=.72),unsafe=imminent.some(a=>inDanger(p,a.z));
+ const imminent=zones.filter(a=>a.t<=(teamChallenge(g)?.90:.72)),unsafe=imminent.some(a=>inDanger(p,a.z));
  if(p.dodge)return idle;
  if(unsafe){
   // For a shield–moon pair, a healthy warrior may deliberately time a real
@@ -181,6 +182,18 @@ export function trialAiCommand(g,p,tools){
   if(urgent&&tools.wait(g,p,'dash')===0&&p.inv<.09)return aim('dash',p,dashTo,vec(p,dashTo));
   const escape=escapeSkill(g,p,e,slots,imminent,to);if(escape&&p.inv<.09)return escape;
   return vec(p,to);
+ }
+ if(teamChallenge(g)){
+  const mark=e.teamWarnings?.find(z=>z.targetId===p.id);
+  if(mark){
+   // Realistic cautious teammate: while THEIR visibly tracked mark is active,
+   // finish moving out, keep facing the encounter, and don't resume a skill
+   // rotation until the mark resolves. Other teammates can exploit this gap.
+   if(!mark.locked)return vec(p,safeStep(g,p,e,[...imminent,{z:mark,t:mark.remaining}],desired));
+   // Already outside the locked region: stay there instead of stepping back
+   // into it for a melee skill, preserving mana and normal cooldowns.
+   return idle;
+  }
  }
  if(p.rescueCast)return idle;
  if(g.party&&lead.hp<=0&&(lead.rescues||0)<RESCUE_LIMIT&&!g.players.some(a=>a!==p&&a.rescueCast?.target===lead.id)){
@@ -237,7 +250,7 @@ export function updateTrialAI(g,api){
   if(p.hp<=0)continue;
   // Human-scale decision cadence; this is real seconds, not FPS-dependent.
   if((p.trialDecisionAt||0)>g.time)continue;
-  p.trialDecisionAt=g.time+.13;
+  p.trialDecisionAt=g.time+(teamChallenge(g)?.20:.13);
   const command=trialAiCommand(g,p,api);
   p.trialIntent=command.action||((command.dx||command.dy)?'move':'wait');
   api.input(g,p.id,command);
@@ -245,7 +258,7 @@ export function updateTrialAI(g,api){
 }
 export {trialStat} from './fenrir-party-stats.mjs';
 export function trialSummary(g){
- return {mode:g.trialMode||'practice',bossHP:g.trialBossHP||FENRIR_BOSS_HP,unassigned:g.trialStats?.unassigned?.damage||0,
+ return {phase1:g.trialPhase1End??null,phase2:g.trialWolfStart===undefined?null:Math.max(0,g.time-g.trialWolfStart),mode:g.trialMode||'practice',bossHP:g.trialBossHP||FENRIR_BOSS_HP,unassigned:g.trialStats?.unassigned?.damage||0,
   players:g.players.map(p=>({id:p.id,job:p.job,ai:!!p.trialAI,level:p.profile.level,hp:p.hp,maxHp:p.maxHp,...(g.trialStats?.[p.id]||{damage:0,healing:0,taken:0,potion:0}),links:Object.entries(p.linkCounts||{}).map(([k,count])=>({name:PARTY_LINKS[k]?.name||k,count})),assists:Object.entries(p.trialLinkAssists||{}).map(([k,count])=>({name:PARTY_LINKS[k]?.name||k,count}))})),
   links:Object.entries(g.linkCounts||{}).map(([k,count])=>({name:PARTY_LINKS[k]?.name||k,count}))};
 }
