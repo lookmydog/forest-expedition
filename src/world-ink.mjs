@@ -1,3 +1,4 @@
+import {iceMob,iceMobArt} from './chapter-four-mobs.mjs';
 import {mobSmoothPose} from './monster-smooth-motion.mjs';
 import {rangedHeroPose} from './ranged-smooth-motion.mjs';
 import {warriorSkillPose} from './warrior-skill-motion.mjs';
@@ -24,6 +25,7 @@ export function worldBossBaseSize(stage,o){
 }
 export const worldBossSize=(stage,o)=>worldBossBaseSize(stage,o)*actorVisualScale(stage,{...o,kind:'boss'});
 export function worldMobBaseSize(kind){
+ if(iceMob(kind))return iceMob(kind).role==='guard'?160:144;
  if(kind==='summonGolem')return 148;
  if(kind==='summonBird'||kind==='summonWolf')return 123;
  if(['wolf','slime'].includes(kind))return FOREST_MOB_SIZE;
@@ -47,6 +49,7 @@ export function worldMobFrame(o,track,reduced=false){
  return track?.moving?1+Math.floor(track.distance/17)%2:0;
 }
 export function worldActorArt(o,stage,track,reduced=false,originalMotion=false){
+ const ice=iceMobArt(o,track,reduced);if(ice)return ice;
  const smoothMob=originalMotion?null:mobSmoothPose(o,track,reduced);
  if(o.chargeBatVisual)return {key:'world-mob-shadowbat',frame:reduced?0:o.attackPose>0?3:Math.floor((o.age||0)*7)%3,...smoothMob,size:81,type:'mob'};
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;

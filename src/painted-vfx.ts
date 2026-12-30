@@ -314,6 +314,19 @@ export class PaintedVfx {
   if(obj.texture.key!==FROST_INK_ATLAS||String(obj.frame.name)!==String(frame))obj.setTexture(FROST_INK_ATLAS,frame);
   obj.setOrigin(.5).setFlipX(false).setPosition(pose.x,pose.y).setDisplaySize(pose.width,pose.height).setRotation(pose.angle||0).setAlpha(pose.alpha).setVisible(true).clearTint();return true;
  }
+ // Small-monster impacts use the same painted frost vocabulary at the real
+ // hit dimensions, with their silhouette kept above the ground effects.
+ iceMobImpact(f:any){
+  const p=effectProgress(f),fade=Math.min(1,(1-p)*2),r=f.radius,a=f.angle||0;
+  if(f.shape==='strip'){
+   return this.frostSprite(FROST_INK_FRAMES.breath,{x:f.x+Math.cos(a)*r*.5,y:f.y+Math.sin(a)*r*.5,width:r,height:f.halfWidth*2,angle:a,alpha:.85*fade},'ground');
+  }
+  if(f.shape==='sector'){
+   const w=r*2*Math.sin(f.halfAngle);
+   return this.frostSprite(FROST_INK_FRAMES.mist,{x:f.x+Math.cos(a)*r*.5,y:f.y+Math.sin(a)*r*.5,width:r,height:w,angle:a,alpha:.88*fade},'ground');
+  }
+  return this.frostSprite(FROST_INK_FRAMES.shatter,{x:f.x,y:f.y-r*.15,width:r*1.8,height:r*1.8,angle:0,alpha:.9*fade},'ground');
+ }
  frostBearFall(z:any,p:number){
   return this.frostSprite(FROST_INK_FRAMES.icicle,frostIciclePose(z,p,this.reduced.matches));
  }
