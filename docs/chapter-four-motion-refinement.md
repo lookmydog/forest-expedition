@@ -1,0 +1,8 @@
+# Chapter 4 animation refinement
+
+- Authored 60 new mob key drawings across 12 designs (16/18: 6 per creature; 17/19: 4 per creature). Reuse existing approved defeat poses. Each mob now has 42 packed slots (8 locomotion, 8 idle/flight, 6 anticipation, 6 travel/contact, 6 recovery, 4 hurt, 4 defeat). No cross-dissolve between wings or limbs; single-source constrained inbetweens, fixed per-creature scale and foot anchor. Airborne idle uses a timed wing loop, ground gait tracks distance with slower strides. Dash and jump use their own elapsed travel clock, then landing recovery, not a single stuck frame.
+- 4 boss atlases are repacked from the approved 16 key drawings: 103 slots each, 16 per skill (6 anticipation, 4 travel/impact, 6 recovery). Independently clock first impact of two-stage actions, avoid replaying impact after dash, and use defeat art for disappearances. Ground hit zones and attack timings are unchanged.
+- The owl's 蒼穹墜擊 now follows its locked destination continuously in the final 40% of the existing warning, with a lifted visual pose. Its body anchor and targetable position agree; landing coordinates, contact time, radius, damage and opening are unchanged. This is the only intentional gameplay-position change.
+- No level, HP, defense, damage, warning duration, progression, skill or reward adjustments. This is not a measured physical-device FPS improvement.
+
+Regenerate with scripts/refine-chapter4-motion.py (Pillow, numpy, opencv-python-headless) and the original approved boss material plus the new key sheets. Raw generated sheets are preserved outside the runtime atlas; the browser only loads the compressed WebP cels.

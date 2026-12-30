@@ -12,6 +12,8 @@ export const PARTY_LINKS=Object.freeze({
  forestSpring:{name:'古森春息',from:'summoner',to:'flower',cd:12},
  moonFox:{name:'月影狐契',from:'cat',to:'fox',strike:['moonStep'],finish:['foxTail','foxSoul'],cd:10},
  crystalArrow:{name:'霜晶導矢',from:'mage',to:'archer',strike:['iceWall'],finish:['windPierce'],cd:8},
+ frostWolf:{name:'霜狼碎晶',from:'mage',to:'fenrir',strike:['ice'],finish:['fenrirClaw'],extra:8,cd:10,fenrir:true},
+ huntArrow:{name:'獵印穿星',from:'fenrir',to:'archer',strike:['fenrirMark'],finish:['snipe'],extra:8,cd:10,fenrir:true},
  shieldMoon:{name:'盾月護步',from:'warrior',to:'cat',finish:['moonTwin'],cd:10}
 });
 const on=g=>g?.party&&g.partyLinks===true;
@@ -20,7 +22,7 @@ const visible=(g,a,b)=>sight(a.x,a.y,b.x,b.y,g.walls||[]);
 const ready=(g,k)=>!g.linkCooldowns?.[k]||g.linkCooldowns[k]<=g.time;
 const validActor=(g,p)=>p?.hp>0&&!p.disconnected&&g.players.some(q=>q.id===p.id);
 function record(g,k,p,q,e,flash){const def=PARTY_LINKS[k];(g.linkCooldowns??={})[k]=g.time+def.cd;const stats=(g.linkCounts??={});stats[k]=(stats[k]||0)+1;
- const individual=(p.linkCounts??={});individual[k]=(individual[k]||0)+1;if(g.fenrirBossPreview){const assists=q.trialLinkAssists??={};assists[k]=(assists[k]||0)+1;}flash('combo',e.x,e.y-24,32,p.id,{ttl:.9,text:def.name,linkSource:q.id,linkRecipient:p.id});}
+ const individual=(p.linkCounts??={});individual[k]=(individual[k]||0)+1;if(g.fenrirBossPreview){const assists=q.trialLinkAssists??={};assists[k]=(assists[k]||0)+1;}flash('combo',e.x,e.y-24,32,p.id,{ttl:.9,text:def.name,linkSource:q.id,linkRecipient:p.id});if(def.fenrir)flash(k==='frostWolf'?'fenrirFrostLink':'fenrirArrowLink',e.x,e.y,0,p.id,{ttl:.72,facing:p.facing,linkSource:q.id,linkRecipient:p.id,target:e.id});}
 export function markPartyLink(g,p,e,k){if(!on(g)||!validActor(g,p)||!e||e.hp<=0||e.ritualAnchor||e.ritual||PARTY_LINKS[k]?.from!==p.job)return false;(e.partyMarks??={})[k]={owner:p.id,until:g.time+4};return true;}
 export function evaluatePartyLink(g,p,e,kind,source=p){
  if(!on(g)||!validActor(g,p)||!e||e.ritualAnchor||e.ritual||kind==='talent'||kind==='foxDoubleHit')return null;

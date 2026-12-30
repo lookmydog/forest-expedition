@@ -3,7 +3,7 @@ import {sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {growth} from './combat-balance.mjs';
 import {createGame,addPlayer,freshProfile} from './engine.mjs';
 import {freshTrainingMetrics} from './training-telemetry.mjs';
-export const TRAINING_JOBS=['warrior','mage','archer','lancer','fox','cat','flower','summoner'];
+export const TRAINING_JOBS=['warrior','mage','archer','lancer','fox','cat','flower','summoner','fenrir'];
 export const TRAINING_SCENARIOS={
  dummy:{name:'固定木樁',hint:'三個固定木樁 · 起始半血，可測試治療'},
  moving:{name:'移動魔物',hint:'練習走位與實戰命中 · 狼、史萊姆與孢子射手'},
@@ -15,6 +15,7 @@ function target(id,kind,x,y,hp,extra={}){
 // The same engine, inputs, skills, loadout and battle rendering used by story.
 // No graph, no dungeon reward or persistent save, and no roster unlock.
 export function createTrainingGame(job='warrior',scenario='dummy',profile=freshProfile(),trialLoadout=null){
+ if(job==='fenrir'&&!profile?.fenrirUnlocked)throw new Error('Fenrir is locked');
  if(!TRAINING_JOBS.includes(job))throw new Error('Unknown training job');
  if(!Object.hasOwn(TRAINING_SCENARIOS,scenario))throw new Error('Unknown training scenario');
  const g=createGame('forest',false,true,()=>.01,{advanced:true});

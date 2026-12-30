@@ -27,8 +27,8 @@ export const FX_ATLASES=[
  ['foxAuraA','foxAuraB','foxAuraC','foxAuraD','moonDomainA','moonDomainB','moonDomainC','moonDomainD','moonDashA','moonDashB','moonDashC','moonDashD'],
  ['warriorRendA','warriorRendB','warriorRendC','warriorRendD','warriorBashA','warriorBashB','warriorBashC','warriorBashD','warriorRiposteA','warriorRiposteB','warriorRiposteC','warriorRiposteD','warriorRallyA','warriorRallyB','warriorRallyC','warriorRallyD','warriorCleaveA','warriorCleaveB','warriorCleaveC','warriorCleaveD','warriorCounterA','warriorCounterB','warriorCounterC','warriorCounterD']
 ];
-const classArt=Object.values(CLASS_EXTRA).flat();
-for(const skills of Object.values(CLASS_EXTRA))FX_ATLASES.push(skills.flatMap(s=>['A','B','C','D'].map(c=>s.kind+c)));
+const classArt=Object.entries(CLASS_EXTRA).filter(([job])=>job!=='fenrir').flatMap(([,v])=>v);
+for(const [job,skills] of Object.entries(CLASS_EXTRA).filter(([job])=>job!=='fenrir'))FX_ATLASES.push(skills.flatMap(s=>['A','B','C','D'].map(c=>s.kind+c)));
 FX_ATLASES.push(['foxDoubleStrikeA','foxDoubleStrikeB','foxDoubleStrikeC','foxDoubleStrikeD','foxDoubleImpactA','foxDoubleImpactB','foxDoubleImpactC','foxDoubleImpactD']);
 FX_ATLASES.push(['mageMagmaSigil',...MAGE_COMBO_ART.slice(0,3)].flatMap(k=>['A','B','C','D'].map(c=>k+c)));
 FX_ATLASES.push(MAGE_COMBO_ART.slice(3).flatMap(k=>['A','B','C','D'].map(c=>k+c)));

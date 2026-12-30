@@ -1,3 +1,4 @@
+import {fenrirChargeName} from './fenrir-wolf-form.mjs';
 import {SUMMON_COMMAND_COST} from './summoner-command.mjs';
 import {OTHER_COMBO_PREVIEWS,otherComboPreviewArena,tickOtherCombo,matchesComboEffect} from './combo-guide.mjs';
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
@@ -5,11 +6,12 @@ import {classHasKit,kitRank,kitLearned,kitUnlock,defaultKit,kitSetTrial,kitUpgra
 import {warriorRank,warriorSkillLearned,warriorSkillUnlock,WARRIOR_DEFAULT} from './warrior-kit.mjs';
 // Read-only guide. Values come from the combat definitions, not a second skill table.
 import {skills,skillCatalog,skillUpgradeStats,basicAttackInfo,createGame,addPlayer,freshProfile,step,setInput} from './engine.mjs';
-import {evolutions,evolutionLevel,evolutionFor,evolutionUnlocked} from './builds.mjs';
+import {evolutions,evolutionOptions,evolutionLevel,evolutionFor,evolutionUnlocked} from './builds.mjs';
 import {SUMMONS} from './summoner.mjs';
 import {talentTrees,talentState} from './talents.mjs';
-export const GUIDE_JOBS={warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
+export const GUIDE_JOBS={fenrir:'芬里爾',warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
 export const JOB_GUIDES={
+ fenrir:"近戰追獵：裂爪造成流血，狼牙命中流血敵人可回血。命中與完美閃避累積獵意，滿100獸化。",
  warrior:'近戰破陣：先破甲再輸出，善用突進與格擋。',
  mage:'遠程法術：先熔印再火球、冰凍再雷擊；冰凍後改用火球可觸發霜炎裂變。',
  archer:'遠程走位：用陷阱控場，再以箭雨與三連矢攻擊。',
@@ -20,6 +22,15 @@ export const JOB_GUIDES={
  summoner:'最多同時兩隻夢靈；首次召喚，存活時同鍵施放專屬指令（消耗 MP）；召第三種替換最早的夢靈。無持續耗魔，存活者可跨房同行。'
 };
 const desc={
+ fenrirClaw:['前方雙爪撕裂，最多四敵。','命中附加流血4秒。'],
+ fenrirPounce:['向前撲擊，獸化可貫穿。','可被地形阻擋。'],
+ fenrirBite:['單體咬擊，命中流血敵人回血。','基礎回血8%最大HP。'],
+ fenrirTransform:['消耗100獵意，化身銀狼。','基礎7秒，移速+10%、攻速+20%、承傷降低。'],
+ fenrirFang:['短程冰爪直線攻擊最多兩敵。','第二敵70%傷害。'],
+ fenrirTornado:['緩慢追蹤230距離內最近可視敵人，目標死亡才換敵；無目標沿指定方向前進，不穿牆。半徑44，最多影響3個不同敵人；四次脈衝，每0.6秒造成傷害。普通怪緩速0.65秒，首領免疫緩速。不產生獵意、吸血或聯攜觸發。','2.4秒／最多四次命中'],
+ fenrirMark:['單體刻痕，下一次裂爪或狼牙消耗。','4秒，附加12基礎傷害。'],
+ fenrirSweep:['環身橫掃最多四敵。','普通怪緩速1秒。'],
+
  warriorRend:['前方最多三敵，附加流血及裂傷標記。先裂刃再破甲、旋風斬。','3 秒流血；裂傷基礎維持 4 秒，需實際命中。'],
  warriorBash:['前方最多三敵；成功中斷普通敵人的攻擊預警可取得反擊機會。首領不會被強行中斷。','反擊窗口基礎 4 秒。'],
  warriorRiposte:['基礎前方斬擊；精準格擋或盾擊中斷後增加 22 基礎傷害並消耗反擊機會。守護反震天賦改為範圍斬擊。','有條件的強化；不消耗額外 MP。'],
@@ -71,6 +82,7 @@ if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.ki
  else if(s.kind==='summonResonance')damage=s.damage+'%（召喚獸傷害增益）';
  else if(pet)damage=pet.damage+'（每次攻擊基礎值）';
  else if(['moonField','bloomField'].includes(s.kind))damage+='（每次脈衝）'+(s.heal?'；治癒 '+round(s.heal*100)+'% 最大 HP／秒':'');
+ else if(s.kind==='fenrirTornado')damage+='（每次脈衝，最多4次；每敵合計48）';
  else if(s.kind==='foxOrbit')damage+='（每團狐火）';
  else if(s.kind==='foxCharm')damage+='（魅惑基礎係數；初傷 ×0.6）';
  else if(s.heal)damage=(s.damage?damage+'；':'')+'治癒 '+round(s.heal*100)+'% 最大 HP'+(s.kind==='bloomField'?'／秒':'');
@@ -82,28 +94,35 @@ if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.ki
  else if(pet)upgrade='目前 Lv.'+rank.level+'：新召喚傷害 +'+rank.damagePercent+'%、HP +'+round(rank.damagePercent/2)+'%';
  else if(s.kind==='summonResonance')upgrade='目前 Lv.'+rank.level+'：增傷 '+round(s.damage*rank.damageMultiplier)+'%（基礎＋強化）';
  else if(s.heal)upgrade='目前 Lv.'+rank.level+'：'+(s.damage?'傷害與':'')+'治癒量 +'+rank.damagePercent+'%';
- return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='foxRelease'?'100 妖力':s.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+' 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval,commandCost:SUMMON_COMMAND_COST[s.kind]}:null,evolutions:(evolutions[job][index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index),available:evolutionUnlocked(profile,job,index)}))};
+ return {name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='fenrirTransform'?'100 獵意':s.kind==='foxRelease'?'100 妖力':s.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+' 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval,commandCost:SUMMON_COMMAND_COST[s.kind]}:null,evolutions:(evolutionOptions(job)[index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index),available:evolutionUnlocked(profile,job,index)}))};
 }
 // Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
 export function skillPreviewArena(job,index,profile=freshProfile()){
  const entry=guideEntry(job,index);if(!entry)return null;
- const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,profile);step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
+ const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,job==='fenrir'?{...profile,fenrirUnlocked:true}:profile);step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
  p.x=390;p.y=320;p.facing=0;p.mp=p.maxMp;p.hp=Math.round(p.maxHp*.55);
- const kind=entry.kind,near=['warriorRend','warriorBash','warriorRiposte','warriorRally','spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||kind==='attack'&&['warrior','cat','lancer'].includes(job);
- const e=g.enemies[0];Object.assign(e,{x:kind==='trap'?540:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
+ const kind=entry.kind,near=['warriorRend','warriorBash','warriorRiposte','warriorRally','spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||job==='fenrir'||kind==='attack'&&['warrior','cat','lancer'].includes(job);
+ const e=g.enemies[0];Object.assign(e,{x:kind==='fenrirTornado'?478:kind==='trap'?540:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
  if(kind==='foxCharm'){const other={...e,id:'guide-other',x:620,y:370};g.enemies.push(other);}
  if(kind==='warriorBash'){e.frozen=0;e.telegraph={remaining:1,x:p.x,y:p.y,radius:90,pattern:'突襲'};}
  if(kind==='warriorRiposte')p.warriorCounterUntil=g.time+4;
  if(classHasKit(job)&&index>=4)kitSetTrial(p,[kind,...defaultKit(job).slice(0,3)]);
  if(kind==='lanceParry'){e.frozen=0;e.cd=999;e.telegraph={remaining:.36,x:p.x,y:p.y,radius:90,pattern:'突襲'};}
  if(kind==='moonBurst'){e.moonMarks=3;e.moonOwner=p.id;e.moonMarkTime=9;}
- if(kind==='foxRelease'||kind==='foxDouble')p.foxPower=100;
+ if(kind==='foxRelease'||kind==='foxDouble')p.foxPower=100;if(kind==='fenrirTransform')p.fenrirPower=100;if(kind==='fenrirBite')e.fenrirBleed={owner:p.id,damage:1,remaining:4,tick:.8};
  if(['moonTwin','moonReturn','moonReap','foxTail','snipe'].includes(kind)){e.x=kind==='snipe'?680:455;if(kind==='moonReap'){e.moonOwner=p.id;e.moonMarks=3;e.moonMarkTime=9;}}
  if(['dreamDeploy','dreamSwap','dreamProtect'].includes(kind)){kitSetTrial(p,[kind,'summonWolf','summonBird','summonGolem']);setInput(g,p.id,{action:'skill1',aimX:e.x,aimY:e.y});step(g,.05);p.mp=p.maxMp;g.fx=[];}
  if(kind==='pureDew')p.terrainSlow=3;
  if(kind==='summonResonance'){for(const a of ['skill','skill1']){setInput(g,p.id,{action:a,aimX:e.x,aimY:e.y});step(g,.05);}p.mp=p.maxMp;g.fx=[];}
  const action=index<0?'attack':index===0||classHasKit(job)&&index>=4?'skill':'skill'+index;
- return {g,p,e,action,kind,started:false,elapsed:0,duration:SUMMONS[kind]?10.6:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
+ return {g,p,e,action,kind,started:false,elapsed:0,duration:SUMMONS[kind]?10.6:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='fenrirTornado'?3.2:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
+}
+export function fenrirWolfPreview(index,wolf=false,tier=0){
+ const d=skillPreviewArena('fenrir',index,{...freshProfile(),level:60,fenrirUnlocked:true});
+ if(!d)return null;
+ if(wolf&&index!==3){d.p.fenrirForm=7;d.p.fenrirFormMax=7;}
+ if(tier&&index===-1){d.chargeTier=tier;d.duration=tier===2?4.35:3.35;d.chargeName=fenrirChargeName(tier,wolf);d.e.x=d.p.x+(tier===2?106:65);}
+ return d;
 }
 // Read-only archer evolution demos. Use the unlock level and a disposable
 // profile; never equip or apply points to the player's real character.
@@ -141,6 +160,7 @@ export function comboPreviewArena(job,id){return job==='mage'?mageComboPreviewAr
 export function tickSkillPreview(d,dt){
  if(!d||d.elapsed>=d.duration)return false;
  const delta=Math.min(.05,Math.max(0,dt));d.elapsed+=delta;
+ if(d.chargeTier){let input={};if(!d.started&&d.elapsed>=.20){d.started=true;input={action:'basicStart'};}else if(d.started&&!d.released&&d.elapsed>=.25+d.chargeTier){d.released=true;input={action:'basicRelease',aimX:d.e.x,aimY:d.e.y};}setInput(d.g,d.p.id,input);step(d.g,delta);setInput(d.g,d.p.id,{});return d.elapsed<d.duration;}
  if(d.sequence&&d.p.job!=='mage'){tickOtherCombo(d,delta);return d.elapsed<d.duration;}
  if(d.sequence){const action=d.sequence[d.nextCast];if(action&&d.elapsed>=action.at){d.started=true;d.nextCast++;setInput(d.g,d.p.id,{action:action.action,aimX:action.kind==='starShift'?d.p.x+80:d.e.x,aimY:action.kind==='starShift'?d.p.y-55:d.e.y});}step(d.g,delta);setInput(d.g,d.p.id,{});if(d.combo&&d.g.fx.some(f=>matchesComboEffect(d.combo,f)))d.triggered=true;return d.elapsed<d.duration;}
  if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}

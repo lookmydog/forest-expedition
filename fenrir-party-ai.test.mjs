@@ -5,8 +5,9 @@ import {kitSetTrial} from './src/class-kits.mjs';
 import {trialAiCommand,trialRoster,trialBossHp,trialSummary,trialLinkAvailability,trialBossTargetable,TRIAL_JOBS} from './src/fenrir-party-ai.mjs';
 import {partyThreatTarget,warriorTaunt} from './src/party-coop.mjs';
 import {FENRIR_WOLF,FENRIR_GUARD_RAISE,FENRIR_BOSS_HP} from './src/fenrir-boss.mjs';
+import {seeded} from './scripts/balance-harness.mjs';
 import {PARTY_LINKS} from './src/party-links.mjs';
-const base={level:60,clears:Object.fromEntries(stages.map(s=>[s.id,1])),upgrades:[3,2,1,0],materials:155,foxUnlocked:true,catUnlocked:true,flowerUnlocked:true,summonerUnlocked:true};
+const base={level:60,clears:Object.fromEntries(stages.map(s=>[s.id,1])),upgrades:[3,2,1,0],materials:155,foxUnlocked:true,catUnlocked:true,flowerUnlocked:true,summonerUnlocked:true,fenrirUnlocked:true};
 const api={input:setInput,wait:actionWait,runtime:skillRuntime,reach:basicAttackInfo,basicTarget:autoBasicTarget};
 const builds={warrior:['break','guard','warriorRally','spin'],mage:['ice','fire','iceWall','lightning'],archer:['triple','snipe','windPierce','trap'],fox:['foxTail','foxSoul','foxDouble','foxOrbit'],cat:['moonStep','moonBurst','moonBlade','moonTwin'],flower:['healBloom','bloomField','bloomBurst','vineBolt'],summoner:['summonWolf','summonBird','summonGolem','dreamDeploy']};
 const pairs=[['warrior','archer','breakStar'],['mage','cat','frostMoon'],['fox','mage','foxStar'],['flower','warrior','flowerOath'],['archer','summoner','huntDream'],['summoner','flower','forestSpring'],['cat','fox','moonFox'],['mage','archer','crystalArrow'],['warrior','cat','shieldMoon']];
@@ -52,7 +53,7 @@ test('real AI cross-class links trigger through normal engine on hits and fields
  for(const [a,b,key] of pairs.filter(x=>!['forestSpring','shieldMoon'].includes(x[2]))){
   const g=trial(a,[b],'challenge');for(const p of g.players){kitSetTrial(p,builds[p.job]);p.trialAI=true;}
   const previous=JSON.stringify(g.players.map(p=>p.profile));let wolf=false;
-  for(let i=0;i<6600&&g.phase==='playing';i++){step(g,.05);if(g.enemies[0]?.fenrirForm==='wolf')wolf=true;}
+  seeded(128,()=>{for(let i=0;i<6600&&g.phase==='playing';i++){step(g,.05);if(g.enemies[0]?.fenrirForm==='wolf')wolf=true;}});
   assert.equal(g.phase,'won',key);assert(wolf,key);assert(g.linkCounts?.[key]>0,key);
   assert.equal(JSON.stringify(g.players.map(p=>p.profile)),previous);const summary=trialSummary(g);assert(summary.players.every(p=>p.damage>0));assert(summary.links.some(l=>l.name===PARTY_LINKS[key].name));
  }

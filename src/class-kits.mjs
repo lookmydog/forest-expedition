@@ -1,6 +1,7 @@
 import {WARRIOR_DEFAULT,WARRIOR_EXTRA,WARRIOR_IDS,warriorKitEnabled,warriorRank,warriorLoadout,warriorExtraSpent,warriorSkillLearned,warriorSkillUnlock,SLOT_ACTIONS} from './warrior-kit.mjs';
 // Profile fields are optional; old saves and old active expeditions do not change.
 export const CLASS_DEFAULT=Object.freeze({
+ fenrir:["fenrirClaw","fenrirPounce","fenrirBite","fenrirTransform"],
  "mage": [
   "fire",
   "ice",
@@ -39,6 +40,12 @@ export const CLASS_DEFAULT=Object.freeze({
  ]
 });
 export const CLASS_EXTRA=Object.freeze({
+ fenrir:[
+ {name:'冰牙飛爪',icon:'❄',cost:15,cd:4.8,damage:42,r:210,kind:'fenrirFang',stage:'forest',unlock:'Lv.14',description:'發出短程冰爪，最多命中兩敵，第二敵傷害70%。'},
+ {name:'冰龍捲',icon:'🌪',cost:17,cd:9,damage:12,r:44,kind:'fenrirTornado',stage:'marsh',unlock:'Lv.18',description:'釋放冰龍捲緩慢追蹤最近可視敵人，持續2.4秒，最多3個目標，每個最多4次傷害；普通敵人短暫緩速。'},
+ {name:'追獵刻痕',icon:'◇',cost:14,cd:6,damage:22,r:160,kind:'fenrirMark',stage:'ruins',unlock:'Lv.22',description:'標記一敵4秒，下一次裂爪或狼牙命中消耗，加12基礎傷害。'},
+ {name:'雪痕迴旋',icon:'☾',cost:19,cd:6.5,damage:44,r:120,kind:'fenrirSweep',stage:'temple',unlock:'Lv.26',description:'周身橫掃最多四敵，短暫緩速普通敵人。'}
+ ],
  "mage": [
   {
    "name": "熔火印記",
@@ -1310,10 +1317,11 @@ export const extraKit=job=>job==='warrior'?WARRIOR_EXTRA:CLASS_EXTRA[job]||[];
 const CATALOG_IDS=Object.fromEntries(Object.keys(CLASS_DEFAULT).map(j=>[j,Object.freeze([...CLASS_DEFAULT[j],...CLASS_EXTRA[j].map(s=>s.kind)])]));
 export const kitIds=job=>job==='warrior'?WARRIOR_IDS:CATALOG_IDS[job]||[];
 export const kitEnabled=p=>warriorKitEnabled(p)||!!p?.classKit&&Object.hasOwn(CLASS_DEFAULT,p.job);
-export const kitLearned=(profile,job,kind)=>job==='warrior'?warriorSkillLearned(profile,kind):defaultKit(job).includes(kind)||extraKit(job).some(s=>s.kind===kind&&Object.entries(profile?.clears||{}).some(([k,n])=>n>0&&(k===s.stage||k.startsWith(s.stage+':'))));
+export const kitLearned=(profile,job,kind)=>job==='warrior'?warriorSkillLearned(profile,kind):defaultKit(job).includes(kind)||job==='fenrir'&&extraKit(job).some((s,i)=>s.kind===kind&&profile?.level>=[14,18,22,26][i])||job!=='fenrir'&&extraKit(job).some(s=>s.kind===kind&&Object.entries(profile?.clears||{}).some(([k,n])=>n>0&&(k===s.stage||k.startsWith(s.stage+':'))));
 export const kitUnlock=(job,kind)=>job==='warrior'?warriorSkillUnlock(kind):extraKit(job).find(s=>s.kind===kind)?.unlock||'初始技能';
-export function validKitLoadout(list,profile,job,trial=false){return classHasKit(job)&&Array.isArray(list)&&list.length===4&&new Set(list).size===4&&list.every(k=>kitIds(job).includes(k)&&(trial||kitLearned(profile,job,k)))&&(job!=='summoner'||list.some(k=>['summonWolf','summonBird','summonGolem'].includes(k)))}
-export const sanitizeKitLoadout=(list,profile,job,trial=false)=>validKitLoadout(list,profile,job,trial)?[...list]:[...defaultKit(job)];
+const migrateKitLoadout=(list,job)=>job==='fenrir'&&Array.isArray(list)?list.map(k=>k==='fenrirWard'?'fenrirTornado':k):list;
+export function validKitLoadout(list,profile,job,trial=false){list=migrateKitLoadout(list,job);return classHasKit(job)&&Array.isArray(list)&&list.length===4&&new Set(list).size===4&&list.every(k=>kitIds(job).includes(k)&&(trial||kitLearned(profile,job,k)))&&(job!=='summoner'||list.some(k=>['summonWolf','summonBird','summonGolem'].includes(k)))}
+export const sanitizeKitLoadout=(list,profile,job,trial=false)=>validKitLoadout(list,profile,job,trial)?[...migrateKitLoadout(list,job)]:[...defaultKit(job)];
 export function kitSwap(list,slot,kind,job,profile,trial=false){if(!Number.isInteger(slot)||slot<0||slot>3||!kitIds(job).includes(kind))return null;const next=[...list],old=next[slot],i=next.indexOf(kind);next[slot]=kind;if(i>=0&&i!==slot)next[i]=old;return validKitLoadout(next,profile,job,trial)?next:null;}
 const cache=new WeakMap();
 export function kitLoadout(p){if(p?.job==='warrior')return warriorLoadout(p);if(!kitEnabled(p))return defaultKit(p?.job);const raw=p.classTrialLoadout||p.profile?.classLoadout;const c=cache.get(p);if(c?.raw===raw&&c?.profile===p.profile)return c.list;const list=raw?Object.freeze(sanitizeKitLoadout(raw,p.profile,p.job,!!p.classTrialLoadout)):defaultKit(p.job);cache.set(p,{raw,profile:p.profile,list});return list;}

@@ -99,6 +99,7 @@ export const talentTrees={
  branch('lancefoot','步法之道','↶','閃避、橫掃與後撤。',[n('l_dodge','輕步','閃避冷卻縮短',3,6,'%',null,'−'),n('l_speed','疾風步','移速提高',2,4,'%','l_dodge'),n('l_back','退槍','回馬槍後撤距離延長',2,16,' 距離','l_speed')])]
 };
 extendTalentTrees(talentTrees);
+talentTrees.fenrir=FENRIR_TALENT_TREES;
 // Three additional nodes per path; a player may select only ONE keystone.
 // 30 nodes, 72 possible ranks, but 59 total shared points at level cap.
 const kitNodes=[

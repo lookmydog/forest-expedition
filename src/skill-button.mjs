@@ -3,10 +3,12 @@ import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
 // transient cooldown, casting, summon and mana states.
 export function skillButtonState({skill,player,index,cost,powerCost=skill.kind==='foxDouble'?FOX_DOUBLE_POWER_COST:0,cooldown=0,summonAvailable=true,comboLabel='',fold=null}){
  const fox=skill.kind==='foxRelease';
- const double=skill.kind==='foxDouble',resource=fox?'100 妖力':double?powerCost+' 妖力':cost+' MP';
+ const fenrir=skill.kind==='fenrirTransform';
+ const double=skill.kind==='foxDouble',resource=fenrir?'100 獵意':fox?'100 妖力':double?powerCost+' 妖力':cost+' MP';
  const make=(kind='',status='',detail=status)=>({resource,kind,status,detail});
  if(!player)return make();
  if(player.job==='summoner'&&!summonAvailable)return skill.kind==='summonResonance'||['dreamDeploy','dreamSwap','dreamProtect'].includes(skill.kind)?make('blocked','需召喚','需召喚獸'):make('summoned','已召喚');
+ if(fenrir){if(player.fenrirForm>0)return make('active',player.fenrirForm.toFixed(1)+'s','獸化 '+player.fenrirForm.toFixed(1)+'s');if(player.fenrirPower>=100)return make('ready','就緒','獸化就緒');return make('charge',Math.floor(player.fenrirPower||0)+'/100','獵意不足');}
  if(fox){
   if(player.foxRelease>0)return make('active',player.foxRelease.toFixed(1)+'s','解放 '+player.foxRelease.toFixed(1)+'s');
   if(player.foxPower>=100)return make('ready','就緒','解放就緒');
@@ -23,7 +25,7 @@ export function skillButtonState({skill,player,index,cost,powerCost=skill.kind==
   }
  }
  if(skill.kind==='lanceParry'&&player.lanceParry?.left>0)return make('active','架槍','精準反擊時間窗 '+player.lanceParry.left.toFixed(2)+' 秒');
- if(['charge','moonStep','fenrirPounce'].includes(skill.kind)&&player.chargeMotion)return make('active','衝刺中');
+ if(['charge','moonStep','fenrirPounce'].includes(skill.kind)&&player.chargeMotion&&!player.chargeMotion.fenrirBasicPounce)return make('active','衝刺中');
  if(player.cast&&cooldown>.035)return make('active','施放中');
  if(cooldown>.035)return make('cooldown',cooldown.toFixed(1)+'s','冷卻 '+cooldown.toFixed(1)+' 秒');
  if(double&&player.foxDouble?.hp>0&&player.foxDouble.ttl>0)return make('active','分身中');

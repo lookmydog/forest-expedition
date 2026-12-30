@@ -1,6 +1,7 @@
+import {fenrirMotionFrame,FENRIR_MOTION_CELL} from './fenrir-motion.mjs';
 import {CHAPTER_FOUR_IDS} from './chapter-four.mjs';
 import {chapter4Hidden} from './chapter-four-boss.mjs';
-import {ICE_MOB_SHEETS,ICE_MOB_CELL} from './chapter-four-mobs.mjs';
+import {ICE_MOB_SHEETS,ICE_MOB_CELL,iceMob} from './chapter-four-mobs.mjs';
 import {MOB_SMOOTH_SHEETS,BOSS_SMOOTH_SHEETS,monsterSmoothCell,mobSmoothPose,BossSmoothTracker,attackProgress} from './monster-smooth-motion.mjs';
 import {RANGED_HERO_CELL,RANGED_HERO_KEYS} from './ranged-smooth-motion.mjs';
 import {WARRIOR_SKILL_KEY,WARRIOR_SKILL_CELL} from './warrior-skill-motion.mjs';
@@ -32,6 +33,7 @@ type G=Phaser.GameObjects.Graphics;
 const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
+ for(const form of ['human','wolf','transition'])scene.load.spritesheet('fenrir-player-motion-'+form,'/art/fenrir-player/'+form+'-motion.webp',{frameWidth:FENRIR_MOTION_CELL,frameHeight:FENRIR_MOTION_CELL});
  for(const stage of CHAPTER_FOUR_IDS)scene.load.spritesheet('chapter4-boss-'+stage,'/art/battle/chapter4-boss-'+stage+'.webp',{frameWidth:176,frameHeight:176});
  for(const key of ICE_MOB_SHEETS)scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:ICE_MOB_CELL,frameHeight:ICE_MOB_CELL});
  scene.load.image('forest-showcase-floor','/art/battle/forest-showcase-floor.webp');
@@ -121,6 +123,7 @@ export class BattleVisuals {
   if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
  }
  actor(g:G,o:any,t:number,stage:string){
+  if(o.job==='fenrir'&&o.hp>0){const frame=fenrirMotionFrame(o,t/1000,this.motion.observe(o),reduced()),key='fenrir-player-motion-'+frame.atlas;if(this.scene.textures.exists(key)){let sprite=this.sprites[this.used++];if(!sprite){sprite=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(sprite);}const size=frame.size;sprite.setTexture(key,frame.index).setVisible(true).setOrigin(.5,.93).setPosition(o.x,o.y+6).setDisplaySize(size,size).setAngle(0).setFlipX(frame.flip??(Math.cos(o.facing||0)<0)).setAlpha(1).clearTint();g.fillStyle(0x081c26,.38).fillEllipse(o.x,o.y+5,size*.6,size*.18);return true;}}
   if(chapter4Hidden(o))return true;
   const travelled=this.motion.observe(o),forestScale=forestActorScale(o,this.inkWorld),bodyScale=actorVisualScale(stage,o);
   const vanish=kingHidden(o),q=o.telegraph,p=vanish?1-q.remaining/q.total:0;
@@ -169,7 +172,7 @@ export class BattleVisuals {
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
    const alpha=o.iceDeath?Math.min(1,o.ttl/.24):flight?flight.alpha:o.chargeBatVisual?.90:o.shadowDouble?.91:o.decoy?(o.job==='fox'?.62:.43):o.inv>0&&customHero ? .86 : 1;
-   s.setOrigin(.5,key.startsWith('chapter4-boss-')?.975:WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon||customBoss&&['volcano','shrine','rose'].includes(stage)?(o.hopHeight||0):0)-(flight?.height||0)).setDisplaySize(size,size*(stage==='toxin'&&o.venomOpening?.78:1)).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
+   s.setOrigin(.5,key.startsWith('chapter4-boss-')?.975:WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(customMob||summon||customBoss&&['volcano','shrine','rose'].includes(stage)?(o.hopHeight||0):0)-(flight?.height||0)-((art as any).height||0)).setDisplaySize(size,size*(stage==='toxin'&&o.venomOpening?.78:1)).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
    if(o.chargeBatVisual)s.setTint(o.tier===2?0xb9ffeb:0xe1cdfa);else if(o.roseHaste>0&&!o.roseOpening)s.setTint(0xffc5aa);else if(o.rootOpening)s.setTint(0xc3c0a6);else if(o.venomOpening)s.setTint(0xd5c0c0);else if(o.wardenGlow)s.setTint(0x9deaff);else if(o.kind==='wisp'&&stage==='shrine'&&o.foxResonance)s.setTint(0x9de8ff);else if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0x8acfff);else if(o.decoy)s.setTint(o.chargeTier===2?0xffc18e:0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
     g.fillStyle(0x27352b,.25).fillEllipse(o.x+6*bodyScale,o.y+7,shadow,customBoss?size*.10:18*bodyScale);
@@ -236,14 +239,15 @@ export class BattleVisuals {
  defeated(g:G,stage:string){
   const deaths=this.motion.departures();if(reduced())return;
   for(const o of deaths){
+   if(iceMob(o.kind))continue;
    const dragon=isRoseDragon(stage,o),boss=o.kind==='boss',data=this.inkWorld?worldActorArt(o,stage,null,true):null;
    const custom=data&&this.scene.textures.exists(data.key)?data:null,key=custom?custom.key:o.secretGuardian?'discovery-props':'actor-'+(boss?stage+'_boss':o.kind);
    if(!this.scene.textures.exists(key))continue;
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(s);}
-   const frame=custom?(boss?3:custom.frame):o.secretGuardian?6:undefined;
+   const frame=custom?(key.startsWith('chapter4-boss-')?18+Math.min(4,Math.floor(o.progress*5)):boss?3:custom.frame):o.secretGuardian?6:undefined;
    if(s.texture.key!==key||frame!==undefined&&String(s.frame.name)!==String(frame))s.setTexture(key,frame);
    const scale=moonKnightScale(stage,o)*forestActorScale(o,this.inkWorld)*actorVisualScale(stage,o),h=custom?custom.size:dragon?ROSE_DRAGON.height*scale:boss?91*scale:50*actorVisualScale(stage,o),w=custom?custom.size:Math.min(dragon?ROSE_DRAGON.width*scale:boss?91*scale:54*scale,h*s.width/s.height),height=custom?w:w*s.height/s.width,a=1-o.progress;
-   s.setVisible(true).setOrigin(.5,.94).setPosition(o.x,o.y+8).setDisplaySize(w*(1+.08*o.progress),height*(1-.38*o.progress)).setFlipX(boss&&stage==='forest'?false:o.flip).setAngle((o.flip?-1:1)*24*o.progress).setAlpha(a*.72).clearTint();
+   s.setVisible(true).setOrigin(.5,key.startsWith('chapter4-boss-')?.975:.94).setPosition(o.x,o.y+8).setDisplaySize(key.startsWith('chapter4-boss-')?w:w*(1+.08*o.progress),key.startsWith('chapter4-boss-')?height:height*(1-.38*o.progress)).setFlipX(boss&&stage==='forest'?false:o.flip).setAngle(key.startsWith('chapter4-boss-')?0:(o.flip?-1:1)*24*o.progress).setAlpha(a*.72).clearTint();
   }
  }
  ambient(g:G,t:number,theme:string){

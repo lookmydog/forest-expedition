@@ -39,7 +39,7 @@ test('all 84 advanced nodes gate at 15/30/45, require full parent, preserve all 
    }
   }
   const copy=parseBackup(makeBackup({[job]:full(job)})).profiles[job];assert.equal(talentSpent(copy,job),57);assert.equal(copy.points,2);
-  const g=createGame('forest',false,true);g.camp=true;const p=addPlayer(g,'p',job,copy);assert(changeLoadout(g,p.id,{type:'talentReset'}));assert.equal(p.profile.points,59);
+  const g=createGame('forest',false,true);g.camp=true;const p=addPlayer(g,'p',job,job==='fenrir'?{...copy,fenrirUnlocked:true}:copy);assert(changeLoadout(g,p.id,{type:'talentReset'}));assert.equal(p.profile.points,59);
  }
 });
 test('warrior advanced sword branch: actual bleed, break duration, charge cooldown and chained sword wave',()=>{

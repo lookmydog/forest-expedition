@@ -8,7 +8,7 @@ import {jobs,makeBackup,parseBackup,profileKey} from './src/save.mjs';
 import {createGame,addPlayer,freshProfile,skills,step} from './src/engine.mjs';
 import {writeRunCheckpoint,readRunCheckpoint,restoreRunCheckpoint} from './src/run-checkpoint.mjs';
 test('lancer is temporarily suspended, all other seven public jobs remain selectable',()=>{
- assert.deepEqual(SUSPENDED_JOBS,['lancer']);assert.equal(publicJobs(TRAINING_JOBS).length,7);
+ assert.deepEqual(SUSPENDED_JOBS,['lancer']);assert.equal(publicJobs(TRAINING_JOBS).length,8);
  assert.deepEqual(new Set(publicJobs(Object.keys(GUIDE_JOBS))),new Set(publicJobs(TRAINING_JOBS)));
  for(const job of ['warrior','mage','archer','fox','cat','flower','summoner'])assert.equal(isSuspendedJob(job),false);
  assert.equal(isSuspendedJob('lancer'),true);
