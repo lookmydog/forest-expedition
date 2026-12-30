@@ -6,7 +6,7 @@ import {isActiveRun,makeRunCheckpoint} from './src/run-checkpoint.mjs';
 import {resultReport} from './src/ui-flow.mjs';
 import {bossHudSummary} from './src/combat-hud.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
-import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_MAX,FENRIR_ROCK_RADIUS,FENRIR_ROCK_FLIGHT,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_GUARD_MULTIPLIER,fenrirGuardActive,fenrirGuardAmount,FENRIR_HUMAN_RANGE_SCALE,fenrirHumanZone,FENRIR_REACTIVE_COUNTER,FENRIR_REACTIVE_WINDOW,FENRIR_REACTIVE_COOLDOWN,FENRIR_REACTIVE_SLIDE,fenrirReactiveDodging,tryFenrirReactiveDodge,FENRIR_HUMAN_ATTACK_SPEED,fenrirHumanTime,FENRIR_WOLF_ORDER,FENRIR_BITE_RADIUS,FENRIR_BITE_LOCK,FENRIR_HOWL_SPEED,FENRIR_HOWL_WIDTH,fenrirHowlZone} from './src/fenrir-boss.mjs';
+import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirBoss,tickFenrirBoss,fenrirBossCameraCenter,fenrirPawPose,fenrirBossHidden,fenrirStompFootPose,FENRIR_STOMP_SIZE,FENRIR_STOMP_CONTACT,FENRIR_CLAW_LOCK,FENRIR_BOSS_HP,FENRIR_WOLF_DEFENSE,fenrirDefenseMultiplier,fenrirReceivedDamage,fenrirHumanPose,fenrirInkFrame,FENRIR_INK_FRAMES,FENRIR_ROCK,FENRIR_STOMP_LOCK,FENRIR_ROCK_MAX,FENRIR_ROCK_RADIUS,FENRIR_ROCK_FLIGHT,FENRIR_BREATH_WARNING,FENRIR_BREATH_IMPACT,fenrirSideSign,FENRIR_HUNT_DISTANCE,FENRIR_HUNT_DELAY,FENRIR_HUNT_COOLDOWN,FENRIR_COUNTER_COOLDOWN,FENRIR_COMBO_BREAK_COOLDOWN,FENRIR_HUNT_LOCK,FENRIR_SIPHON_DURATION,FENRIR_GUARD_TOTAL,FENRIR_GUARD_RAISE,FENRIR_GUARD_LOWER,FENRIR_GUARD_MULTIPLIER,fenrirGuardActive,fenrirGuardAmount,FENRIR_HUMAN_RANGE_SCALE,fenrirHumanZone,FENRIR_REACTIVE_COUNTER,FENRIR_REACTIVE_WINDOW,FENRIR_REACTIVE_COOLDOWN,FENRIR_REACTIVE_SLIDE,fenrirReactiveDodging,tryFenrirReactiveDodge,FENRIR_HUMAN_ATTACK_SPEED,fenrirHumanTime,FENRIR_WOLF_ORDER,FENRIR_BITE_RADIUS,FENRIR_BITE_LOCK,FENRIR_HOWL_SPEED,FENRIR_HOWL_WIDTH,fenrirHowlZone} from './src/fenrir-boss.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
@@ -515,9 +515,9 @@ test('all seven classes can walk out of tracked stomp on all three hits, includi
 test('human pursuit requires sustained far distance, prioritizes mobility without skipping scheduled moves',()=>{
  const e=makeFenrirBoss(),p={x:480,y:505,facing:-Math.PI/2};Object.assign(e,{x:480,y:150,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),cd:999});
  const next=()=>tickFenrirBoss(e,.05,p,()=>0,()=>{});
- for(let n=0;n<39;n++)next();assert(e.fenrirFarTime<FENRIR_HUNT_DELAY);
+ for(let n=0;n<Math.ceil(FENRIR_HUNT_DELAY/.05)-1;n++)next();assert(e.fenrirFarTime<FENRIR_HUNT_DELAY);
  p.y=200;next();assert.equal(e.fenrirFarTime,0);
- p.y=505;for(let n=0;n<40;n++)next();assert.equal(e.fenrirFarTime,2);
+ p.y=505;for(let n=0;n<Math.ceil(FENRIR_HUNT_DELAY/.05)+1;n++)next();assert.equal(e.fenrirFarTime,FENRIR_HUNT_DELAY);
  e.cd=0;next();assert.equal(e.telegraph.pattern,FENRIR_HUMAN[3]);assert.equal(e.telegraph.pursuit,true);assert.equal(e.fenrirCycle,FENRIR_HUMAN_ORDER.indexOf(5));assert(e.fenrirHuntCooldown<=FENRIR_HUNT_COOLDOWN);
  assert(Math.hypot(p.x-e.x,p.y-e.y)>300);while(!e.telegraph.pursuitLocked)next();assert(Math.hypot(p.x-e.x,p.y-e.y)<100);
  // A near player does not retrigger the priority, even after time passes.
@@ -566,7 +566,7 @@ test('ranged counters are first two priority choices, never erase the scheduled 
   const e=makeFenrirBoss(),p={x:480,y:510};Object.assign(e,{cd:0,fenrirCycle:2,fenrirFarTime:2,fenrirCounterCount:count,fenrirHuntCooldown:4,fenrirLastHunt:3});
   tickFenrirBoss(e,.05,p,()=>0,()=>{});
   assert.equal(e.telegraph.pattern,FENRIR_HUMAN[index]);
-  assert(e.telegraph.pursuit&&e.telegraph.pursuitLocked);assert.equal(e.fenrirCycle,2);assert(e.fenrirHuntCooldown>3.9);assert.equal(e.fenrirCounterCooldown,7);
+  assert(e.telegraph.pursuit&&e.telegraph.pursuitLocked);assert.equal(e.fenrirCycle,2);assert(e.fenrirHuntCooldown>3.9);assert.equal(e.fenrirCounterCooldown,FENRIR_COUNTER_COOLDOWN);
   if(index===11){assert(e.fenrirAfterimage);assert(e.y>p.y);assert(Math.hypot(e.x-p.x,e.y-p.y)<=125);}
   else{assert(attackContains(p,e.telegraph));assert(!attackContains(e,e.telegraph));}
   const close=makeFenrirBoss();Object.assign(close,{cd:0,fenrirCycle:2,fenrirFarTime:2,fenrirCounterCount:count,fenrirHuntCooldown:4,fenrirLastHunt:3});
@@ -948,4 +948,84 @@ test('live beast rotation randomizes all eight attacks without dropping or repea
   assert.deepEqual([...e.fenrirWolfOrder].sort((a,b)=>a-b),[0,1,2,3,4,5,6,7]);assert.equal(e.fenrirCycle,e.fenrirWolfOrder[0]);openings.add(e.fenrirCycle);
  }
  assert(openings.size>=5);
+});
+
+test('sustained retreat during a fixed ice chain immediately discards unreachable stages and telegraphs a single close attack',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:350,facing:Math.PI/2};Object.assign(e,{x:480,y:150,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(8)});
+ const strikes=[],flashes=[];const next=()=>tickFenrirBoss(e,.05,p,(b,z,pattern)=>{strikes.push({pattern,z});return 0;},(...f)=>flashes.push(f));
+ next();assert.equal(e.telegraph.pattern,FENRIR_HUMAN[8]);const scheduled=e.fenrirCycle;
+ while(e.telegraph)next();assert.equal(strikes.length,1);
+ Object.assign(p,{x:880,y:520});
+ while(e.fenrirCast)next();
+ const q=e.telegraph;assert(q.comboBreak);assert.equal(q.cancelledPattern,FENRIR_HUMAN[8]);assert.equal(q.pattern,FENRIR_HUMAN[3]);assert.equal(q.total,fenrirHumanTime(.86));assert.equal(strikes.length,1);
+ assert.equal(e.fenrirCycle,scheduled);assert.equal(e.fenrirComboBreakCount,1);assert.equal(e.fenrirComboBreakCooldown,FENRIR_COMBO_BREAK_COOLDOWN);
+ assert(bossHudSummary(e,'芬里爾').action.includes('斷招追擊'));
+ while(!q.pursuitLocked){next();assert.equal(strikes.length,1);}
+ assert(Math.hypot(p.x-e.x,p.y-e.y)<100);
+ while(e.telegraph)next();assert.equal(strikes.length,2);assert.deepEqual(strikes.map(s=>s.pattern),[FENRIR_HUMAN[8],FENRIR_HUMAN[3]]);
+ while(e.fenrirCast)next();assert.equal(e.recovery,fenrirHumanTime(.9));
+ assert.equal(flashes.filter(f=>f[0]==='fenrirStrike'&&f[5].pattern===FENRIR_HUMAN[8]).length,1);
+});
+
+test('a clearly abandoned follow-up warning stops before impact and close-range escape uses the normal warned crescent',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:350};Object.assign(e,{x:480,y:230,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(8)});
+ let hits=0;const next=()=>tickFenrirBoss(e,.05,p,()=>{hits++;return 0;},()=>{});
+ next();while(e.telegraph||e.fenrirCast){next();if(e.telegraph?.segment===1)break;}
+ assert.equal(hits,1);const original=e.telegraph;
+ // The player crosses to the opposite side of Fenrir, far from the
+ // fixed chain but close enough for the sweeping claws.
+ Object.assign(p,{x:365,y:200});
+ for(let i=0;i<5&&e.telegraph===original;i++)next();
+ assert.equal(e.telegraph.pattern,FENRIR_HUMAN[2]);assert(e.telegraph.comboBreak);assert.equal(hits,1);
+ assert(attackContains(p,e.telegraph));assert(e.telegraph.total===fenrirHumanTime(1.03));
+ while(e.telegraph)next();assert.equal(hits,2);
+});
+
+test('continued attacks that can still reach, brief sidesteps, and cooldown do not cause a cancel loop',()=>{
+ for(const [i,moved,cooldown] of [[5,true,0],[8,false,0],[8,true,99]]){
+  const e=makeFenrirBoss(),p={x:480,y:350};Object.assign(e,{x:480,y:230,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(i),fenrirComboBreakCooldown:cooldown});
+  const next=()=>tickFenrirBoss(e,.05,p,()=>0,()=>{});
+  next();while(e.telegraph)next();if(moved)Object.assign(p,{x:870,y:530});else p.x+=35;
+  while(e.fenrirCast)next();
+  assert.equal(e.telegraph.pattern,FENRIR_HUMAN[i]);assert.equal(e.telegraph.segment,1);assert(!e.telegraph.comboBreak);
+ }
+});
+
+test('all seven jobs can avoid the replacement backstab once it locks; the cancelled stage causes no delayed damage',()=>{
+ for(const job of jobs){
+  const g=createFenrirBossPreview(job),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{x:480,y:150,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(8)});Object.assign(p,{x:480,y:350,inv:0,shield:0,hp:p.maxHp});
+  tick(g);Object.assign(p,{x:870,y:520});
+  let goal=null,seen=false,locked=false;const hp=p.hp;
+  for(let i=0;i<160;i++){
+   const q=e.telegraph;
+   if(q?.comboBreak&&!seen)seen=true;
+   if(q?.comboBreak&&q.pursuitLocked&&!locked){
+    locked=true;let best=Infinity;
+    for(let x=45;x<=915;x+=5)for(let y=55;y<=585;y+=5){const d=Math.hypot(x-p.x,y-p.y);if(d<best&&!attackContains({x,y},q,12)){goal={x,y};best=d;}}
+    assert(goal&&best<145,job);
+   }
+   const d=goal?Math.hypot(goal.x-p.x,goal.y-p.y):0;setInput(g,p.id,{dx:d>4?(goal.x-p.x)/d:0,dy:d>4?(goal.y-p.y)/d:0});
+   tick(g);assert.equal(p.hp,hp,job+' '+i);
+   if(e.recovery>0)break;
+  }
+  assert(seen&&locked&&e.recovery>0,job);
+ }
+});
+
+test('when the mobility cooldown is active Fenrir still closes distance while beginning the next attack, without contact damage',()=>{
+ const e=makeFenrirBoss(),p={x:900,y:520};Object.assign(e,{x:180,y:140,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(5),fenrirFarTime:FENRIR_HUNT_DELAY,fenrirHuntCooldown:3,fenrirCounterCooldown:4,fenrirLastHunt:3});
+ const before=Math.hypot(p.x-e.x,p.y-e.y);
+ tickFenrirBoss(e,.05,p,()=>{throw Error('unexpected contact on frost step');},()=>{});
+ assert.equal(e.telegraph.pattern,FENRIR_HUMAN[5]);assert(e.fenrirAfterimage);
+ assert(Math.hypot(p.x-e.x,p.y-e.y)<before-170);
+ assert.equal(e.telegraph.x,p.x);assert.equal(e.telegraph.y,p.y);
+});
+
+test('an evasive player beyond the landed dash endpoint cancels the remaining Z passes without a ghost hit',()=>{
+ const e=makeFenrirBoss(),p={x:480,y:350};Object.assign(e,{x:480,y:150,cd:0,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(0)});
+ const hits=[];const next=()=>tickFenrirBoss(e,.05,p,(b,z,pattern)=>{hits.push(pattern);return 0;},()=>{});
+ next();while(e.telegraph)next();assert(e.fenrirDash);Object.assign(p,{x:70,y:570});
+ while(e.fenrirDash)next();assert(e.telegraph.comboBreak);assert.equal(e.telegraph.pattern,FENRIR_HUMAN[3]);assert.equal(e.fenrirComboBreakCount,1);assert(!hits.includes(FENRIR_HUMAN[3]));
+ const count=hits.length;while(e.telegraph)next();assert.equal(hits.length,count+1);assert.equal(hits.at(-1),FENRIR_HUMAN[3]);
 });

@@ -13,7 +13,7 @@ for(const seed of [123,456])for(const job of ['mage','archer','fox','flower','su
    far+=+(Math.hypot(p.x-e.x,p.y-e.y)>300);
    if(e.telegraph&&e.telegraph!==previous){attacks[e.telegraph.pattern]=(attacks[e.telegraph.pattern]||0)+1;pressures+=+(e.telegraph.pursuit===true&&(!e.telegraph.segment||e.telegraph.segment===0));}previous=e.telegraph;
   }
-  return {seed,job,build,wanted,phase:e.fenrirForm,outcome:g.phase,seconds:+g.time.toFixed(2),hpLoss:loss,farPct:+(100*far/total).toFixed(1),healed,pressures,attacks,bossHp:e.hp,playerHp:p.hp};
+  return {seed,job,build,wanted,phase:e.fenrirForm,outcome:g.phase,seconds:+g.time.toFixed(2),hpLoss:loss,farPct:+(100*far/total).toFixed(1),healed,pressures,attacks,comboBreaks:e.fenrirComboBreakCount||0,bossHp:e.hp,playerHp:p.hp};
  }));
 }
 console.log(JSON.stringify(results,null,2));
