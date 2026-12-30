@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFenrirBossPreview,step,setInput} from './src/engine.mjs';
+import {createFenrirBossPreview,step,setInput,actionWait,characterEngineStats} from './src/engine.mjs';
 import {makeFenrirBoss,tickFenrirBoss,FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_THRESHOLD,FENRIR_BOSS_HP,FENRIR_BREATH_WARNING} from './src/fenrir-boss.mjs';
 import {prepareIceCover,iceCoverReady,iceCoverSafePoint,FENRIR_ICE_DROP} from './src/fenrir-ice-cover.mjs';
-import {TORNADO_PATTERN,TORNADO_COUNT,TORNADO_LIFE,PULL_PATTERN,PULL_WARNING,PULL_RADIUS} from './src/fenrir-human-hazards.mjs';
+import {TORNADO_PATTERN,TORNADO_COUNT,TORNADO_LIFE,PULL_PATTERN,PULL_WARNING,PULL_RADIUS,TORNADO_FREEZE_TIME,TORNADO_HIT_COOLDOWN} from './src/fenrir-human-hazards.mjs';
 import {attackContains} from './src/attack-geometry.mjs';
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 const tick=g=>step(g,.05);
@@ -42,14 +42,18 @@ test('actual engine medium pull never teleports and every unbuffed public role c
   assert(p.x>=q.x+q.radius,job+' escapes');assert(maxStep<16,job+' no teleport');assert.equal(p.hp,hp,job+' avoids blast');
  }
 });
-test('four real ice tornadoes pursue, contact damages at most once in shared window, 40% transform clears them',()=>{
- const g=createFenrirBossPreview('warrior',{level:60}),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
- Object.assign(e,{x:480,y:220,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(1),cd:0});Object.assign(p,{x:480,y:380,inv:0,shield:0});
- tick(g);assert.equal(e.telegraph.pattern,TORNADO_PATTERN);const initialHp=p.hp;
- while(e.telegraph)tick(g);assert.equal(p.hp,initialHp);assert.equal(e.fenrirTornadoes.length,TORNADO_COUNT);assert(e.fenrirTornadoes.every(t=>t.remaining===TORNADO_LIFE));
- const t=e.fenrirTornadoes[0];Object.assign(p,{x:t.x,y:t.y});const before=p.hp;tick(g);assert(p.hp<before);
- const once=p.hp;for(let i=0;i<5;i++)tick(g);assert.equal(p.hp,once);
- e.hp=Math.ceil(FENRIR_BOSS_HP*FENRIR_THRESHOLD);tick(g);assert.equal(e.fenrirForm,'transform');assert(!e.fenrirTornadoes);
+test('two real tornadoes launch immediately with no telegraph, freeze for one second on HP damage, and obey shared cooldown',()=>{
+ for(const job of jobs){const g=createFenrirBossPreview(job,{level:60}),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+ Object.assign(e,{x:480,y:220,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(1),cd:0});Object.assign(p,{x:480,y:380,inv:0,shield:0});const initialHp=p.hp;
+ tick(g);assert(!e.telegraph);assert.equal(e.fenrirCast.pattern,TORNADO_PATTERN);assert.equal(p.hp,initialHp);assert.equal(e.fenrirTornadoes.length,TORNADO_COUNT);assert(e.fenrirTornadoes.every(t=>t.remaining===TORNADO_LIFE));
+ const t=e.fenrirTornadoes[0];Object.assign(p,{x:t.x,y:t.y});const before=p.hp;tick(g);assert(p.hp<before);assert.equal(p.fenrirFrozen,TORNADO_FREEZE_TIME);assert.equal(characterEngineStats(g,p).currentMove,0);assert.equal(actionWait(g,p,'dash'),Infinity);
+ const once=p.hp,origin={x:p.x,y:p.y},mp=p.mp; e.cd=999;e.fenrirCast=null;e.recovery=0;
+ for(let i=0;i<19;i++){setInput(g,p.id,{dx:1,dy:0,action:i%2?'attack':'dash',aimX:e.x,aimY:e.y});tick(g);assert.equal(p.x,origin.x);assert.equal(p.y,origin.y);assert.equal(p.hp,once);assert(!p.dodge&&!p.cast);}
+ assert(p.fenrirFrozen>0);setInput(g,p.id,{dx:1,dy:0,action:'dash'});tick(g);assert(p.fenrirFrozen<1e-8);assert(p.x>origin.x||p.dodge);assert(TORNADO_HIT_COOLDOWN>TORNADO_FREEZE_TIME);
+ e.hp=Math.ceil(FENRIR_BOSS_HP*FENRIR_THRESHOLD);tick(g);assert.equal(e.fenrirForm,'transform');assert(!e.fenrirTornadoes);}
+});
+test('invulnerable dash contact causes neither damage nor freeze',()=>{
+ const g=createFenrirBossPreview('warrior',{level:60}),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;Object.assign(e,{x:480,y:220,fenrirCycle:FENRIR_HUMAN_ORDER.indexOf(1),cd:0});tick(g);const t=e.fenrirTornadoes[0];Object.assign(p,{x:t.x,y:t.y,inv:5});const hp=p.hp;tick(g);assert.equal(p.hp,hp);assert(!p.fenrirFrozen);
 });
 
 test('every random falling ice block causes real HP loss at its own landing, not outside or before impact',()=>{

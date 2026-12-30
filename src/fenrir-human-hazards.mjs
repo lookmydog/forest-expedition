@@ -4,12 +4,12 @@
 import {attackContains} from './attack-geometry.mjs';
 
 export const TORNADO_PATTERN='冰龍捲',PULL_PATTERN='冰核坍縮';
-export const TORNADO_COUNT=4,TORNADO_LIFE=5,TORNADO_RADIUS=34,TORNADO_HIT_COOLDOWN=.85;
-export const TORNADO_SPEEDS=Object.freeze([110,124,138,152]);
+export const TORNADO_COUNT=2,TORNADO_LIFE=5,TORNADO_RADIUS=34,TORNADO_HIT_COOLDOWN=1.55,TORNADO_FREEZE_TIME=1;
+export const TORNADO_SPEEDS=Object.freeze([138,152]);
 export const PULL_RADIUS=118,PULL_RATIO=.82,PULL_WARNING=3.4,PULL_OFFSET=74;
 // These two spells bypass the legacy human geometry multiplier. Their
-// builders produce final world-space warning radii, and spawn/pull consume
-// the exact q geometry (so warnings and hits cannot drift apart).
+// builders produce final world-space radii. Tornadoes spawn directly;
+// suction retains its fixed warning and exact damage geometry.
 export const TORNADO_BASE_RADIUS=TORNADO_RADIUS,PULL_BASE_RADIUS=PULL_RADIUS;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const circle=(x,y,radius)=>({x,y,radius});
@@ -18,14 +18,21 @@ const live=p=>p&&(p.hp===undefined||p.hp>0)&&!p.disconnected&&Number.isFinite(p.
 const point=(x,y,r)=>({x:clamp(x,38+r,922-r),y:clamp(y,38+r,602-r)});
 const validZone=z=>z&&Number.isFinite(z.x)&&Number.isFinite(z.y)&&z.radius>0&&Number.isFinite(z.radius);
 
-export function tornadoSpawnZones(e,target){
- const boss=point(e.x,e.y,113),a=target?Math.atan2(target.y-boss.y,target.x-boss.x):Math.PI/2;
- // Four separated summoning circles remain fully on the arena even if the
- // boss just lunged to a boundary. They lock before the cast completes.
- return Array.from({length:TORNADO_COUNT},(_,i)=>{
-  const angle=a+Math.PI/4+i*Math.PI/2;
-  return circle(boss.x+Math.cos(angle)*78,boss.y+Math.sin(angle)*78,TORNADO_BASE_RADIUS);
- });
+export function tornadoSpawnZones(e,target,players=[]){
+ // Two launch points on either side of Fenrir. No ground tell, so reject
+ // instant spawn overlap with living players and preserve separation.
+ const a=target?Math.atan2(target.y-e.y,target.x-e.x):Math.PI/2,party=players.filter(live);
+ if(target&&!party.includes(target)&&live(target))party.push(target);
+ const candidates=Array.from({length:24},(_,i)=>{const angle=a+Math.PI/2+i*Math.PI/12;return {...point(e.x+Math.cos(angle)*88,e.y+Math.sin(angle)*88,TORNADO_RADIUS),radius:TORNADO_RADIUS,angle};});
+ const clearance=p=>party.length?Math.min(...party.map(q=>dist(p,q))):Infinity;
+ let best=null,bestScore=-Infinity;
+ for(let i=0;i<candidates.length;i++)for(let j=i+1;j<candidates.length;j++){
+  const u=candidates[i],v=candidates[j],sep=dist(u,v);if(sep<2*TORNADO_RADIUS+10)continue;
+  const clear=Math.min(clearance(u),clearance(v));const score=Math.min(100,clear)*10+Math.min(176,sep)-Math.abs(dist(u,e)-88)-Math.abs(dist(v,e)-88);
+  if(score>bestScore){best=[u,v];bestScore=score;}
+ }
+ if(!best){const b=point(e.x,e.y,112);best=[circle(b.x-75,b.y,TORNADO_RADIUS),circle(b.x+75,b.y,TORNADO_RADIUS)];}
+ return best.map(({x,y,radius})=>({x,y,radius}));
 }
 
 export function spawnTornadoes(e,q,players=[],flash){
@@ -33,15 +40,14 @@ export function spawnTornadoes(e,q,players=[],flash){
  const party=players.filter(live),primary=party.find(p=>p.id===(q?.targetId??e.targetId));
  const ordered=primary?[primary,...party.filter(p=>p!==primary)]:party;
  const zones=Array.isArray(q)?q:[q,...(q?.extra||[])];
- // Never relocate a legitimate warning on cast: exact center and radius.
- // Standalone callers with an absent warning still get the normal four
- // circles with the same final-size radius used by the game.
+ // Use the exact launch positions at cast time. Standalone callers with
+ // no explicit launch geometry receive the same safe two-circle layout.
  const warned=Array.from({length:TORNADO_COUNT},(_,i)=>validZone(zones[i])?zones[i]:null);
- const fallback=tornadoSpawnZones(e,primary||party[0]).map(z=>({...z,radius:TORNADO_RADIUS}));
+ const fallback=tornadoSpawnZones(e,primary||party[0],party).map(z=>({...z,radius:TORNADO_RADIUS}));
  e.fenrirTornadoSerial=(e.fenrirTornadoSerial||0)+1;
  e.fenrirTornadoes=warned.map((w,i)=>{
   const z=w||fallback[i],target=ordered[i%Math.max(1,ordered.length)],angle=Math.atan2(z.y-e.y,z.x-e.x);
-  return {id:'fenrir-tornado-'+e.fenrirTornadoSerial+'-'+i,x:z.x,y:z.y,radius:z.radius,remaining:TORNADO_LIFE,total:TORNADO_LIFE,age:0,speed:e.fenrirTeamWolfSize>=3?Math.round(TORNADO_SPEEDS[i]*1.23):TORNADO_SPEEDS[i],targetId:target?.id||'',angle,heading:angle,vx:0,vy:0};
+  return {id:'fenrir-tornado-'+e.fenrirTornadoSerial+'-'+i,x:z.x,y:z.y,radius:z.radius,remaining:TORNADO_LIFE,total:TORNADO_LIFE,age:0,speed:e.fenrirTeamWolfSize>=3?Math.round(TORNADO_SPEEDS[i]*1.23):TORNADO_SPEEDS[i],targetId:target?.id||'',angle,heading:angle,vx:0,vy:0,spawnGrace:party.some(p=>dist(p,z)<z.radius+16)?.24:0};
  });
  e.fenrirTornadoCooldowns??=[];
  for(const t of e.fenrirTornadoes)flash?.('fenrirStrike',t.x,t.y,t.radius,e.id,{pattern:TORNADO_PATTERN,ttl:.36});
@@ -92,12 +98,12 @@ export function tickTornadoes(e,dt,players=[],strike,flash){
    t.vx=age>0?(t.x-old.x)/age:0;t.vy=age>0?(t.y-old.y)/age:0;
    if(Math.hypot(t.vx,t.vy)>1e-8)t.heading=Math.atan2(t.vy,t.vx);
    t.age=Math.min(t.total,t.age+age);t.remaining=Math.max(0,t.total-t.age);
-   zones.push(...sweep(old,t,t.radius));
+   if(t.spawnGrace>0)t.spawnGrace=Math.max(0,t.spawnGrace-age);else zones.push(...sweep(old,t,t.radius));
   }
   const cooling=(e.fenrirTornadoCooldowns||[]).map(c=>({id:c.id,left:c.left-slice})).filter(c=>c.left>1e-8);
   const hitIds=cooling.map(c=>c.id),blocked=new Set(hitIds);
   if(zones.length&&typeof strike==='function'){
-   // Exactly ONE authoritative strike over the union, so four simultaneous
+   // Exactly ONE authoritative strike over the union, so two simultaneous
    // contacts can strike one player only once. The engine appends all
    // contacted actor IDs (including dodges and summoned allies) to hitIds.
    const amount=strike(e,zones,TORNADO_PATTERN,{secondary:true,noFx:true,persistent:true,hitIds});

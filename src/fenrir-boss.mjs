@@ -380,7 +380,7 @@ function humanCastPosition(e,t,i){
 }
 export const fenrirHumanRecoveryTime=seconds=>Math.max(.32,fenrirHumanTime(seconds)*.90);
 function humanRecovery(e,seconds){e.fenrirRecoveryTotal=fenrirHumanRecoveryTime(seconds);e.recovery=e.fenrirRecoveryTotal;e.cd=e.recovery;}
-function start(e,t,random){
+function start(e,t,random,players=[t],flash=()=>{}){
  const wolf=e.fenrirForm==='wolf',scheduled=wolf?e.fenrirCycle%FENRIR_WOLF.length:humanPattern(e);
  let i=scheduled,pursuit=false,teamHunt=false;
  // In the live rotation the preceding attack has already created cover.
@@ -425,7 +425,11 @@ function start(e,t,random){
   e.fenrirComboOrigin={x:t.x,y:t.y};delete e.fenrirComboRetargeted;
   humanCastPosition(e,t,i);
   if(i===0){dashWarning(e,t,0,t.x>=e.x?1:-1,pursuit);if(teamHunt)e.telegraph.teamHunt=true;return;}
-  if(i===1){warning(e,pattern,tornadoSpawnZones(e,t),.86,{tornadoSpawn:true});return;}
+  if(i===1){
+   const [z,...extra]=tornadoSpawnZones(e,t,players),contact=fenrirHumanTime(.65);
+   e.facing=angle(e,t);e.attackPose=contact;e.fenrirCast={pattern,left:contact,total:contact,x:e.x,y:e.y,segment:0,segments:1,direct:true};
+   spawnTornadoes(e,{...z,extra,targetId:t.id},players,flash);return;
+  }
   if(i===2){warning(e,pattern,[sector({x:e.x,y:e.y},t,245,Math.PI*75/180)],1.03);return;}
   if(i===3){const to=backstabTo(e,t);if(!pursuit){e.fenrirAfterimage={x:e.x,y:e.y,ttl:fenrirHumanTime(.8)};Object.assign(e,to);}warning(e,pattern,[circle(to.x,to.y,88)],.86,{pursuit,pursuitLocked:false,...(teamHunt?{teamHunt:true}:{})});return;}
   if(i>=5){humanExtraWarning(e,pattern,t);if(pursuit){e.telegraph.pursuit=true;e.telegraph.pursuitLocked=true;}return;}
@@ -511,7 +515,7 @@ export function tickFenrirBoss(e,dt,target,strike,flash,random=Math.random,retar
   if(e.fenrirForm==='wolf'&&e.fenrirGuardDue&&!fenrirFrostBroken(e)&&e.fenrirCycle!==3&&!e.iceCover&&!e.fenrirRocks?.length){
    delete e.fenrirGuardDue;head(e);e.fenrirGuard={age:0,...(e.fenrirTeamWolfSize>=3?{total:FENRIR_TEAM_GUARD_TOTAL}:{})};return;
   }
-  start(e,target,random);return;}
+  start(e,target,random,players,flash);return;}
  const q=e.telegraph;if(q.pattern===PULL_PATTERN&&combatContext)tickIcePull(e,q,dt,players,combatContext.move,combatContext.speed);trackClaw(e,q,target,dt);trackStomp(q,target,dt);trackBite(e,q,target,dt);trackHumanHunt(e,q,target,dt);
  if(e.fenrirForm==='human'&&(fenrirHumanCombo(q.pattern)||q.pattern===FENRIR_HUMAN[0])&&q.segment>0&&q.remaining>.13&&q.total-q.remaining>=.10&&
   (q.pattern!==FENRIR_HUMAN[0]||q.pursuitLocked||!q.pursuit)&&comboEscaped(e,target)&&!warningCanReach(target,q)&&breakHumanCombo(e,target,q.pattern))return;

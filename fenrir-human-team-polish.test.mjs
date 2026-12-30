@@ -26,7 +26,7 @@ test('reactive step targets the actual attacker, has a bounded slide, never dama
  assert(!tryFenrirReactiveDodge(e,mage));
 });
 test('large team tornado speed remains below base running speed and does not change count, lifetime or solo/practice',()=>{
- for(const n of [1,2,3,4]){const e=makeFenrirBoss();e.fenrirTeamWolfSize=n;const target={id:'p',x:480,y:350,hp:100};const q=tornadoSpawnZones(e,target);const t=spawnTornadoes(e,q,[target]);assert.equal(t.length,4);for(const [i,a] of t.entries()){assert.equal(a.remaining,TORNADO_LIFE);assert.equal(a.speed,n>=3?Math.round(TORNADO_SPEEDS[i]*1.23):TORNADO_SPEEDS[i]);assert(a.speed<200);assert.equal(a.x,q[i].x);assert.equal(a.y,q[i].y);}}
+ for(const n of [1,2,3,4]){const e=makeFenrirBoss();e.fenrirTeamWolfSize=n;const target={id:'p',x:480,y:350,hp:100};const q=tornadoSpawnZones(e,target);const t=spawnTornadoes(e,q,[target]);assert.equal(t.length,2);for(const [i,a] of t.entries()){assert.equal(a.remaining,TORNADO_LIFE);assert.equal(a.speed,n>=3?Math.round(TORNADO_SPEEDS[i]*1.23):TORNADO_SPEEDS[i]);assert(a.speed<200);assert.equal(a.x,q[i].x);assert.equal(a.y,q[i].y);}}
 });
 test('retargeted combo can discard an unreachable continuation only once per bounded cooldown, while fixed safe-lane geometry remains',()=>{
  const {g,e}=make(),[tank,mage]=g.players;e.fenrirTeamWolfSize=4;
