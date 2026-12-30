@@ -1,0 +1,6 @@
+# Playable Fenrir animation refinement
+
+- Twenty-four newly drawn key poses for each form (48 total), preserving approved white-haired claw fighter and silver wolf designs. Separate production atlases: 76 sampled cels per form, eight reversible transformation cels, eight claw-effect cels. Intermediate cels use capped single-source optical flow rather than cross-fading double limbs; idle has small foot-anchored breathing.
+- Eight distance-based walk cels, six dodge, six normal attack, eight double claw, eight leap/landing, six bite, six ranged fang, six guard, six mark, eight sweep, four hurt, four idle per form. Transition uses the existing luminous intermediary silhouette; new endpoints. All values and cast clocks unchanged; the skill guide and live battle consume the same frame selection.
+- Kept legacy Fenrir lab original atlases and renderer untouched. Motion only; existing two combo mechanics retain current effects. No additional combo triggers, charged attack or LAN support in this change.
+- Run npm test and npm run build; targeted regression executes the eight human skills and seven wolf skills from the actual engine guide, checks valid motion frames and hit results, and checks reversible form and walk/dodge timing. Browser validation uses a disposable preview profile, not a physical iPhone.
