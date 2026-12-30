@@ -25,12 +25,26 @@ export const iceMob=kind=>ICE_MOBS[kind]||null;
 export const iceMobGroup=n=>ICE_MOB_GROUPS.find(g=>g.stage===Number(n))||ICE_MOB_GROUPS[0];
 export const ICE_MOB_CELL=112;
 export const ICE_MOB_SHEETS=ICE_MOB_GROUPS.map(g=>'chapter4-mobs-'+g.stage);
+// Index contract: a 42-cel row per creature. No damage or collision data lives here.
+export const ICE_MOB_FRAMES=42;
+export const ICE_MOB_STRIDE=Object.freeze({ice_wolf:76,ice_horn_rabbit:80,snow_pine_spirit:60,ice_scorpion:65,crystal_beetle:62,crystal_serpent:68,frost_golem:74,ice_guard:70});
 export function iceMobArt(o,track,reduced=false){
  const group=ICE_MOB_GROUPS.find(g=>g.kinds.includes(o.kind));if(!group)return null;
- const def=iceMob(o.kind),at=group.kinds.indexOf(o.kind)*24;
+ const def=iceMob(o.kind),at=group.kinds.indexOf(o.kind)*ICE_MOB_FRAMES;
  const phase=(t,n)=>Math.min(n-1,Math.max(0,Math.floor(t*n)));
- const frame=o.iceDeath?21+phase(1-o.ttl/.60,3):o.hit>0?20:(o.leap||o.iceTravel)?16:o.attackPose>0?16+phase(1-o.attackPose/Math.max(.26,track?.attackSpan||0),4):o.telegraph?12+phase(1-o.telegraph.remaining/Math.max(.01,o.telegraph.total),4):!reduced&&track?.moving?phase(((track.distance||0)%32)/32,8):!reduced&&def.fly?8+phase(((o.iceAge||0)*2.5)%1,4):8;
- return {key:'chapter4-mobs-'+group.stage,frame:at+frame,size:def.role==='guard'?80:def.role==='dash'?72:70,type:'mob'};
+ let frame=8;
+ const travel=o.iceTravel;
+ if(o.iceDeath)frame=38+phase(1-o.ttl/.60,4);
+ else if(o.telegraph)frame=16+phase(1-o.telegraph.remaining/Math.max(.01,o.telegraph.total),6);
+ else if(travel)frame=22+phase(travel.elapsed/travel.duration,6);
+ else if(o.attackPose>0){
+  // Dash and jump have already shown their contact pose at touchdown.
+  frame=def.dash||def.jump?28+phase(1-o.attackPose/.26,6):27+phase(1-o.attackPose/.26,7);
+ }else if(o.hit>0)frame=34+phase(1-o.hit/.18,4);
+ else if(!reduced&&def.fly)frame=8+phase(((o.iceAge||0)*1.65)%1,8);
+ else if(!reduced&&track?.moving)frame=phase(((track.distance||0)%(ICE_MOB_STRIDE[o.kind]||72))/(ICE_MOB_STRIDE[o.kind]||72),8);
+ const height=!reduced&&def.fly&&!o.telegraph&&!travel&&!o.iceDeath?2.5+2*Math.sin((o.iceAge||0)*Math.PI*3.3):0;
+ return {key:'chapter4-mobs-'+group.stage,frame:at+frame,size:def.role==='guard'?80:def.role==='dash'?72:70,type:'mob',height};
 }
 export function iceMobWarning(e,target){
  const d=iceMob(e.kind);if(!d)return null;

@@ -68,7 +68,7 @@ function rangeFor(p,k,r){
   foxOrbit:305,foxCharm:340,foxTail:165,foxBind:325,foxSoul:400,foxDouble:300,
   moonBlade:325,moonStep:220,moonField:300,moonBurst:145,moonTwin:110,moonReturn:125,moonReap:145,
   vineBolt:370,bloomBurst:175,thornSeed:325,spiritBloom:325,
-  summonWolf:360,summonBird:360,summonGolem:360,summonResonance:360,dreamDeploy:325,dreamBurst:325};
+  fenrirTornado:200,summonWolf:360,summonBird:360,summonGolem:360,summonResonance:360,dreamDeploy:325,dreamBurst:325};
  return range[k]??Math.max(50,r?.r||130);
 }
 const isSupport=k=>['healBloom','bloomField','springWard','pureDew','bloomBurst'].includes(k);

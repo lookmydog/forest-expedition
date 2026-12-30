@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {freshProfile,sanitizeProfile,withRosterUnlocks,createGame,addPlayer} from './src/engine.mjs';
 import {fenrirPactEligible,beginFenrirPact,completeFenrirPact,fenrirIsUnlocked,fenrirPactPending,FENRIR_VICTORY_DIALOGUE} from './src/fenrir-unlock.mjs';
 import {makeBackup,parseBackup} from './src/save.mjs';
-const clear={...freshProfile(),clears:{permafrost:1}};
-const win={fenrirBossPreview:true,phase:'won',players:[{hp:20}]};
+const clear={...freshProfile(),clears:{permafrost:1,fenrir20:1}};
+const win={fenrirBossPreview:true,fenrirOfficial:true,difficulty:'normal',phase:'won',players:[{hp:20}]};
 test('chapter four victory only, not practice and not fixture',()=>{
  assert.equal(fenrirPactEligible(win,clear),true);
  for(const g of [{...win,fenrirDevFixture:true},{...win,phase:'lost'},{...win,party:true,trialMode:'practice'},{...win,players:[{hp:0}]}])assert.equal(fenrirPactEligible(g,clear),false);
  assert.equal(fenrirPactEligible(win,freshProfile()),false);
- assert.equal(fenrirPactEligible({...win,party:true,trialMode:'challenge'},clear),true);
+ assert.equal(fenrirPactEligible({...win,party:true,trialMode:'challenge'},clear),false);
+ assert.equal(fenrirPactEligible({...win,fenrirOfficial:false},clear),false);
 });
 test('pact persists pending, is claimed once and shares roster',()=>{
  const pending=beginFenrirPact(win,clear,{warrior:clear});assert.ok(pending.fenrirPactPending);assert.equal(fenrirIsUnlocked({warrior:pending}),false);
@@ -33,9 +34,9 @@ import {readFileSync} from 'node:fs';
 test('all eight Fenrir casts use actual engine and proper form resources, with dedicated existing art',()=>{
  const catalog=skillCatalog('fenrir');assert.equal(catalog.length,8);assert.equal(evolutionOptions('fenrir').flat().length,16);
  for(const [i,s] of catalog.entries()){
-  const d=skillPreviewArena('fenrir',i);let effect=false,transform=false,shield=false;
-  for(let n=0;n<90;n++){tickSkillPreview(d,.05);effect||=d.g.fx.some(f=>f.kind===s.kind);transform||=d.p.fenrirForm>0;shield||=d.p.shield>0;}
-  assert(d.started,s.kind);if(i===3)assert(transform);else if(i===5)assert(shield);else assert(d.e.hp<d.e.maxHp,s.kind+' actual HP change');
+  const d=skillPreviewArena('fenrir',i);let effect=false,transform=false;
+  for(let n=0;n<90;n++){tickSkillPreview(d,.05);effect||=d.g.fx.some(f=>f.kind===s.kind);transform||=d.p.fenrirForm>0;}
+  assert(d.started,s.kind);if(i===3)assert(transform);else assert(d.e.hp<d.e.maxHp,s.kind+' actual HP change');
   if(![1,3].includes(i))assert(effect,s.kind+' actual effect event');
   assert(kitLearned({level:60},'fenrir',s.kind));
  }
@@ -44,7 +45,7 @@ test('all eight Fenrir casts use actual engine and proper form resources, with d
 test('extra skills earn level gates, rearrange only valid unlocked identities, and evolution works',()=>{
  const g=createGame('forest',false,true);g.camp=true;const p=addPlayer(g,'p','fenrir',{...freshProfile(),level:60,fenrirUnlocked:true});
  assert(!kitLearned({level:13},'fenrir','fenrirFang'));assert(kitLearned({level:14},'fenrir','fenrirFang'));
- kitSetTrial(p,['fenrirFang','fenrirWard','fenrirMark','fenrirSweep']);
+ kitSetTrial(p,['fenrirFang','fenrirTornado','fenrirMark','fenrirSweep']);
  for(let i=0;i<4;i++){const evo=evolutionOptions('fenrir')[i+4][0];assert(changeLoadout(g,p.id,{type:'evolution',index:i+4,evolution:evo.id}));assert.equal(skillRuntime(g,p,i).evo.id,evo.id);}
 });
 test('v6 restore retains a previously unlocked Fenrir profile',async()=>{
