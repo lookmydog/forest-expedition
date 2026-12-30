@@ -1,3 +1,4 @@
+import {fenrirChargeName} from './fenrir-wolf-form.mjs';
 import {SUMMON_COMMAND_COST} from './summoner-command.mjs';
 import {OTHER_COMBO_PREVIEWS,otherComboPreviewArena,tickOtherCombo,matchesComboEffect} from './combo-guide.mjs';
 import {FOX_DOUBLE_POWER_COST} from './extra-evolutions.mjs';
@@ -26,7 +27,7 @@ const desc={
  fenrirBite:['單體咬擊，命中流血敵人回血。','基礎回血8%最大HP。'],
  fenrirTransform:['消耗100獵意，化身銀狼。','基礎7秒，移速+10%、攻速+20%、承傷降低。'],
  fenrirFang:['短程冰爪直線攻擊最多兩敵。','第二敵70%傷害。'],
- fenrirTornado:['沿指定方向前進，半徑44，最多影響3個不同敵人；四次脈衝，每0.6秒造成傷害。普通怪緩速0.65秒，首領免疫緩速。不產生獵意、吸血或聯攜觸發。','2.4秒／最多四次命中'],
+ fenrirTornado:['緩慢追蹤230距離內最近可視敵人，目標死亡才換敵；無目標沿指定方向前進，不穿牆。半徑44，最多影響3個不同敵人；四次脈衝，每0.6秒造成傷害。普通怪緩速0.65秒，首領免疫緩速。不產生獵意、吸血或聯攜觸發。','2.4秒／最多四次命中'],
  fenrirMark:['單體刻痕，下一次裂爪或狼牙消耗。','4秒，附加12基礎傷害。'],
  fenrirSweep:['環身橫掃最多四敵。','普通怪緩速1秒。'],
 
@@ -116,6 +117,13 @@ export function skillPreviewArena(job,index,profile=freshProfile()){
  const action=index<0?'attack':index===0||classHasKit(job)&&index>=4?'skill':'skill'+index;
  return {g,p,e,action,kind,started:false,elapsed:0,duration:SUMMONS[kind]?10.6:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='fenrirTornado'?3.2:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
 }
+export function fenrirWolfPreview(index,wolf=false,tier=0){
+ const d=skillPreviewArena('fenrir',index,{...freshProfile(),level:60,fenrirUnlocked:true});
+ if(!d)return null;
+ if(wolf&&index!==3){d.p.fenrirForm=7;d.p.fenrirFormMax=7;}
+ if(tier&&index===-1){d.chargeTier=tier;d.duration=tier===2?4.35:3.35;d.chargeName=fenrirChargeName(tier,wolf);d.e.x=d.p.x+(tier===2?106:65);}
+ return d;
+}
 // Read-only archer evolution demos. Use the unlock level and a disposable
 // profile; never equip or apply points to the player's real character.
 export function archerEvolutionPreview(index,id){
@@ -152,6 +160,7 @@ export function comboPreviewArena(job,id){return job==='mage'?mageComboPreviewAr
 export function tickSkillPreview(d,dt){
  if(!d||d.elapsed>=d.duration)return false;
  const delta=Math.min(.05,Math.max(0,dt));d.elapsed+=delta;
+ if(d.chargeTier){let input={};if(!d.started&&d.elapsed>=.20){d.started=true;input={action:'basicStart'};}else if(d.started&&!d.released&&d.elapsed>=.25+d.chargeTier){d.released=true;input={action:'basicRelease',aimX:d.e.x,aimY:d.e.y};}setInput(d.g,d.p.id,input);step(d.g,delta);setInput(d.g,d.p.id,{});return d.elapsed<d.duration;}
  if(d.sequence&&d.p.job!=='mage'){tickOtherCombo(d,delta);return d.elapsed<d.duration;}
  if(d.sequence){const action=d.sequence[d.nextCast];if(action&&d.elapsed>=action.at){d.started=true;d.nextCast++;setInput(d.g,d.p.id,{action:action.action,aimX:action.kind==='starShift'?d.p.x+80:d.e.x,aimY:action.kind==='starShift'?d.p.y-55:d.e.y});}step(d.g,delta);setInput(d.g,d.p.id,{});if(d.combo&&d.g.fx.some(f=>matchesComboEffect(d.combo,f)))d.triggered=true;return d.elapsed<d.duration;}
  if(!d.started&&d.elapsed>=.2){d.started=true;setInput(d.g,d.p.id,{action:d.action,aimX:['healBloom','bloomField'].includes(d.kind)?d.p.x:d.e.x,aimY:d.e.y});}

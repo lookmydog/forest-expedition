@@ -42,7 +42,7 @@ export const CLASS_DEFAULT=Object.freeze({
 export const CLASS_EXTRA=Object.freeze({
  fenrir:[
  {name:'冰牙飛爪',icon:'❄',cost:15,cd:4.8,damage:42,r:210,kind:'fenrirFang',stage:'forest',unlock:'Lv.14',description:'發出短程冰爪，最多命中兩敵，第二敵傷害70%。'},
- {name:'冰龍捲',icon:'🌪',cost:17,cd:9,damage:12,r:44,kind:'fenrirTornado',stage:'marsh',unlock:'Lv.18',description:'向指定方向釋放一個冰龍捲，持續2.4秒，最多3個目標，每個最多4次傷害；普通敵人短暫緩速。'},
+ {name:'冰龍捲',icon:'🌪',cost:17,cd:9,damage:12,r:44,kind:'fenrirTornado',stage:'marsh',unlock:'Lv.18',description:'釋放冰龍捲緩慢追蹤最近可視敵人，持續2.4秒，最多3個目標，每個最多4次傷害；普通敵人短暫緩速。'},
  {name:'追獵刻痕',icon:'◇',cost:14,cd:6,damage:22,r:160,kind:'fenrirMark',stage:'ruins',unlock:'Lv.22',description:'標記一敵4秒，下一次裂爪或狼牙命中消耗，加12基礎傷害。'},
  {name:'雪痕迴旋',icon:'☾',cost:19,cd:6.5,damage:44,r:120,kind:'fenrirSweep',stage:'temple',unlock:'Lv.26',description:'周身橫掃最多四敵，短暫緩速普通敵人。'}
  ],

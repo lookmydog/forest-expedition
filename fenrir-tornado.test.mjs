@@ -65,3 +65,31 @@ test('skill 6 unlock, older equipped slot and ranks/evolution survive migration'
  const d=skillPreviewArena('fenrir',5,p);assert.equal(skillRuntime(d.g,d.p,0).r,54);
  assert.equal(evolutionOptions('fenrir')[5][0].mods.r,10);assert(guideEntry('fenrir',5,p).damage.includes('48'));
 });
+
+import {fenrirTornadoTarget} from './src/fenrir-tornado.mjs';
+test('homing locks nearest visible enemy until death; temporary occlusion does not retarget',()=>{
+ const q=makeFenrirTornado(player,1,0,44,12),a={id:'a',x:160,y:225,hp:100},b={id:'b',x:210,y:220,hp:100};
+ assert.equal(fenrirTornadoTarget(q,[a,b]).id,'a');
+ b.x=110;b.y=200;
+ assert.equal(fenrirTornadoTarget(q,[a,b]).id,'a');
+ assert.equal(fenrirTornadoTarget(q,[a,b],e=>e.id!=='a'),null);assert.equal(q.targetId,'a');
+ a.hp=0;assert.equal(fenrirTornadoTarget(q,[a,b]).id,'b');b.hp=0;
+ assert.equal(fenrirTornadoTarget(q,[a,b]),null);assert.equal(q.targetId,null);
+ assert.equal(fenrirTornadoTarget(q,[{id:'far',hp:100,x:500,y:200}]),null);
+});
+test('homing bends toward moving enemy without exceeding speed or teleporting through wall',()=>{
+ const q=makeFenrirTornado(player,1,0,44,12),e={id:'a',x:190,y:300,hp:100};let last={x:q.x,y:q.y},pulses=0;
+ for(let i=0;i<48;i++){
+  e.y+=.8;tickFenrirTornado(q,.05,(x,y)=>x<170,()=>pulses++,t=>fenrirTornadoTarget(t,[e]));
+  assert(Math.hypot(q.x-last.x,q.y-last.y)<=78*.05+1e-7);assert(q.x<170);last={x:q.x,y:q.y};
+ }
+ assert(q.y>player.y+10);assert.equal(pulses,4);assert(q.done);
+});
+test('actual engine chooses off-axis enemy and bends toward it',()=>{
+ const d=fixture();d.e.x=d.p.x+75;d.e.y=d.p.y+65;
+ setInput(d.g,d.p.id,{action:d.action,aimX:d.p.x+190,aimY:d.p.y});step(d.g,.05);setInput(d.g,d.p.id,{});
+ const q=d.g.projectiles.find(q=>q.type==='fenrirTornado');assert(q);
+ const oldY=q.y;
+ for(let i=0;i<20;i++)step(d.g,.05);
+ assert.equal(q.targetId,d.e.id);assert(q.y>oldY+15);assert(q.age<=2.4);
+});
