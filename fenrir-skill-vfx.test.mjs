@@ -14,7 +14,7 @@ test('eight active skills have independent effect identity in actual guide, both
     for(const f of d.g.fx.filter(z=>z.kind===s.kind)){const l=fenrirSkillFx(f,.4);if(l)art.add(l.row);}
    }
   }
-  assert.equal(art.size,wolf?7:8);
+  assert.equal(art.size,8);
  }
  assert.equal(new Set(Object.values(FENRIR_SKILL_FX_ROWS)).size,8);assert.equal(FENRIR_SKILL_FX_ROWS.slash,0);
  const a=readFileSync(new URL('./public/art/fenrir-player/skill-fx.webp',import.meta.url));assert(a.length>10000);

@@ -21,14 +21,14 @@ def split(path):
    x0,y0,x1,y1=box;row.append(image.crop((max(0,x0-5),max(0,y0-5),min(image.width,x1+5),min(image.height,y1+5))))
   rows.append(row)
  return rows
-def pack(rows,dest):
+def pack(rows,dest,bottom_rows=(2,4)):
  im=Image.new('RGBA',(C*8,C*8))
  for j,row in enumerate(rows):
   scale=150/max(max(p.size) for p in row)
   keys=[]
   for p in row:
    p=p.resize((round(p.width*scale),round(p.height*scale)),Image.Resampling.LANCZOS)
-   q=Image.new('RGBA',(C,C));y=155-p.height if j in [2,4] else (C-p.height)//2
+   q=Image.new('RGBA',(C,C));y=155-p.height if j in bottom_rows else (C-p.height)//2
    q.alpha_composite(p,((C-p.width)//2,y));keys.append(q)
   for f in range(8):
    t=f*3/7;i=min(2,math.floor(t));frac=t-i

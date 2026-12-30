@@ -25,6 +25,7 @@ export function cueForFx(f,job,stage){
  if(f.kind==='basicChargeReady')return f.tier===2?'combo':'charge';
  if(f.kind==='flowerChargeLaunch')return 'heal';
  if(f.kind==='flowerChargeLand')return f.tier===2?'bloomField':'heal';
+ if(f.kind==='fenrirChargeRelease')return f.tier===2?'fenrirPounce':'fenrirClaw';
  if(f.kind==='catChargeRelease')return f.tier===2?'moonBurst':'moonSlash';
  if(f.kind==='warriorWaveLaunch')return f.tier===2?'heavy':'sword';
  if(f.kind==='archerChargeLaunch')return f.tier===2?'break':'bow';
