@@ -120,7 +120,7 @@ export class PaintedVfx {
   if(kind==='fenrirSweep')return this.draw('impact','spin',f.x,f.y,r*2,alpha,0,progress,0xb6eaff);
   if(kind==='fenrirMark')return this.draw('impact','ice',f.x+Math.cos(f.facing||0)*r*.48,f.y+Math.sin(f.facing||0)*r*.48,52,alpha,0,progress);
   const key='fenrir-player-claws';if(!this.scene.textures.exists(key)||!claimFx(this.counts,this.limits,'impact'))return false;
-  const index=this.counts.impact-1,frame=this.reduced.matches?1:Math.min(3,Math.floor(progress*4));let obj=this.pool.impact[index];if(!obj){obj=this.scene.add.image(0,0,key,frame).setDepth(3.6);this.pool.impact.push(obj);}
+  const index=this.counts.impact-1,frame=this.reduced.matches?3:Math.min(7,Math.floor(progress*8));let obj=this.pool.impact[index];if(!obj){obj=this.scene.add.image(0,0,key,frame).setDepth(3.6);this.pool.impact.push(obj);}
   const angle=f.facing||0,reach=kind==='fenrirFang'?r*(.15+.65*progress):r*.45,sz=kind==='fenrirFang'?r*.58:Math.min(148,r*1.1);
   obj.setTexture(key,frame).setOrigin(.5).setPosition(f.x+Math.cos(angle)*reach,f.y+Math.sin(angle)*reach-8).setDisplaySize(sz,sz).setRotation(angle).setAlpha(alpha).setVisible(true).setFlipX(false).clearTint();return true;
  }
