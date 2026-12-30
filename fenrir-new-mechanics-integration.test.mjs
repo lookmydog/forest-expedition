@@ -10,7 +10,7 @@ const tick=g=>step(g,.05);
 test('real previous wolf move drops BOTH crystals before next side breath even in shuffled rotation',()=>{
  for(const sideRoll of [.1,.9]){
   const e=makeFenrirBoss(),p={id:'p',hp:100,x:480,y:320};Object.assign(e,{fenrirForm:'wolf',phase2:true,fenrirCycle:0,fenrirWolfOrder:[0,3,1,2,4,5,6,7],cd:0,hp:4800});
-  let land=0,first=null;for(let i=0;i<260;i++){tickFenrirBoss(e,.05,p,(_,z,pattern)=>{if(pattern===FENRIR_ICE_DROP)land++;return 0;},()=>{},()=>sideRoll);if(e.telegraph&&!first){first=e.telegraph.pattern;assert(e.iceCover&&!iceCoverReady(e));}if(e.telegraph?.pattern===FENRIR_WOLF[3])break;}
+  let land=0,first=null;for(let i=0;i<260;i++){tickFenrirBoss(e,.05,p,(_,z,pattern)=>{if(pattern===FENRIR_ICE_DROP)land++;return 0;},()=>{},()=>sideRoll);if(e.telegraph&&!first){first=e.telegraph.pattern;assert(!e.iceCover);assert.equal(e.fenrirCoverSide,sideRoll<.5?-1:1);}if(e.telegraph?.pattern===FENRIR_WOLF[3])break;}
   assert.equal(first,FENRIR_WOLF[0]);assert.equal(e.telegraph.pattern,FENRIR_WOLF[3]);assert(iceCoverReady(e));assert.equal(land,2);assert.equal(e.iceCover.side,sideRoll<.5?-1:1);assert.equal(e.telegraph.total,FENRIR_BREATH_WARNING);
  }
 });
@@ -61,5 +61,23 @@ test('every random falling ice block causes real HP loss at its own landing, not
   for(let i=0;i<30&&!block.landed;i++){assert.equal(p.hp,hp,'no damage before its landing');tick(g);}
   assert(block.landed);assert.equal(p.hp<hp,inside,'HP changes only inside the falling ice footprint');
   const after=p.hp;for(let i=0;i<18;i++)tick(g);assert.equal(p.hp,after,'landed cover is not a continuing damage field');
+ }
+});
+test('every preceding wolf pattern yields a separate two-drop finale, left and right, and no guard interrupts the breath',()=>{
+ for(const prev of [0,1,2,4,5,6,7])for(const side of [-1,1]){
+  const e=makeFenrirBoss(),p={id:'p',hp:100,x:480,y:320};
+  Object.assign(e,{fenrirForm:'wolf',phase2:true,fenrirCycle:prev,fenrirWolfOrder:[prev,3,...[0,1,2,4,5,6,7].filter(i=>i!==prev)],cd:0,hp:4800});
+  let landed=0,breaths=0,dropTime=null,bothReadyAt=null,firstBreath=null,guardBeforeBreath=false;
+  for(let i=0;i<800;i++){
+   tickFenrirBoss(e,.05,p,(_,z,pattern)=>{if(pattern===FENRIR_ICE_DROP)landed++;if(pattern===FENRIR_WOLF[3])breaths++;return 0;},()=>{},()=>side===1?.9:.1);
+   if(e.iceCover&&dropTime===null){dropTime=i;assert(!e.telegraph&&!e.fenrirCast&&!e.fenrirHowl,'drop start cannot be obscured by previous impact');}
+   if(iceCoverReady(e)&&bothReadyAt===null)bothReadyAt=i;
+   if(dropTime!==null&&e.fenrirGuard&&firstBreath===null)guardBeforeBreath=true;
+   if(e.telegraph?.pattern===FENRIR_WOLF[3]&&firstBreath===null){firstBreath=i;assert.equal(e.fenrirSide,side===1?'right':'left');assert(iceCoverReady(e));assert.equal(e.telegraph.total,1.90);}
+   if(breaths){assert.equal(landed,2);assert.equal(breaths,1);break;}
+  }
+  assert(dropTime!==null&&bothReadyAt!==null&&firstBreath!==null,prev+' '+side);
+  assert(firstBreath>=bothReadyAt&&firstBreath-bothReadyAt<=5,'ready immediately followed by breath warning');assert(!guardBeforeBreath);
+  assert.equal(landed,2);assert.equal(breaths,1);
  }
 });

@@ -21,10 +21,17 @@ function shelter(side,x,y){
 // sampling its edge every 4 units with a 4-unit safety margin bounds all
 // possible starting points, not just the currently targeted player.
 export const FENRIR_ICE_MIN_SEPARATION=148;
-// 2.35s breath warning; leave over 0.18s for movement reaction at 200u/s.
-const MAX_SAFE_WALK=430;
+// 1.90s breath warning; preserve a reaction margin at 200u/s.
+const MAX_SAFE_WALK=350;
+// The side head/torso/paw are painted in front of lower-depth ice art.
+// Keep the physical silhouette outside their projected footprint on either
+// side so the player does not mistake an occluded block for a missing one.
+export function iceCoverVisiblePosition(side,p){
+ const u=side===1?W-p.x:p.x;
+ return u>=300||(u>=195&&p.y<=200)||(u>=265&&p.y>=472);
+}
 function reachable(side,positions){
- if(Math.abs(positions[0].y-positions[1].y)<FENRIR_ICE_MIN_SEPARATION)return false;
+ if(positions.some(p=>!iceCoverVisiblePosition(side,p))||Math.abs(positions[0].y-positions[1].y)<FENRIR_ICE_MIN_SEPARATION)return false;
  const edge=side===1?922:38;
  const rects=positions.map(p=>shelter(side,p.x,p.y));
  for(let y=38;y<=602;y+=4){
@@ -36,13 +43,15 @@ function reachable(side,positions){
 function randomLayout(side,random){
  // Sample a broad rectangle covering the arena, not fixed spawn slots.
  const roll=()=>clamp(Number(random())||0,0,1);
- for(let i=0;i<48;i++){
-  const positions=Array.from({length:2},()=>({x:480+side*(roll()*700-350),y:100+roll()*440}));
+ for(let i=0;i<160;i++){
+  // One cover nearer the casting edge makes the run achievable; the other
+  // is sampled over the whole arena. Both axes remain randomized.
+  const positions=[{x:480+side*(480-(195+roll()*105)),y:100+roll()*440},{x:480+side*(roll()*700-350),y:100+roll()*440}];
   if(reachable(side,positions))return positions.sort((a,b)=>a.y-b.y);
  }
  // Bounded randomized safety fallback even for adversarial/constant RNG.
  // Both circles still vary in x and y, with generous reachable shelters.
- return [140,420].map(y=>({x:480+side*(266+roll()*104),y:y+roll()*80}));
+ return [{x:480+side*(480-(205+roll()*20)),y:140+roll()*40},{x:480+side*(480-(265+roll()*15)),y:475+roll()*25}];
 }
 export function prepareIceCover(e,side=sourceSide(e),random=Math.random){
  side=direction(side);
