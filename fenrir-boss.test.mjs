@@ -18,7 +18,7 @@ test('independent trial does not add a story stage or reinforcements; intro trul
  g.fenrirIntro=false;g.players[0].inv=100;tick(g,400);assert.equal(g.enemies.length,1);
 });
 test('all twelve human patterns and eight giant wolf patterns scheduled, exact strike zones',()=>{
- const e=makeFenrirBoss(),p={x:480,y:420,facing:-Math.PI/2};const observed=new Set(),strikes=[];const flash=()=>{};const strike=(boss,z,p,opt)=>{strikes.push({p,z,opt});return 0;};
+ const e=makeFenrirBoss(),p={x:480,y:420,facing:-Math.PI/2};const observed=new Set(),strikes=[];const flash=()=>{};const strike=(boss,z,p,opt)=>{strikes.push({p,z,opt,cover:p===FENRIR_WOLF[3]?iceCoverShelters(boss):null,side:boss.iceCover?.side});return 0;};
  for(let i=0;i<1500;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);}
  for(const a of FENRIR_HUMAN){assert(observed.has(a),a);assert(strikes.some(s=>s.p===a),a);}
  e.hp=Math.ceil(e.maxHp*FENRIR_THRESHOLD);tickFenrirBoss(e,.05,p,strike,flash);assert.equal(e.fenrirForm,'transform');assert.equal(e.fenrirSiphon,0);assert.equal(e.telegraph,null);
@@ -26,7 +26,7 @@ test('all twelve human patterns and eight giant wolf patterns scheduled, exact s
  for(let i=0;i<1700;i++){tickFenrirBoss(e,.05,p,strike,flash);if(e.telegraph)observed.add(e.telegraph.pattern);}
  for(const a of FENRIR_WOLF){assert(observed.has(a),a);assert(strikes.some(s=>s.p===a),a);}
  const x=strikes.find(s=>s.p===FENRIR_WOLF[2]);assert.equal(x.z.length,6);assert(x.z.every(z=>z.shape==='strip'));
- const horizontal=strikes.find(s=>s.p===FENRIR_WOLF[3]).z;assert(horizontal.some(z=>attackContains({x:480,y:320},z)));assert(!horizontal.some(z=>attackContains({x:480,y:176},z)));assert(!horizontal.some(z=>attackContains({x:480,y:464},z)));
+ const breath=strikes.find(s=>s.p===FENRIR_WOLF[3]),horizontal=breath.z;assert.equal(breath.cover.length,2);assert(horizontal.some(z=>attackContains({x:breath.side===1?922:38,y:320},z)));for(const sh of breath.cover)assert(!horizontal.some(z=>attackContains({x:sh.rear-breath.side*30,y:sh.y+sh.height/2},z)));
  const stomp=strikes.filter(s=>s.p===FENRIR_WOLF[4]).slice(0,3);assert.equal(stomp.length,3);assert(stomp.every(s=>s.z[0].x===p.x&&s.z[0].y===p.y));
 });
 test('phase threshold cannot be skipped, no healing on transform, all 7 roles hit head not paws',()=>{

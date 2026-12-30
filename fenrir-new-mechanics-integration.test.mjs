@@ -20,9 +20,9 @@ test('all seven real public classes survive full-map breath IF behind an ice blo
   for(const shelter of [true,false]){
    const g=createFenrirBossPreview(job,{level:1}),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
    Object.assign(e,{fenrirForm:'wolf',phase2:true,fenrirCycle:3,fenrirWolfOrder:[3,0,1,2,4,5,6,7],cd:0,hp:4800});
-   prepareIceCover(e,side);Object.assign(p,{x:480,y:320,inv:0,shield:0});
+   let seed=123456+jobs.indexOf(job)*137;prepareIceCover(e,side,()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296));Object.assign(p,{x:480,y:320,inv:0,shield:0});
    for(let i=0;i<100&&e.telegraph?.pattern!==FENRIR_WOLF[3];i++)tick(g);
-   assert(iceCoverReady(e));assert.equal(e.telegraph.pattern,FENRIR_WOLF[3]);const hp=p.hp;
+   assert(iceCoverReady(e));assert.equal(e.telegraph.pattern,FENRIR_WOLF[3]);Object.assign(p,{x:side===1?922:38,y:shelter?(jobs.indexOf(job)%2?38:602):320,inv:0,shield:0});const hp=p.hp;
    let goal=iceCoverSafePoint(e,p);
    for(let i=0;i<70&&e.telegraph;i++){
     if(shelter){const d=Math.hypot(goal.x-p.x,goal.y-p.y);setInput(g,p.id,d>5?{dx:(goal.x-p.x)/d,dy:(goal.y-p.y)/d}:{dx:0,dy:0});}else setInput(g,p.id,{dx:0,dy:0});
@@ -50,4 +50,16 @@ test('four real ice tornadoes pursue, contact damages at most once in shared win
  const t=e.fenrirTornadoes[0];Object.assign(p,{x:t.x,y:t.y});const before=p.hp;tick(g);assert(p.hp<before);
  const once=p.hp;for(let i=0;i<5;i++)tick(g);assert.equal(p.hp,once);
  e.hp=Math.ceil(FENRIR_BOSS_HP*FENRIR_THRESHOLD);tick(g);assert.equal(e.fenrirForm,'transform');assert(!e.fenrirTornadoes);
+});
+
+test('every random falling ice block causes real HP loss at its own landing, not outside or before impact',()=>{
+ for(const side of [-1,1])for(const index of [0,1])for(const inside of [true,false]){
+  const g=createFenrirBossPreview('warrior',{level:60}),p=g.players[0],e=g.enemies[0];g.fenrirIntro=false;
+  Object.assign(e,{fenrirForm:'wolf',phase2:true,fenrirCycle:0,cd:30,hp:4800});
+  prepareIceCover(e,side,()=>.7);const block=e.iceCover.blocks[index];
+  Object.assign(p,{x:inside?block.x:side===1?38:922,y:inside?block.y:320,inv:0,shield:0});const hp=p.hp;
+  for(let i=0;i<30&&!block.landed;i++){assert.equal(p.hp,hp,'no damage before its landing');tick(g);}
+  assert(block.landed);assert.equal(p.hp<hp,inside,'HP changes only inside the falling ice footprint');
+  const after=p.hp;for(let i=0;i<18;i++)tick(g);assert.equal(p.hp,after,'landed cover is not a continuing damage field');
+ }
 });

@@ -14,13 +14,39 @@ function shelter(side,x,y){
  const rear=x-side*FENRIR_ICE_COVER_RADIUS;
  return {x:side===1?0:rear,y:y-FENRIR_ICE_COVER_SHADOW_HALF,width:side===1?rear:W-rear,height:FENRIR_ICE_COVER_SHADOW_HALF*2,rear};
 }
-// Drop positions are mirrored. At 200 units/s (slowest class's unmodified
-// walk), even the farthest arena corner reaches a padded shelter in <1.5s,
-// before a 1.55s+ breath warning completes. Previous attack's fall cues give
-// additional advance notice. Both blocks are far enough apart not to overlap.
-export function prepareIceCover(e,side=sourceSide(e)){
- side=direction(side);const x=480+side*266;
- const blocks=[176,464].map((y,index)=>{
+// Randomize both axes independently. Reserve distinct vertical lanes so the
+// physical circles AND the rear shadows never overlap. Reject layouts that
+// would require an impossible run from the farthest arena position.
+// Distance to either padded shelter is monotone toward the breath source;
+// sampling its edge every 4 units with a 4-unit safety margin bounds all
+// possible starting points, not just the currently targeted player.
+export const FENRIR_ICE_MIN_SEPARATION=148;
+// 2.35s breath warning; leave over 0.18s for movement reaction at 200u/s.
+const MAX_SAFE_WALK=430;
+function reachable(side,positions){
+ if(Math.abs(positions[0].y-positions[1].y)<FENRIR_ICE_MIN_SEPARATION)return false;
+ const edge=side===1?922:38;
+ const rects=positions.map(p=>shelter(side,p.x,p.y));
+ for(let y=38;y<=602;y+=4){
+  const d=Math.min(...rects.map(r=>Math.hypot(Math.abs(edge-r.rear)+15,Math.max(0,r.y+15-y,y-(r.y+r.height-15)))));
+  if(d>MAX_SAFE_WALK)return false;
+ }
+ return true;
+}
+function randomLayout(side,random){
+ // Sample a broad rectangle covering the arena, not fixed spawn slots.
+ const roll=()=>clamp(Number(random())||0,0,1);
+ for(let i=0;i<48;i++){
+  const positions=Array.from({length:2},()=>({x:480+side*(roll()*700-350),y:100+roll()*440}));
+  if(reachable(side,positions))return positions.sort((a,b)=>a.y-b.y);
+ }
+ // Bounded randomized safety fallback even for adversarial/constant RNG.
+ // Both circles still vary in x and y, with generous reachable shelters.
+ return [140,420].map(y=>({x:480+side*(266+roll()*104),y:y+roll()*80}));
+}
+export function prepareIceCover(e,side=sourceSide(e),random=Math.random){
+ side=direction(side);
+ const blocks=randomLayout(side,random).map(({x,y},index)=>{
   const total=FENRIR_ICE_COVER_DROP_TIME+index*.10;
   return {index,x,y,radius:FENRIR_ICE_COVER_RADIUS,age:0,total,remaining:total,fallProgress:0,phase:'warning',landed:false,shadow:shelter(side,x,y)};
  });

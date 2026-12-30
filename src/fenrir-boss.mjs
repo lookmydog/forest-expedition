@@ -19,7 +19,7 @@ export const FENRIR_DIALOGUE=[
 export const FENRIR_THRESHOLD=.40,FENRIR_TRANSFORM=2.4,FENRIR_HEAD_ASSIST=32;
 export const FENRIR_HUNT_DISTANCE=260,FENRIR_HUNT_DELAY=.85,FENRIR_HUNT_COOLDOWN=3.8,FENRIR_HUNT_LOCK=.45,FENRIR_SIPHON_DURATION=12,FENRIR_SIPHON_RATIO=1,FENRIR_SIPHON_CAP=.05;
 export const FENRIR_COUNTER_COOLDOWN=5.5,FENRIR_COMBO_BREAK_COOLDOWN=3.5,FENRIR_COMBO_ESCAPE=105,FENRIR_COMBO_MARGIN=30;
-export const FENRIR_ROCK='踏碎飛石',FENRIR_STOMP_LOCK=1.0,FENRIR_ROCK_MAX=3,FENRIR_ROCK_RADIUS=28,FENRIR_ROCK_FLIGHT=.55,FENRIR_BREATH_WARNING=1.70,FENRIR_BREATH_IMPACT=.42;
+export const FENRIR_ROCK='踏碎飛石',FENRIR_STOMP_LOCK=1.0,FENRIR_ROCK_MAX=3,FENRIR_ROCK_RADIUS=28,FENRIR_ROCK_FLIGHT=.55,FENRIR_BREATH_WARNING=2.35,FENRIR_BREATH_IMPACT=.42;
 // During all three stomp warnings and impacts, only the descending paw exists.
 export const fenrirBossHidden=e=>!!(e?.fenrirBoss&&e.fenrirForm==='wolf'&&(e.telegraph?.pattern===FENRIR_WOLF[4]||e.fenrirCast?.pattern===FENRIR_WOLF[4]));
 export const FENRIR_HUMAN_ATTACK_SPEED=1.50;
@@ -341,7 +341,7 @@ function start(e,t,random){
  // In the live rotation the preceding attack has already created cover.
  // A restored/forced side-breath state must first publish both ice drops.
  if(wolf&&i===3&&!iceCoverReady(e)){
-  if(!e.iceCover)prepareIceCover(e,random()<.5?-1:1);
+  if(!e.iceCover)prepareIceCover(e,random()<.5?-1:1,random);
   e.cd=.06;return;
  }
  if(!wolf&&e.teamBurstCounterDue){
@@ -382,7 +382,7 @@ function start(e,t,random){
  }
  // Publish the two falling ice blocks during the PRECEDING move, not after
  // the side-breath warning. The preselected side is reused at the actual breath.
- if(i!==3&&e.fenrirCycle===3&&!e.iceCover)prepareIceCover(e,random()<.5?-1:1);
+ if(i!==3&&e.fenrirCycle===3&&!e.iceCover)prepareIceCover(e,random()<.5?-1:1,random);
  head(e,i===3?(e.iceCover.side<0?'left':'right'):'top');
  if(i===5){biteWarning(e,t);return;}
  if(i===6){howlWarning(e);return;}
