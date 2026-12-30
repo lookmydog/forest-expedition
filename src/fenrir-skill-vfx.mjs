@@ -1,0 +1,47 @@
+// Shared, presentation-only effect layout for live combat and skill guide.
+// Each Fenrir skill has an independent ink animation. Only the engine can hit.
+export const FENRIR_SKILL_FX_KEY='fenrir-player-skill-fx';
+export const FENRIR_SKILL_FX_CELL=160;
+export const FENRIR_SKILL_FX_COLS=8;
+export const FENRIR_SKILL_FX_ROWS=Object.freeze({slash:0,attack:0,fenrirClaw:1,fenrirPounce:2,fenrirBite:3,fenrirTransform:4,fenrirRevert:4,fenrirFang:5,fenrirMark:6,fenrirMarkBurst:6,fenrirSweep:7});
+const cap=x=>Math.max(0,Math.min(1,x));
+const point=(f,d)=>({x:f.x+Math.cos(f.facing||0)*d,y:f.y+Math.sin(f.facing||0)*d});
+const target=(f,d)=>Number.isFinite(f.toX)&&Number.isFinite(f.toY)?{x:f.toX,y:f.toY}:point(f,d);
+export function fenrirSkillFx(f,progress=0,reduced=false){
+ const row=FENRIR_SKILL_FX_ROWS[f.kind];if(row===undefined)return null;
+ const p=cap(progress),r=Math.max(0,f.radius||0),a=f.facing||0,alpha=Math.min(1,.80+p*3,(1-p)*3+.1);
+ let x=f.x,y=f.y,width=58,height=58,angle=0,layer='impact',opacity=alpha,frame=Math.min(7,Math.floor(p*8));
+ if(reduced)frame=3;
+ switch(f.kind){
+  case 'slash':case 'attack':{const q=point(f,r*.46);x=q.x;y=q.y-7;width=r;height=Math.min(r,85);angle=a;break;}
+  case 'fenrirClaw':{const q=point(f,r*.48);x=q.x;y=q.y-5;width=r;height=Math.min(152,r*1.2);angle=a;break;}
+  case 'fenrirPounce':width=r*2;height=r*2;y-=r*.55;layer='ground';break;
+  case 'fenrirBite':{const q=target(f,r*.60);x=q.x;y=q.y-12;width=Math.min(84,r*.72);height=Math.min(76,r*.66);angle=a;break;}
+  case 'fenrirTransform':case 'fenrirRevert':width=110;height=126;y-=48;layer='ground';if(f.kind==='fenrirRevert')frame=7-frame;break;
+  case 'fenrirFang':{const q=point(f,r*.5);x=q.x;y=q.y-5;width=r;height=Math.min(r,124);angle=a;break;}
+  case 'fenrirMark':{const q=target(f,r*.48);x=q.x;y=q.y-10;width=46;height=46;opacity=alpha*(f.markApplied?1:.60);break;}
+  case 'fenrirMarkBurst':width=60;height=60;y-=9;frame= Math.min(7,4+Math.floor(p*4));break;
+  case 'fenrirSweep':width=r*2;height=r*2;layer='ground';break;
+ }
+ return {row,frame:row*FENRIR_SKILL_FX_COLS+frame,x,y,width,height,angle,layer,opacity};
+}
+export function fenrirMarkVisual(e,players,now,reduced=false){
+ const m=e.fenrirMark;if(e.hp<=0||!m||m.until<=now||!players.some(p=>p.id===m.owner&&p.hp>0&&p.job==='fenrir'))return null;
+ return {row:6,frame:6*8+(reduced?3:2+Math.floor(now*6)%3),x:e.x+(e.kind==='boss'?35:20),y:e.y-12,width:24,height:24,angle:0,layer:'impact',opacity:Math.min(.96,(m.until-now)*3)};
+}
+export function fenrirPounceShadow(f,reduced=false){
+ if(f.kind!=='chargeTrail'||!f.fenrirPounce||reduced)return null;
+ return {atlas:f.wolf?'wolf':'human',frame:34,x:f.x,y:f.y+6,size:f.wolf?89:69,flip:(f.dirX||0)<0,opacity:Math.min(.34,(f.ttl||0)/.23*.34)};
+}
+export function fenrirBloodParticles(f,p){
+ if(f.kind!=='fenrirBloodReturn')return [];
+ return [0,1,2,3].map(i=>{const t=cap(p+i*.12),x=f.x+(f.toX-f.x)*t,y=f.y+(f.toY-f.y)*t-Math.sin(Math.PI*t)*12;return {x,y,size:4.5-i*.5,alpha:.72*(1-t)};});
+}
+export function fenrirSkillGeometry(f){
+ const r=f.radius||0,a=f.facing||0,base={x:f.x,y:f.y,radius:r,angle:a,role:'damage'};
+ if(r<=0)return null;
+ if(['fenrirPounce','fenrirSweep'].includes(f.kind))return {...base,shape:'circle'};
+ if(['fenrirFang','fenrirMark'].includes(f.kind))return {...base,shape:'strip',halfWidth:f.kind==='fenrirFang'?32:55,back:0};
+ if(['fenrirClaw','fenrirBite'].includes(f.kind))return {...base,shape:'melee',halfWidth:f.kind==='fenrirBite'?48:76,back:4};
+ return null;
+}

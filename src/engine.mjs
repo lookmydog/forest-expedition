@@ -1,4 +1,4 @@
-import {FENRIR_TORNADO, FENRIR_TORNADO_TYPE,makeFenrirTornado,tickFenrirTornado} from './fenrir-tornado.mjs';
+import {FENRIR_TORNADO, FENRIR_TORNADO_TYPE,makeFenrirTornado,tickFenrirTornado,fenrirTornadoTarget} from './fenrir-tornado.mjs';
 import {fenrirIsUnlocked,beginFenrirPact} from './fenrir-unlock.mjs';
 import {CHAPTER_FOUR_STAGES,CHAPTER_FOUR_CARDS,CHAPTER_FOUR_HP,CHAPTER_FOUR_XP,CHAPTER_FOUR_BOSS_HP,CHAPTER_FOUR_REWARDS,chapterFourStage} from './chapter-four.mjs';
 import {chapter4Boss,chapter4Tick,chapter4Damage,chapter4Hidden,chapter4ArmorHit} from './chapter-four-boss.mjs';
@@ -1063,7 +1063,7 @@ export function step(g,seconds){
       if(!t.targetIds.includes(e.id))t.targetIds.push(e.id);
       if(e.kind!=='boss'&&!e.ritualAnchor)e.slow=Math.max(e.slow||0,FENRIR_TORNADO.slow);
      }
-    });continue;
+    },t=>fenrirTornadoTarget(t,g.enemies,e=>sight(t.x,t.y,e.x,e.y,g.walls),e=>!chapter4Hidden(e)&&!fenrirBossHidden(e)&&e.fenrirForm!=='transform'&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e)&&!e.ritual));continue;
    }
    if(q.type==='rain'){q.left-=dt;if(q.left<=0){impactProjectile(q,p,q.x,q.y);q.done=true;}continue;}
    if(q.delay>0){q.delay-=dt;if(q.delay>0)continue;}
@@ -1112,7 +1112,7 @@ export function step(g,seconds){
   const ox=p.x,oy=p.y,segments=Math.max(1,Math.ceil(distance/6));let obstructed=false;
   for(let j=0;j<segments;j++){const nx=p.x+c.dx*distance/segments,ny=p.y+c.dy*distance/segments;if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,g.walls,14)){obstructed=true;break;}p.x=nx;p.y=ny;}
   p.walk=1;c.elapsed=elapsed;
-  if(Math.hypot(p.x-ox,p.y-oy)>.5&&(elapsed-c.trailAt>=.035||after===1)){g.fx.push({kind:'chargeTrail',x:ox,y:oy,fromX:ox,fromY:oy,toX:p.x,toY:p.y,dirX:c.dx,dirY:c.dy,ttl:.23,owner:p.id});c.trailAt=elapsed;}
+  if(Math.hypot(p.x-ox,p.y-oy)>.5&&(elapsed-c.trailAt>=.035||after===1)){g.fx.push({kind:'chargeTrail',x:ox,y:oy,fromX:ox,fromY:oy,toX:p.x,toY:p.y,dirX:c.dx,dirY:c.dy,ttl:.23,owner:p.id,...(c.kind==='fenrirPounce'?{fenrirPounce:true,wolf:wolfForm(p)}:{})});c.trailAt=elapsed;}
   // The piercing evolution touches only enemies reached by the actual segment, not projected through walls.
   if(c.pierce){const traveled=Math.hypot(p.x-ox,p.y-oy);if(['warrior','cat'].includes(p.job)&&traveled>0){const pathKind=p.job==='cat'?'moonStepPath':'warriorPierce';c.pierceFxAt??=g.time;c.pierceOrigin??={x:ox,y:oy};const visual=g.fx.find(f=>f.kind===pathKind&&f.owner===p.id&&f.castAt===c.pierceFxAt),radius=Math.hypot(p.x-c.pierceOrigin.x,p.y-c.pierceOrigin.y)+WR.pierceFront;if(visual){visual.radius=radius;visual.ttl=.23;}else flash(pathKind,c.pierceOrigin.x,c.pierceOrigin.y,radius,p.id,{facing:Math.atan2(c.dy,c.dx),ttl:.23,job:p.job,castAt:c.pierceFxAt,halfWidth:WR.pierceHalfWidth,back:WR.pierceBack});}for(const e of g.enemies){const x=e.x-ox,y=e.y-oy,along=x*c.dx+y*c.dy;if(e.hp>0&&!c.hitIds.includes(e.id)&&traveled>0&&along>=-WR.pierceBack&&along<=traveled+WR.pierceFront&&Math.abs(x*c.dy-y*c.dx)<WR.pierceHalfWidth&&sight(p.x,p.y,e.x,e.y,g.walls)){hit(e,p,c.damage,c.kind||'charge');c.hitIds.push(e.id);}}}
   if(after>=1-1e-8||obstructed){
@@ -1284,8 +1284,8 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
        pose(p,kind,.32,0);flash(kind,p.x,p.y,0,p.id,{ttl:.36,facing:p.facing,soundOnly:true});continue;
       }
       if(kind==='fenrirMark'){
-       const e=line(s.r,55)[0];if(e){const before=e.hp;hit(e,p,damage,kind);if(e.hp<before&&e.hp>0)e.fenrirMark={owner:p.id,until:g.time+4+(m.duration||0)};}
-       flash(kind,p.x,p.y,s.r,p.id,{facing:p.facing,ttl:.45});continue;
+       const e=line(s.r,55)[0];let marked=false;if(e){const before=e.hp;hit(e,p,damage,kind);if(e.hp<before&&e.hp>0){e.fenrirMark={owner:p.id,until:g.time+4+(m.duration||0)};marked=true;}}
+       flash(kind,p.x,p.y,s.r,p.id,{facing:p.facing,ttl:.45,...(e?{toX:e.x,toY:e.y,target:e.id,markApplied:marked}:{})});continue;
       }
       if(kind==='fenrirSweep'){
        for(const e of livingTargets(p.x,p.y,s.r).slice(0,4)){const before=e.hp;hit(e,p,damage,kind);if(e.hp<before&&e.kind!=='boss')e.slow=Math.max(e.slow||0,1+(m.slow||0));}
@@ -1295,11 +1295,11 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
        const range=s.r+(wolfForm(p)?15:0),targets=g.enemies.filter(e=>e.hp>0&&!fenrirBossHidden(e)&&Math.hypot(e.x-p.x,e.y-p.y)<=range+roseHitAssist(g.stage,e)&&(e.x-p.x)*ax+(e.y-p.y)*ay>=-4&&Math.abs((e.x-p.x)*ay-(e.y-p.y)*ax)<(kind==='fenrirBite'?48:76)&&sight(p.x,p.y,e.x,e.y,g.walls)).sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y));
        if(kind==='fenrirClaw'){
         pose(p,kind,.32,0);
-        for(const e of targets.slice(0,4)){const before=e.hp;hit(e,p,damage*.5,kind,.5);hit(e,p,damage*.5,kind,.5);if(e.hp<before&&e.fenrirMark?.owner===p.id&&e.fenrirMark.until>g.time){delete e.fenrirMark;hit(e,p,12,kind,0);flash('combo',e.x,e.y-30,0,p.id,{ttl:.65,text:'追獵刻痕'});}if(e.hp<before)fenrirApplyBleed(e,p,Math.round(6+damage*.08+(m.bleed||0)+talentValue(p,'fn_bleed')),4+(m.bleedTime||0)+talentValue(p,'fn_bleedlife'));}
+        for(const e of targets.slice(0,4)){const before=e.hp;hit(e,p,damage*.5,kind,.5);hit(e,p,damage*.5,kind,.5);if(e.hp<before&&e.fenrirMark?.owner===p.id&&e.fenrirMark.until>g.time){delete e.fenrirMark;hit(e,p,12,kind,0);flash('combo',e.x,e.y-30,0,p.id,{ttl:.65,text:'追獵刻痕'});flash('fenrirMarkBurst',e.x,e.y,0,p.id,{ttl:.38});}if(e.hp<before)fenrirApplyBleed(e,p,Math.round(6+damage*.08+(m.bleed||0)+talentValue(p,'fn_bleed')),4+(m.bleedTime||0)+talentValue(p,'fn_bleedlife'));}
         flash(kind,p.x,p.y,range,p.id,{facing:p.facing,ttl:.36,impact:true});
        }else{
-        pose(p,kind,.30,0);const e=targets[0];if(e){const before=e.hp,bleeding=fenrirBleeding(e,p);hit(e,p,damage,kind);if(e.hp<before&&e.fenrirMark?.owner===p.id&&e.fenrirMark.until>g.time){delete e.fenrirMark;hit(e,p,12,kind,0);flash('combo',e.x,e.y-30,0,p.id,{ttl:.65,text:'追獵刻痕'});}if(bleeding&&e.hp<before){const previous=p.hp,heal=.08+(m.heal||0)+talentValue(p,'fn_heal')/100+(wolfForm(p)?.02:0)+(spec==='fen_warden'?.02:0);p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*heal));if(p.hp>previous){recordTrainingHealing(g,p.hp-previous);trialStat(g,p.id,'healing',p.hp-previous);flash('heal',p.x,p.y-30,30,p.id,{ttl:.65,text:'噬血 +'+(p.hp-previous)});}}}
-        flash(kind,p.x,p.y,range,p.id,{facing:p.facing,ttl:.34,impact:true});
+        pose(p,kind,.30,0);const e=targets[0];if(e){const before=e.hp,bleeding=fenrirBleeding(e,p);hit(e,p,damage,kind);if(e.hp<before&&e.fenrirMark?.owner===p.id&&e.fenrirMark.until>g.time){delete e.fenrirMark;hit(e,p,12,kind,0);flash('combo',e.x,e.y-30,0,p.id,{ttl:.65,text:'追獵刻痕'});flash('fenrirMarkBurst',e.x,e.y,0,p.id,{ttl:.38});}if(bleeding&&e.hp<before){const previous=p.hp,heal=.08+(m.heal||0)+talentValue(p,'fn_heal')/100+(wolfForm(p)?.02:0)+(spec==='fen_warden'?.02:0);p.hp=Math.min(p.maxHp,p.hp+Math.round(p.maxHp*heal));if(p.hp>previous){recordTrainingHealing(g,p.hp-previous);trialStat(g,p.id,'healing',p.hp-previous);flash('heal',p.x,p.y-30,30,p.id,{ttl:.65,text:'噬血 +'+(p.hp-previous)});flash('fenrirBloodReturn',e.x,e.y-12,0,p.id,{ttl:.38,toX:p.x,toY:p.y-18});}}}
+        flash(kind,p.x,p.y,range,p.id,{facing:p.facing,ttl:.34,impact:true,...(e?{toX:e.x,toY:e.y,target:e.id}:{})});
        }continue;
       }
       if(kind==='fenrirPounce'){

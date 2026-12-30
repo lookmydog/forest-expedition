@@ -1,3 +1,4 @@
+import {fenrirSkillFx,fenrirSkillGeometry,fenrirBloodParticles} from './fenrir-skill-vfx.mjs';
 import {fenrirIsUnlocked,fenrirPactPending,beginFenrirPact,completeFenrirPact,FENRIR_VICTORY_DIALOGUE} from './fenrir-unlock.mjs';
 import {CHAPTER_FOUR_IDS,CHAPTER_FOUR_STAGES} from './chapter-four.mjs';
 import {chapter4Boss,chapter4Hidden} from './chapter-four-boss.mjs';
@@ -1069,7 +1070,7 @@ class Arena extends Phaser.Scene{
  }
  for(const e of state.enemies){if(e.leap&&dangerVisible(controlPrefs)){const a=e.leap;g.fillStyle(0xe77b62,.16).fillCircle(a.tx,a.ty,a.radius);g.lineStyle(2,0xffb492,.75).strokeCircle(a.tx,a.ty,a.radius);g.lineStyle(1,0xf8bc98,.45).lineBetween(e.x,e.y,a.tx,a.ty);}}
  // Ground streaks age out quickly; the player itself moves continuously.
- for(const f of state.fx||[]){if(!['dodgeTrail','chargeTrail'].includes(f.kind))continue;const charge=f.kind==='chargeTrail',back=f.style==='archerBack',a=Math.max(0,Math.min(1,f.ttl/(charge?.23:.20))),dx=f.dirX||0,dy=f.dirY||0;
+ for(const f of state.fx||[]){if(!['dodgeTrail','chargeTrail'].includes(f.kind))continue;if(f.fenrirPounce&&this.paint.fenrirShadow(f))continue;const charge=f.kind==='chargeTrail',back=f.style==='archerBack',a=Math.max(0,Math.min(1,f.ttl/(charge?.23:.20))),dx=f.dirX||0,dy=f.dirY||0;
   g.fillStyle(charge?0xf2d598:back?0x619c8a:0xc9e5d2,a*(back?.23:.14)).fillEllipse(f.x,f.y+8,back?39:32,back?14:12);g.lineStyle(charge?4:back?5:3,charge?0xffcc83:back?0x79c5ad:0xc9f0df,a*.65).lineBetween(f.x-dx*8,f.y+8-dy*8,f.toX,f.toY+8);
   for(const offset of (quality.cheap?[]:[-8,8]))g.lineStyle(2,back?0xd2fff0:0xf3e6c6,a*(back?.62:.42)).lineBetween(f.x-dy*offset-dx*11,f.y+4+dx*offset-dy*11,f.toX-dy*offset,f.toY+4+dx*offset);
  }
@@ -1122,6 +1123,7 @@ class Arena extends Phaser.Scene{
   if(target?.hp>0&&dangerVisible(controlPrefs)){this.over.lineStyle(3,0xf19e7b,.9).strokeEllipse(target.x,target.y+10,48,23);label(target.x,target.y-73,'◆ 首領目標','#ffd3a9','14px');}
  }
 
+ for(const e of state.enemies)if(e.fenrirMark&&!fenrirBossHidden(e)&&!chapter4Hidden(e)&&!mushroomAirborne(e)&&!kingHidden(e)&&!venomHidden(e))this.paint.fenrirMark(e,state.players,state.time);
  this.visuals.defeated(g,state.stage);this.visuals.end();this.mechanisms.end();g=this.over;
  for(const p of state.players)if(p.job==='summoner'){
   for(const s of summonActors(p)){label(s.x,s.y+17,summonStatus(s,p,state.time)||SUMMONS[s.summonKind].name,'#d9ecc1','12px');}
@@ -1187,6 +1189,13 @@ class Arena extends Phaser.Scene{
  const numeric=combatFloat(f);if(numeric&&(f.kind==='damage'||f.kind==='hurt'||f.text==='MISS'))continue;
  if(showRange&&rangeKind==='basic'&&f.job==='lancer'&&f.kind==='lanceThrust')warriorGround(this.g,{shape:'strip',x:f.x,y:f.y,angle:f.facing||0,radius:f.radius,halfWidth:29,back:0,role:'damage'},Math.min(1,f.ttl/.25));
  if(showRange&&rangeKind==='basic'&&f.job==='fenrir'&&f.kind==='slash')warriorGround(this.g,{shape:'melee',x:f.x,y:f.y,angle:f.facing||0,radius:f.radius,halfWidth:70,back:8,role:'damage'},Math.min(1,f.ttl/.25));
+ if(f.kind==='fenrirTornado')continue;
+ if(f.kind==='fenrirBloodReturn'){for(const q of fenrirBloodParticles(f,effectProgress(f))){g.fillStyle(0xc15d76,q.alpha).fillEllipse(q.x,q.y,q.size*1.7,q.size);g.fillStyle(0xf8c7ce,q.alpha*.70).fillCircle(q.x,q.y,q.size*.40);}continue;}
+ const fenrirEffect=f.job==='fenrir'||state.players.some((p:any)=>p.id===f.owner&&p.job==='fenrir');
+ if(fenrirEffect&&fenrirSkillFx(f,effectProgress(f))){
+  const z=fenrirSkillGeometry(f);if(z&&showRange)warriorGround(this.g,z,Math.min(1,f.ttl/.25));
+  this.paint.fenrirPlayerCast(f);if(f.text&&!numeric)label(f.x,f.y-25,f.text,'#c7e9ff','16px');continue;
+ }
  const warriorEffect=f.job==='warrior'||state.players.some((p:any)=>p.id===f.owner&&p.job==='warrior');
  if(warriorEffect){
   const z=warriorImpactGeometry(f,'warrior'),contact=f.kind==='warriorCleave'||f.kind==='warriorCounterHit'||f.kind==='slash'&&f.text==='劍氣風暴';
@@ -1272,7 +1281,7 @@ class Arena extends Phaser.Scene{
  // Give profession-specific paintings first refusal, with the existing graphics as pool fallback.
  if(f.kind==='chapter4Strike'){this.chapter4Art.impact(g,f);continue;}if(f.kind==='iceMobDeath')continue;
  if(f.kind==='enemy'&&iceMob(f.monster)){this.paint.iceMobImpact(f);continue;}
- if(f.kind==='fenrirTornado')continue;if(state.players?.some((p:any)=>p.id===f.owner&&p.job==='fenrir')&&['fenrirClaw','fenrirPounce','fenrirBite','fenrirTransform','fenrirRevert','fenrirFang','fenrirMark','fenrirSweep','slash','attack'].includes(f.kind)){this.paint.fenrirPlayerCast(f);continue;}if(f.kind==='fenrirStrike'||f.kind==='fenrirTransform'){this.fenrirArt.effect(f);continue;}if(f.kind==='enemy'&&rosePattern(f.pattern)){roseImpact(this.g,f,this.paint.roseSprite);continue;}if(f.kind==='rootHeal'){rootHealView(this.g,f,this.paint.rootSprite,this.paint.worldBrush);continue;}if(f.kind==='enemy'&&rootPattern(f.pattern)){rootImpact(this.g,f,this.paint.rootSprite);continue;}if(f.kind==='enemy'&&amberPattern(f.pattern)){amberImpact(g,f,this.paint.amberSprite);continue;}if(f.kind==='enemy'&&venomPattern(f.pattern)){venomImpact(g,f,this.paint.venomSprite);continue;}if(f.kind==='enemy'&&bloomPattern(f.pattern)){bloomImpact(g,f,this.paint.bloomSprite);continue;}if(f.kind==='enemy'&&starPattern(f.pattern)){starImpact(g,f,this.paint.starSprite);continue;}if(f.kind==='wardenTether'||f.kind==='enemy'&&wardenPattern(f.pattern)){wardenImpact(g,f,this.paint.wardenSprite,this.paint.worldBrush);continue;}if(f.kind==='enemy'&&foxBossPattern(f.pattern)){foxImpact(g,f,this.paint.foxBossSprite,this.paint.foxBossClone,this.paint.foxGhostSprite,this.paint.worldBrush);continue;}if(f.kind==='enemy'&&kingPattern(f.pattern)){kingImpact(g,f,this.paint.kingSprite,this.paint.kingAfterimage,147);continue;}if(f.kind==='enemy'&&dragonPattern(f.pattern)){dragonImpact(g,f,this.paint.dragonSprite,quality.cheap);continue;}if(f.kind==='enemy'&&moonPattern(f.pattern)){moonImpact(g,f,quality.cheap,this.g,this.moonCollapse,this.moonCollapse.crescent);continue;}if(f.kind==='enemy'&&crystalPattern(f.pattern)){crystalImpact(g,f,quality.cheap,this.paint.worldBrush)||this.paint.bossBrush(f);continue;}if(f.kind==='enemy'&&treantPattern(f.pattern)){treantImpact(g,f,quality.cheap,this.treantVines,state.enemies.find((e:any)=>e.id===f.owner));if(!['藤刺反擊','食人花種彈'].includes(f.pattern))this.paint.bossBrush(f,showcase);continue;}
+ if(f.kind==='fenrirStrike'||f.kind==='fenrirTransform'){this.fenrirArt.effect(f);continue;}if(f.kind==='enemy'&&rosePattern(f.pattern)){roseImpact(this.g,f,this.paint.roseSprite);continue;}if(f.kind==='rootHeal'){rootHealView(this.g,f,this.paint.rootSprite,this.paint.worldBrush);continue;}if(f.kind==='enemy'&&rootPattern(f.pattern)){rootImpact(this.g,f,this.paint.rootSprite);continue;}if(f.kind==='enemy'&&amberPattern(f.pattern)){amberImpact(g,f,this.paint.amberSprite);continue;}if(f.kind==='enemy'&&venomPattern(f.pattern)){venomImpact(g,f,this.paint.venomSprite);continue;}if(f.kind==='enemy'&&bloomPattern(f.pattern)){bloomImpact(g,f,this.paint.bloomSprite);continue;}if(f.kind==='enemy'&&starPattern(f.pattern)){starImpact(g,f,this.paint.starSprite);continue;}if(f.kind==='wardenTether'||f.kind==='enemy'&&wardenPattern(f.pattern)){wardenImpact(g,f,this.paint.wardenSprite,this.paint.worldBrush);continue;}if(f.kind==='enemy'&&foxBossPattern(f.pattern)){foxImpact(g,f,this.paint.foxBossSprite,this.paint.foxBossClone,this.paint.foxGhostSprite,this.paint.worldBrush);continue;}if(f.kind==='enemy'&&kingPattern(f.pattern)){kingImpact(g,f,this.paint.kingSprite,this.paint.kingAfterimage,147);continue;}if(f.kind==='enemy'&&dragonPattern(f.pattern)){dragonImpact(g,f,this.paint.dragonSprite,quality.cheap);continue;}if(f.kind==='enemy'&&moonPattern(f.pattern)){moonImpact(g,f,quality.cheap,this.g,this.moonCollapse,this.moonCollapse.crescent);continue;}if(f.kind==='enemy'&&crystalPattern(f.pattern)){crystalImpact(g,f,quality.cheap,this.paint.worldBrush)||this.paint.bossBrush(f);continue;}if(f.kind==='enemy'&&treantPattern(f.pattern)){treantImpact(g,f,quality.cheap,this.treantVines,state.enemies.find((e:any)=>e.id===f.owner));if(!['藤刺反擊','食人花種彈'].includes(f.pattern))this.paint.bossBrush(f,showcase);continue;}
  if(f.kind==='enemy'&&(mushroomAttack(f.pattern)||f.pattern===MUSHROOM_SPLIT)){mushroomImpact(g,f,quality.cheap,this.paint.worldBrush)||this.paint.bossBrush(f);if(f.text&&!numeric)label(f.x,f.y-50,f.text,'#e8d0ff','18px');continue;}if(f.kind==='enemy'&&frostBearPattern(f.pattern)){const painted=this.paint.frostBear(f,state.enemies.find((e:any)=>e.id===f.owner));frostBearImpact(g,f,quality.cheap,painted);continue;}
  if(['vineBolt','vineImpact','healBloom','bloomField','bloomBurst'].includes(f.kind)&&this.paint.cast(f,'flower')){
   if(showRange&&!['vineBolt','vineImpact'].includes(f.kind)){const p=Math.max(0,Math.min(1,1-f.ttl/(f.visualDuration||.7)));g.lineStyle(1.6,0xcaf0af,(1-p)*.66).strokeCircle(f.x,f.y,f.radius);}
