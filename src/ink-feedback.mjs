@@ -23,9 +23,9 @@ export function combatFloat(f,reduced=false){
  let value,style;
  if(f.kind==='damage'){
   const shield=f.text.match(/^護盾\s*[−-](\d+)$/);
-  const m=f.text.match(/^(?:爆擊\s*|流血\s*|中毒\s*)?(\d+)$/);
+  const m=f.text.match(/^(?:爆擊\s*|流血\s*|中毒\s*|燃燒\s*|感電\s*)?(\d+)$/);
   if(shield){value='−'+shield[1];style='shield';}
-  else{if(!m)return null;value=m[1];style=f.crit||f.text.startsWith('爆擊')?'critical':f.dot||/流血|中毒/.test(f.text)?'dot':'normal';}
+  else{if(!m)return null;value=m[1];style=f.crit||f.text.startsWith('爆擊')?'critical':f.dot||/流血|中毒|燃燒|感電/.test(f.text)?'dot':'normal';}
  }else if(f.kind==='hurt'){
   const m=f.text.match(/^(?:中毒\s*|流血\s*|燃燒\s*)?[−-](\d+)$/);
   if(!m)return null; value='−'+m[1];style=f.shielded?'shieldHurt':/中毒|流血|燃燒/.test(f.text)?'dotHurt':'hurt';
@@ -34,7 +34,7 @@ export function combatFloat(f,reduced=false){
  }else if(f.text==='MISS'){value='MISS';style='miss';}
  else return null;
  const presets={normal:[48,'#ffe8bc'],critical:[66,'#ffc34d'],hurt:[51,'#ef644b'],shield:[43,'#9ce5f4'],shieldHurt:[48,'#9ce5f4'],dot:[38,'#d4b1ff'],dotHurt:[39,'#ff9cdb'],heal:[50,'#a8ed9b'],miss:[38,'#d8e3e7']};
- const [size,color]=presets[style],ttl=Math.max(0,Number(f.ttl)||0),duration=Math.max(.01,Number(f.visualDuration)||.7),progress=clamp(1-ttl/duration);
+ const [size,baseColor]=presets[style],color=style==='dot'&&f.text.startsWith('燃燒')?'#ffb168':style==='dot'&&f.text.startsWith('感電')?'#b8e7ff':baseColor,ttl=Math.max(0,Number(f.ttl)||0),duration=Math.max(.01,Number(f.visualDuration)||.7),progress=clamp(1-ttl/duration);
  // Fast upward impulse, slight rebound, then hang/fade. The brush glyph itself
  // stays crisp: scale the bitmap rather than rerasterizing a system font.
  const launch=1-Math.pow(1-clamp(progress/.46),3);
