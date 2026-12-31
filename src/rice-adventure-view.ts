@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {visibleWorldTiles} from './world-map-tiles.mjs';
 const root='/art/battle/';
 export function loadRiceAdventureArt(scene:Phaser.Scene){
  scene.load.spritesheet('riceTruck',root+'rice-truck-quest.webp',{frameWidth:256,frameHeight:208});
@@ -19,13 +20,17 @@ export class RiceAdventureArt {
   const n=this.j++;const o=this.labels[n]??(this.labels[n]=this.scene.add.text(x,y,str,{fontFamily:'sans-serif',fontSize:'12px',color,stroke:'#242a29',strokeThickness:3}).setOrigin(.5,0).setDepth(3.6));
   o.setText(str).setPosition(x,y).setColor(color).setVisible(true);
  }
+ private map(key:string,width:number,tileWidth:number,state:any){
+  const camera=this.scene.cameras.main,player=state.players?.[0];
+  for(const tile of visibleWorldTiles(width,camera.width,player?.x??width/2,tileWidth))this.put(key,0,tile.x,320,tile.width,640,-.6,tile.flip,false);
+ }
  private npc(frame:number,x:number,y:number,h=62){this.put('riceNPC',frame,x,y,h*.8,h,1.72);}
  render(g:Phaser.GameObjects.Graphics,state:any,time:number){
   const q=state.specialQuest,rest=state.room?.riceRest;
   if(!q&&!rest)return;
   if(rest){
    const sold=!!state.room.rest?.choice;
-   this.put('riceRest',0,864,320,1728,640,-.6,false,false);
+   this.map('riceRest',1728,864,state);
    this.put(sold?'riceClosed':'riceTruck',sold?0:1,305,313,200,162);
    if(sold)this.put('ricePhone',[0,1,0,2,0,3][Math.floor(time/320)%6],416,355,61,61,1.72);else this.npc(3,416,349);this.npc(sold?4:5,267,377);this.npc(sold?8:10,359,391,44);
    if(!sold){this.put('riceMenuSet',0,470,386,68,68,1.8);this.label(470,393,'飯香菜單');}
@@ -35,7 +40,7 @@ export class RiceAdventureArt {
   if(q.room===2){const repaired=q.status==='gate';this.put('riceTruck',repaired?2:0,480,344,190,154,1.72,repaired);
    if(!repaired){const frame=q.status==='defend'?12+Math.floor(time/230)%3:0;this.npc(frame,375,360,65);this.npc(5,585,357);this.npc(8,640,373,45);this.label(480,350,q.status==='defend'?'修理中 · '+q.wave+'/3':'故障的胖卡');}return;}
   if(q.room!==3)return;
-  for(let i=0;i<5;i++)this.put('riceRoad',0,i*960+480,320,960,640,-.6,i%2===1,false);
+  this.map('riceRoad',4800,960,state);
   const v=q.vehicle;if(!v)return;
   const rolling=v.walk?Math.floor(v.distance/10)%8:0;
   this.put('riceTruck',2+rolling,v.x,v.y+17,184,150,1.75,true);
