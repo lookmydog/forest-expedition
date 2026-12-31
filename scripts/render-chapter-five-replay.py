@@ -60,16 +60,14 @@ def render(stage,key,f):
  im=image('world-floor-'+stage).resize((W,H),Image.Resampling.LANCZOS).copy();b=f['boss'];p=f['player'];d=ImageDraw.Draw(im)
  if b.get('warning'):
   for z in b['warning']['zones']:overlay(im,z,(210,66,51,255),.24)
- for z in b.get('pools') or []:inkfx(im,z,*[fxColor(z['pattern'])[0],.72,fxColor(z['pattern'])[1]])
- for z in b.get('rotate') or []:inkfx(im,z,(252,192,83,255),.92,42)
  for z in f['fx']:
   if z['kind']=='chapter5Strike':
-   col,n=fxColor(z.get('pattern',''));inkfx(im,z,col,min(1,z.get('ttl',.5)/.52),n)
- for q in b.get('shots') or []:
-  col,n=fxColor(q['pattern']);r=q['radius'];tex=atlas('world-ink-attack-v2',n-32,192).resize((max(8,round(r*3*S)),max(8,round(r*2.3*S))),Image.Resampling.LANCZOS).rotate(-math.degrees(q['angle']),expand=True)
+   col,_=fxColor(z.get('pattern',''));overlay(im,z,col,(.25 if z.get('pattern')=='日蝕終焉' else .18 if z.get('pattern')=='光影交替' else .10)*min(1,z.get('ttl',.5)/.52))
+ for q in f.get('ink',[]):
+  tex=atlas('chapter5-boss-ink-v2',q['frame'],192).resize((max(1,round(q['w']*S)),max(1,round(q['h']*S))),Image.Resampling.LANCZOS)
+  tex=tex.rotate(-math.degrees(q['angle']),resample=Image.Resampling.BICUBIC,expand=True)
+  tex.putalpha(tex.getchannel('A').point(lambda a:round(a*q['alpha'])))
   x,y=xy(q['x'],q['y']);im.alpha_composite(tex,(x-tex.width//2,y-tex.height//2))
- if b.get('shield') or b.get('resist') or b.get('transform'):
-  x,y=xy(b['x'],b['y']);rad=round(65*S);lay=Image.new('RGBA',(W,H));ld=ImageDraw.Draw(lay);ld.ellipse((x-rad,y-rad,x+rad,y+rad),outline=(255,208,91,210),width=4);im.alpha_composite(lay)
  actors=[b,p,*f['adds']]
  for o in sorted(actors,key=lambda o:o['y']):actor(im,o)
  d=ImageDraw.Draw(im)
@@ -82,14 +80,15 @@ def render(stage,key,f):
  d.text((367,32),f"王 HP {b['hp']}/{b['maxHp']}",font=SM,fill='#FFE9C4')
  d.rectangle((0,H-23,W,H),fill='#342E27');d.text((10,H-20),f"玩家 HP {p['hp']}/{p['maxHp']}　｜　引擎回放（非實機錄影）",font=SM,fill='#F5E3C6')
  return im.convert('RGB')
-for j,p in enumerate(sorted(SRC.glob('*.json'))):
- r=json.loads(p.read_text());key=r['key'];frames=[]
- for cl in r['clips']:
-  chunk=[render(r['stage'],key,x) for x in cl['frames'][::2]]  # 10 fps GIF; engine samples at20fps
-  if chunk:frames.extend([chunk[0]]*4+chunk+[chunk[-1]]*3)
- if not frames:continue
- mosaic=Image.new('RGB',(W,H*10))
- for k,i in enumerate(np.linspace(0,len(frames)-1,10,dtype=int)):mosaic.paste(frames[i],(0,k*H))
- pal=mosaic.quantize(colors=256);seq=[x.quantize(palette=pal,dither=Image.Dither.NONE) for x in frames]
- dst=OUT/(key+'-首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=100,loop=0,optimize=True,disposal=1)
- print(dst,len(seq),dst.stat().st_size,flush=True)
+if __name__=='__main__':
+ for j,p in enumerate(sorted(SRC.glob('*.json'))):
+  r=json.loads(p.read_text());key=r['key'];frames=[]
+  for cl in r['clips']:
+   chunk=[render(r['stage'],key,x) for x in cl['frames']]  # 20fps engine samples, keep every contact frame
+   if chunk:frames.extend([chunk[0]]*7+chunk+[chunk[-1]]*6)
+  if not frames:continue
+  mosaic=Image.new('RGB',(W,H*10))
+  for k,i in enumerate(np.linspace(0,len(frames)-1,10,dtype=int)):mosaic.paste(frames[i],(0,k*H))
+  pal=mosaic.quantize(colors=256);seq=[x.quantize(palette=pal,dither=Image.Dither.NONE) for x in frames]
+  dst=OUT/(key+'-首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=50,loop=0,optimize=True,disposal=1)
+  print(dst,len(seq),dst.stat().st_size,flush=True)

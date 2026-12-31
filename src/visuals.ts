@@ -36,6 +36,7 @@ const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
  for(const form of ['human','wolf','transition'])scene.load.spritesheet('fenrir-player-motion-'+form,'/art/fenrir-player/'+form+'-motion.webp',{frameWidth:FENRIR_MOTION_CELL,frameHeight:FENRIR_MOTION_CELL});
  for(const stage of CHAPTER_FOUR_IDS)scene.load.spritesheet('chapter4-boss-'+stage,'/art/battle/chapter4-boss-'+stage+'.webp',{frameWidth:176,frameHeight:176});
+ scene.load.spritesheet('chapter5-boss-ink-v2','/art/battle/chapter5-boss-ink-v2.webp',{frameWidth:192,frameHeight:192});
  for(let n=21;n<=25;n++){scene.load.spritesheet('chapter5-mobs-'+n,'/art/battle/chapter5-mobs-'+n+'.webp',{frameWidth:112,frameHeight:112});scene.load.spritesheet('chapter5-mob-attack-'+n,'/art/battle/chapter5-mob-attack-'+n+'.webp',{frameWidth:320,frameHeight:192});for(const suffix of n===25?['a','b']:[''])scene.load.spritesheet('chapter5-boss-'+n+suffix,'/art/battle/chapter5-boss-'+n+suffix+'.webp',{frameWidth:176,frameHeight:176});}
  for(const key of ICE_MOB_SHEETS)scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:ICE_MOB_CELL,frameHeight:ICE_MOB_CELL});
  scene.load.image('forest-showcase-floor','/art/battle/forest-showcase-floor.webp');

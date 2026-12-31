@@ -25,8 +25,26 @@ test('21 and 22 official victory rewards / camp state and reload, no early rewar
 for(const [key,ps] of Object.entries(C5_PATTERNS))for(let i=0;i<ps.length;i++)test(key+' '+ps[i]+' real engine action and motion',()=>{
  const stage=key==='suncrown2'?'suncrown':key,form=key==='suncrown2'?2:1,{g,p,e}=fixture(stage,form);p.inv=100;chapter5Start(g,e,p,i);const seen=new Set(),events=new Set();let busy=false;
  for(let j=0;j<280;j++){const a=c5ActorArt(e,stage,{moving:e.walk,distance:j*2});assert(a.frame>=0&&a.frame<142);seen.add(a.frame);if(e.telegraph){assert(e.telegraph.total>0);events.add(e.telegraph.pattern);busy=true;}if(e.c5Shield||e.c5Resist||e.c5Dash||e.c5Rotate||e.c5Visual||e.c5Shots?.length)busy=true;
- for(const f of g.fx)if(f.kind==='chapter5Strike')events.add(f.pattern);tick(g);if(j>12&&busy&&e.recovery>0&&!e.c5Follow&&!e.telegraph&&!e.c5Dash&&!e.c5Rotate&&!e.c5Shield&&!e.c5Shots?.length)break;}
+ for(const f of g.fx)if(f.kind==='chapter5Strike')events.add(f.pattern);tick(g);if(j>12&&busy&&e.recovery>0&&!e.c5Follow&&!e.telegraph&&!e.c5Dash&&!e.c5Rotate&&!e.c5Shield&&!e.c5Visual&&!e.c5Shots?.length)break;}
  assert(busy,ps[i]);assert(seen.size>1,JSON.stringify([...seen]));assert(p.hp>0);
+ const start=32+i*22;
+ for(const [phase,offset,len] of [['windup',0,8],['contact',8,6],['recovery',14,8]]) {
+  const count=[...seen].filter(f=>f>=start+offset&&f<start+offset+len).length;
+  assert(count>=3,ps[i]+' skipped '+phase+' '+count);
+ }
+});
+test('All thirty casts display every authored contact frame at 60 Hz',()=>{
+ for(const [key,names] of Object.entries(C5_PATTERNS))for(let i=0;i<names.length;i++){
+  const stage=key==='suncrown2'?'suncrown':key,form=key==='suncrown2'?2:1,{g,p,e}=fixture(stage,form);
+  p.inv=100;chapter5Start(g,e,p,i);const seen=new Set(),first=32+i*22+8;
+  for(let j=0;j<720;j++){
+   if(e.c5Pattern!==names[i]&&!e.c5Shield)break;
+   const frame=c5ActorArt(e,stage,null).frame;if(frame>=first&&frame<first+6)seen.add(frame);
+   step(g,1/60);
+   if(j>55&&e.recovery>0&&!e.c5Visual&&!e.c5Follow&&!e.telegraph&&!e.c5Dash&&!e.c5Rotate&&!e.c5Shield&&!e.c5Shots?.length)break;
+  }
+  assert.equal(seen.size,6,names[i]+' '+JSON.stringify([...seen]));
+ }
 });
 test('Ra 45% floor transforms once, cancels previous cast and then is killable',()=>{
  const {g,p,e}=fixture('suncrown');p.inv=100;chapter5Start(g,e,p,1);e.hp=Math.ceil(e.maxHp*.45);tick(g);assert.equal(e.c5Form,2);assert(e.c5Transform>0);assert(!e.telegraph);tick(g,40);assert(!e.c5Transform);assert.equal(e.c5Form,2);

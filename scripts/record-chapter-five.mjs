@@ -6,9 +6,16 @@ import {worldActorArt} from '../src/world-ink.mjs';
 import {fixture,seeded,JOBS} from './balance-harness.mjs';
 import {c5Control} from './chapter-five-balance.mjs';
 import {attackZones} from '../src/attack-geometry.mjs';
+import {c5ImpactInk,c5ShotInk,c5PoolInk,c5BossActorInk} from '../src/chapter-five-boss-fx.mjs';
 const out=process.argv[2];fs.mkdirSync(out,{recursive:true});
 function make(stage,form){let profile=fixture('warrior',60,'regular');profile.clears={...Object.fromEntries(stages.map(s=>[s.id,1])),fenrir20:1};const g=createGame(stage,false,true,Math.random,{advanced:true,difficulty:'normal'});g.totalWaves=1;g.chapter4DevPreview=true;const p=addPlayer(g,'solo','warrior',profile);step(g,.05);const e=g.enemies.find(v=>v.kind==='boss');g.enemies=[e];g.walls=[];Object.assign(e,{x:480,y:285,cd:999,c5Cycle:0,c5Form:form});if(form===2)e.hp=Math.floor(e.maxHp*.45);Object.assign(p,{x:640,y:350});return {g,p,e};}
-function frame(g,p,e,t,label){return {t,label,player:{x:p.x,y:p.y,hp:p.hp,maxHp:p.maxHp,inv:p.inv,art:worldActorArt(p,g.stage,{moving:p.walk>0,distance:t*160})},boss:{id:e.id,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,art:c5ActorArt(e,g.stage,{moving:e.walk>0,distance:t*80}),transform:e.c5Transform,shield:e.c5Shield,resist:e.c5Resist,burrow:e.c5Burrow,warning:e.telegraph?{zones:attackZones(e.telegraph),remaining:e.telegraph.remaining,total:e.telegraph.total}:null,shots:e.c5Shots,pools:e.c5Pools,rotate:e.c5Rotate?.current},adds:g.enemies.filter(v=>v!==e&&v.hp>0).map(v=>({x:v.x,y:v.y,hp:v.hp,maxHp:v.maxHp,art:c5ActorArt(v,g.stage,null)})),fx:g.fx.filter(f=>['chapter5Strike','hurt','damage','combo','playerImpact'].includes(f.kind))};}
+function frame(g,p,e,t,label){const ink=[
+ ...e.c5Shots?.filter(s=>!s.mobArt).flatMap(s=>c5ShotInk(s,g.time))||[],
+ ...e.c5Pools?.flatMap(p=>c5PoolInk(p,g.time))||[],
+ ...(e.c5Rotate?.current||[]).flatMap(z=>c5ImpactInk({...z,pattern:e.c5Rotate.pattern,active:true,ttl:.5,visualDuration:.52},e.c5Rotate.elapsed/e.c5Rotate.total)),
+ ...c5BossActorInk(e,g.time),
+ ...g.fx.filter(f=>f.kind==='chapter5Strike').flatMap(f=>c5ImpactInk(f))
+ ];return {t,label,ink,player:{x:p.x,y:p.y,hp:p.hp,maxHp:p.maxHp,inv:p.inv,art:worldActorArt(p,g.stage,{moving:p.walk>0,distance:t*160})},boss:{id:e.id,x:e.x,y:e.y,hp:e.hp,maxHp:e.maxHp,art:c5ActorArt(e,g.stage,{moving:e.walk>0,distance:t*80}),transform:e.c5Transform,shield:e.c5Shield,resist:e.c5Resist,burrow:e.c5Burrow,warning:e.telegraph?{zones:attackZones(e.telegraph),remaining:e.telegraph.remaining,total:e.telegraph.total}:null,shots:e.c5Shots,pools:e.c5Pools,rotate:e.c5Rotate?.current},adds:g.enemies.filter(v=>v!==e&&v.hp>0).map(v=>({x:v.x,y:v.y,hp:v.hp,maxHp:v.maxHp,art:c5ActorArt(v,g.stage,null)})),fx:g.fx.filter(f=>['chapter5Strike','hurt','damage','combo','playerImpact'].includes(f.kind))};}
 for(const [key,patterns] of Object.entries(C5_PATTERNS)){const form=key==='suncrown2'?2:1,stage=form===2?'suncrown':key,clips=[];
  if(form===2){const {g,p,e}=make(stage,1);e.hp=Math.ceil(e.maxHp*.45);const frames=[];for(let i=0;i<41;i++){frames.push(structuredClone(frame(g,p,e,i*.05,'變身：日曜神王 → 永晝神翼')));step(g,.05);}clips.push({name:'變身',frames});}
  for(let idx=0;idx<5;idx++)seeded(62+idx,()=>{
