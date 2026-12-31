@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRiceAdventure,advanceRiceDialogue,retryRiceAdventure,step,setInput,freshProfile,withRosterUnlocks,createGame,addPlayer,combatBonuses,purchaseRiceMeal,createRiceShopPreview} from './src/engine.mjs';
-import {RICE_QUEST_ID,shouldRiceRest,riceUnlocked,RICE_WIDTH,RICE_FINISH,RICE_PACK_MARKS,riceVehicleDamage,RICE_MENU,riceMenuAvailable,beginRiceWard,endRiceWard} from './src/rice-adventure.mjs';
+import {RICE_QUEST_ID,shouldRiceRest,riceUnlocked,RICE_WIDTH,RICE_FINISH,RICE_PACK_MARKS,riceRoadY,tickRiceVehicle,riceVehicleDamage,RICE_MENU,riceMenuAvailable,beginRiceWard,endRiceWard} from './src/rice-adventure.mjs';
 import {newCorridorRest,tickCorridorRest} from './src/corridor-rest.mjs';
 import {makeRunCheckpoint,parseRunCheckpoint,restoreRunCheckpoint} from './src/run-checkpoint.mjs';
 import {makeBackup,parseBackup} from './src/save.mjs';
@@ -93,3 +93,27 @@ test('isolated shop demo can test both payment and free meal without a checkpoin
 
 import {riceFamilyIdle,riceEscortProgress,riceTask,RICE_REST_WIDTH} from "./src/rice-adventure.mjs";
 test("compact rest, family idle and clear escort completion",()=>{assert.equal(RICE_REST_WIDTH,960);for(const role of ["mother","child"]){const f=new Set(Array.from({length:56},(_,i)=>riceFamilyIdle(role,i*100).frame));assert.equal(f.size,3);}assert.equal(riceEscortProgress({x:RICE_FINISH-1}),99);assert.equal(riceEscortProgress({x:RICE_FINISH}),100);assert.match(riceTask({specialQuest:{room:3,status:"thanks"}}),/護送成功/);assert.match(riceTask({specialQuest:{room:3,status:"escort",vehicle:{x:RICE_FINISH}},enemies:[]}),/靠近胖卡/);});
+
+test('escort follows a smooth real road meander, pauses without drifting, and reaches the same finish',()=>{
+ const g=room3(),p=g.players[0],q=g.specialQuest,v=q.vehicle;
+ g.enemies=[];let minY=320,maxY=320;const packs=[];
+ for(let i=0;i<1100&&v.x<RICE_FINISH;i++){
+  p.x=v.x;p.y=v.y;const before={x:v.x,y:v.y};
+  tickRiceVehicle(g,p,.05,(pack,x)=>packs.push([pack,x]));
+  assert(v.x>=before.x);assert(Math.abs(v.y-before.y)<=1.4+1e-8);
+  assert(v.y>=277&&v.y<=363);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);
+  if(i===250){const x=v.x,y=v.y;p.x+=1000;tickRiceVehicle(g,p,.05,()=>{});assert.equal(v.x,x);assert.equal(v.y,y);assert(v.waiting);}
+  if(i===500){const x=v.x,y=v.y;g.enemies=[{x:v.x+40,y:v.y,hp:1}];tickRiceVehicle(g,p,.05,()=>{});assert.equal(v.x,x);assert.equal(v.y,y);assert(v.blocked);g.enemies=[];}
+ }
+ assert(minY<291&&maxY>349);assert.equal(v.x,RICE_FINISH);assert(Math.abs(v.y-320)<.5);
+ assert.deepEqual(packs.map(a=>a[0]),[0,1,2,3]);assert(packs.every(([i,x])=>x>=RICE_PACK_MARKS[i]&&x-RICE_PACK_MARKS[i]<=4.6+1e-6));assert.equal(q.status,'thanks');
+ assert.equal(riceRoadY(165),320);assert.equal(riceRoadY(RICE_FINISH),320);
+});
+test('a legacy or resumed mid-route escort converges gently instead of teleporting sideways',()=>{
+ const g=room3(),p=g.players[0],v=g.specialQuest.vehicle;
+ v.x=2100;v.y=320;g.specialQuest.pack=2;p.x=v.x;p.y=v.y;g.enemies=[];
+ const snapshot=restoreRunCheckpoint(parseRunCheckpoint(makeRunCheckpoint(g,p.profile,'curved-rice')));
+ const restored=snapshot.specialQuest.vehicle;assert.equal(restored.y,320);
+ for(let i=0;i<60;i++){const actor=snapshot.players[0];actor.x=restored.x;actor.y=restored.y;const y=restored.y;tickRiceVehicle(snapshot,actor,.05,()=>{});assert(Math.abs(restored.y-y)<=1.4+1e-8);}
+ assert(Math.abs(restored.y-riceRoadY(restored.x))<1);
+});

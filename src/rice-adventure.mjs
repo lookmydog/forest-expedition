@@ -7,6 +7,13 @@ export const RICE_WIDTH=4800,RICE_REST_WIDTH=960,RICE_REST_CHANCE=.10;
 export const RICE_VEHICLE_SPEED=92,RICE_VEHICLE_LEASH=250,RICE_REST_POINT=Object.freeze({x:470,y:365});
 export const RICE_PACK_MARKS=Object.freeze([900,1850,2800,3750]);
 export const RICE_FINISH=4650;
+// Shallow meanders in the painted road (y≈200–440). Position-based so pausing
+// or resuming a checkpoint cannot advance the route or randomly change lanes.
+export function riceRoadY(x){
+ const t=Math.max(0,Math.min(1,(x-165)/(RICE_FINISH-165)));
+ const envelope=Math.min(1,t*10,(1-t)*10);
+ return 320+envelope*(34*Math.sin(t*Math.PI*6)+9*Math.sin(t*Math.PI*10));
+}
 export const RICE_DIALOGUE=Object.freeze({
  request:[['老闆','旅人，能幫個忙嗎？這台胖卡在森林裡拋錨了，附近怪物一直靠近。我得先把車修好，能麻煩你保護我們一下嗎？'],['老闆娘','真的不好意思。等車子修好，我們請你吃飯捲！'],['小女兒','加油！我的飯捲娃娃也會替你加油！'],['玩家','放心修車吧，我會守住這裡。']],
  thanks:[['老闆','多虧你了，我們一家終於能平安離開這片森林。往後看見這輛胖卡，來挑一份餐點再出發！身上沒帶夠鍛造石也沒關係，那就由我們招待。'],['老闆娘','這份心意，就當我們一家送給你的旅途祝福。'],['小女兒','下次見！'],['玩家','一路平安，我們旅途中再見。']]
@@ -95,7 +102,12 @@ export function tickRiceVehicle(g,p,dt,spawn){
  const next=RICE_PACK_MARKS[q.pack];
  if(next!==undefined&&v.x>=next){spawn(q.pack,v.x);q.pack++;v.blocked=true;}
  const before=v.x;
- if(!v.waiting&&!v.blocked)v.x=Math.min(RICE_FINISH,v.x+dt*RICE_VEHICLE_SPEED);
+ if(!v.waiting&&!v.blocked){
+  v.x=Math.min(RICE_FINISH,v.x+dt*RICE_VEHICLE_SPEED);
+  // Follow the curve with bounded lateral speed, including legacy straight-road saves.
+  const dy=riceRoadY(v.x)-v.y,limit=dt*28;
+  if(v.x>before)v.y+=Math.max(-limit,Math.min(limit,dy));
+ }
  v.walk=v.x>before?1:0;v.distance+=v.x-before;
  if(v.x>=RICE_FINISH&&q.pack===RICE_PACK_MARKS.length&&!g.enemies.length&&Math.hypot(p.x-v.x,p.y-v.y)<240){q.status='thanks';q.dialogue={kind:'thanks',index:0};g.phase='explore';g.projectiles=[];g.hazards=[];return true;}
  return false;
