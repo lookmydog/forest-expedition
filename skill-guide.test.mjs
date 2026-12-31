@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {GUIDE_JOBS,guideEntry,skillPreviewArena,archerEvolutionPreview,tickSkillPreview} from './src/skill-guide.mjs';
+import {GUIDE_JOBS,guideJobEntries,guideEntry,skillPreviewArena,archerEvolutionPreview,tickSkillPreview} from './src/skill-guide.mjs';
 import {skills,basicAttackInfo,freshProfile} from './src/engine.mjs';
 import {evolutionOptions,evolutions} from './src/builds.mjs';
 test('all seven jobs and 35 actions use actual shared basic stats and all 56 evolution options',()=>{
@@ -37,4 +37,9 @@ test('archer guide can preview each evolution in isolation even if the real char
   assert(d.started,opt.id);assert.equal(d.p.profile.evolutions[i],opt.id);
  }
  assert.equal(archerEvolutionPreview(0,'invalid'),null);
+});
+
+test('guide tabs keep Fenrir last and preserve previous class order',()=>{
+ assert.deepEqual(guideJobEntries().map(([job])=>job).filter(job=>job!=='lancer'),['warrior','mage','archer','fox','cat','flower','summoner','fenrir']);
+ assert.deepEqual(guideJobEntries().map(([job])=>job).sort(),Object.keys(GUIDE_JOBS).sort());
 });
