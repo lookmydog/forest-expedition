@@ -6,6 +6,7 @@ import {sanitizeProfile,stages} from './engine.mjs';
 import {jobs,profileKey} from './save.mjs';
 import {isFenrirOfficial} from './fenrir-stage20.mjs';
 import {DIFFICULTY_IDS} from './difficulty.mjs';
+import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH} from './rice-adventure.mjs';
 export const RUN_CHECKPOINT_KEY='forest-expedition-active-run-v1';
 const VERSION=1,MAX_BYTES=900000,activePhases=new Set(['playing','passage','explore','choice']);
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0')};
@@ -22,6 +23,13 @@ function validate(g){
  const p=g.players[0];
  if(!jobs.includes(p.job)||!obj(p.profile)||!Number.isInteger(p.profile.level)||!validNum(p.hp,Number.MIN_VALUE,p.maxHp)||!validNum(p.mp,0,p.maxMp)||!validNum(p.maxHp,1,1e8)||!validNum(p.maxMp,1,1e8)||!validNum(p.potions,0,3)||!validNum(p.x,-10000,10000)||!validNum(p.y,-10000,10000)||!obj(p.cooldowns)||!obj(p.boons))return false;
  for(const key of ['enemies','projectiles','fx','hazards','walls','portals','route','rooms'])if(!Array.isArray(g[key])||g[key].length>20000)return false;
+ if(g.specialQuest){
+  const q=g.specialQuest,v=q.vehicle;
+  if(q.id!==RICE_QUEST_ID||g.graph||!Number.isInteger(q.room)||q.room<1||q.room>3||!['fight','gate','request','defend','escort','thanks'].includes(q.status)||!Number.isInteger(q.pack)||q.pack<0||q.pack>4||!Number.isInteger(q.wave)||q.wave<0||q.wave>3)return false;
+  if(q.room===3&&(g.arenaWidth!==RICE_WIDTH||p.arenaWidth!==RICE_WIDTH||!obj(v)||!validNum(v.x,165,4650)||!validNum(v.hp,1,v.maxHp)||!validNum(v.maxHp,1,1e8)))return false;
+  if(q.room!==3&&(g.arenaWidth||v))return false;
+  if(q.dialogue&&(!['request','thanks'].includes(q.dialogue.kind)||!Number.isInteger(q.dialogue.index)||q.dialogue.index<0||q.dialogue.index>3))return false;
+ }else if(g.room?.riceRest&&(g.arenaWidth!==RICE_REST_WIDTH||p.arenaWidth!==RICE_REST_WIDTH||g.room.rest?.reward!=='rice'))return false;
  if(g.graph){const m=g.graph;if(!obj(m.nodes)||!Object.hasOwn(m.nodes,m.current)||!obj(m.states)||!Array.isArray(m.edges)||!Array.isArray(m.gates)||!Array.isArray(m.runeObjects)||!obj(m.runeVault)||!m.nodes[m.current].visited)return false;}
  return true;
 }

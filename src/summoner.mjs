@@ -18,7 +18,7 @@ export const summonActors=p=>(p?.summons||[]).filter(s=>s.hp>0);
 export const liveSummons=g=>g.players.filter(p=>p.hp>0).flatMap(p=>summonActors(p));
 export function summonReady(p,kind){if(p?.job!=='summoner')return true;if(kind==='summonResonance')return summonActors(p).length>0;return !!p.classKit||!SUMMONS[kind]||!summonActors(p).some(s=>s.summonKind===kind)}
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function position(p,i,walls){return freePosition(clamp(p.x+(i?58:-58),55,905),clamp(p.y+40,55,585),walls||[],20)}
+function position(p,i,walls){return freePosition(clamp(p.x+(i?58:-58),55,(p.arenaWidth||960)-55),clamp(p.y+40,55,585),walls||[],20)}
 export function repositionSummons(p,walls){for(const [i,s] of summonActors(p).entries()){resetSummonEvade(s);Object.assign(s,position(p,i,walls),{walk:0,attackPose:0,cd:Math.max(s.cd,.35)});}}
 export function addSummon(g,p,kind,damage,m={},rank=0,tv=()=>0,relic=''){
  if(!SUMMONS[kind]||!summonReady(p,kind))return null;
@@ -26,7 +26,7 @@ export function addSummon(g,p,kind,damage,m={},rank=0,tv=()=>0,relic=''){
  const bonusHp=kind==='summonWolf'?tv(p,'s_wolfhp'):kind==='summonGolem'?tv(p,'s_golemhp'):0;
  const hp=Math.round(((balanced(p)?def.hp*growth(Math.min(p.profile.level,p.syncCap??60)):def.hp+p.profile.level*4)+(p.maxHp||0)*.12)*(1+bonusHp/100+rank*(balanced(p)?.03:.08))*(m.hp||1)*(relic==='dream_guard'?1.18:1));
  const id=p.id+'-spirit-'+(p.summonSerial=(p.summonSerial||0)+1);
- const s={id,owner:p.id,summonKind:kind,...position(p,arr.length,g.walls),hp,maxHp:hp,damage,cd:.30,attackPose:0,walk:0,facing:0,boost:0,boostValue:0,mods:{...m},inv:0};
+ const s={id,owner:p.id,summonKind:kind,...(p.arenaWidth?{arenaWidth:p.arenaWidth}:{}),...position(p,arr.length,g.walls),hp,maxHp:hp,damage,cd:.30,attackPose:0,walk:0,facing:0,boost:0,boostValue:0,mods:{...m},inv:0};
  arr.push(s);p.summons=arr;return s;
 }
 export function resonance(p,duration,power,m,tv,relic){

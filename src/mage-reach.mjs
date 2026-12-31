@@ -48,6 +48,6 @@ export function mageAimGeometry(p,rt,point,{resolved,valid=true,wallTalent=0,vis
 // uses the authoritative projectile sample, since targets can move in combat.
 export function mageFirePreview(p,point,{blocked=()=>false,contact=()=>false}={}){
  const dx=point.x-p.x,dy=point.y-p.y,d=Math.hypot(dx,dy),a=d?Math.atan2(dy,dx):p.facing||0,l=Math.max(24,Math.min(MAGE_REACH.aim,d)),c=Math.cos(a),s=Math.sin(a),n=Math.max(1,Math.ceil(l/4));let x=p.x,y=p.y;
- for(let i=1;i<=n;i++){const nx=p.x+c*l*i/n,ny=p.y+s*l*i/n;if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,4))break;x=nx;y=ny;if(contact(x,y))break;}
+ for(let i=1;i<=n;i++){const nx=p.x+c*l*i/n,ny=p.y+s*l*i/n;if(nx<38||nx>(p.arenaWidth||960)-38||ny<38||ny>602||blocked(nx,ny,4))break;x=nx;y=ny;if(contact(x,y))break;}
  return {x,y};
 }

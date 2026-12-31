@@ -1,0 +1,40 @@
+import Phaser from 'phaser';
+const root='/art/battle/';
+export function loadRiceAdventureArt(scene:Phaser.Scene){
+ scene.load.spritesheet('riceTruck',root+'rice-truck-quest.webp',{frameWidth:256,frameHeight:208});
+ scene.load.spritesheet('riceNPC',root+'rice-npc-quest.webp',{frameWidth:128,frameHeight:160});
+ scene.load.spritesheet('riceMeal',root+'rice-meal-quest.webp',{frameWidth:128,frameHeight:128});
+ scene.load.image('riceRoad',root+'rice-road.webp');scene.load.image('riceRest',root+'rice-rest.webp');
+}
+export class RiceAdventureArt {
+ private pool:Phaser.GameObjects.Image[]=[]; private labels:Phaser.GameObjects.Text[]=[];private i=0;private j=0;
+ constructor(private scene:Phaser.Scene){}
+ begin(){this.i=0;this.j=0;}
+ end(){for(let i=this.i;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let j=this.j;j<this.labels.length;j++)this.labels[j].setVisible(false);}
+ private put(key:string,frame:number,x:number,y:number,w:number,h:number,depth=1.7,flip=false,ground=true){
+  if(!this.scene.textures.exists(key))return;
+  const n=this.i++;const o=this.pool[n]??(this.pool[n]=this.scene.add.image(x,y,key,key==='riceRoad'||key==='riceRest'?undefined:frame));o.setTexture(key,key==='riceRoad'||key==='riceRest'?undefined:frame).setPosition(x,y).setOrigin(.5,ground?.92:.5).setDisplaySize(w,h).setDepth(depth).setFlipX(flip).setVisible(true).setAlpha(1);
+ }
+ private label(x:number,y:number,str:string,color='#f5dfad'){
+  const n=this.j++;const o=this.labels[n]??(this.labels[n]=this.scene.add.text(x,y,str,{fontFamily:'sans-serif',fontSize:'12px',color,stroke:'#242a29',strokeThickness:3}).setOrigin(.5,0).setDepth(3.6));
+  o.setText(str).setPosition(x,y).setColor(color).setVisible(true);
+ }
+ private npc(frame:number,x:number,y:number,h=62){this.put('riceNPC',frame,x,y,h*.8,h,1.72);}
+ render(g:Phaser.GameObjects.Graphics,state:any,time:number){
+  const q=state.specialQuest,rest=state.room?.riceRest;
+  if(!q&&!rest)return;
+  if(rest){this.put('riceRest',0,864,320,1728,640,-.6,false,false);this.put('riceTruck',1,305,313,200,162);this.npc(3,416,349);this.npc(5,267,377);this.npc(10,359,391,44);this.put('riceMeal',2,470,386,68,68,1.8);this.label(470,393,state.room.rest?.choice?'已享用飯捲＋奶綠':'飯捲＋奶綠');const r=state.room.rest;if(r?.hold>0){g.fillStyle(0x222a29,.9).fillRoundedRect(437,412,66,5,2);g.fillStyle(0xf2c672,1).fillRoundedRect(437,412,66*Math.min(1,r.hold/.72),5,2);}return;}
+  if(q.room===2){const repaired=q.status==='gate';this.put('riceTruck',repaired?2:0,480,344,190,154,1.72,repaired);
+   if(!repaired){const frame=q.status==='defend'?12+Math.floor(time/230)%3:0;this.npc(frame,375,360,65);this.npc(5,585,357);this.npc(8,640,373,45);this.label(480,350,q.status==='defend'?'修理中 · '+q.wave+'/3':'故障的胖卡');}return;}
+  if(q.room!==3)return;
+  for(let i=0;i<5;i++)this.put('riceRoad',0,i*960+480,320,960,640,-.6,i%2===1,false);
+  const v=q.vehicle;if(!v)return;
+  const rolling=v.walk?Math.floor(v.distance/10)%8:0;
+  this.put('riceTruck',2+rolling,v.x,v.y+17,184,150,1.75,true);
+  if(v.walk)for(let i=0;i<3;i++){const k=(time*.002+i*.31)%1;g.fillStyle(0xd4c7a6,.24*(1-k)).fillCircle(v.x-77-k*40,v.y+3+Math.sin(i)*10,4+k*8);}
+  const ratio=Math.max(0,v.hp/v.maxHp);g.fillStyle(0x202922,.92).fillRoundedRect(v.x-50,v.y-117,100,7,3);g.fillStyle(ratio>.3?0x8dce9d:0xd17b75,1).fillRoundedRect(v.x-49,v.y-116,98*ratio,5,2);
+  this.label(v.x,v.y+23,'護送胖卡');
+  g.lineStyle(2,0xf0e4ad,.6).strokeRect(4650,170,35,300);
+  this.label(4665,147,'撤離出口');
+ }
+}

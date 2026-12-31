@@ -9,13 +9,13 @@ export function foxFoldSettings(p,rank=0,m={},talent=()=>0){
   returnRange:Math.min(FOX_FOLD.maxReturn,FOX_FOLD.returnRange+(m.returnRange||0)),inv:Math.min(.49,FOX_FOLD.inv+(m.inv||0))};
 }
 export function foxFoldDestination(p,ax,ay,distance,walls=[]){
- const q={x:p.x,y:p.y},n=Math.max(1,Math.ceil(distance/4));for(let i=1;i<=n;i++){const x=p.x+ax*distance*i/n,y=p.y+ay*distance*i/n;if(x<38||x>922||y<38||y>602||blocked(x,y,walls,14))break;q.x=x;q.y=y;}return q;
+ const q={x:p.x,y:p.y},n=Math.max(1,Math.ceil(distance/4));for(let i=1;i<=n;i++){const x=p.x+ax*distance*i/n,y=p.y+ay*distance*i/n;if(x<38||x>(p.arenaWidth||960)-38||y<38||y>602||blocked(x,y,walls,14))break;q.x=x;q.y=y;}return q;
 }
 export function foxFoldPathClear(p,anchor,walls=[]){
  const d=Math.hypot(anchor.x-p.x,anchor.y-p.y);
  if(d>(anchor.returnRange||FOX_FOLD.returnRange)+1e-8||d<1)return false;
  const n=Math.max(1,Math.ceil(d/4));
- for(let i=0;i<=n;i++){const x=p.x+(anchor.x-p.x)*i/n,y=p.y+(anchor.y-p.y)*i/n;if(x<38||x>922||y<38||y>602||blocked(x,y,walls,14))return false;}
+ for(let i=0;i<=n;i++){const x=p.x+(anchor.x-p.x)*i/n,y=p.y+(anchor.y-p.y)*i/n;if(x<38||x>(p.arenaWidth||960)-38||y<38||y>602||blocked(x,y,walls,14))return false;}
  return true;
 }
 export const foxFoldWindow=(p,time)=>!!p?.foxFold&&p.foxFold.until>time;

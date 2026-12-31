@@ -1,0 +1,99 @@
+// Independent special stages: sparse flags preserve legacy profile checksums.
+import {growth,STORY_HP,STORY_DAMAGE} from './combat-balance.mjs';
+import {attackContains} from './attack-geometry.mjs';
+export const RICE_QUEST_ID='rice-roll-family';
+export const ADVENTURES=Object.freeze([{id:RICE_QUEST_ID,name:'迷途的飯香',reward:'旅途飯香驛站'}]);
+export const RICE_WIDTH=4800,RICE_REST_WIDTH=1728,RICE_REST_CHANCE=.10;
+export const RICE_VEHICLE_SPEED=92,RICE_VEHICLE_LEASH=250,RICE_REST_POINT=Object.freeze({x:470,y:365});
+export const RICE_PACK_MARKS=Object.freeze([900,1850,2800,3750]);
+export const RICE_FINISH=4650;
+export const RICE_DIALOGUE=Object.freeze({
+ request:[['老闆','旅人，能幫個忙嗎？這台胖卡在森林裡拋錨了，附近怪物一直靠近。我得先把車修好，能麻煩你保護我們一下嗎？'],['老闆娘','真的不好意思。等車子修好，我們請你吃飯捲！'],['小女兒','加油！我的飯捲娃娃也會替你加油！'],['玩家','放心修車吧，我會守住這裡。']],
+ thanks:[['老闆','多虧你了，我們一家終於能平安離開這片森林。往後你在旅途中看見這輛胖卡，記得來吃份海苔飯捲、喝杯奶綠，補足力氣再出發！'],['老闆娘','這份心意，就當我們一家送給你的旅途祝福。'],['小女兒','下次見！'],['玩家','一路平安，我們旅途中再見。']]
+});
+export const riceClears=source=>Object.fromEntries(ADVENTURES.filter(a=>source?.[a.id]===true).map(a=>[a.id,true]));
+export function adventureRosterFlags(profiles){const all={};for(const p of Object.values(profiles||{}))Object.assign(all,riceClears(p?.adventureClears));return all;}
+export const riceUnlocked=p=>p?.adventureClears?.[RICE_QUEST_ID]===true;
+export function shouldRiceRest(g,p,reward,random=Math.random){
+ // Only standard healing-pool rooms; no change to treasure or blessing chances.
+ return reward==='spring'&&g?.expedition&&!g.party&&!g.training&&!g.endgameMode&&!g.specialQuest&&!g.fenrirBossPreview&&!g.chapter4DevPreview&&!g.iceMobPreview&&riceUnlocked(p?.profile)&&random()<RICE_REST_CHANCE;
+}
+export const riceRestOption=()=>({id:'rice',...RICE_REST_POINT,name:'飯捲＋奶綠',detail:'HP +60% · MP +50%',color:0xefc973});
+export const riceRoomDoors=Object.freeze({west:{x:110,y:320},east:{x:RICE_REST_WIDTH-110,y:320}});
+export function setArenaWidth(g,width=960){
+ if(width===960)delete g.arenaWidth;else g.arenaWidth=width;
+ for(const p of g.players||[]){for(const o of [p,...(p.summons||[]),p.chargeBat].filter(Boolean)){if(width===960)delete o.arenaWidth;else o.arenaWidth=width;}}
+}
+export function riceQuestState(level,difficulty){
+ return {id:RICE_QUEST_ID,room:1,status:'fight',wave:0,level:Math.max(1,Math.min(60,level||1)),difficulty,serial:0,pack:0,vehicle:null,dialogue:null,completed:false,failure:''};
+}
+const qnames=['林間遭遇','故障的胖卡','漫長的歸途'];
+export function riceRoom(g,room){return {type:'normal',name:qnames[room-1],variant:0,openArena:true,riceRoom:room,arenaWidth:room===3?RICE_WIDTH:960};}
+export function riceMobs(g,p,pack,centerX=480){
+ const q=g.specialQuest,tier=q.difficulty,scale=growth(q.level)*(STORY_HP[tier]||1);
+ const repairing=q.room===2,escort=q.room===3,first=q.room===1;
+ const xs=escort?[centerX+170,centerX+225,centerX+180]:repairing?[200,760,480]:[235,725,510];
+ const ys=escort?[210,432,100]:repairing?[190,440,115]:[175,220,425];
+ const kinds=first?['slime','wolf','slime']:pack%2?['wolf','slime','wolf']:['slime','wolf','slime'];
+ return kinds.map((kind,i)=>{
+  let x=Math.max(65,Math.min((g.arenaWidth||960)-65,xs[i])),y=ys[i];
+  // No attacker spawns on a living player or the vehicle, even if scouting ahead.
+  if(Math.hypot(x-p.x,y-p.y)<125){y=y<320?95:545;if(Math.hypot(x-p.x,y-p.y)<125)x=Math.max(65,Math.min((g.arenaWidth||960)-65,x+160));}
+  const hp=Math.round((kind==='wolf'?105:85)*scale*(repairing?1.12:escort?1.18:1));
+  return {id:'rice-mob-'+(++q.serial),kind,x,y,hp,maxHp:hp,cd:.45+i*.35,slow:0,armor:0,frozen:0,pattern:0,riceMob:true,riceVehicleAttacker:escort&&i!==2,...(g.arenaWidth?{arenaWidth:g.arenaWidth}:{})};
+ });
+}
+export function makeRiceVehicle(q){
+ const hp=Math.round(220*growth(q.level));return {id:'rice-truck',x:165,y:320,hp,maxHp:hp,inv:0,walk:0,distance:0,blocked:false};
+}
+export const riceVehicle=g=>g?.specialQuest?.room===3&&g.specialQuest.vehicle?.hp>0?g.specialQuest.vehicle:null;
+export function riceTask(g){
+ const q=g?.specialQuest;if(!q)return '';
+ if(q.room===1)return q.status==='gate'?'前往下一間，調查求救聲':'清除魔物 '+g.enemies.length+' 隻';
+ if(q.room===2){if(q.status==='request')return '靠近胖卡與老闆交談';if(q.status==='defend')return '保護修車 · 第 '+q.wave+'/3 波 · 剩餘 '+g.enemies.length+' 隻';return '修理完成 · 一家三口已上車，前往護送入口';}
+ if(q.status==='thanks')return '安全抵達 · 聽取老闆的感謝';
+ if(q.status==='failed')return q.failure||'護送失敗';
+ const v=q.vehicle,percent=Math.min(100,Math.round((v.x-165)/(RICE_FINISH-165)*100));return '護送胖卡 · '+percent+'%'+(v.blocked?' · 清除附近魔物':v.waiting?' · 等待玩家靠近':'');
+}
+// Called after the normal player skill/target pipeline and mob deaths.
+export function tickRiceVehicle(g,p,dt,spawn){
+ const q=g.specialQuest,v=q.vehicle;if(!v||q.status!=='escort')return false;
+ v.inv=Math.max(0,(v.inv||0)-dt);
+ if(v.hp<=0||p.hp<=0){q.status='failed';q.failure=v.hp<=0?'胖卡無法繼續前進':'冒險者倒下';g.phase='lost';return true;}
+ v.waiting=Math.hypot(p.x-v.x,p.y-v.y)>RICE_VEHICLE_LEASH;
+ v.blocked=g.enemies.some(e=>e.hp>0&&Math.hypot(e.x-v.x,e.y-v.y)<165);
+ const next=RICE_PACK_MARKS[q.pack];
+ if(next!==undefined&&v.x>=next){spawn(q.pack,v.x);q.pack++;v.blocked=true;}
+ const before=v.x;
+ if(!v.waiting&&!v.blocked)v.x=Math.min(RICE_FINISH,v.x+dt*RICE_VEHICLE_SPEED);
+ v.walk=v.x>before?1:0;v.distance+=v.x-before;
+ if(v.x>=RICE_FINISH&&q.pack===RICE_PACK_MARKS.length&&!g.enemies.length&&Math.hypot(p.x-v.x,p.y-v.y)<240){q.status='thanks';q.dialogue={kind:'thanks',index:0};g.phase='explore';g.projectiles=[];g.hazards=[];return true;}
+ return false;
+}
+export function riceVehicleDamage(g,e,zones,flash){
+ const v=riceVehicle(g);if(!v||v.inv>0||!zones.some(z=>attackContains(v,z,35)))return 0;
+ const q=g.specialQuest,raw=Math.round((e.kind==='wolf'?13:9)*growth(q.level)*(STORY_DAMAGE[q.difficulty]||1));
+ v.hp=Math.max(0,v.hp-raw);v.inv=.38;flash('hurt',v.x,v.y-22,0,v.id,{text:'胖卡 −'+raw,ttl:.65,target:v.id});
+ return raw;
+}
+// Dedicated small-mob behavior uses the regular engine hit, recoil, spell and
+// enemyStrike pipelines. Only targeting and movement are special. No hidden invulnerability.
+export function riceMobTick(g,e,player,taunt,dt,move,strike,flash){
+ const v=riceVehicle(g),target=taunt||(e.riceVehicleAttacker&&v?v:player);if(!target)return;
+ const dx=target.x-e.x,dy=target.y-e.y,d=Math.hypot(dx,dy)||.001;
+ e.slow=Math.max(0,(e.slow||0)-dt);
+ if(e.frozen>0||e.stagger>0||e.blindUntil>g.time){e.walk=0;delete e.telegraph;delete e.leap;e.hopHeight=0;e.cd=Math.max(e.cd||0,.35);return;}
+ if(e.leap){
+  const q=e.leap,prev=q.elapsed;q.elapsed=Math.min(q.duration,q.elapsed+dt);const f=(q.elapsed-prev)/q.duration;
+  move(e,(q.tx-q.ox)*f,(q.ty-q.oy)*f);e.hopHeight=Math.sin(Math.PI*q.elapsed/q.duration)*18;e.walk=1;
+  if(q.elapsed>=q.duration-1e-8){e.hopHeight=0;delete e.leap;e.walk=0;strike(e,[{x:q.tx,y:q.ty,radius:q.radius}],q.pattern);e.attackPose=.26;e.cd=1.5;}
+  return;
+ }
+ if(e.telegraph){e.walk=0;const a=e.telegraph;a.remaining-=dt;if(a.remaining>0)return;delete e.telegraph;
+  const dx=a.x-e.x,dy=a.y-e.y,d=Math.hypot(dx,dy)||1,dist=Math.min(d,e.kind==='wolf'?155:118);
+  e.leap={ox:e.x,oy:e.y,tx:e.x+dx/d*dist,ty:e.y+dy/d*dist,elapsed:0,duration:.28,radius:a.radius,pattern:a.pattern};e.facing=Math.atan2(dy,dx);return;}
+ e.cd=Math.max(0,(e.cd||0)-dt);const range=e.kind==='wolf'?145:115;e.facing=Math.atan2(dy,dx);
+ const busy=g.enemies.filter(a=>a!==e&&a.hp>0&&(a.telegraph||a.leap)).length;
+ if(d<=range&&e.cd<=0&&busy<2){e.telegraph={x:target.x,y:target.y,radius:e.kind==='wolf'?55:49,total:.82,remaining:.82,pattern:e.kind==='wolf'?'狼牙撲擊':'彈跳撞擊'};e.walk=0;e.pattern++;return;}
+ if(d>range*.70){const speed=(e.kind==='wolf'?116:82)*(e.slow>0?.45:1);move(e,dx/d*speed*dt,dy/d*speed*dt);e.walk=1;}else e.walk=0;
+}

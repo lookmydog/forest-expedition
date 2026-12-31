@@ -77,7 +77,7 @@ export function summonEvadePoint(g,p,s,threats,limit,body){
  for(let n=1;n<=steps;n++){
   const r=Math.min(n*12,limit);
   for(let j=0;j<24;j++){
-   const a=j*Math.PI/12,q={x:clamp(s.x+Math.cos(a)*r,38,922),y:clamp(s.y+Math.sin(a)*r,38,602)};
+   const a=j*Math.PI/12,q={x:clamp(s.x+Math.cos(a)*r,38,(g.arenaWidth||960)-38),y:clamp(s.y+Math.sin(a)*r,38,602)};
    const d=dist(s,q);if(d<9||dist(q,p)>500||threatAt(q,threats).length||!pathClear(s,q,g,body,cage))continue;
    // Avoid crowding the player (many Boss warnings target the owner),
    // without crossing the leash or sacrificing a reachable safe point.

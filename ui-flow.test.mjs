@@ -5,8 +5,8 @@ import {SETUP_VIEWS,setupView,resultReport} from './src/ui-flow.mjs';
 import {stages,freshProfile} from './src/engine.mjs';
 const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('./src/style.css',import.meta.url),'utf8');
-test('preparation navigation offers four valid views with explicit fallback and a single launch control',()=>{
- assert.deepEqual(SETUP_VIEWS,['role','route','camp','modes']);assert.equal(setupView('invalid'),'role');
+test('preparation navigation offers five valid views with explicit fallback and a single launch control',()=>{
+ assert.deepEqual(SETUP_VIEWS,['role','route','camp','adventures','modes']);assert.equal(setupView('invalid'),'role');
  for(const v of SETUP_VIEWS){assert.equal(setupView(v),v);assert.match(html,new RegExp('data-setup-view="'+v+'"'));assert.match(html,new RegExp('id="setup'+v[0].toUpperCase()+v.slice(1)+'"'));}
  const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1]);assert.equal(new Set(ids).size,ids.length);
  const dock=html.slice(html.indexOf('class="setupFooter"'),html.indexOf('</section>',html.indexOf('class="setupFooter"')));
