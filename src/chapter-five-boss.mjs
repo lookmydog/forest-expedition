@@ -1,0 +1,127 @@
+import {attackZones,attackContains} from './attack-geometry.mjs';
+import {chapterFiveStage,CHAPTER_FIVE_IDS,c5Mob,CHAPTER_FIVE_STAGES} from './chapter-five.mjs';
+import {chapter5BossCel,chapter5MobCel} from './chapter-five-motion.mjs';
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),pos=(x,y)=>({x:clamp(x,38,922),y:clamp(y,40,600)}),at=(p,r,a)=>pos(p.x+r*Math.cos(a),p.y+r*Math.sin(a));
+const circle=(p,r,inner=0)=>({x:p.x,y:p.y,radius:r,inner}),sector=(p,a,r,halfAngle)=>({x:p.x,y:p.y,radius:r,shape:'sector',angle:a,halfAngle}),strip=(p,a,r,halfWidth)=>({x:p.x,y:p.y,radius:r,shape:'strip',angle:a,halfWidth});
+const lane=(a,b,w)=>strip(a,ang(a,b),Math.max(1,d(a,b)),w);
+export const C5_PATTERNS=Object.freeze({redsand:['赤爪連擊','獅王追撲','赤砂咆哮','炎鬃旋斬','荒王反獵'],quicksand:['毒牙噴射','流沙潛襲','巨尾橫掃','沙穴吞噬','蛇王蛻皮'],suntemple:['日輪光束','聖炎落柱','日曜印記','光影交替','日蝕審判'],goldentomb:['冥砂飛彈','王墓守衛','咒印連爆','黃金封棺','冥界審判'],suncrown:['金翼光刃','烈日追星','日冕旋光','神權鎮壓','日曜護體'],suncrown2:['神翼風暴','太陽墜擊','日珥環爆','永晝之火','日蝕終焉']});
+export const c5Boss=(stage,e)=>chapterFiveStage(stage)&&e.kind==='boss'&&!e.secretGuardian;
+export const c5Hidden=e=>!!(e?.c5Transform>0||e?.c5Burrow||e?.c5Airborne);
+export const c5Floor=(stage,e)=>c5Boss(stage,e)&&stage==='suncrown'&&e.c5Form!==2?Math.ceil(e.maxHp*.45):0;
+export const c5ArmorHit=(e,amount)=>{if(!e.c5Shield||e.c5Shield.hp<=0)return null;const hit=Math.min(e.c5Shield.hp,Math.max(0,Math.round(amount)));e.c5Shield.hp-=hit;return hit;};
+export const c5Defense=(e,type)=>e.c5Resist?.left>0&&e.c5Resist.type===type?.75:1;
+export const c5Damage=(stage,e,pattern)=>!c5Boss(stage,e)?1:({'赤砂咆哮':.85,'炎鬃旋斬':.9,'流沙潛襲':1.08,'沙穴吞噬':1.05,'毒牙噴射':.64,'蝕砂毒潭':.22,'炎鬃火痕':.22,'日輪光束':.55,'聖炎落柱':.82,'光影交替':.9,'日蝕審判':1.02,'冥砂飛彈':.57,'咒印連爆':.88,'冥界審判':1.15,'金翼光刃':.72,'烈日追星':.65,'日冕旋光':.55,'神權鎮壓':.86,'神翼風暴':.72,'太陽墜擊':1.04,'日珥環爆':.9,'永晝之火':.88,'日蝕終焉':1.14}[pattern]??.95);
+const targetOf=(e,players)=>players.filter(p=>p.hp>0&&!p.disconnected).sort((a,b)=>d(e,a)-d(e,b))[0];
+const time=(g,e,t)=>t*(e.c5Form===2?.95:1)*(g.hard?.95:1);
+const flashZones=(e,zones,pattern,flash)=>{for(const z of zones)flash('chapter5Strike',z.x,z.y,z.radius,e.id,{...z,pattern,ttl:.52,visualDuration:.52});};
+function warn(g,e,pattern,zones,t,opt={}){const [z,...extra]=zones,total=time(g,e,t);e.telegraph={...z,pattern,extra,total,remaining:total,c5:true,...opt};e.walk=0;e.c5Pattern=pattern;}
+function recovery(e,t=.95){e.recovery=t;e.cd=e.c5Stage==='suncrown'?.28:t+.3;e.walk=0;e.c5Burrow=false;delete e.telegraph;delete e.c5Dash;delete e.c5Follow;}
+function castArt(e,pattern,t=.48){e.c5Visual={pattern,left:t,total:t};e.attackPose=t;}
+function hit(e,zs,pattern,strike,flash,opt={}){strike(e,zs,pattern,{secondary:true,noFx:true,...opt});flashZones(e,zs,pattern,flash);}
+function fan(p,a,r,angles,w){return angles.map(x=>strip(p,a+x,r,w));}
+function spawnShot(e,a,speed,range,radius,pattern,opt={}){(e.c5Shots??=[]).push({x:e.x,y:e.y,angle:a,speed,remaining:range/speed,radius,pattern,hitIds:[],...opt});}
+function updateShots(e,dt,players,strike,flash){for(const s of e.c5Shots||[]){if(s.remaining<=0)continue;const old={x:s.x,y:s.y};if(s.homing>0){const target=players.find(p=>p.id===s.targetId&&p.hp>0);if(target){const a=ang(s,target),delta=Math.atan2(Math.sin(a-s.angle),Math.cos(a-s.angle));s.angle+=clamp(delta,-2.6*dt,2.6*dt);}s.homing-=dt;}
+ const step=Math.min(s.remaining,dt);s.x+=Math.cos(s.angle)*step*s.speed;s.y+=Math.sin(s.angle)*step*s.speed;s.remaining-=step;strike(e,[lane(old,s,s.radius),circle(s,s.radius)],s.pattern,{secondary:true,noFx:true,hitIds:s.hitIds});if(s.pool&&s.remaining<=0&&s.x>=0&&s.x<=960&&s.y>=0&&s.y<=640)(e.c5Pools??=[]).push({...circle(s,31),remaining:2.8,tick:.6,pattern:s.pool});if(s.x< -30||s.x>990||s.y< -30||s.y>670)s.remaining=0;
+ }e.c5Shots=(e.c5Shots||[]).filter(s=>s.remaining>0);}
+function updatePools(e,dt,strike){for(const p of e.c5Pools||[]){p.remaining-=dt;p.tick-=dt;if(p.tick<=0&&p.remaining>0){p.tick+=.7;strike(e,[p],p.pattern,{secondary:true,noFx:true,persistent:true});}}e.c5Pools=(e.c5Pools||[]).filter(p=>p.remaining>0);}
+function safeWedge(e,angle,radius=1100,half=Math.PI/4){const total=2*Math.PI-2*half;return Array.from({length:3},(_,i)=>sector(e,angle+half+total*(i+.5)/3,radius,total/6));}
+export {safeWedge as c5SafeWedge};
+function halfRoom(e,side){return strip({x:side===0?240:720,y:0},Math.PI/2,640,240);}
+function setDash(e,q,duration=.32){e.c5Dash={q,from:{x:e.x,y:e.y},to:q.dashTo,total:duration,elapsed:0,hitIds:[]};}
+function targetCircle(e,p,r,range=340){return circle(at(e,Math.min(range,d(e,p)),ang(e,p)),r);}
+function callAdds(g,e,stage,kind,howMany=2){const live=g.enemies.filter(v=>v.c5Owner===e.id&&v.hp>0);const count=Math.min(howMany,2-live.length);for(let i=0;i<count;i++){const hp=Math.round(e.maxHp*.035);g.enemies.push({id:e.id+'-c5add-'+(e.c5AddSerial=(e.c5AddSerial||0)+1),c5Owner:e.id,summoned:true,kind,...at(e,100,Math.PI/2+(i?1:-1)*.9),hp,maxHp:hp,cd:1.2,slow:0,armor:0,frozen:0,pattern:0});}}
+function sequence(g,e,target,index,part=0){
+ const key=g.stage==='suncrown'&&e.c5Form===2?'suncrown2':g.stage,pattern=C5_PATTERNS[key][index],a=ang(e,target),p=target,lock=targetCircle(e,p,82,550);
+ e.c5Index=index;e.c5Pattern=pattern;e.c5Part=part;e.facing=a;
+ const mark=(z,t,opt={})=>warn(g,e,pattern,Array.isArray(z)?z:[z],t,{part,...opt});
+ switch(pattern){
+ case '赤爪連擊':return mark(sector(e,a,165,part?.82:.70),part?.72:.85,{next:part===0});
+ case '獅王追撲':return mark(lock,1.12,{dashTo:{x:lock.x,y:lock.y},landing:true});
+ case '赤砂咆哮':return mark(sector(e,a,250,.91),1.04);
+ case '炎鬃旋斬':return mark(circle(e,155),1.0,{pool:'炎鬃火痕'});
+ case '荒王反獵':if(part===0){return mark(circle(at(e,100,a+Math.PI*.75),36),.62,{dashTo:at(e,100,a+Math.PI*.75),evade:true,next:true});}return mark(sector(e,a,175,.66),.85);
+ case '毒牙噴射':return mark(fan(e,a,420,[-.38,-.19,0,.19,.38],13),.95,{shots:5,pool:'蝕砂毒潭',angles:[-.38,-.19,0,.19,.38]});
+ case '流沙潛襲':e.c5Burrow=true;return mark(circle(p,84),1.55,{track:true,burrow:true,landing:true});
+ case '巨尾橫掃':return mark(sector(e,a,205,1.23),.96);
+ case '沙穴吞噬':return mark(circle(e,205),1.65,{pull:true});
+ case '蛇王蛻皮':return mark(circle(e,90),.82,{decoy:true,dashTo:at(e,150,a+Math.PI*.85)});
+ case '日輪光束':return mark(strip(e,a,650,23),1.06,{rotate:true,rotateTotal:1.2,sweep:.78});
+ case '聖炎落柱':return mark(circle(p,63),part?.78:.94,{next:part<2});
+ case '日曜印記':return mark(circle(p,93),1.1);
+ case '光影交替':{const side=part?1-(e.c5Side||0):(e.c5Side=p.x<480?0:1);return mark(halfRoom(e,side),part?3.35:2.0,{next:part===0});}
+ case '日蝕審判':{const wedge=part?(e.c5Wedge+Math.PI):a+.45;if(!part)e.c5Wedge=wedge;return mark(safeWedge(e,wedge,255),part?2.5:1.65,{next:part===0,safeAngle:wedge});}
+ case '冥砂飛彈':return mark(fan(e,a,500,[-.39,-.13,.13,.39],15),.9,{shots:4,angles:[-.39,-.13,.13,.39]});
+ case '王墓守衛':return mark(circle(e,108),.85,{summon:true});
+ case '咒印連爆':return mark(circle(p,66),part?.75:.94,{next:part<2});
+ case '黃金封棺':e.c5Shield={hp:Math.round(e.maxHp*.065),maxHp:Math.round(e.maxHp*.065),left:4.2};castArt(e,pattern,4.2);return;
+ case '冥界審判':return mark(circle(e,245),1.45);
+ case '金翼光刃':return mark(fan(e,a,530,[-.36,0,.36],23),.92,{shots:3,angles:[-.36,0,.36]});
+ case '烈日追星':return mark(strip(e,a,460,20),.78,{shots:1,angles:[0],homing:.62,next:part<2});
+ case '日冕旋光':return mark([0,Math.PI/2,Math.PI,Math.PI*1.5].map(o=>strip(e,a+o,620,18)),1.05,{rotate:true,rotateTotal:1.8,sweep:Math.PI*.66});
+ case '神權鎮壓':return mark(circle(p,76),part?.78:.96,{next:part<2});
+ case '日曜護體':e.c5Resist={type:e.c5ResistSide?'magic':'physical',left:3.0};e.c5ResistSide=!e.c5ResistSide;castArt(e,pattern,.60);return recovery(e,.75);
+ case '神翼風暴':return mark([sector(e,a-.6,190,.43),sector(e,a+.6,190,.43)],.90,{shots:4,angles:[-.75,-.42,.42,.75]});
+ case '太陽墜擊':e.c5Airborne=true;return mark(circle(p,91),part?1.04:1.18,{dashTo:{x:p.x,y:p.y},landing:true,next:part===0});
+ case '日珥環爆':{const bounds=[[0,80],[85,159],[165,241]][part];return mark(circle(e,bounds[1],bounds[0]),part?.78:1.0,{next:part<2});}
+ case '永晝之火':{const spots=[{x:220,y:160},{x:710,y:160},{x:480,y:420},{x:180,y:465},{x:780,y:465}];return mark(circle(spots[part],77),part?.68:.95,{next:part<4});}
+ case '日蝕終焉':{const wedge=part?e.c5Wedge+Math.PI:a+.35;if(!part)e.c5Wedge=wedge;const need=part?Math.max(3.3,d(e,p)/125+.8):2.0;return mark(safeWedge(e,wedge),need,{next:part===0,safeAngle:wedge,opening:part?3:0});}
+ }
+}
+export const chapter5Start=(g,e,p,i)=>sequence(g,e,p,i,0);
+function nextPart(g,e,p,q){if(q.next){e.c5Follow={index:e.c5Index,part:q.part+1,left:.20};e.walk=0;}else recovery(e,q.opening||(['沙穴吞噬','冥界審判','太陽墜擊'].includes(q.pattern)?1.45:.85));}
+export function chapter5BossTick(g,e,dt,players,strike,flash,move,speed=()=>160){
+ const p=targetOf(e,players);if(!p)return;
+ e.c5Age=(e.c5Age||0)+dt;e.c5Stage=g.stage;e.c5Form=e.c5Form||1;
+ if(g.stage==='suncrown'&&e.c5Form===1&&e.hp<=Math.ceil(e.maxHp*.45)){e.c5Form=2;e.c5Transform=1.45;e.c5Cycle=0;e.c5Shots=[];e.c5Pools=[];delete e.c5Resist;delete e.telegraph;delete e.c5Dash;delete e.c5Follow;delete e.c5Rotate;delete e.c5Shield;e.c5Burrow=false;e.c5Airborne=false;e.c5Pattern='';flash('combo',e.x,e.y,0,e.id,{text:'永晝神翼・解放',ttl:1.45});}
+ if(e.c5Transform>0){e.c5Transform=Math.max(0,e.c5Transform-dt);e.walk=0;if(!e.c5Transform)recovery(e,.65);return;}
+ if(e.c5Visual){e.c5Visual.left-=dt;if(e.c5Visual.left<=0)delete e.c5Visual;}
+ if(e.c5Resist){e.c5Resist.left-=dt;if(e.c5Resist.left<=0)delete e.c5Resist;}
+ updateShots(e,dt,players,strike,flash);updatePools(e,dt,strike);
+ if(e.c5Shield){const s=e.c5Shield;s.left-=dt;if(s.hp<=0){delete e.c5Shield;flash('combo',e.x,e.y,0,e.id,{text:'封棺破裂',ttl:1.2});e.c5Cycle=(e.c5Cycle||0)+1;recovery(e,2.8);}else if(s.left<=0){delete e.c5Shield;e.c5Cycle=(e.c5Cycle||0)+1;sequence(g,e,p,4);}return;}
+ if(e.c5Rotate){const q=e.c5Rotate;q.elapsed=Math.min(q.total,q.elapsed+dt);const delta=q.sweep*q.elapsed/q.total,zs=q.zones.map(z=>({...z,angle:z.angle+delta}));q.current=zs;q.tick-=dt;if(q.tick<=0){q.tick+=.22;strike(e,zs,q.pattern,{secondary:true,noFx:true});}if(q.elapsed>=q.total){delete e.c5Rotate;recovery(e,1.1);}return;}
+ if(e.c5Dash){const q=e.c5Dash,l=q.elapsed;q.elapsed=Math.min(q.total,q.elapsed+dt);const f=q.elapsed/q.total;move(e,q.from.x+(q.to.x-q.from.x)*f-e.x,q.from.y+(q.to.y-q.from.y)*f-e.y);e.hopHeight=q.q.landing?Math.sin(Math.PI*f)*36:0;if(q.elapsed>=q.total){e.hopHeight=0;e.c5Airborne=false;delete e.c5Dash;if(!q.q.evade){hit(e,attackZones(q.q),q.q.pattern,strike,flash);if(q.q.decoy){for(const v of g.enemies)if(v.c5Owner===e.id&&v.c5Decoy)v.hp=0;const hp=Math.round(e.maxHp*.025);g.enemies.push({id:e.id+'-shell-'+(e.c5AddSerial=(e.c5AddSerial||0)+1),kind:'quicksand-viper',c5Owner:e.id,c5Decoy:true,summoned:true,x:q.from.x,y:q.from.y,hp,maxHp:hp,cd:999,slow:0,armor:0,frozen:0,pattern:0});}}castArt(e,q.q.pattern);nextPart(g,e,p,q.q);}return;}
+ if(e.c5Follow){e.c5Follow.left-=dt;if(e.c5Follow.left<=0){const f=e.c5Follow;delete e.c5Follow;sequence(g,e,p,f.index,f.part);}return;}
+ if(e.telegraph){const q=e.telegraph;e.walk=0;if(q.track&&q.remaining>q.total*.38){const len=d(q,p),m=Math.min(len,dt*230);if(len>0){q.x+=(p.x-q.x)*m/len;q.y+=(p.y-q.y)*m/len;}}
+  if(q.pull){for(const v of players){const dist=d(e,v);if(dist<q.radius&&dist>24){const amount=Math.min(dist-24,speed(v)*.76*dt);move(v,(e.x-v.x)/dist*amount,(e.y-v.y)/dist*amount);}}}
+  q.remaining=Math.max(0,q.remaining-dt);if(q.remaining>0)return;delete e.telegraph;e.c5Burrow=false;
+  if(q.burrow){move(e,q.x-e.x,q.y-e.y);}
+  if(q.dashTo){setDash(e,q,q.landing?.40:.25);return;}
+  if(q.rotate){e.c5Rotate={zones:attackZones(q),current:attackZones(q),pattern:q.pattern,sweep:q.sweep,total:q.rotateTotal,elapsed:0,tick:0};castArt(e,q.pattern,q.rotateTotal);return;}
+  if(q.shots){for(const offset of q.angles){spawnShot(e,e.facing+offset,q.homing?315:465,q.pattern==='毒牙噴射'?420:530,q.pattern==='金翼光刃'?23:15,q.pattern,{homing:q.homing||0,targetId:p.id,pool:q.pool});}if(q.pattern==='神翼風暴')hit(e,attackZones(q),q.pattern,strike,flash);}
+  else if(q.summon){callAdds(g,e,g.stage,'jackal-guard');flashZones(e,attackZones(q),q.pattern,flash);}
+  else {hit(e,attackZones(q),q.pattern,strike,flash);if(q.pool)(e.c5Pools??=[]).push({...circle(e,105,65),remaining:2.1,tick:.7,pattern:q.pool});}
+  castArt(e,q.pattern);nextPart(g,e,p,q);return;
+ }
+ // Remove dead-owned summoned adds separately in the enemy loop. Decoys never stack.
+ if(e.recovery>0){e.walk=0;return;}e.cd=Math.max(0,(e.cd||0)-dt);
+ if(e.cd>0){if(d(e,p)>190){const a=ang(e,p);move(e,Math.cos(a)*84*dt,Math.sin(a)*84*dt);e.facing=a;e.walk=1;}else e.walk=0;return;}
+ const order=g.stage==='suncrown'?(e.c5Form===2?[1,4,0,2,3]:[0,4,2,1,3]):[0,1,2,3,4];const i=order[(e.c5Cycle||0)%5];e.c5Cycle=(e.c5Cycle||0)+1;sequence(g,e,p,i);
+}
+export function c5MobTick(g,e,dt,target,strike,flash,move,sight){
+ const m=c5Mob(e.kind);if(!m)return;if(e.c5Owner&&!g.enemies.some(v=>v.id===e.c5Owner&&v.hp>0)){e.hp=0;return;}if(e.c5Decoy){e.walk=0;return;}
+ e.c5Age=(e.c5Age||0)+dt;e.slow=Math.max(0,(e.slow||0)-dt);
+ updateShots(e,dt,g.players,strike,flash);
+ if(e.c5Visual){e.c5Visual.left-=dt;if(e.c5Visual.left<=0)delete e.c5Visual;}
+ if(e.frozen>0||e.stagger>0||e.blindUntil>g.time){delete e.telegraph;delete e.c5MobCast;e.hopHeight=0;e.walk=0;e.cd=Math.max(e.cd||0,.35);return;}
+ if(e.c5MobCast){const c=e.c5MobCast;c.elapsed=Math.min(c.total,c.elapsed+dt);if(m.dash){const old={x:e.x,y:e.y};const f=c.elapsed/c.total;move(e,c.from.x+(c.to.x-c.from.x)*f-e.x,c.from.y+(c.to.y-c.from.y)*f-e.y);e.hopHeight=Math.sin(Math.PI*f)*(m.fly?26:10);if(m.shape==='strip')strike(e,[lane(old,e,m.halfWidth),circle(e,m.halfWidth)],m.attack,{secondary:true,noFx:true,hitIds:c.hitIds});}
+  if(c.elapsed>=c.total){delete e.c5MobCast;e.hopHeight=0;if(!c.projectile&&!(m.dash&&m.shape==='strip'))strike(e,attackZones(c.q),m.attack,{secondary:true,noFx:true});e.c5Visual={...c,left:.40,total:.40,pattern:m.attack};e.attackPose=.40;e.mobRest=m.rest;e.cd=1.35;}
+  return;
+ }
+ if(e.telegraph){const q=e.telegraph;q.remaining=Math.max(0,q.remaining-dt);e.walk=0;if(q.remaining<=0){delete e.telegraph;const from={x:e.x,y:e.y},a=e.facing,to=at(e,m.dash&&m.shape==='strip'?m.range:Math.min(m.range,d(e,{x:q.targetX,y:q.targetY})),a);const projectile=['venom','feather','sunblade'].includes(m.effect);e.c5MobCast={q,from,to,angle:a,total:m.travel,elapsed:0,range:q.fxRange||m.range,projectile,hitIds:[]};if(projectile){const offsets=m.effect==='sunblade'?[0]:[-m.halfAngle*.86,0,m.halfAngle*.86];for(const off of offsets)spawnShot(e,a+off,m.range/m.travel,m.range,m.halfWidth||12,m.attack,{mobArt:true});}e.attackPose=m.travel;}return;}
+ e.cd=Math.max(0,(e.cd||0)-dt);if(e.mobRest>0){e.walk=0;return;}
+ const dist=d(e,target),a=ang(e,target),range=m.range||m.radius;e.facing=a;
+ const busy=g.enemies.filter(v=>v!==e&&c5Mob(v.kind)&&v.hp>0&&(v.telegraph||v.c5MobCast)).length;
+ if(e.cd<=0&&dist<=range&&busy<2&&sight(e.x,e.y,target.x,target.y,g.walls)){
+  const point=m.range?at(e,Math.min(m.range,dist),a):e;const z=m.shape==='circle'?circle(point,m.radius):m.shape==='sector'?sector(e,a,m.range,m.halfAngle):strip(e,a,m.range,m.halfWidth);
+  const zones=['venom','feather'].includes(m.effect)?fan(e,a,m.range,[-m.halfAngle*.86,0,m.halfAngle*.86],12):[z];warn(g,e,m.attack,zones,m.windup,{targetX:target.x,targetY:target.y,fxRange:m.shape==='circle'&&m.range?d(e,point):m.range});e.pattern++;return;
+ }
+ const sign=m.retreat&&dist<m.retreat&&e.cd>.05?-1:dist>range*.77?1:0;move(e,Math.cos(a)*m.speed*sign*dt*(e.slow>0?.5:1),Math.sin(a)*m.speed*sign*dt*(e.slow>0?.5:1));e.walk=!!sign;
+}
+export function c5ActorArt(o,stage,track,reduced=false){
+ if(c5Boss(stage,o)){const n=21+CHAPTER_FIVE_IDS.indexOf(stage),form=o.c5Form===2&&!(o.c5Transform>.83)?2:1,idx=o.c5Index??0,q=o.telegraph,v=o.c5Visual;let phase='idle',t=(o.c5Age||0)%1;
+ if(o.hp<=0){phase='death';t=1;}else if(o.c5Transform>0){phase='idle';t=0;}else if(q){phase='windup';t=1-q.remaining/q.total;}else if(o.c5Dash){phase='contact';t=o.c5Dash.elapsed/o.c5Dash.total;}else if(o.c5Rotate){phase='contact';t=o.c5Rotate.elapsed/o.c5Rotate.total;}else if(v){phase='recovery';t=1-v.left/v.total;}else if(o.hit>0){phase='hurt';t=1-o.hit/.18;}else if(track?.moving&&!reduced){phase='walk';t=(track.distance%76)/76;}
+ const art=chapter5BossCel(n,form,phase,reduced?1:t,idx);return {...art,type:'boss',size:n===25?(form===2?322*.7:274*.7):166,flip:Math.cos(o.facing||0)<-.15,height:o.c5Airborne&&q?Math.min(62,62*(1-q.remaining/q.total)):o.hopHeight||0};}
+ const m=c5Mob(o.kind);if(!m)return null;let phase='idle',t=(o.c5Age||0)%1;
+ if(o.telegraph){phase='windup';t=1-o.telegraph.remaining/o.telegraph.total;}else if(o.c5MobCast){phase='contact';t=o.c5MobCast.elapsed/o.c5MobCast.total;}else if(o.c5Visual){phase='recovery';t=1-o.c5Visual.left/o.c5Visual.total;}else if(track?.moving){phase='walk';t=(track.distance%66)/66;}
+ return {...chapter5MobCel(m.stage,m.index,phase,reduced?1:t),type:'mob',size:74,flip:Math.cos(o.facing||0)<-.15,height:o.hopHeight||0};
+}

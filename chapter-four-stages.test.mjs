@@ -16,7 +16,7 @@ test('16–19 normal route has distinct mobs, one chest, one pre-boss heal, no l
   const clear=()=>{for(const e of g.enemies)e.hp=0;tick(g);assert.equal(g.phase,'passage');},go=id=>{const gate=g.graph.gates.find(x=>x.to===id);assert(gate,id);Object.assign(p,{x:gate.x,y:gate.y});tick(g);assert.equal(g.graph.current,id);};
   clear();go('hall');assert(g.chest);go('battle2');clear();go('bossRest');assert.equal(g.room.rest.reward,'spring');go('battle3');assert(g.enemies.find(e=>e.kind==='boss'));p.profile.cardPity[s.id+'_boss']=2;clear();assert(p.profile.clears[s.id]);assert(p.profile.cards[s.id+'_boss']);Object.assign(p,{x:g.portal.x,y:g.portal.y});tick(g);assert.equal(g.phase,'won');profile=p.profile;
  }
- assert.equal(stages.length,19);assert(!stageAvailable(freshProfile(),'frostwood','normal'));const out=parseBackup(makeBackup({warrior:profile})).profiles.warrior;assert(CHAPTER_FOUR_IDS.every(id=>out.clears[id]&&out.cards[id+'_boss']));
+ assert.equal(stages.length,24);assert(!stageAvailable(freshProfile(),'frostwood','normal'));const out=parseBackup(makeBackup({warrior:profile})).profiles.warrior;assert(CHAPTER_FOUR_IDS.every(id=>out.clears[id]&&out.cards[id+'_boss']));
 });
 for(const [id,patterns] of Object.entries(C4_PATTERNS))for(const [i,pattern] of patterns.entries()){
  test(id+' '+pattern+' actual engine telegraph/contact/render motion',()=>{

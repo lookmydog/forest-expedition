@@ -1,0 +1,218 @@
+{
+  "chapter": "赤砂失落王國",
+  "status": "art review only",
+  "mobs": {
+    "21": {
+      "names": [
+        "赤砂獵犬",
+        "赤尾沙蠍",
+        "熔砂精靈"
+      ],
+      "key": "chapter5-mobs-21",
+      "cell": 112,
+      "frames": 126,
+      "file": "public/art/battle/chapter5-mobs-21.webp",
+      "sha": "1167396ccd64a04af7d9bf5011081f8b5e3b17b6df7c48279fca51d6b5943824",
+      "authoredKeys": 18
+    },
+    "22": {
+      "names": [
+        "流沙毒蛇",
+        "青金聖甲蟲",
+        "沙影怨靈"
+      ],
+      "key": "chapter5-mobs-22",
+      "cell": 112,
+      "frames": 126,
+      "file": "public/art/battle/chapter5-mobs-22.webp",
+      "sha": "ece4421daf292edc02b8b4d1503add4362db6bc707dd46970739ed1ea0d36768",
+      "authoredKeys": 18
+    },
+    "23": {
+      "names": [
+        "日炎守衛",
+        "金羽靈鷹",
+        "曦光精靈"
+      ],
+      "key": "chapter5-mobs-23",
+      "cell": 112,
+      "frames": 126,
+      "file": "public/art/battle/chapter5-mobs-23.webp",
+      "sha": "45006e765dacdec207d01078483942361d14776f8f3f64f29db9097b7b523376",
+      "authoredKeys": 18
+    },
+    "24": {
+      "names": [
+        "陵墓木乃伊",
+        "冥犬守衛",
+        "冥燈幽靈"
+      ],
+      "key": "chapter5-mobs-24",
+      "cell": 112,
+      "frames": 126,
+      "file": "public/art/battle/chapter5-mobs-24.webp",
+      "sha": "48024d8da9c61dfd18d10c97c22379b104d7c980a55ad708321b58d324441f24",
+      "authoredKeys": 18
+    },
+    "25": {
+      "names": [
+        "金翼哨衛",
+        "赤金幼獅",
+        "日輪騎士"
+      ],
+      "key": "chapter5-mobs-25",
+      "cell": 112,
+      "frames": 126,
+      "file": "public/art/battle/chapter5-mobs-25.webp",
+      "sha": "8d36b637e920d1e27c8c3940195bafe65b1385f27c830d057c426c3ea093aeb1",
+      "authoredKeys": 18
+    }
+  },
+  "bosses": {
+    "21": {
+      "name": "赤鬃獅王",
+      "skills": [
+        "赤爪連擊",
+        "獅王追撲",
+        "赤砂咆哮",
+        "炎鬃旋斬",
+        "荒王反獵"
+      ],
+      "key": "chapter5-boss-21",
+      "cell": 176,
+      "frames": 142,
+      "file": "public/art/battle/chapter5-boss-21.webp",
+      "sha": "05907da00d0f6afab69adf15cb926b1736e2be7235ae4257c8b775dfd302ff97",
+      "authoredKeys": 16
+    },
+    "22": {
+      "name": "沙蝕巨蛇",
+      "skills": [
+        "毒牙噴射",
+        "流沙潛襲",
+        "巨尾橫掃",
+        "沙穴吞噬",
+        "蛇王蛻皮"
+      ],
+      "key": "chapter5-boss-22",
+      "cell": 176,
+      "frames": 142,
+      "file": "public/art/battle/chapter5-boss-22.webp",
+      "sha": "65af8d0874cc8ee39c74a8ba842a7c400e6ac567445e13d986db61cc42d53767",
+      "authoredKeys": 16
+    },
+    "23": {
+      "name": "日曜神官",
+      "skills": [
+        "日輪光束",
+        "聖炎落柱",
+        "日曜印記",
+        "光影交替",
+        "日蝕審判"
+      ],
+      "key": "chapter5-boss-23",
+      "cell": 176,
+      "frames": 142,
+      "file": "public/art/battle/chapter5-boss-23.webp",
+      "sha": "9142dbf8bcf8464570688c6bf0729b4fe8a72877e8716472c796f3f34c65edcc",
+      "authoredKeys": 16
+    },
+    "24": {
+      "name": "不朽法老",
+      "skills": [
+        "冥砂飛彈",
+        "王墓守衛",
+        "咒印連爆",
+        "黃金封棺",
+        "冥界審判"
+      ],
+      "key": "chapter5-boss-24",
+      "cell": 176,
+      "frames": 142,
+      "file": "public/art/battle/chapter5-boss-24.webp",
+      "sha": "1a5cbd76069087d6cb9f53d78ae527676546fd2417253f2fd6e5aca7659c23ff",
+      "authoredKeys": 16
+    },
+    "25a": {
+      "name": "太陽神拉・第一型態",
+      "skills": [
+        "金翼光刃",
+        "烈日追星",
+        "日冕旋光",
+        "神權鎮壓",
+        "日曜護體"
+      ],
+      "key": "chapter5-boss-25a",
+      "cell": 176,
+      "frames": 142,
+      "file": "public/art/battle/chapter5-boss-25a.webp",
+      "sha": "3a2f3d184227ceeaae89cc3f86e115293fb4bc7e0ea5a1a8c33f131b1e006486",
+      "authoredKeys": 16
+    },
+    "25b": {
+      "name": "太陽神拉・第二型態",
+      "skills": [
+        "神翼風暴",
+        "太陽墜擊",
+        "日珥環爆",
+        "永晝之火",
+        "日蝕終焉"
+      ],
+      "key": "chapter5-boss-25b",
+      "cell": 176,
+      "frames": 142,
+      "file": "public/art/battle/chapter5-boss-25b.webp",
+      "sha": "66516229777282f2f5d8ad5805caf148a8fee66d01f064b1eeffa896ce58f5a6",
+      "authoredKeys": 16
+    }
+  },
+  "frameContracts": {
+    "mob": {
+      "walk": [
+        0,
+        12
+      ],
+      "idle": [
+        12,
+        8
+      ],
+      "windup": [
+        20,
+        8
+      ],
+      "contact": [
+        28,
+        6
+      ],
+      "recovery": [
+        34,
+        8
+      ]
+    },
+    "boss": {
+      "idle": [
+        0,
+        8
+      ],
+      "walk": [
+        8,
+        12
+      ],
+      "hurt": [
+        20,
+        6
+      ],
+      "death": [
+        26,
+        6
+      ],
+      "skills": {
+        "offset": 32,
+        "stride": 22,
+        "windup": 8,
+        "contact": 6,
+        "recovery": 8
+      }
+    }
+  }
+}

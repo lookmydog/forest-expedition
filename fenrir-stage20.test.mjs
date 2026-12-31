@@ -13,7 +13,7 @@ for(const [i,d] of DIFFICULTY_IDS.entries())test('stage20 solo '+d+' pays once; 
  const g=createFenrirBossPreview('warrior',profile,()=>.1,{official:true,difficulty:d}),p=g.players[0];
  assert(isFenrirOfficial(g));assert(isActiveRun(g));assert.equal(g.enemies.length,1);assert.equal(g.totalWaves,1);assert.equal(g.enemies[0].maxHp,[12000,15000,18600,22800][i]);assert.equal(fenrirStageDamage(d),[1,1.18,1.35,1.6][i]);assert.equal(g.difficulty,d);assert.equal(g.enemies[0].maxHp*FENRIR_THRESHOLD,g.enemies[0].maxHp*.4);
  const before=structuredClone(p.profile);finish(g);assert.equal(g.phase,'won');assert.equal(g.fenrirEarnedXP,fenrirStageXP(d));assert.equal(p.profile.xp,before.xp+fenrirStageXP(d));assert.equal(p.profile.wins,before.wins+1);assert.equal(p.profile.kills,before.kills+1);assert.equal(p.profile.clears[difficultyKey('fenrir20',d)],2);assert(p.profile.fenrirPactPending);assert.equal(p.profile.inventory.length,before.inventory.length);assert.equal(p.profile.materials,before.materials);
- const saved=JSON.stringify(p.profile);step(g,.05);assert.equal(JSON.stringify(p.profile),saved);assert.equal(nextStoryStage(g,p),null);assert.equal(parseBackup(makeBackup({warrior:p.profile})).profiles.warrior.clears[difficultyKey('fenrir20',d)],2);
+ const saved=JSON.stringify(p.profile);step(g,.05);assert.equal(JSON.stringify(p.profile),saved);assert.equal(nextStoryStage(g,p)?.stage.id,'redsand');assert.equal(parseBackup(makeBackup({warrior:p.profile})).profiles.warrior.clears[difficultyKey('fenrir20',d)],2);
 });
 test('official progression matches other stories; AI practice and scaled challenge never grant XP, clear or unlock even on abyss',()=>{
  const pr={...profile,clears:{permafrost:1}};
