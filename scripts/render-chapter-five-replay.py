@@ -55,11 +55,13 @@ def actor(im,o):
  size=max(1,round(art['size']*S));p=p.resize((size,size),Image.Resampling.LANCZOS)
  if art.get('flip'):p=p.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
  if o.get('burrow'):p.putalpha(p.getchannel('A').point(lambda v:round(v*.18)))
+ if o.get('c5Decoy'):p.putalpha(p.getchannel('A').point(lambda v:round(v*.54)))
  x,y=xy(o['x'],o['y']+8-art.get('height',0));d=ImageDraw.Draw(im);d.ellipse((x-size*.18,y-5,x+size*.18,y+5),fill=(74,60,44,120));im.alpha_composite(p,(x-size//2,y-round(size*.96)))
 def render(stage,key,f):
  im=image('world-floor-'+stage).resize((W,H),Image.Resampling.LANCZOS).copy();b=f['boss'];p=f['player'];d=ImageDraw.Draw(im)
- if b.get('warning'):
-  for z in b['warning']['zones']:overlay(im,z,(210,66,51,255),.24)
+ for actor_state in [b,*f['adds']]:
+  if actor_state.get('warning'):
+   for z in actor_state['warning']['zones']:overlay(im,z,(210,66,51,255),.24)
  for z in f['fx']:
   if z['kind']=='chapter5Strike':
    col,_=fxColor(z.get('pattern',''));overlay(im,z,col,(.25 if z.get('pattern')=='日蝕終焉' else .18 if z.get('pattern')=='光影交替' else .10)*min(1,z.get('ttl',.5)/.52))
@@ -71,6 +73,9 @@ def render(stage,key,f):
  actors=[b,p,*f['adds']]
  for o in sorted(actors,key=lambda o:o['y']):actor(im,o)
  d=ImageDraw.Draw(im)
+ for v in f['adds']:
+  if v.get('c5Decoy'):
+   x,y=xy(v['x'],v['y']+18);d.rectangle((x-22,y,x+22,y+5),fill='#4B352C');d.rectangle((x-22,y,x-22+44*v['hp']/v['maxHp'],y+5),fill='#D7674C');d.text((x,y+9),'假身',font=SML,fill='#F5E3C6',stroke_width=1,stroke_fill='#4B352C',anchor='mt')
  for z in f['fx']:
   if z['kind'] in ('hurt','damage','combo') and z.get('text') and z.get('ttl',0)>.30:
    x,y=xy(z['x'],z['y']-12);d.text((max(30,min(W-30,x)),max(65,min(H-20,y))),str(z['text']),font=SM,fill='#FFF0D0',stroke_width=2,stroke_fill='#6B3527',anchor='mm')

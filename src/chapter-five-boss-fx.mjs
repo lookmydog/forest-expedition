@@ -25,7 +25,7 @@ function rate(z){return clamp(1-z.ttl/(z.visualDuration||.52));}
 // strip art stays inside the lane; sectors are a fan of inscribed brush stamps.
 // No texture is placed in the safe center of an annulus or the safe wedge.
 export function c5ImpactInk(z,progress=rate(z)){
- const o=C5_FX[z.pattern];if(!o)return [];
+ const o=z.pattern==='蛻皮毒霧'?{frame:35,style:'poisonCloud',color:0x7eb55b}:C5_FX[z.pattern];if(!o)return [];
  const out=[],u=clamp(progress),alpha=z.active?1:clamp(Math.min(1,(1-u)*2.1)),r=z.radius;
  if(!(r>0))return out;
  const s=(x,y,w,h,a,rot=0)=>stamp(out,o,x,y,w,h,a*alpha,rot);
@@ -47,11 +47,11 @@ export function c5ImpactInk(z,progress=rate(z)){
   const h=z.halfAngle;
   // Wide attacks sweep through a fan without entering the neighboring safe area.
   const eclipse=['eclipse','blackSun'].includes(style);
-  if(eclipse&&Math.abs(h-Math.PI/4)<1e-6){
+  if(eclipse&&(Math.abs(h-Math.PI/4)<1e-6||style==='blackSun'&&Math.abs(h-5*Math.PI/18)<1e-6)){
    // One eclipsed sun sliced into the three real quarter-circle danger sectors.
    // The fourth sector is transparent and stays completely safe.
-   const frame=style==='blackSun'?33:32,[x,y]=polar(z,r*.5,heading);
-   stamp(out,{frame},x,y,r,Math.SQRT2*r,alpha*.97,heading);return out;
+   const frame=style==='blackSun'?(Math.abs(h-Math.PI/4)<1e-6?33:34):32,[x,y]=polar(z,r*.5,heading);
+   stamp(out,{frame},x,y,r,2*Math.sin(h)*r,alpha*.97,heading);return out;
   }
   if(eclipse){
    // Global eclipse is a threatening continuous field, not tiny copies beyond
@@ -84,7 +84,10 @@ export function c5ImpactInk(z,progress=rate(z)){
  }
  // Individual circular choreography: different motion and painted silhouettes.
  const scale=.55+.35*wave(Math.min(1,u*1.38+.18));
- if(['landing','spikes','meteor'].includes(style)){
+ if(style==='poisonCloud'){
+  s(z.x,z.y,r*1.92,r*1.92,.98,u*.5);
+  for(let i=0;i<4;i++){const a=i*TAU/4+u;const d=r*(.25+.32*u);s(...polar(z,d,a),r*.6,r*.6,.70,a);}
+ }else if(['landing','spikes','meteor'].includes(style)){
   s(z.x,z.y,r*2*scale,r*2*scale,.96,0);
   for(let i=0;i<5;i++){const a=i*TAU/5+u*.23,dist=r*(.45+.25*u);s(...polar(z,dist,a),r*.38,r*.38,.56,a);}
  }else if(['wheel','vortex','prominence','blackSun'].includes(style)){
@@ -115,6 +118,14 @@ export function c5BossActorInk(e,time=0){
  if(e.c5Shield||e.shield){const o=C5_FX['黃金封棺'];stamp(out,o,e.x,e.y-55,210,210,.92,0);}
  if(e.c5Resist||e.resist){const o=C5_FX['日曜護體'];stamp(out,o,e.x,e.y-33,211,180,.86,0);}
  const q=e.telegraph;
+ if(q?.pattern==='日蝕終焉'){
+  for(const z of [q,...(q.extra||[])]){const effects=c5ImpactInk({...z,pattern:q.pattern,active:true},0);
+   for(const effect of effects)out.push({...effect,alpha:effect.alpha*.28});}
+ }
+ if(e.c5Decoy&&q?.pattern==='蛻皮毒霧'){
+  const t=clamp(1-q.remaining/q.total),o={frame:35};
+  stamp(out,o,e.x,e.y,45+95*t,45+95*t,.2+.36*t,time*.45);
+ }
  if(q?.pull){const o=C5_FX[q.pattern];if(o)stamp(out,o,q.x,q.y,q.radius*1.82,q.radius*1.82,.34+.24*clamp(1-q.remaining/q.total),time*1.5);}
  if(q?.burrow){const o=C5_FX[q.pattern];if(o)stamp(out,o,q.x,q.y,q.radius*1.4,q.radius*1.4,.5,0);}
  if(q?.pattern==='日曜印記'){const o=C5_FX[q.pattern];stamp(out,o,q.x,q.y,q.radius*1.65,q.radius*1.65,.56,time*.6);}

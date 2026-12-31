@@ -10,8 +10,8 @@ test('30 boss skills own individual hand-painted cells with annulus and eclipse-
  const names=Object.values(C5_PATTERNS).flat(); assert.equal(names.length,30);
  assert.deepEqual(names.map(n=>C5_FX[n].frame),Array.from({length:30},(_,i)=>i));
  assert.equal(new Set(names.map(n=>C5_FX[n].style)).size,30);
- assert.equal(manifest.key,C5_BOSS_FX_KEY);assert.equal(manifest.frames,34);
- assert.equal(new Set(manifest.cells.map(c=>c.sha256)).size,34);
+ assert.equal(manifest.key,C5_BOSS_FX_KEY);assert.equal(manifest.frames,36);
+ assert.equal(new Set(manifest.cells.map(c=>c.sha256)).size,36);
  assert(manifest.cells.every(c=>c.alphaPixels>350));
  assert.equal(createHash('sha256').update(fs.readFileSync('public/art/battle/'+C5_BOSS_FX_KEY+'.webp')).digest('hex'),manifest.sha256);
 });
