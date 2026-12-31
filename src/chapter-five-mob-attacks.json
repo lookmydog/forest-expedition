@@ -1,0 +1,26 @@
+{
+ "status":"visual prototype; pending encounter integration and balance",
+ "cell":{"width":320,"height":192,"columns":8,"framesPerAttack":18,"origin":[48,100]},
+ "stages":[
+ {"stage":21,"name":"赤砂荒野","attacks":[
+ {"id":"red-sand-hound","name":"赤砂獵犬","attack":"赤砂撲爪","shape":"strip","range":122,"halfWidth":25,"windup":0.58,"travel":0.22,"element":"neutral","effect":"claw","role":"突進近戰"},
+ {"id":"red-tail-scorpion","name":"赤尾沙蠍","attack":"赤尾穿刺","shape":"strip","range":142,"halfWidth":15,"windup":0.72,"travel":0.18,"element":"earth","effect":"sting","role":"直線牽制"},
+ {"id":"molten-sand-spirit","name":"熔砂精靈","attack":"熔砂火彈","shape":"circle","range":232,"radius":31,"windup":0.78,"travel":0.50,"element":"fire","effect":"fireball","role":"遠距封位"}]},
+ {"stage":22,"name":"流沙古城","attacks":[
+ {"id":"quicksand-viper","name":"流沙毒蛇","attack":"蝕砂毒牙","shape":"sector","range":192,"halfAngle":0.30,"windup":0.72,"travel":0.38,"element":"neutral","effect":"venom","role":"扇形遠攻"},
+ {"id":"lapis-scarab","name":"青金聖甲蟲","attack":"晶甲衝撞","shape":"strip","range":140,"halfWidth":26,"windup":0.76,"travel":0.26,"element":"earth","effect":"ram","role":"重甲突進"},
+ {"id":"sand-wraith","name":"沙影怨靈","attack":"流砂漩擊","shape":"circle","range":160,"radius":45,"windup":0.82,"travel":0.30,"element":"earth","effect":"sand","role":"定點控場"}]},
+ {"stage":23,"name":"日炎神殿","attacks":[
+ {"id":"sun-guard","name":"日炎守衛","attack":"日炎槍刺","shape":"strip","range":150,"halfWidth":17,"windup":0.63,"travel":0.20,"element":"fire","effect":"spear","role":"中距穿刺"},
+ {"id":"golden-hawk","name":"金羽靈鷹","attack":"金羽三矢","shape":"sector","range":220,"halfAngle":0.36,"windup":0.7,"travel":0.42,"element":"light","effect":"feather","role":"遠距扇射"},
+ {"id":"dawn-spirit","name":"曦光精靈","attack":"曦光脈衝","shape":"circle","range":0,"radius":76,"windup":0.78,"travel":0.22,"element":"light","effect":"pulse","role":"近距範圍"}]},
+ {"stage":24,"name":"黃金陵墓","attacks":[
+ {"id":"tomb-mummy","name":"陵墓木乃伊","attack":"裹布束縛","shape":"strip","range":138,"halfWidth":20,"windup":0.75,"travel":0.24,"element":"neutral","effect":"wrap","role":"直線束縛"},
+ {"id":"jackal-guard","name":"冥犬守衛","attack":"冥刃橫斬","shape":"sector","range":112,"halfAngle":0.90,"windup":0.62,"travel":0.20,"element":"dark","effect":"glaive","role":"近距橫掃"},
+ {"id":"lantern-ghost","name":"冥燈幽靈","attack":"冥燈鬼火","shape":"circle","range":228,"radius":30,"windup":0.76,"travel":0.60,"element":"dark","effect":"ghost","role":"遠距幽火"}]},
+ {"stage":25,"name":"永晝王座","attacks":[
+ {"id":"gold-wing-sentinel","name":"金翼哨衛","attack":"金翼俯衝","shape":"strip","range":154,"halfWidth":27,"windup":0.72,"travel":0.26,"element":"light","effect":"dive","role":"飛行突刺"},
+ {"id":"gold-lion-cub","name":"赤金幼獅","attack":"炙爪烈撲","shape":"circle","range":110,"radius":32,"windup":0.65,"travel":0.26,"element":"fire","effect":"pounce","role":"撲擊震地"},
+ {"id":"sun-disk-knight","name":"日輪騎士","attack":"日輪月刃","shape":"strip","range":222,"halfWidth":24,"windup":0.73,"travel":0.44,"element":"light","effect":"sunblade","role":"中遠距斬波"}]}
+ ]
+}

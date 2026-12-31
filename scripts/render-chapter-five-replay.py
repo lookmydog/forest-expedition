@@ -1,0 +1,99 @@
+"""Render live-engine state traces with actual arena and sprite assets, not a browser capture."""
+from PIL import Image,ImageDraw,ImageFont,ImageChops
+from pathlib import Path
+import math,json,sys,functools,numpy as np
+SRC=Path(sys.argv[1]);OUT=Path(sys.argv[2]);OUT.mkdir(parents=True,exist_ok=True);A=Path('public/art/battle')
+W,H=624,416;S=W/960
+font='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc';F=ImageFont.truetype(font,21,index=3);SM=ImageFont.truetype(font,14,index=3);SML=ImageFont.truetype(font,12,index=3)
+names={'redsand':'21 赤鬃獅王','quicksand':'22 沙蝕巨蛇','suntemple':'23 日曜神官','goldentomb':'24 不朽法老','suncrown':'25 太陽神拉・第一型態','suncrown2':'25 太陽神拉・第二型態'}
+@functools.lru_cache(maxsize=64)
+def image(key):return Image.open(A/f'{key}.webp').convert('RGBA')
+@functools.lru_cache(maxsize=2000)
+def atlas(key,frame,cell):
+ src=image(key);cols=src.width//cell;return src.crop((frame%cols*cell,frame//cols*cell,(frame%cols+1)*cell,(frame//cols+1)*cell))
+def xy(x,y):return (round(x*S),round(y*S))
+def zone_mask(z):
+ a=Image.new('L',(W,H));d=ImageDraw.Draw(a);x,y=z['x'],z['y'];r=z['radius'];ang=z.get('angle',0)
+ if z.get('shape')=='strip':
+  w=z['halfWidth'];dx=math.cos(ang);dy=math.sin(ang)
+  pts=[(x-dy*w,y+dx*w),(x+dx*r-dy*w,y+dy*r+dx*w),(x+dx*r+dy*w,y+dy*r-dx*w),(x+dy*w,y-dx*w)];d.polygon([xy(*p) for p in pts],fill=255)
+ elif z.get('shape')=='sector':
+  h=z['halfAngle'];pts=[(x,y)]+[(x+math.cos(ang-h+2*h*i/40)*r,y+math.sin(ang-h+2*h*i/40)*r) for i in range(41)];d.polygon([xy(*p) for p in pts],fill=255)
+ else:
+  d.ellipse((*xy(x-r,y-r),*xy(x+r,y+r)),fill=255);inner=z.get('inner') or 0
+  if inner:d.ellipse((*xy(x-inner,y-inner),*xy(x+inner,y+inner)),fill=0)
+ return a
+def overlay(im,z,color,alpha):
+ mask=zone_mask(z);layer=Image.new('RGBA',(W,H),color);layer.putalpha(mask.point(lambda v:round(v*alpha)));im.alpha_composite(layer)
+ # Draw crisp outline from mask, preserving wedges and ring safe areas.
+ from PIL import ImageFilter
+ edge=ImageChops.subtract(mask,mask.filter(ImageFilter.MinFilter(3)));layer=Image.new('RGBA',(W,H),color);layer.putalpha(edge.point(lambda v:min(255,round(v*min(.94,alpha*4)))));im.alpha_composite(layer)
+def inkfx(im,z,palette,alpha,frame):
+ x,y=z['x'],z['y'];r=z['radius'];w=r*2;h=r*2;ang=z.get('angle',0)
+ if z.get('shape')=='strip':x+=math.cos(ang)*r*.5;y+=math.sin(ang)*r*.5;w=r;h=z['halfWidth']*2
+ if z.get('shape')=='sector':
+  x+=math.cos(ang)*r*.45;y+=math.sin(ang)*r*.45;w=r;h=r*2*math.sin(z['halfAngle'])
+ # Texture constrained to actual damage zone (never covers a safe wedge)
+ if w>0 and h>0:
+  key='world-ink-attack-v2' if frame>=32 else 'world-ink-ground-v2';n=frame-32 if frame>=32 else frame
+  tex=atlas(key,n,192).resize((max(1,round(w*S)),max(1,round(h*S))),Image.Resampling.BILINEAR)
+  if z.get('shape'):tex=tex.rotate(-math.degrees(ang),resample=Image.Resampling.BICUBIC,expand=True)
+  layer=Image.new('RGBA',(W,H));layer.paste(tex,(round(x*S-tex.width/2),round(y*S-tex.height/2)));layer.putalpha(ImageChops.multiply(layer.getchannel('A'),zone_mask(z)).point(lambda v:round(v*alpha)));im.alpha_composite(layer)
+ overlay(im,z,palette,.15*alpha)
+def fxColor(pattern):
+ if '毒' in pattern:return (101,161,77,255),33
+ if any(k in pattern for k in ('冥','咒','蝕')):return (132,85,170,255),40
+ if any(k in pattern for k in ('火','炎','日','陽','金','翼')):return (237,165,49,255),39
+ return (191,124,72,255),34
+def actor(im,o):
+ art=o.get('art')
+ if not art:return
+ key=art['key'];c=art.get('cell') or (224 if key.startswith('warrior-smooth') else 144 if key.startswith('warrior-skill') else 256 if key.startswith('forest-showcase-hero') else 224)
+ if key.startswith('forest-showcase-hero'):c=image(key).height//2
+ try:p=atlas(key,int(art['frame']),c)
+ except Exception:return
+ size=max(1,round(art['size']*S));p=p.resize((size,size),Image.Resampling.LANCZOS)
+ if art.get('flip'):p=p.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+ if o.get('burrow'):p.putalpha(p.getchannel('A').point(lambda v:round(v*.18)))
+ if o.get('c5Decoy'):p.putalpha(p.getchannel('A').point(lambda v:round(v*.54)))
+ x,y=xy(o['x'],o['y']+8-art.get('height',0));d=ImageDraw.Draw(im);d.ellipse((x-size*.18,y-5,x+size*.18,y+5),fill=(74,60,44,120));im.alpha_composite(p,(x-size//2,y-round(size*.96)))
+def render(stage,key,f):
+ im=image('world-floor-'+stage).resize((W,H),Image.Resampling.LANCZOS).copy();b=f['boss'];p=f['player'];d=ImageDraw.Draw(im)
+ for actor_state in [b,*f['adds']]:
+  if actor_state.get('warning'):
+   for z in actor_state['warning']['zones']:overlay(im,z,(210,66,51,255),.24)
+ for z in f['fx']:
+  if z['kind']=='chapter5Strike':
+   col,_=fxColor(z.get('pattern',''));overlay(im,z,col,(.25 if z.get('pattern')=='日蝕終焉' else .18 if z.get('pattern')=='光影交替' else .10)*min(1,z.get('ttl',.5)/.52))
+ for q in f.get('ink',[]):
+  tex=atlas('chapter5-boss-ink-v2',q['frame'],192).resize((max(1,round(q['w']*S)),max(1,round(q['h']*S))),Image.Resampling.LANCZOS)
+  tex=tex.rotate(-math.degrees(q['angle']),resample=Image.Resampling.BICUBIC,expand=True)
+  tex.putalpha(tex.getchannel('A').point(lambda a:round(a*q['alpha'])))
+  x,y=xy(q['x'],q['y']);im.alpha_composite(tex,(x-tex.width//2,y-tex.height//2))
+ actors=[b,p,*f['adds']]
+ for o in sorted(actors,key=lambda o:o['y']):actor(im,o)
+ d=ImageDraw.Draw(im)
+ for v in f['adds']:
+  if v.get('c5Decoy'):
+   x,y=xy(v['x'],v['y']+18);d.rectangle((x-22,y,x+22,y+5),fill='#4B352C');d.rectangle((x-22,y,x-22+44*v['hp']/v['maxHp'],y+5),fill='#D7674C');d.text((x,y+9),'假身',font=SML,fill='#F5E3C6',stroke_width=1,stroke_fill='#4B352C',anchor='mt')
+ for z in f['fx']:
+  if z['kind'] in ('hurt','damage','combo') and z.get('text') and z.get('ttl',0)>.30:
+   x,y=xy(z['x'],z['y']-12);d.text((max(30,min(W-30,x)),max(65,min(H-20,y))),str(z['text']),font=SM,fill='#FFF0D0',stroke_width=2,stroke_fill='#6B3527',anchor='mm')
+ # fixed trace header and HP lines. Fictional overlay explicitly labels replay.
+ d.rectangle((0,0,W,60),fill='#342E27');d.text((10,5),names[key]+'　｜　'+f['label'],font=F,fill='#FFEAC4')
+ d.rectangle((12,36,355,46),fill='#5B4038');d.rectangle((12,36,12+343*max(0,b['hp']/b['maxHp']),46),fill='#C65A46')
+ d.text((367,32),f"王 HP {b['hp']}/{b['maxHp']}",font=SM,fill='#FFE9C4')
+ d.rectangle((0,H-23,W,H),fill='#342E27');d.text((10,H-20),f"玩家 HP {p['hp']}/{p['maxHp']}　｜　引擎回放（非實機錄影）",font=SM,fill='#F5E3C6')
+ return im.convert('RGB')
+if __name__=='__main__':
+ for j,p in enumerate(sorted(SRC.glob('*.json'))):
+  r=json.loads(p.read_text());key=r['key'];frames=[]
+  for cl in r['clips']:
+   chunk=[render(r['stage'],key,x) for x in cl['frames']]  # 20fps engine samples, keep every contact frame
+   if chunk:frames.extend([chunk[0]]*7+chunk+[chunk[-1]]*6)
+  if not frames:continue
+  mosaic=Image.new('RGB',(W,H*10))
+  for k,i in enumerate(np.linspace(0,len(frames)-1,10,dtype=int)):mosaic.paste(frames[i],(0,k*H))
+  pal=mosaic.quantize(colors=256);seq=[x.quantize(palette=pal,dither=Image.Dither.NONE) for x in frames]
+  dst=OUT/(key+'-首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=50,loop=0,optimize=True,disposal=1)
+  print(dst,len(seq),dst.stat().st_size,flush=True)

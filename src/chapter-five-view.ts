@@ -1,0 +1,49 @@
+import type Phaser from 'phaser';
+import {attackOutline,attackZones,attackContains} from './attack-geometry.mjs';
+import {c5Mob} from './chapter-five.mjs';
+import {chapter5AttackEffect} from './chapter-five-attack-motion.mjs';
+import {BRUSH,GROUND} from './world-ink-brush.mjs';
+import {C5_BOSS_FX_KEY,C5_FX,c5ImpactInk,c5ShotInk,c5PoolInk,c5BossActorInk} from './chapter-five-boss-fx.mjs';
+type G=Phaser.GameObjects.Graphics;
+const cap=(n:number)=>Math.max(0,Math.min(1,n));
+const palette=(pattern:string)=>/毒/.test(pattern)?0x91bd68:/冥|咒|蝕/.test(pattern)?0x9f82c2:/火|炎|日|陽|金|翼/.test(pattern)?0xffc05f:0xd5ae72;
+export class Chapter5Art{
+ private used=0;private sprites:Phaser.GameObjects.Image[]=[];private inkUsed=0;private ink:Phaser.GameObjects.Image[]=[];
+ constructor(private scene:Phaser.Scene){}
+ begin(){this.used=0;this.inkUsed=0}
+ end(){for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);for(let i=this.inkUsed;i<this.ink.length;i++)this.ink[i].setVisible(false)}
+ private drawInk(stamps:any[]){for(const t of stamps){if(this.inkUsed>=160||!this.scene.textures.exists(C5_BOSS_FX_KEY))break;let s=this.ink[this.inkUsed++];if(!s){s=this.scene.add.image(0,0,C5_BOSS_FX_KEY,t.frame).setDepth(1.14);this.ink.push(s)}s.setTexture(C5_BOSS_FX_KEY,t.frame).setPosition(t.x,t.y).setDisplaySize(t.w,t.h).setRotation(t.angle).setAlpha(t.alpha).setVisible(true);}}
+ private mobEffect(e:any,c:any,t:number){
+  const m=c5Mob(e.kind);if(!m)return;const a=chapter5AttackEffect(m.stage,m.index,t);if(!a||!this.scene.textures.exists(a.key))return;
+  let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,a.key,a.frame);this.sprites.push(s)}
+  const ratio=m.range&&m.shape==='circle'?Math.max(.40,(c.range||m.range)/m.range):1;
+  s.setTexture(a.key,a.frame).setPosition(c.from.x,c.from.y).setOrigin(a.origin[0]/a.width,a.origin[1]/a.height).setDisplaySize(a.width*ratio,a.height).setRotation(c.angle||0).setDepth(1.16).setAlpha(.96).setVisible(true);
+ }
+ warning(g:G,over:G,z:any,p:number){
+  const color=0xd9685e;p=cap(p);
+  if(z.shape){const pts=attackOutline(z);g.fillStyle(color,.15).fillPoints(pts,true);const a=attackOutline({...z,radius:z.radius*p});g.fillStyle(color,.22).fillPoints(a,true);over.lineStyle(2,0xffa69c,.92).strokePoints(pts,true);}
+  else if(z.inner){g.lineStyle(z.radius-z.inner,color,.18).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);over.lineStyle(2,0xffa69c,.95).strokeCircle(z.x,z.y,z.radius).strokeCircle(z.x,z.y,z.inner);}
+  else{g.fillStyle(color,.16).fillCircle(z.x,z.y,z.radius);g.fillStyle(color,.22).fillCircle(z.x,z.y,z.radius*p);over.lineStyle(2,0xffa69c,.95).strokeCircle(z.x,z.y,z.radius);}
+ }
+ actor(g:G,over:G,e:any,paint:any,show:boolean,time:number){
+  if(e.telegraph&&show)for(const z of attackZones(e.telegraph))this.warning(g,over,z,1-e.telegraph.remaining/e.telegraph.total);
+  if(e.c5MobCast){const c=e.c5MobCast;this.mobEffect(e,c,.60*c.elapsed/c.total);}
+  else if(c5Mob(e.kind)&&e.c5Visual){const c=e.c5Visual;this.mobEffect(e,c,.60+.40*(1-c.left/c.total));}
+  for(const s of e.c5Shots||[]){if(!s.mobArt)this.drawInk(c5ShotInk(s,time));}
+  for(const p of e.c5Pools||[]){if(p.inner)g.lineStyle(p.radius-p.inner,0xb85c2b,.15).strokeCircle(p.x,p.y,(p.radius+p.inner)/2);else g.fillStyle(0x82aa58,.17).fillCircle(p.x,p.y,p.radius);this.drawInk(c5PoolInk(p,time));}
+  if(e.c5Resist){const col=e.c5Resist.type==='physical'?0xffdf87:0xbb96f5;g.lineStyle(3,col,.70).strokeEllipse(e.x,e.y,133,66);}
+
+  if(e.c5Rotate)for(const z of e.c5Rotate.current||e.c5Rotate.zones)this.impact(g,{...z,pattern:e.c5Rotate.pattern,active:true,ttl:.5,visualDuration:.52},paint,e.c5Rotate.elapsed/e.c5Rotate.total);
+  this.drawInk(c5BossActorInk(e,time));
+ }
+
+ impact(g:G,z:any,paint:any,progress?:number){
+  const alpha=cap(z.ttl/(z.visualDuration||.52)),col=C5_FX[z.pattern]?.color??palette(z.pattern||'');if(alpha<=0)return;
+  // Soft watercolor wash only, under the bespoke ink layer; no repeated hard
+  // outlines for damage. Red warning is separate and independently toggleable.
+  if(z.shape){const pts=attackOutline(z);g.fillStyle(col,alpha*(z.pattern==='日蝕終焉'?.25:z.pattern==='光影交替'?.18:.10)).fillPoints(pts,true);}
+  else if(z.inner){g.lineStyle(Math.max(1,z.radius-z.inner),col,alpha*.13).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);}
+  else g.fillStyle(col,alpha*.11).fillCircle(z.x,z.y,z.radius);
+  this.drawInk(c5ImpactInk(z,progress));
+ }
+}
