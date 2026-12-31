@@ -37,7 +37,7 @@ export const blocked=(x,y,walls,r=15)=>walls.some(o=>x+r>o.x&&x-r<o.x+o.w&&y+r>o
 export function moveOnFloor(o,dx,dy,walls=[],radius=15){
  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/9));
  for(let i=0;i<steps;i++){
-  const x=clamp(o.x+dx/steps,38,922),y=clamp(o.y+dy/steps,38,602);
+  const x=clamp(o.x+dx/steps,38,(o.arenaWidth||960)-38),y=clamp(o.y+dy/steps,38,602);
   if(!blocked(x,o.y,walls,radius))o.x=x;
   if(!blocked(o.x,y,walls,radius))o.y=y;
  }
@@ -68,10 +68,10 @@ export function chase(o,tx,ty,distance,walls=[],radius=16){
  }else o.pathTicks--;
  const a=Math.atan2(o.path.y-o.y,o.path.x-o.x);let best=null,score=Infinity;
  for(const turn of [0,.5,-.5,1,-1,1.57,-1.57,2,-2,3.14]){
-  const b=a+turn,c={x:o.x,y:o.y};moveOnFloor(c,Math.cos(b)*distance,Math.sin(b)*distance,walls,radius);
+  const b=a+turn,c={x:o.x,y:o.y,arenaWidth:o.arenaWidth};moveOnFloor(c,Math.cos(b)*distance,Math.sin(b)*distance,walls,radius);
   if(Math.hypot(c.x-o.x,c.y-o.y)<distance*.45)continue;
   const s=Math.hypot(o.path.x-c.x,o.path.y-c.y)+Math.abs(turn)*1.5;if(s<score){score=s;best=c;}
- }if(best)Object.assign(o,best);else o.pathTicks=0;
+ }if(best){o.x=best.x;o.y=best.y;}else o.pathTicks=0;
 }
 
 // Ritual objectives occupy the open central lane, not the side obstacles.

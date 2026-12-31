@@ -59,3 +59,7 @@ Cloudflare Workers 設定參考：https://developers.cloudflare.com/workers/stat
 
 ### v25 月影救援
 第八地城「鎖月幽牢」，Lv25、幻影古城通關解鎖。月影貓靈由瓶中微森月影貓靈原卡改編為可玩職業；救援完成即可選擇，職業養成獨立，副本回訪避免出現兩個本人。五職業的備份版本 3，可匯入 v1/v2 且保留舊備份未包含角色。
+
+### Independent rice-adventure trial
+
+Run `npm run build:rice-trial` (Python 3 with Pillow required) to build the public trial, including half-resolution mobile texture atlases. Original art and the normal `npm run build` remain unchanged. The independent trial uses a loading gate, limited concurrent downloads, no full offline precache, and supports `?safe=1` to force the low-memory Canvas path. The standard trial selects that path on iPhone/iPad; all animation frame indices and combat geometry remain unchanged.

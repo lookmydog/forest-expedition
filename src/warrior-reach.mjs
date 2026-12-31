@@ -50,7 +50,7 @@ export function warriorAimGeometry(p,rt,point,{chargeTalent=0,rallyTalent=0,coun
  const {kind}=rt.base,r=rt.r,m=rt.m||{},dx=point.x-p.x,dy=point.y-p.y,d=Math.hypot(dx,dy),a=d?Math.atan2(dy,dx):p.facing||0,c=Math.cos(a),s=Math.sin(a),dist=Math.min(d,W.aimCap),{x,y}=p;
  if(kind==='charge'){
   const travel=warriorChargeDistance(dist,(m.charge||0)+chargeTalent),n=Math.max(1,Math.ceil(travel/3));let end=0;
-  for(let i=1;i<=n;i++){const v=travel*i/n,nx=x+c*v,ny=y+s*v;if(nx<38||nx>922||ny<38||ny>602||blocked(nx,ny,14))break;end=v;}
+  for(let i=1;i<=n;i++){const v=travel*i/n,nx=x+c*v,ny=y+s*v;if(nx<38||nx>(p.arenaWidth||960)-38||ny<38||ny>602||blocked(nx,ny,14))break;end=v;}
   return [...(m.pierce&&end>0?[warriorStrip(x,y,a,end+W.pierceFront,W.pierceHalfWidth,W.pierceBack)]:[]),warriorCircle(x+c*end,y+s*end,r)];
  }
  if(kind==='break'){const end=Math.min(W.breakOffset,dist),cx=x+c*end,cy=y+s*end;return visible(x,y,cx,cy)?[warriorCircle(cx,cy,r)]:[];}

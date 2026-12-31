@@ -2,6 +2,7 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 async function walk(base, rel='') { const out=[]; for (const e of await readdir(path.join(base,rel),{withFileTypes:true})) { const n=path.posix.join(rel,e.name); if(e.isDirectory())out.push(...await walk(base,n));else if(n!=='sw.js')out.push(n); }return out.sort();}
+if(process.argv.includes('--rice-trial')){await writeFile('dist/sw.js',`self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('forest-rpg-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim()).then(()=>self.registration.unregister())));`);console.log('Trial: offline precache disabled');process.exit(0);}
 const files=await walk('dist'); const h=createHash('sha256');for(const f of files){h.update(f);h.update(await readFile(path.join('dist',f)));}
 const cache='forest-rpg-'+h.digest('hex').slice(0,12);
 const script=`const CACHE=${JSON.stringify(cache)};const FILES=${JSON.stringify(files.map(f=>'/'+f))};

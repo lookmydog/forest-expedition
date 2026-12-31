@@ -1,3 +1,4 @@
+import {riceRestOption} from './rice-adventure.mjs';
 // A peaceful transition, not a maze. The same coordinates serve the scene,
 // collision map, minimap and both directions of the connected graph.
 export const CORRIDOR_DOORS=Object.freeze({west:{x:340,y:320},east:{x:620,y:320}});
@@ -16,10 +17,12 @@ export function corridorWalls(){
 // is a separate quest prop and is never part of this reward lottery.
 export const corridorReward=roll=>roll<1/3?'chest':roll<2/3?'spring':'ward';
 export function newCorridorRest(reward=corridorReward(Math.random())){
- return {reward,choice:'',hold:0,selected:'',notice:'',receipt:'',options:CORRIDOR_OPTIONS.filter(o=>o.id===reward).map(o=>({...o}))};
+ return {reward,choice:'',hold:0,selected:'',notice:'',receipt:'',options:reward==='rice'?[riceRestOption()]:CORRIDOR_OPTIONS.filter(o=>o.id===reward).map(o=>({...o}))};
 }
 export function tickCorridorRest(room,p,dt){
  const r=room.rest;if(!r||r.choice||p.hp<=0)return null;
+ // The food truck is an explicit purchase, never an automatic walk-over charge.
+ if(r.reward==='rice'){r.hold=0;r.selected='';return null;}
  const o=r.options.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<39);
  if(!o){r.hold=0;r.selected='';r.notice='';return null;}
  if(o.id==='spring'&&p.hp>=p.maxHp&&p.mp>=p.maxMp){r.hold=0;r.selected='';r.notice='HP／MP 已滿，可稍後返回補給';return null;}

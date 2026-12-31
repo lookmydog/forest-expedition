@@ -9,8 +9,8 @@ export function rainLanding(p,point,blocked=()=>false){
  for(let i=1;i<=n;i++){const nx=p.x+dx*i/n,ny=p.y+dy*i/n;if(blocked(nx,ny,3))break;x=nx;y=ny;}return {x,y};
 }
 const circle=(x,y,radius)=>({shape:'circle',x,y,radius});
-export function archerProjectileRange(p,angle,range,blocked=()=>false){const n=Math.max(1,Math.ceil(range/4));let l=0;for(let i=1;i<=n;i++){const d=range*i/n,x=p.x+Math.cos(angle)*d,y=p.y+Math.sin(angle)*d;if(x<38||x>922||y<38||y>602||blocked(x,y,4))break;l=d;}return l;}
-export function archerBackPoint(p,angle,d,walls=[]){const q={x:p.x,y:p.y};moveOnFloor(q,-Math.cos(angle)*d,-Math.sin(angle)*d,walls,14);return q;}
+export function archerProjectileRange(p,angle,range,blocked=()=>false){const n=Math.max(1,Math.ceil(range/4));let l=0;for(let i=1;i<=n;i++){const d=range*i/n,x=p.x+Math.cos(angle)*d,y=p.y+Math.sin(angle)*d;if(x<38||x>(p.arenaWidth||960)-38||y<38||y>602||blocked(x,y,4))break;l=d;}return l;}
+export function archerBackPoint(p,angle,d,walls=[]){const q={x:p.x,y:p.y,arenaWidth:p.arenaWidth};moveOnFloor(q,-Math.cos(angle)*d,-Math.sin(angle)*d,walls,14);return {x:q.x,y:q.y};}
 export function archerAimGeometry(p,rt,point,{resolved,valid=true,windTalent=0,briarTalent=0,backTalent=0,arrowCount=3,five=false,blocked=()=>false,backPoint}={}){
  if(!rt?.base||p?.job!=='archer'||!point||!valid)return [];
  const kind=rt.base.kind,m=rt.m||{},dx=point.x-p.x,dy=point.y-p.y,d=Math.hypot(dx,dy),angle=d?Math.atan2(dy,dx):p.facing||0;
