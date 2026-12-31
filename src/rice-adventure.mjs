@@ -4,7 +4,7 @@ import {attackContains} from './attack-geometry.mjs';
 import {hasAnyClear} from './difficulty.mjs';
 export const RICE_QUEST_ID='rice-roll-family';
 export const ADVENTURES=Object.freeze([{id:RICE_QUEST_ID,name:'迷途的飯香',reward:'旅途飯香驛站'}]);
-export const RICE_WIDTH=4800,RICE_REST_WIDTH=960,RICE_REST_CHANCE=.10;
+export const RICE_WIDTH=4800,RICE_REST_WIDTH=960,RICE_REST_CHANCE=.10,RICE_REST_PITY=10;
 export const RICE_VEHICLE_SPEED=92,RICE_VEHICLE_LEASH=250,RICE_REST_POINT=Object.freeze({x:470,y:365});
 export const RICE_PACK_MARKS=Object.freeze([900,1850,2800,3750]);
 export const RICE_FINISH=4650;
@@ -27,9 +27,37 @@ export const riceUnlocked=p=>p?.adventureClears?.[RICE_QUEST_ID]===true;
 export function riceAdventureReason(profiles,trial=false){
  return trial||Object.values(profiles||{}).some(p=>hasAnyClear(p,'forest'))?'':'通關第 1 關「暮色森林」後解鎖';
 }
-export function shouldRiceRest(g,p,reward,random=Math.random){
+// Sparse account-wide ledger, carried by character profiles so existing local
+// saves, checkpoints and backup formats work without a separate storage key.
+export function sanitizeRicePity(value){
+ const rolls=value?.rolls,misses=value?.misses;
+ if(!Number.isSafeInteger(rolls)||rolls<1||!Number.isInteger(misses)||misses<0||misses>=RICE_REST_PITY||misses>rolls)return null;
+ return {rolls,misses};
+}
+export function ricePityFromRoster(profiles){
+ let latest=null;
+ for(const p of Object.values(profiles||{})){
+  const v=sanitizeRicePity(p?.riceRestPity);
+  // A reset is a newer roll, never resurrect the old larger miss counter.
+  if(v&&(!latest||v.rolls>latest.rolls||v.rolls===latest.rolls&&v.misses<latest.misses))latest=v;
+ }
+ return latest;
+}
+export function riceRestEligible(g,p,reward){
  // Only standard healing-pool rooms; no change to treasure or blessing chances.
- return reward==='spring'&&g?.expedition&&!g.party&&!g.training&&!g.endgameMode&&!g.specialQuest&&!g.fenrirBossPreview&&!g.chapter4DevPreview&&!g.iceMobPreview&&riceUnlocked(p?.profile)&&random()<RICE_REST_CHANCE;
+ return !!(reward==='spring'&&g?.expedition&&!g.party&&!g.training&&!g.endgameMode&&!g.specialQuest&&!g.fenrirBossPreview&&!g.chapter4DevPreview&&!g.iceMobPreview&&!g.riceShopPreview&&riceUnlocked(p?.profile));
+}
+export function shouldRiceRest(g,p,reward,random=Math.random){
+ return riceRestEligible(g,p,reward)&&((sanitizeRicePity(p.profile.riceRestPity)?.misses||0)>=RICE_REST_PITY-1||random()<RICE_REST_CHANCE);
+}
+// Called exactly once on first creation of an eligible corridor, not on
+// re-entry, checkpoint restore, meal purchase or clearing the boss.
+export function rollRiceRest(g,p,reward,random=Math.random){
+ if(!riceRestEligible(g,p,reward))return false;
+ const old=sanitizeRicePity(p.profile.riceRestPity)||{rolls:0,misses:0};
+ const found=shouldRiceRest(g,p,reward,random);
+ p.profile.riceRestPity={rolls:Math.min(Number.MAX_SAFE_INTEGER,old.rolls+1),misses:found?0:old.misses+1};
+ return found;
 }
 // The existing traveling merchant uses forge stones. Do not add a second currency.
 export const RICE_MENU=Object.freeze([

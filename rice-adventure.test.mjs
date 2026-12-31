@@ -138,3 +138,65 @@ test('first stage clear unlocks adventure across the roster, not the meal reward
  assert.equal(riceAdventureReason({warrior:fresh},true),'');
  assert(createRiceAdventure('warrior',fresh,'normal',Math.random,{trial:true}).specialQuest);
 });
+
+import {RICE_REST_PITY,rollRiceRest,ricePityFromRoster,sanitizeRicePity} from './src/rice-adventure.mjs';
+import {sanitizeProfile} from './src/engine.mjs';
+import {writeRunCheckpoint,readRunCheckpoint} from './src/run-checkpoint.mjs';
+import {profileKey} from './src/save.mjs';
+
+test('10% early encounter resets pity; ninth miss guarantees the next eligible room without needing a random roll',()=>{
+ const g={expedition:true},p={profile:{...freshProfile(),adventureClears:{[RICE_QUEST_ID]:true}}};
+ for(let i=1;i<RICE_REST_PITY;i++){assert(!rollRiceRest(g,p,'spring',()=>.99));assert.deepEqual(p.profile.riceRestPity,{rolls:i,misses:i});}
+ for(const flags of [{party:true},{training:true},{endgameMode:'rush'},{specialQuest:{}},{fenrirBossPreview:true},{chapter4DevPreview:16},{iceMobPreview:16},{riceShopPreview:true},{expedition:false}]){
+  assert(!rollRiceRest({...g,...flags},p,'spring',()=>{throw Error('ineligible cannot roll');}));
+ }
+ for(const reward of ['chest','ward','rice'])assert(!rollRiceRest(g,p,reward,()=>{throw Error('ineligible cannot roll');}));
+ assert.deepEqual(p.profile.riceRestPity,{rolls:9,misses:9});
+ assert(rollRiceRest(g,p,'spring',()=>{throw Error('guarantee should bypass randomness');}));
+ assert.deepEqual(p.profile.riceRestPity,{rolls:10,misses:0});
+ assert(!rollRiceRest(g,p,'spring',()=>.1));assert(rollRiceRest(g,p,'spring',()=>.099999));
+ assert.deepEqual(p.profile.riceRestPity,{rolls:12,misses:0});
+ const locked={profile:freshProfile()};assert(!rollRiceRest(g,locked,'spring',()=>0));assert(!('riceRestPity' in locked.profile));
+});
+
+function reachPityRest(job,profile,random=.99){
+ const g=createGame('forest',false,true,()=>.25,{advanced:true,difficulty:'normal',graph:true,combatFocus:true}),p=addPlayer(g,'solo',job,profile);
+ const tick=at=>{if(at)Object.assign(p,{x:at.x,y:at.y});setInput(g,p.id,{});update(g);};
+ const clear=()=>{g.enemies.forEach(e=>e.hp=0);tick();assert.equal(g.phase,'passage');};
+ const go=id=>{const gate=g.graph.gates.find(q=>q.to===id);assert(gate);tick(gate);assert.equal(g.graph.current,id);};
+ tick();clear();go('hall');assert.equal(g.room.rest.reward,'chest');go('battle2');clear();
+ const orig=Math.random;try{Math.random=()=>random;go('bossRest');}finally{Math.random=orig;}
+ return {g,p,go,clear};
+}
+test('first-visit pity counts across actual graph entries, different roles, saved reloads and old backup profiles',()=>{
+ let roster={warrior:{...freshProfile(),adventureClears:{[RICE_QUEST_ID]:true},clears:{forest:1}},mage:freshProfile(),archer:freshProfile()};
+ for(let n=1;n<=11;n++){
+  const job=['warrior','mage','archer'][n%3],input=withRosterUnlocks(roster[job],roster),{g,p,go}=reachPityRest(job,input);
+  assert.equal(g.room.rest.reward,n===10?'rice':'spring');
+  assert.deepEqual(p.profile.riceRestPity,{rolls:n,misses:n===10?0:n===11?1:n});
+  const saved=new Map([[profileKey(job),JSON.stringify(roster[job])]]);
+  const storage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)};
+  assert(writeRunCheckpoint(storage,g,'pity-run').ok);
+  const checkpoint=readRunCheckpoint(storage);assert.equal(checkpoint.status,'ready');
+  const restored=restoreRunCheckpoint(checkpoint.record);
+  assert.deepEqual(restored.players[0].profile.riceRestPity,p.profile.riceRestPity);
+  assert.equal(restored.room.rest.reward,g.room.rest.reward);
+  go('battle2');go('bossRest');assert.equal(g.room.rest.reward,n===10?'rice':'spring');assert.equal(p.profile.riceRestPity.rolls,n);
+  roster[job]=p.profile;
+  roster=parseBackup(makeBackup(roster)).profiles;
+  assert.equal(ricePityFromRoster(roster).rolls,n);
+ }
+ assert.deepEqual(ricePityFromRoster(roster),{rolls:11,misses:1});
+ assert.deepEqual(withRosterUnlocks(roster.warrior,roster).riceRestPity,{rolls:11,misses:1});
+});
+test('older backups and checkpoints remain sparse; malformed counters are ignored and a newer reset wins',()=>{
+ assert(!Object.hasOwn(sanitizeProfile(freshProfile(),'mage'),'riceRestPity'));
+ for(const bad of [null,{}, {rolls:0,misses:0},{rolls:1,misses:9},{rolls:100,misses:10},{rolls:NaN,misses:2},{rolls:1.4,misses:1},{rolls:'9',misses:9}]){
+  assert.equal(sanitizeRicePity(bad),null);assert(!Object.hasOwn(sanitizeProfile({...freshProfile(),riceRestPity:bad},'mage'),'riceRestPity'));
+ }
+ const old={...freshProfile(),riceRestPity:{rolls:9,misses:9}},newer={...freshProfile(),riceRestPity:{rolls:10,misses:0}};
+ assert.deepEqual(ricePityFromRoster({old,newer}),{rolls:10,misses:0});
+ const {g,p}=reachPityRest('warrior',freshProfile());
+ assert(!Object.hasOwn(p.profile,'riceRestPity'));const snapshot=restoreRunCheckpoint(parseRunCheckpoint(makeRunCheckpoint(g,p.profile,'old-no-pity')));
+ assert(!Object.hasOwn(snapshot.players[0].profile,'riceRestPity'));
+});

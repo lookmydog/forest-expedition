@@ -1,5 +1,5 @@
 export {purchaseRiceMeal} from './rice-adventure.mjs';
-import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,riceAdventureReason,shouldRiceRest,riceRestDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick,beginRiceWard,endRiceWard} from './rice-adventure.mjs';
+import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,riceAdventureReason,sanitizeRicePity,ricePityFromRoster,rollRiceRest,riceRestDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick,beginRiceWard,endRiceWard} from './rice-adventure.mjs';
 import {CHAPTER_FIVE_STAGES,CHAPTER_FIVE_IDS,chapterFiveStage,C5_BOSS_HP,C5_HP,C5_XP,C5_CARDS,C5_REWARDS,c5Mob,c5ElementFactor} from './chapter-five.mjs';
 import {c5Boss,c5Floor,c5Hidden,c5ArmorHit,c5Defense,c5Damage,chapter5BossTick,c5MobTick} from './chapter-five-boss.mjs';
 import {sanitizeElementRunes,runeCommand,canManageRunes,weaponRune,awardElementRuneClear} from './element-runes.mjs';
@@ -203,7 +203,7 @@ export function reconcileSkillPoints(profile,job){profile.points=skillPointLedge
 export function sanitizeProfile(v,job,{legacyPointLedger=false}={}){
  const p=freshProfile();if(!v||typeof v!=='object')return p;
  p.runeLetters=cleanLetters(v.runeLetters);p.level=clamp(Math.floor(num(v.level)||1),1,MAX_LEVEL);p.xp=clamp(Math.floor(num(v.xp)),0,xpNeed(p.level)-1);p.points=clamp(Math.floor(num(v.points)),0,MAX_LEVEL-1);p.wins=clamp(Math.floor(num(v.wins)),0,999999);p.kills=clamp(Math.floor(num(v.kills)),0,999999);
- p.foxUnlocked=v.foxUnlocked===true;p.catUnlocked=v.catUnlocked===true;p.flowerUnlocked=v.flowerUnlocked===true;p.summonerUnlocked=v.summonerUnlocked===true;p.fenrirUnlocked=v.fenrirUnlocked===true;p.fenrirPactSeen=p.fenrirUnlocked&&v.fenrirPactSeen===true;p.fenrirPactPending=!p.fenrirUnlocked&&v.fenrirPactPending===true;const aq=riceClears(v.adventureClears);if(Object.keys(aq).length)p.adventureClears=aq;
+ p.foxUnlocked=v.foxUnlocked===true;p.catUnlocked=v.catUnlocked===true;p.flowerUnlocked=v.flowerUnlocked===true;p.summonerUnlocked=v.summonerUnlocked===true;p.fenrirUnlocked=v.fenrirUnlocked===true;p.fenrirPactSeen=p.fenrirUnlocked&&v.fenrirPactSeen===true;p.fenrirPactPending=!p.fenrirUnlocked&&v.fenrirPactPending===true;const aq=riceClears(v.adventureClears);if(Object.keys(aq).length)p.adventureClears=aq;const pity=sanitizeRicePity(v.riceRestPity);if(pity)p.riceRestPity=pity;
  p.endgame=sanitizeEndgame(v.endgame);p.specialty=job?specialtyAllowed(p,job,v.specialty)?v.specialty:'none':specIds.includes(v.specialty)&&p.level>=4&&(!Object.values(HIDDEN_SPECIALTIES).some(q=>q.id===v.specialty)||hiddenSpecialtyUnlocked(p))?v.specialty:'none';
  p.materials=clamp(Math.floor(num(v.materials)),0,999999);
  for(const stage of [...stages,FENRIR_STAGE])for(const difficulty of DIFFICULTY_IDS){const key=difficultyKey(stage.id,difficulty);const count=clamp(Math.floor(num(v.clears?.[key])),0,999999);if(count)p.clears[key]=count;const best=num(v.best?.[key]);if(best>0)p.best[key]=clamp(best,1,999999);const rc=num(v.bestRC?.[key]);if(rc>0)p.bestRC[key]=clamp(rc,1,999999)}
@@ -258,7 +258,7 @@ export function catIsUnlocked(profiles){return Object.values(profiles||{}).some(
 // The roster is shared by all five local profiles, while their gear and stages stay separate.
 export function flowerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.flowerUnlocked===true||hasAnyClear(p,'bloom'))}
 export function summonerIsUnlocked(profiles){return Object.values(profiles||{}).some(p=>p?.summonerUnlocked===true||hasAnyClear(p,'rose'))}
-export function withRosterUnlocks(profile,profiles){const all={...profiles,current:profile},aq=adventureRosterFlags(all);return {...profile,...(Object.keys(aq).length?{adventureClears:aq}:{}),runeLetters:cleanLetters(Object.values(all).map(p=>p?.runeLetters||'').join('')),foxUnlocked:foxIsUnlocked(all),catUnlocked:catIsUnlocked(all),flowerUnlocked:flowerIsUnlocked(all),summonerUnlocked:summonerIsUnlocked(all),fenrirUnlocked:fenrirIsUnlocked(all)}}
+export function withRosterUnlocks(profile,profiles){const all={...profiles,current:profile},aq=adventureRosterFlags(all),pity=ricePityFromRoster(all);return {...profile,...(Object.keys(aq).length?{adventureClears:aq}:{}),...(pity?{riceRestPity:pity}:{}),runeLetters:cleanLetters(Object.values(all).map(p=>p?.runeLetters||'').join('')),foxUnlocked:foxIsUnlocked(all),catUnlocked:catIsUnlocked(all),flowerUnlocked:flowerIsUnlocked(all),summonerUnlocked:summonerIsUnlocked(all),fenrirUnlocked:fenrirIsUnlocked(all)}}
 export function stageAvailable(profile,stageId,hard=false,rosterAccess=[]){if(stageId===FENRIR_STAGE.id)return !fenrirStageReason(profile,hard);if(typeof hard==='string'||chapterFiveStage(stageId))return !difficultyReason(profile,stageId,hard,stages,rosterAccess);const i=stages.findIndex(s=>s.id===stageId);if(i<0)return false;return (!i||!!profile.clears?.[stages[i-1].id])&&(!hard||!!profile.clears?.[stageId])}
 export const doorCount=roll=>roll<.60?1:roll<.85?2:3;
 export const createGame=(stageId='forest',hard=false,expedition=false,random=Math.random,options={})=>{
@@ -927,7 +927,7 @@ function finishEndgame(g,p){
 }
 function enterCorridor(g,p,reward,name){
  resetRoom(g,p);g.phase='explore';g.room={type:'corridor',name:name||({forest:'苔門回廊',marsh:'霧沼回廊',ruins:'星石回廊',temple:'月影回廊',shrine:'楓月回廊',volcano:'熔岩回廊',castle:'幻鏡回廊',moonprison:'鎖月回廊',frost:'冰晶回廊',astral:'星冕迴廊',bloom:'花根回廊',...CHAPTER_THREE_CORRIDORS})[g.stage],variant:0,compact:true,rest:newCorridorRest(reward||g.corridorReward||undefined),claimed:false,clock:0};g.rooms.push(g.room.name);g.walls=runRoomWalls(g,0,'corridor');
- if(shouldRiceRest(g,p,g.room.rest.reward)){
+ if(rollRiceRest(g,p,g.room.rest.reward)){
   Object.assign(g.room,{name:'旅途飯香驛站',riceRest:true,compact:false,arenaWidth:RICE_REST_WIDTH,rest:newCorridorRest('rice')});setArenaWidth(g,RICE_REST_WIDTH);g.rooms[g.rooms.length-1]=g.room.name;
  }else if(g.room.rest.reward==='spring'&&g.combatFocus){g.room.rest.options[0].name='回血池';}
  const doors=g.room.riceRest?riceRestDoors(g):CORRIDOR_DOORS;
