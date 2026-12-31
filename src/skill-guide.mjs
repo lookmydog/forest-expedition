@@ -10,6 +10,8 @@ import {evolutions,evolutionOptions,evolutionLevel,evolutionFor,evolutionUnlocke
 import {SUMMONS} from './summoner.mjs';
 import {talentTrees,talentState} from './talents.mjs';
 export const GUIDE_JOBS={fenrir:'芬里爾',warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
+// Keep the public class tabs in progression order; the engine's key order is independent.
+export const guideJobEntries=()=>Object.entries(GUIDE_JOBS).sort(([a],[b])=>Number(a==='fenrir')-Number(b==='fenrir'));
 export const JOB_GUIDES={
  fenrir:"近戰追獵：裂爪造成流血，狼牙命中流血敵人可回血。命中與完美閃避累積獵意，滿100獸化。",
  warrior:'近戰破陣：先破甲再輸出，善用突進與格擋。',
