@@ -9,7 +9,7 @@ export const RICE_PACK_MARKS=Object.freeze([900,1850,2800,3750]);
 export const RICE_FINISH=4650;
 export const RICE_DIALOGUE=Object.freeze({
  request:[['老闆','旅人，能幫個忙嗎？這台胖卡在森林裡拋錨了，附近怪物一直靠近。我得先把車修好，能麻煩你保護我們一下嗎？'],['老闆娘','真的不好意思。等車子修好，我們請你吃飯捲！'],['小女兒','加油！我的飯捲娃娃也會替你加油！'],['玩家','放心修車吧，我會守住這裡。']],
- thanks:[['老闆','多虧你了，我們一家終於能平安離開這片森林。往後你在旅途中看見這輛胖卡，記得來吃份海苔飯捲、喝杯奶綠，補足力氣再出發！'],['老闆娘','這份心意，就當我們一家送給你的旅途祝福。'],['小女兒','下次見！'],['玩家','一路平安，我們旅途中再見。']]
+ thanks:[['老闆','多虧你了，我們一家終於能平安離開這片森林。往後看見這輛胖卡，來挑一份餐點再出發！身上沒帶夠鍛造石也沒關係，那就由我們招待。'],['老闆娘','這份心意，就當我們一家送給你的旅途祝福。'],['小女兒','下次見！'],['玩家','一路平安，我們旅途中再見。']]
 });
 export const riceClears=source=>Object.fromEntries(ADVENTURES.filter(a=>source?.[a.id]===true).map(a=>[a.id,true]));
 export function adventureRosterFlags(profiles){const all={};for(const p of Object.values(profiles||{}))Object.assign(all,riceClears(p?.adventureClears));return all;}
@@ -18,7 +18,32 @@ export function shouldRiceRest(g,p,reward,random=Math.random){
  // Only standard healing-pool rooms; no change to treasure or blessing chances.
  return reward==='spring'&&g?.expedition&&!g.party&&!g.training&&!g.endgameMode&&!g.specialQuest&&!g.fenrirBossPreview&&!g.chapter4DevPreview&&!g.iceMobPreview&&riceUnlocked(p?.profile)&&random()<RICE_REST_CHANCE;
 }
-export const riceRestOption=()=>({id:'rice',...RICE_REST_POINT,name:'飯捲＋奶綠',detail:'HP +60% · MP +50%',color:0xefc973});
+// The existing traveling merchant uses forge stones. Do not add a second currency.
+export const RICE_MENU=Object.freeze([
+ Object.freeze({id:'riceRoll',name:'海苔飯捲',price:12,hp:.60,mp:0,ward:0,asset:'rice-menu-roll.webp',detail:'恢復 60% HP'}),
+ Object.freeze({id:'riceTea',name:'奶綠',price:10,hp:0,mp:.60,ward:0,asset:'rice-menu-tea.webp',detail:'恢復 60% MP'}),
+ Object.freeze({id:'riceSet',name:'飯捲套餐',price:18,hp:.45,mp:.45,ward:0,asset:'rice-menu-set.webp',detail:'恢復 45% HP、45% MP'}),
+ Object.freeze({id:'riceDeluxe',name:'特製飯捲',price:20,hp:.30,mp:0,ward:.10,asset:'rice-menu-deluxe.webp',detail:'恢復 30% HP、下一場承傷 −10%'})
+]);
+export const riceRestOption=()=>({id:'rice',...RICE_REST_POINT,name:'飯香菜單',detail:'四款餐點・每次限一份・缺錢招待',color:0xefc973});
+export const riceRestNear=(g,p)=>!!(g?.room?.riceRest&&g.room.rest?.reward==='rice'&&g.phase==='explore'&&!g.party&&!g.training&&p?.hp>0&&Math.hypot(p.x-RICE_REST_POINT.x,p.y-RICE_REST_POINT.y)<=105);
+export const riceMenuAvailable=(g,p)=>riceRestNear(g,p)&&!g.room.rest.choice;
+// One atomic transaction. Cost and benefits come exclusively from the server-side menu.
+export function purchaseRiceMeal(g,id,mealId){
+ const p=g?.players?.find(a=>a.id===id),meal=RICE_MENU.find(a=>a.id===mealId);
+ if(!meal||!riceMenuAvailable(g,p)||!p.profile)return null;
+ const r=g.room.rest,balance=Math.max(0,Math.floor(Number(p.profile.materials)||0));
+ const free=balance<meal.price,paid=free?0:meal.price,hp0=p.hp,mp0=p.mp;
+ if(paid)p.profile.materials=balance-paid;
+ p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*meal.hp));
+ p.mp=Math.min(p.maxMp,p.mp+Math.ceil(p.maxMp*meal.mp));
+ if(meal.ward)p.riceWardPending=true;
+ r.choice=meal.id;r.hold=0;r.selected='';r.notice='今日售完';r.paid=paid;r.complimentary=free;r.receipt=meal.name+' · '+(free?'老闆招待':'鍛造石 −'+paid)+' · HP +'+Math.ceil(p.hp-hp0)+' · MP +'+Math.ceil(p.mp-mp0)+(meal.ward?' · 下一場承傷 −10%':'');
+ return {meal:meal.id,paid,free,hp:p.hp-hp0,mp:p.mp-mp0,ward:meal.ward,text:r.receipt};
+}
+export function beginRiceWard(p){if(p.riceWardPending)p.riceWardActive=true;else delete p.riceWardActive;delete p.riceWardPending;}
+export function endRiceWard(p){delete p.riceWardActive;}
+
 export const riceRoomDoors=Object.freeze({west:{x:110,y:320},east:{x:RICE_REST_WIDTH-110,y:320}});
 export function setArenaWidth(g,width=960){
  if(width===960)delete g.arenaWidth;else g.arenaWidth=width;

@@ -1,4 +1,5 @@
-import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,shouldRiceRest,riceRoomDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick} from './rice-adventure.mjs';
+export {purchaseRiceMeal} from './rice-adventure.mjs';
+import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,shouldRiceRest,riceRoomDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick,beginRiceWard,endRiceWard} from './rice-adventure.mjs';
 import {CHAPTER_FIVE_STAGES,CHAPTER_FIVE_IDS,chapterFiveStage,C5_BOSS_HP,C5_HP,C5_XP,C5_CARDS,C5_REWARDS,c5Mob,c5ElementFactor} from './chapter-five.mjs';
 import {c5Boss,c5Floor,c5Hidden,c5ArmorHit,c5Defense,c5Damage,chapter5BossTick,c5MobTick} from './chapter-five-boss.mjs';
 import {sanitizeElementRunes,runeCommand,canManageRunes,weaponRune,awardElementRuneClear} from './element-runes.mjs';
@@ -288,10 +289,18 @@ export function createIceMobPreview(stage=16,job='warrior',profile={level:60},ra
  const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;return g;
 }
 export function createRiceAdventure(job='warrior',profile={},tier='normal',random=Math.random){
- tier=difficultyId(tier);
- const g=createGame('forest',tier!=='normal',true,random,{advanced:true,difficulty:tier,combatFocus:true});
+ tier='normal';
+ const g=createGame('forest',false,true,random,{advanced:true,difficulty:tier,combatFocus:true});
  g.combatFocus=true;g.specialQuest=riceQuestState(profile.level,tier);g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.totalWaves=3;
  const p=addPlayer(g,'solo',job,profile);startRiceRoom(g,p,1);return g;
+}
+// Isolated shop demo for the separate preview build. No story or profile rewards.
+export function createRiceShopPreview(job='warrior',profile={},balance=100){
+ const g=createGame('forest',false,true,Math.random,{advanced:true,difficulty:'normal',combatFocus:true});
+ g.riceShopPreview=true;g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.wave=1;g.totalWaves=3;
+ const p=addPlayer(g,'solo',job,{...profile,materials:balance===0?0:100});
+ enterCorridor(g,p,'rice','旅途飯香驛站');Object.assign(g.room,{riceRest:true,compact:false,arenaWidth:RICE_REST_WIDTH});setArenaWidth(g,RICE_REST_WIDTH);
+ g.portal=null;g.portals=[];g.enemies=[];p.x=470;p.y=395;p.hp=Math.max(1,Math.floor(p.maxHp*.2));p.mp=Math.floor(p.maxMp*.1);return g;
 }
 function riceGate(g,p){g.phase='passage';g.projectiles=[];g.hazards=[];p.dodge=null;p.cast=null;p.chargeMotion=null;p.basicCharge=null;inputMap(g).delete(p.id);g.portal=placeNewGate({x:875,y:325,radius:45,kind:'riceNext'},g.players,[],{axis:'fixed'});}
 function startRiceRoom(g,p,n){
@@ -358,7 +367,7 @@ export function setCount(p){return slots.filter(slot=>p.profile.inventory.some(i
 function gearEffects(p){const effects={fierce:0,swift:0,ward:0,focus:0,critical:0,speed:0};for(const slot of slots){const item=p.profile.inventory.find(i=>i.id===p.profile.equipped[slot]);if(item?.affix&&Object.hasOwn(effects,item.affix))effects[item.affix]+=affixAmount(item);
  const key=p.profile.cardSlots?.[slot],c=monsterCards[key],entry=p.profile.cards?.[key];if(item&&c&&entry&&c.slot===slot)effects[c.effect]+=c.value*entry.rank;
  }const count=setCount(p),set=isFenrir(p)?FENRIR_SET:classSets[p.job];for(const [threshold,values] of [[2,set.effects2],[3,set.effects3]])if(count>=threshold)for(const [key,value] of Object.entries(values))effects[key]+=value;for(const [key,mixed] of Object.entries(MIXED_SETS))if(mixedSetCount(p,key)>=2&&!setVariant(p,key))for(const [stat,value] of Object.entries(mixed.effects2))effects[stat]+=value;for(const [k,v] of Object.entries(treasureStats(p)))effects[k]+=v;return effects}
-export function combatBonuses(p){const e=gearEffects(p),boons=p.boons||{};const result={damage:1+e.fierce/100+(boons.damage||0)+kitDamageBonus(p),cooldown:Math.max(.5,1-e.swift/100-(boons.cooldown||0)),defense:Math.max(.35,1-e.ward/100-(boons.defense||0)-Math.max(warriorRallyDefense(p),variantDefense(p))-kitDefense(p)-(p.profile.specialty==='guardian'?.20:p.profile.specialty==='dreamwarden'?.08:p.profile.specialty==='jade_guard'?.12:['moonveil','moonkeeper','thornwarden'].includes(p.profile.specialty)?.10:0)-(talentValue(p,'w_armor')+talentValue(p,'f_ward')+talentValue(p,'c_ward')+talentValue(p,'l_armor')+talentValue(p,'l_harden'))/100)*conditionalDefense(p)*treasureDefense(p)*fenrirModifiers(p,talentValue,evolutionFor(p,3)).defense,regen:e.focus+(boons.regen||0)+talentValue(p,'m_regen')+talentValue(p,'f_regen')+talentValue(p,'c_regen')+talentValue(p,'b_regen')+talentValue(p,'s_regen')+talentValue(p,'fn_regen'),crit:Math.min(.6,e.critical/100+(boons.crit||0)+talentValue(p,'a_crit')/100),speed:Math.max(kitSpeed(p),variantSpeed(p))+(p.profile.specialty==='windstalker'?.10:0)+e.speed/100+(talentValue(p,'w_speed')+talentValue(p,'a_speed')+talentValue(p,'f_speed')+talentValue(p,'c_speed')+talentValue(p,'l_speed')+talentValue(p,'fn_speed')+talentMoveBonus(p))/100};if(balanced(p)){result.damage=1+damageBonus(result.damage-1);result.cooldown=Math.max(1-LIMITS.cooldown,result.cooldown);result.defense=defenseFactor(result.defense);result.regen=Math.min(LIMITS.regen-8,result.regen);result.crit=Math.min(LIMITS.crit,result.crit);result.speed=Math.min(p.gearKit&&variantSpeed(p)>0?.25:.30,result.speed);}return result;}
+export function combatBonuses(p){const e=gearEffects(p),boons=p.boons||{};const result={damage:1+e.fierce/100+(boons.damage||0)+kitDamageBonus(p),cooldown:Math.max(.5,1-e.swift/100-(boons.cooldown||0)),defense:Math.max(.35,1-e.ward/100-(boons.defense||0)-Math.max(warriorRallyDefense(p),variantDefense(p))-kitDefense(p)-(p.profile.specialty==='guardian'?.20:p.profile.specialty==='dreamwarden'?.08:p.profile.specialty==='jade_guard'?.12:['moonveil','moonkeeper','thornwarden'].includes(p.profile.specialty)?.10:0)-(talentValue(p,'w_armor')+talentValue(p,'f_ward')+talentValue(p,'c_ward')+talentValue(p,'l_armor')+talentValue(p,'l_harden'))/100)*conditionalDefense(p)*treasureDefense(p)*fenrirModifiers(p,talentValue,evolutionFor(p,3)).defense*(p.riceWardActive?.90:1),regen:e.focus+(boons.regen||0)+talentValue(p,'m_regen')+talentValue(p,'f_regen')+talentValue(p,'c_regen')+talentValue(p,'b_regen')+talentValue(p,'s_regen')+talentValue(p,'fn_regen'),crit:Math.min(.6,e.critical/100+(boons.crit||0)+talentValue(p,'a_crit')/100),speed:Math.max(kitSpeed(p),variantSpeed(p))+(p.profile.specialty==='windstalker'?.10:0)+e.speed/100+(talentValue(p,'w_speed')+talentValue(p,'a_speed')+talentValue(p,'f_speed')+talentValue(p,'c_speed')+talentValue(p,'l_speed')+talentValue(p,'fn_speed')+talentMoveBonus(p))/100};if(balanced(p)){result.damage=1+damageBonus(result.damage-1);result.cooldown=Math.max(1-LIMITS.cooldown,result.cooldown);result.defense=defenseFactor(result.defense);result.regen=Math.min(LIMITS.regen-8,result.regen);result.crit=Math.min(LIMITS.crit,result.crit);result.speed=Math.min(p.gearKit&&variantSpeed(p)>0?.25:.30,result.speed);}return result;}
 export const effectiveLevel=p=>Math.min(p.profile.level,p.syncCap??60);
 export function equipmentContribution(p,item){
  if(!item)return 0;const [hp,mp,,,atk]=settings[p.job];if(!balanced(p))return item.power*(item.slot==='armor'?3:item.slot==='accessory'?2:1);
@@ -501,7 +510,7 @@ export function setInput(g,id,v){if(!g.players.some(p=>p.id===id&&!p.disconnecte
  }
  m.set(id,{dx,dy,aimX:num(v.aimX),aimY:num(v.aimY),actions:old.actions})}
 function spawn(g,variant='normal'){
- g.projectiles=[];for(const p of g.players){clearCombatDepth(p);kitReset(p);p.gearRally=null;p.warriorRally=null;p.warriorCounterUntil=0;p.warriorRallyComboUntil=0;p.chargeMotion=null;p.cast=null;p.pose=null;p.bloomField=null;}
+ g.projectiles=[];for(const p of g.players){beginRiceWard(p);clearCombatDepth(p);kitReset(p);p.gearRally=null;p.warriorRally=null;p.warriorCounterUntil=0;p.warriorRallyComboUntil=0;p.chargeMotion=null;p.cast=null;p.pose=null;p.bloomField=null;}
  g.room=g.expedition?{type:variant,name:variant==='elite'?'菁英守衛廳':variant==='curse'?'詛咒首領殿':g.wave===g.totalWaves-1?'首領殿':'魔物廳',variant:Math.floor(Math.random()*3)}:null;g.portals=[];g.portal=null;g.chest=null;
  g.wave++;if(g.graph&&!g.detour&&g.room)g.room.name=g.graph.nodes[g.graph.current].name;if(g.expedition){g.room.openArena=true;g.walls=runRoomWalls(g,g.room.variant,variant);}const stage=stages.find(s=>s.id===g.stage)||stages[0],idx=stages.indexOf(stage),kinds=[...(g.wave===g.totalWaves?stage.waves[2]:g.wave<=2?stage.waves[g.wave-1]:g.wave===3?[stage.waves[1][0],stage.waves[0][1],stage.waves[1].at(-1)]:[...stage.waves[0],stage.waves[1][0]])],factor=balanced(g)?(variant==='elite'?1.5:1)*(g.expedition?stageHP(Math.min(18,idx)):1)*difficultyHP(g)*partyHP(g.partySize||g.players.length)*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(g.eventCurse&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1):(variant==='elite'?1.5:1)*(1+Math.max(idx,g.tiered&&g.difficulty==='abyss'?5:g.tiered&&g.difficulty==='nightmare'?3:0)*(g.expedition?.75:.52))*difficultyHP(g)*(g.expedition?1+Math.min(.70,Math.max(0,(g.players[0]?.profile.level||1)-stage.level)*.025):1)*(1+.44*(g.players.length-1))*(g.challenge&&g.wave===g.totalWaves?1.30:1)*(g.eventCurse&&g.wave===g.totalWaves?1.30:1)*(rule(g).hp||1);
  if(variant==='elite')kinds.push(kinds[0]);if(rule(g).extra&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));if(g.expedition&&g.hard&&g.wave!==g.totalWaves)kinds.push(kinds.at(-1));
@@ -736,7 +745,7 @@ function graphExplore(g,p,dt){
 export function selectRoute(g,id,choice){const p=g.players.find(p=>p.id===id),gate=g.portals.find(o=>o.route===choice);return !!(p&&p.hp>0&&gate&&gateCanEnter(gate,g.players)&&Math.hypot(p.x-gate.x,p.y-gate.y)<gate.radius&&enterBranch(g,p,choice));}
 function openPassage(g,kind){
  const player=g.players[0];g.phase='passage';g.choice=null;g.hazards=[];g.projectiles=[];g.terrain=null;g.portals=[];g.portal=null;
- for(const p of g.players){clearCombatDepth(p);p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.foxDodgeOrigin=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.terrainSlow=0;p.wardenBind=0;p.wardenChill=0;p.bloomPollen=0;p.bloomPollenTick=0;inputMap(g).delete(p.id);}
+ for(const p of g.players){endRiceWard(p);clearCombatDepth(p);p.traps=[];p.relicEffects=[];p.talentEffects=[];p.foxOrbs=null;p.foxClone=null;p.moonField=null;p.bloomField=null;p.foxDodgeOrigin=null;p.chargeMotion=null;p.cast=null;p.pose=null;p.terrainSlow=0;p.wardenBind=0;p.wardenChill=0;p.bloomPollen=0;p.bloomPollenTick=0;inputMap(g).delete(p.id);}
  if(g.graph&&!g.detour){graphClear(g);return;}
  if(kind==='next'){
   const count=g.doorCounts[g.wave-1]||1,y=player&&player.y<250?445:145;

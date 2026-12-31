@@ -21,14 +21,16 @@ export function newCorridorRest(reward=corridorReward(Math.random())){
 }
 export function tickCorridorRest(room,p,dt){
  const r=room.rest;if(!r||r.choice||p.hp<=0)return null;
+ // The food truck is an explicit purchase, never an automatic walk-over charge.
+ if(r.reward==='rice'){r.hold=0;r.selected='';return null;}
  const o=r.options.find(q=>Math.hypot(q.x-p.x,q.y-p.y)<39);
  if(!o){r.hold=0;r.selected='';r.notice='';return null;}
- if((o.id==='spring'||o.id==='rice')&&p.hp>=p.maxHp&&p.mp>=p.maxMp){r.hold=0;r.selected='';r.notice='HP／MP 已滿，可稍後返回補給';return null;}
+ if(o.id==='spring'&&p.hp>=p.maxHp&&p.mp>=p.maxMp){r.hold=0;r.selected='';r.notice='HP／MP 已滿，可稍後返回補給';return null;}
  if(r.selected!==o.id){r.selected=o.id;r.hold=0;}
  r.notice='';r.hold+=dt;if(r.hold<CORRIDOR_HOLD)return null;
  r.choice=o.id;r.hold=0;r.selected='';
- if(o.id==='spring'||o.id==='rice'){
-  const hp=p.hp,mp=p.mp;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*(o.id==='rice'?.60:.35)));p.mp=Math.min(p.maxMp,p.mp+Math.ceil(p.maxMp*(o.id==='rice'?.50:.30)));
+ if(o.id==='spring'){
+  const hp=p.hp,mp=p.mp;p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.35));p.mp=Math.min(p.maxMp,p.mp+Math.ceil(p.maxMp*.30));
   r.receipt='HP +'+Math.ceil(p.hp-hp)+' · MP +'+Math.ceil(p.mp-mp);
  }else{p.boons.defense+=.10;r.receipt='本次承傷 −10%';}
  return {...o,text:o.name+' · '+r.receipt};

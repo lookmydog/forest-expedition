@@ -1,5 +1,5 @@
-import {createRiceAdventure,retryRiceAdventure,advanceRiceDialogue} from './engine.mjs';
-import {riceTask,riceUnlocked,RICE_DIALOGUE,RICE_QUEST_ID} from './rice-adventure.mjs';
+import {createRiceAdventure,retryRiceAdventure,advanceRiceDialogue,purchaseRiceMeal,createRiceShopPreview} from './engine.mjs';
+import {riceTask,riceUnlocked,RICE_DIALOGUE,RICE_QUEST_ID,RICE_MENU,riceMenuAvailable} from './rice-adventure.mjs';
 import {RiceAdventureArt,loadRiceAdventureArt} from './rice-adventure-view';
 import {Chapter5Art} from './chapter-five-view';
 import {CHAPTER_FIVE_IDS,chapterFiveStage,c5Mob,C5_ELEMENTS} from './chapter-five.mjs';
@@ -188,7 +188,7 @@ function explicitAimPoint(self:any,kind:string,point?:Point){
  return snapRitualAim(state.enemies,self,state.walls||[],point);
 }
 const portrait=()=>matchMedia('(orientation:portrait) and (max-width:650px)').matches;
-function stageInfo(){if(state?.specialQuest)return {id:RICE_QUEST_ID,name:'迷途的飯香',boss:'',theme:'forest'};if(state?.iceMobPreview)return {id:'iceTest'+state.iceMobPreview,name:state.iceMobPreview+'. '+iceMobGroup(state.iceMobPreview).name+'・小怪測試',boss:'',theme:'frost'};if(state?.fenrirBossPreview)return {id:'fenrir20',name:isFenrirOfficial(state)?'20. 孤狼雪境':'20. 孤狼雪境・試玩',boss:'孤狼・芬里爾',theme:'frost'};return stages.find(s=>s.id===(state?.stage||stageId))||stages[0]}
+function stageInfo(){if(state?.riceShopPreview)return {id:'rice-shop-demo',name:'旅途飯香驛站・試玩',boss:'',theme:'forest'};if(state?.specialQuest)return {id:RICE_QUEST_ID,name:'迷途的飯香',boss:'',theme:'forest'};if(state?.iceMobPreview)return {id:'iceTest'+state.iceMobPreview,name:state.iceMobPreview+'. '+iceMobGroup(state.iceMobPreview).name+'・小怪測試',boss:'',theme:'frost'};if(state?.fenrirBossPreview)return {id:'fenrir20',name:isFenrirOfficial(state)?'20. 孤狼雪境':'20. 孤狼雪境・試玩',boss:'孤狼・芬里爾',theme:'frost'};return stages.find(s=>s.id===(state?.stage||stageId))||stages[0]}
 
 let basicPress:string|null=null,basicEvents:string[]=[];
 const chargeEnabled=()=>controlPrefs.warriorHold==='charge'&&basicChargeJob(state?.players?.find((p:any)=>p.id===id)?.job);
@@ -273,7 +273,7 @@ function rememberSummoner(){const f=readProfile('summoner');if(f.summonerUnlocke
 function rememberFlower(){const f=readProfile('flower');if(f.flowerUnlocked)return;f.flowerUnlocked=true;try{localStorage.setItem(profileKey('flower'),JSON.stringify(f));delete volatileProfiles.flower;}catch{volatileProfiles.flower=f;}}
 function rememberCat(){const f=readProfile('cat');if(f.catUnlocked)return;f.catUnlocked=true;try{localStorage.setItem(profileKey('cat'),JSON.stringify(f));delete volatileProfiles.cat;}catch{volatileProfiles.cat=f;}}
 function rememberFox(){const f=readProfile('fox');if(f.foxUnlocked)return;f.foxUnlocked=true;try{localStorage.setItem(profileKey('fox'),JSON.stringify(f));delete volatileProfiles.fox;}catch{volatileProfiles.fox=f;}}
-function saveProfile(p:any,forceCheckpoint=false){if(state?.fenrirBossPreview&&!isFenrirOfficial(state)||state?.iceMobPreview||state?.chapter4DevPreview)return;if(state?.training){if(state.training.runeTrial)return;lastTrainingBest=trainingBestRecorder.sample(state,forceCheckpoint||state.phase==='won'||state.phase==='lost');return;}if(!['solo','camp'].includes(mode)||!p?.profile)return;if(!checkpointBeforeProfile(p,forceCheckpoint))return;const raw=JSON.stringify(p.profile);if(raw!==lastSaved){if(p.profile.foxUnlocked&&p.job!=='fox')rememberFox();if(p.profile.catUnlocked&&p.job!=='cat')rememberCat();if(p.profile.flowerUnlocked&&p.job!=='flower')rememberFlower();if(p.profile.summonerUnlocked&&p.job!=='summoner')rememberSummoner();try{localStorage.setItem(profileKey(p.job),raw);delete volatileProfiles[p.job];lastSaved=raw;if(checkpointOK||mode==='camp'){show('saveWarn',false);setText('saveWarn','⚠ 儲存失敗，請匯出備份');}}catch{volatileProfiles[p.job]=JSON.parse(raw);lastSaved=raw;show('saveWarn',true);notice('無法保存：請先使用備份匯出目前進度。');}}}
+function saveProfile(p:any,forceCheckpoint=false){if(state?.fenrirBossPreview&&!isFenrirOfficial(state)||state?.iceMobPreview||state?.chapter4DevPreview||state?.riceShopPreview)return;if(state?.training){if(state.training.runeTrial)return;lastTrainingBest=trainingBestRecorder.sample(state,forceCheckpoint||state.phase==='won'||state.phase==='lost');return;}if(!['solo','camp'].includes(mode)||!p?.profile)return;if(!checkpointBeforeProfile(p,forceCheckpoint))return;const raw=JSON.stringify(p.profile);if(raw!==lastSaved){if(p.profile.foxUnlocked&&p.job!=='fox')rememberFox();if(p.profile.catUnlocked&&p.job!=='cat')rememberCat();if(p.profile.flowerUnlocked&&p.job!=='flower')rememberFlower();if(p.profile.summonerUnlocked&&p.job!=='summoner')rememberSummoner();try{localStorage.setItem(profileKey(p.job),raw);delete volatileProfiles[p.job];lastSaved=raw;if(checkpointOK||mode==='camp'){show('saveWarn',false);setText('saveWarn','⚠ 儲存失敗，請匯出備份');}}catch{volatileProfiles[p.job]=JSON.parse(raw);lastSaved=raw;show('saveWarn',true);notice('無法保存：請先使用備份匯出目前進度。');}}}
 function specName(p:any){return allSpecialties(p.job).find((s:any)=>s.id===p.profile.specialty)?.name||jobs[p.job]?.name||'冒險者'}
 let lastJobGroupSelection='';
 function syncJobGroups(unlockedCount:number){
@@ -616,17 +616,25 @@ $('openSettings').onclick=openSettings;$('battleSettings').onclick=openSettings;
 function notice(t:string){$('notice').textContent=t;}
 let previousTrainingSelection:{job:string,stage:string}|null=null;
 function start(next:string,prepare=true,resuming=false){
- mode=next;riceDialogueKey='';show('riceDialogue',false);reportSignature='';autoLastSentAt=-Infinity;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; movementHeading={x:0,y:-1};stopMovement();inputRoom=null;target=null;
+ mode=next;riceDialogueKey='';closeRiceMenu();show('riceDialogue',false);reportSignature='';autoLastSentAt=-Infinity;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; movementHeading={x:0,y:-1};stopMovement();inputRoom=null;target=null;
  controls();lastSaved='';show('loadout',false);show('characterStatsPanel',false);show('settingsPanel',false);show('audioBtn',true);show('gear',true);
  show('menu',false); show('result',false);show('chooseFox',false);show('foxPact',false);show('chooseCat',false);show('catPact',false);show('chooseFlower',false);show('flowerPact',false);show('chooseSummoner',false);show('summonerPact',false); show('hud',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.add('hudActive');$('stage').dataset.hudMode=state?.training?'training':next==='multi'||state?.fenrirBossPreview&&state?.party?'party':'solo'; show('touch',true); show('leave',true);
- $('modeLabel').textContent=state?.specialQuest?'旅途奇遇・'+difficultyInfo(state.difficulty).name:state?.iceMobPreview?'第四章小怪測試':state?.fenrirBossPreview?(isFenrirOfficial(state)?'第20關・單人正式 '+difficultyInfo(state.difficulty).name:state.party?'第20關・AI 組隊試玩':'第20關・試玩'):state?.training?'實戰訓練場':next==='solo'?'單人冒險':'區網合作';show('trainingStats',!!state?.training);show('gear',!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview);show('resultGear',!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview);setText('leave',next==='solo'&&!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview?'暫存返回':'離開');if(next==='solo'&&!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview)beginCheckpoint(resuming);
+ $('modeLabel').textContent=state?.riceShopPreview?'飯香驛站・餐點試玩':state?.specialQuest?'旅途奇遇':state?.iceMobPreview?'第四章小怪測試':state?.fenrirBossPreview?(isFenrirOfficial(state)?'第20關・單人正式 '+difficultyInfo(state.difficulty).name:state.party?'第20關・AI 組隊試玩':'第20關・試玩'):state?.training?'實戰訓練場':next==='solo'?'單人冒險':'區網合作';show('trainingStats',!!state?.training);show('gear',!state?.riceShopPreview&&!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview);show('resultGear',!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview);setText('leave',next==='solo'&&!state?.riceShopPreview&&!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview?'暫存返回':'離開');if(next==='solo'&&!state?.training&&(!state?.fenrirBossPreview||isFenrirOfficial(state))&&!state?.iceMobPreview)beginCheckpoint(resuming);
 }
 function openRiceAdventure(){
  if(hasSuspendedRun()){refreshResume();notice('有一場暫存遠征，請先繼續或確認放棄。');return;}
  if(isSuspendedJob(job)||job==='fenrir'&&!unlockedFenrir()||job==='summoner'&&!unlockedSummoner()||job==='flower'&&!unlockedFlower()||job==='cat'&&!unlockedCat()||job==='fox'&&!unlockedFox()){notice('請先選擇已解鎖的角色。');return;}
- const roster=readRoster(),p=withRosterUnlocks(roster[job],roster);id='solo';state=createRiceAdventure(job,p,$<HTMLSelectElement>('riceDifficulty').value);start('solo',true);
+ const roster=readRoster(),p=withRosterUnlocks(roster[job],roster);id='solo';state=createRiceAdventure(job,p);start('solo',true);
 }
 $('riceStart').onclick=openRiceAdventure;
+if(import.meta.env.MODE==='rice-trial'){
+ const area=document.createElement('div');area.className='riceMenuDemo';
+ const label=document.createElement('b');label.textContent='獨立試玩・直接測試菜單（不影響存檔）';area.append(label);
+ for(const balance of [100,0]){
+  const b=document.createElement('button');b.type='button';b.textContent=balance?'測試正常購買 · 100 鍛造石':'測試老闆請客 · 0 鍛造石';
+  b.onclick=()=>{if(hasSuspendedRun()){notice('請先完成或放棄暫存遠征再試玩。');return;}runOwner='';checkpointConflict=false;id='solo';const current=readProfile(job);state=createRiceShopPreview(job,current,balance);start('solo',false);};area.append(b);
+ }$('riceStart').insertAdjacentElement('afterend',area);
+}
 let riceDialogueKey='';
 function syncRiceDialogue(){
  const q=state?.specialQuest?.dialogue,showing=!!q;show('riceDialogue',showing);if(!q){riceDialogueKey='';return;}
@@ -636,6 +644,39 @@ function syncRiceDialogue(){
  setText('riceDialogueNext',q.index===RICE_DIALOGUE[q.kind].length-1?(q.kind==='request'?'答應協助':'完成奇遇'):'繼續');
 }
 $('riceDialogueNext').onclick=()=>{if(advanceRiceDialogue(state,id)){riceDialogueKey='';syncRiceDialogue();saveProfile(state.players[0],true);}};
+let riceMenuSelection='';
+function closeRiceMenu(){show('riceMenu',false);show('riceMenuOpen',false);riceMenuSelection='';}
+function renderRiceMenu(){
+ const p=state?.players.find((a:any)=>a.id===id);if(!riceMenuAvailable(state,p)){closeRiceMenu();return;}
+ const balance=Math.max(0,p.profile.materials||0);
+ setText('riceMenuBalance','鍛造石 '+balance+'　·　HP '+Math.ceil(p.hp)+'/'+p.maxHp+'　·　MP '+Math.ceil(p.mp)+'/'+p.maxMp);
+ const items=$('riceMenuItems');items.replaceChildren();
+ for(const meal of RICE_MENU){
+  const btn=document.createElement('button');btn.type='button';btn.className='riceMenuItem';btn.setAttribute('aria-pressed',String(riceMenuSelection===meal.id));
+  const img=document.createElement('img');img.src='/art/battle/'+meal.asset;img.alt=meal.name;
+  const name=document.createElement('b');name.textContent=meal.name;
+  const benefit=document.createElement('small');benefit.textContent=meal.detail;
+  const price=document.createElement('span');price.className='riceMenuPrice';price.textContent=balance<meal.price?'老闆招待（原價 '+meal.price+'）':meal.price+' 鍛造石';
+  btn.append(img,name,benefit,price);btn.onclick=()=>{riceMenuSelection=meal.id;renderRiceMenu();};items.append(btn);
+ }
+ const meal=RICE_MENU.find((m:any)=>m.id===riceMenuSelection);
+ setText('riceMenuConfirmText',meal?(balance<meal.price?'老闆：今天我請客！':'支付 '+meal.price+' 鍛造石')+' · 選定 '+meal.name+'，完成後今日售完':'選擇一份餐點');
+ $<HTMLButtonElement>('riceMenuBuy').disabled=!meal;
+ setText('riceMenuBuy',meal?balance<meal.price?'接受招待':'確認購買':'確認選購');
+}
+function syncRiceMenu(p:any){
+ const available=mode==='solo'&&riceMenuAvailable(state,p)&&!checkpointConflict;
+ if(!available){if(!$('riceMenu').hidden)closeRiceMenu();show('riceMenuOpen',false);return;}
+ show('riceMenuOpen',$('riceMenu').hidden&&$('loadout').hidden&&$('hudDetails').hidden&&$('settingsPanel').hidden&&$('riceDialogue').hidden&&$('characterStatsPanel').hidden);
+}
+$('riceMenuOpen').onclick=()=>{const p=state?.players.find((a:any)=>a.id===id);if(!riceMenuAvailable(state,p)||checkpointConflict)return;stopMovement();clearPlayerInput(state,id);riceMenuSelection='';show('riceMenu',true);show('riceMenuOpen',false);renderRiceMenu();};
+$('riceMenuClose').onclick=()=>{closeRiceMenu();stopMovement();};
+$('riceMenuBuy').onclick=()=>{
+ const p=state?.players.find((a:any)=>a.id===id);if(!riceMenuSelection||checkpointConflict||!riceMenuAvailable(state,p)||!checkpointBeforeProfile(p,true))return;
+ const r=purchaseRiceMeal(state,id,riceMenuSelection);if(!r)return;
+ state.fx.push({kind:'blessing',x:p.x,y:p.y,radius:32,owner:p.id,ttl:1.5,text:r.free?'老闆請客！':r.text});
+ closeRiceMenu();stopMovement();saveProfile(p,true);
+};
 function solo(prepare=true){if(isSuspendedJob(job)){notice('該角色暫停開放，請選擇其他角色。');return;}if(hasSuspendedRun()){refreshResume();notice('有一場暫存遠征，請先繼續或確認放棄。');return;}if(job==='fenrir'&&!unlockedFenrir()){notice('需先完成第四章並擊敗芬里爾。');return;}if(job==='summoner'&&!unlockedSummoner()){notice('需先通關第15關黑薔薇王座。');return;}if(job==='flower'&&!unlockedFlower()){notice('需先通關森羅花境。');return;}if(job==='cat'&&!unlockedCat()){notice('需先通關鎖月幽牢。');return;}if(job==='fox'&&!unlockedFox()){notice('需先擊敗狐火神社的九尾狐。');return;}const roster=readRoster(),p=withRosterUnlocks(roster[job],roster),access=currentRosterAccess(roster);if(runMode==='story'&&!stageAvailable(p,stageId,difficulty,access)){notice(difficultyReason(p,stageId,difficulty,stages,access));return;}if(runMode!=='story'&&!endgameAvailable(p,runMode)){notice(endgameLockHint(runMode));return;}id='solo';state=createGame(runMode==='story'?stageId:'forest',runMode==='story'&&difficulty!=='normal',true,Math.random,{advanced:true,variation:true,mode:runMode,difficulty,graph:runMode==='story',combatFocus:runMode==='story',rosterAccess:access});addPlayer(state,id,job,p);start('solo',prepare);}
 function openTraining(restart=false){
  if(restart&&state?.training)saveProfile(state.players[0],true);
@@ -648,7 +689,7 @@ function openTraining(restart=false){
 }
 $('trainingJob').addEventListener('change',refreshTrainingBestSetup);$('trainingScenario').addEventListener('change',refreshTrainingBestSetup);$('trainingElementRune').addEventListener('change',refreshTrainingBestSetup);$('trainingStart').onclick=()=>openTraining();$('trainingReset').onclick=()=>{if(state?.training)openTraining(true)};
 function leave(reason=''){document.getElementById('fenrirBossDialogue')?.remove();
- selectedSetupView=state?.specialQuest?'adventures':state?.training?'modes':'route';show('riceDialogue',false);riceDialogueKey='';if(state?.fenrirBossPreview||state?.iceMobPreview)openChapter='chapter-4';
+ selectedSetupView=state?.specialQuest||state?.riceShopPreview?'adventures':state?.training?'modes':'route';closeRiceMenu();show('riceDialogue',false);riceDialogueKey='';if(state?.fenrirBossPreview||state?.iceMobPreview)openChapter='chapter-4';
  if(state?.training&&previousTrainingSelection){job=previousTrainingSelection.job;stageId=previousTrainingSelection.stage;previousTrainingSelection=null;show('trainingStats',false);show('resultGear',true);}
  skillGuide.close();
  saveProfile(state?.players.find((p:any)=>p.id===id),true);audioScene(false,stageId);audioReset();audioDirector.reset();show('miniMap',false);show('doorLegend',false);const old=ws;if(mode==='multi'&&old?.readyState===WebSocket.OPEN)send({type:'leaveParty'});lanSession=null;lanConnecting=false;partyInterpolation.clear();ws=null;old?.close();sequence++;mode='';state=null;runOwner='';checkpointConflict=false;stopMovement();
@@ -750,7 +791,7 @@ function drawGraphMap(ctx:CanvasRenderingContext2D,w:number,h:number,compact:boo
  for(const n of model.rooms){const p=coord(n);ctx.fillStyle=!n.visited?'#293633':n.current?'#f3e1a8':n.failed?'#985c60':n.cleared?'#6fa78c':n.type==='boss'?'#b96766':n.type==='event'?'#c59b6d':'#668298';ctx.strokeStyle=n.current?'#fff6d4':n.visited?'#b4cbbb':'#7b847c';ctx.lineWidth=n.current?2:1;ctx.beginPath();ctx.rect(p.x-size/2,p.y-size/2,size,size);ctx.fill();ctx.stroke();const rune=!graph.combatFocus&&n.visited&&(n.id==='battle1'&&n.cleared?graph.runeVault:n.route==='puzzle'?graph.runeEvent:null);if(rune){const rr=compact?3.5:5,xx=p.x+size/2+4,yy=p.y-size/2-3;ctx.strokeStyle=rune.solved?'#a3e1b2':rune.seen&&graph.runeLexicon?'#ffdf92':'#b3a07e';ctx.lineWidth=1.7;ctx.beginPath();ctx.moveTo(xx,yy-rr);ctx.lineTo(xx+rr,yy);ctx.lineTo(xx,yy+rr);ctx.lineTo(xx-rr,yy);ctx.closePath();ctx.stroke();}
  if(state.escort?.target===n.id&&!state.escort.completed){ctx.strokeStyle='#9ce4d2';ctx.lineWidth=2;ctx.strokeRect(p.x-size/2-3,p.y-size/2-3,size+6,size+6);}if(!compact){ctx.fillStyle=n.current?'#fff5d0':n.visited?'#d3e7d5':'#8e9b93';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(n.visited?(n.type==='battle'?'戰'+n.wave:n.type==='boss'?'首領':n.type==='corridor'?'回廊':n.type==='vault'?'密庫':n.id==='objective1'?'任務':n.type==='event'?'奇遇':n.type==='elite'?'菁英':'支線'):'?',p.x,p.y+17);}}
 }
-function corridorHint(state:any){const rest=state.room?.rest;return (state.room.riceRest||state.combatFocus?state.room.name:'休整回廊')+' · '+(rest?.notice||(rest?.choice?rest.receipt+(rest.choice==='chest'?'':' · 已領取'):state.chest&&!state.chest.opened?'靠近領取寶箱':rest?.options?.[0]?'靠近停留 · '+rest.options[0].name:'可直接前往下一房'));}
+function corridorHint(state:any){const rest=state.room?.rest;if(state.room?.riceRest)return '旅途飯香驛站 · '+(rest?.choice?'今日售完 · '+rest.receipt:'靠近胖卡查看菜單 · 每次限一份');return (state.room.riceRest||state.combatFocus?state.room.name:'休整回廊')+' · '+(rest?.notice||(rest?.choice?rest.receipt+(rest.choice==='chest'?'':' · 已領取'):state.chest&&!state.chest.opened?'靠近領取寶箱':rest?.options?.[0]?'靠近停留 · '+rest.options[0].name:'可直接前往下一房'));}
 function graphGates(){return state?.graph&&!state.detour?state.graph.gates||[]:[];}
 function openRuneJournal(){
  stopMovement();
@@ -804,7 +845,7 @@ function resetStick(){joystick.reset();}
 window.addEventListener('pagehide',()=>{stopMovement();saveProfile(state?.players.find((p:any)=>p.id===id),true)});window.addEventListener('orientationchange',stopMovement);
 function canInteract(action:string){
  const p=state?.players.find((p:any)=>p.id===id);
- return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||state.party&&(mode==='multi'||state.fenrirBossPreview))&&$('loadout').hidden&&$('hudDetails').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('routePanel').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&!document.hidden&&
+ return !!(mode&&mode!=='camp'&&p?.hp>0&&!state?.partyLobby&&(action!=='revive'||state.party&&(mode==='multi'||state.fenrirBossPreview))&&$('loadout').hidden&&$('hudDetails').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('routePanel').hidden&&$('riceMenu').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&!document.hidden&&
    (state.phase==='playing'||(['passage','explore'].includes(state.phase)&&['dash','potion'].includes(action)))&&
    !(mode==='solo'&&state.phase==='playing'&&readyUntil>performance.now()));
 }
@@ -843,9 +884,9 @@ $('rescueAction').onclick=()=>{const p=state?.players.find((q:any)=>q.id===id);i
 function feed(t:number,dt:number){
  if (!state||!mode||mode==='camp')return;
  syncRiceDialogue();
- const self=state.players.find((p:any)=>p.id===id);
+ const self=state.players.find((p:any)=>p.id===id);syncRiceMenu(self);
  const roomKey=mode==='solo'?state.room:state.partyKit?state.runId+':'+(state.graph?.current||state.wave)+':'+state.phase:state.wave;if(inputRoom!==roomKey){if(inputRoom!==null){actions.reset();contacts.reset();basicPress=null;basicEvents=[];reflectBufferedInputs();}inputRoom=roomKey;if(self)movementHeading={x:Math.cos(self.facing||0),y:Math.sin(self.facing||0)};aim=null;}
- if(self&&!state.specialQuest?.dialogue&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&$('routePanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
+ if(self&&$('riceMenu').hidden&&!state.specialQuest?.dialogue&&!state.partyLobby&&$('hudDetails').hidden&&$('loadout').hidden&&$('characterStatsPanel').hidden&&$('settingsPanel').hidden&&$('runeJournal').hidden&&$('runeMechanismPanel').hidden&&$('routePanel').hidden&&(state.phase==='playing'||state.phase==='passage'||state.phase==='explore')){const dx=stick.x+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft')),dy=stick.y+Number(keys.has('KeyS')||keys.has('ArrowDown'))-Number(keys.has('KeyW')||keys.has('ArrowUp')),n=Math.max(1,Math.hypot(dx,dy));
  movementHeading=headingVector(dx,dy,movementHeading);
  const directional=controlPrefs.attackMode==='direction';
  if(contacts.aim||actions.hasPriority()||!canInteract('attack')||self.disconnected||self.fenrirFrozen>0||self.amberFrozen>0||self.wardenBind>0)cancelBasicHold();
@@ -871,7 +912,7 @@ function feed(t:number,dt:number){
  }
  reflectBufferedInputs();soundTick();if(t-previousHud<quality.hudMs)return;previousHud=t;show('autoAttackQuick',!!self&&self.hp>0&&state.phase==='playing'&&!state.partyLobby&&readyUntil<=performance.now());show('runeQuick',!state.combatFocus&&(mode==='solo'||state.partyKit)&&(state.phase==='passage'||state.phase==='explore')&&!!(state.graph||state.room?.puzzle));saveProfile(self);if(!$('loadout').hidden)renderLoadout();if(!$('characterStatsPanel').hidden)renderStatsPanel();
  const contract=CONTRACTS[state.variation?.contract],runPerk=RUN_PERKS[state.variation?.perk];setText('wave',String(endgameRounds(state.endgameMode)>0?ENDGAME_MODES[state.endgameMode]+' · '+state.wave+'/'+endgameRounds(state.endgameMode):state.endgameMode==='abyss'?'無盡深淵 · 第 '+state.wave+' 層':stageInfo().name+' · '+difficultyInfo(state.difficulty??state.hard).name+' · '+(state.graph?'已清 '+graphProgress(state.graph):state.wave)+'/'+(state.totalWaves||3))+(contract?' · '+contract.name:''));setText('runContract',contract?'契約：'+contract.name+' · '+contract.desc:'');setText('runPerk',runPerk?'遠征刻印：'+runPerk.name+' · '+runPerk.desc:'');const gate=state.portal;const dir=(o:any)=>o&&self?(Math.abs(o.x-self.x)<55?'':o.x<self.x?'←':'→')+(Math.abs(o.y-self.y)<55?'':o.y<self.y?'↑':'↓'):'';const branches=state.portals||[],room=state.room,exploring=state.phase==='explore';
- renderMinimap(self);show('retreat',mode==='solo'&&canRetreat(state,id));show('dungeonInfo',mode==='solo');setText('dungeonInfo',String(room?'房間 '+state.rooms.length+' · '+room.name:'地城入口'));
+ renderMinimap(self);show('retreat',mode==='solo'&&!state.riceShopPreview&&canRetreat(state,id));show('dungeonInfo',mode==='solo');setText('dungeonInfo',String(room?'房間 '+state.rooms.length+' · '+room.name:'地城入口'));
  setText('task',String(branches.length?'岔路：'+branches.map((b:any)=>dir(b)+dungeonRoutes[b.route].name).join('／'):room?.type==='corridor'?corridorHint(state):gate?'✓ '+(gate.kind==='victory'?'通關出口':gate.kind==='corridor'?'進入回廊':gate.kind==='return'?'返回原路':gate.kind==='endgame'?'下一挑戰':'下一間入口')+' '+dir(gate)+(state.chest&&!state.chest.opened?'（仍可找秘藏）':''):exploring?(room.type==='trap'&&!mechanismReady(room)?'解除封印 '+mechanismSealCount(room)+'/2 '+dir(room.seals.find((s:any)=>!s.lit))+' · 閃避機關':'靠近'+(room.type==='sanctuary'?room.name:'寶箱')+' '+dir(room.object)+(room.type==='trap'?' · 閃避機關':'') ):state.chest&&!state.chest.opened?'秘藏：'+((state.chest.x<480?'西側':'東側')+dir(state.chest))+'，靠近開啟':state.wave===(state.totalWaves||3)?(state.rescue&&!state.rescue.freed?(state.rescue.job==='flower'?'拯救森羅花神的故鄉 · ':'救援月影貓靈 · '):'首領：')+stageInfo().boss:'清除魔物 '+state.enemies.length+' 隻'));
  if(state.discovery){const d=state.discovery,def=discoveries[d.kind];setText('task',d.revealed?'可選奇遇：'+def.name+' '+dir(d)+' · 或繼續前進':def.hint+' · 靠近探查或前往出口');}
  else if(room?.objective){setText('task',objectiveText(state)+(state.phase==='explore'?' · 可返回主線':''));}

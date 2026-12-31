@@ -15,8 +15,8 @@ export function runRice(job,tier,level,build,record=null){
   if(record&&steps%3===0)record(g);
   const tag=q.room+':'+q.status+':'+q.wave+':'+q.pack;if(tag!==last){last=tag;}
  }
- return {job,tier,level,phase:g.phase,seconds:Math.round(steps*.05*10)/10,room:g.specialQuest.room,status:g.specialQuest.status,pack:g.specialQuest.pack,x:Math.round(g.specialQuest.vehicle?.x||0),truck:g.specialQuest.vehicle?Math.round(100*g.specialQuest.vehicle.hp/g.specialQuest.vehicle.maxHp):null,hp:Math.round(100*p.hp/p.maxHp),minHP:Math.round(100*minHP/p.maxHp),unlocked:!!p.profile.adventureClears?.['rice-roll-family']};
+ return {job,tier:g.difficulty,level,phase:g.phase,seconds:Math.round(steps*.05*10)/10,room:g.specialQuest.room,status:g.specialQuest.status,pack:g.specialQuest.pack,x:Math.round(g.specialQuest.vehicle?.x||0),truck:g.specialQuest.vehicle?Math.round(100*g.specialQuest.vehicle.hp/g.specialQuest.vehicle.maxHp):null,hp:Math.round(100*p.hp/p.maxHp),minHP:Math.round(100*minHP/p.maxHp),unlocked:!!p.profile.adventureClears?.['rice-roll-family']};
 }
 if(process.argv[1]?.endsWith('rice-adventure-balance.mjs')){
- for(const level of [1,60])for(const tier of ['normal','hard','nightmare','abyss'])for(const job of JOBS){try{console.log(JSON.stringify(runRice(job,tier,level,level===1?'naked':'regular')))}catch(e){console.log(job,tier,e.stack);process.exit(1);}}
+ for(const level of [1,60])for(const tier of ['normal'])for(const job of JOBS){try{console.log(JSON.stringify(runRice(job,tier,level,level===1?'naked':'regular')))}catch(e){console.log(job,tier,e.stack);process.exit(1);}}
 }

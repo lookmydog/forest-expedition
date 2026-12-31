@@ -6,7 +6,7 @@ export function resultReport({phase,profile,stageName,difficultyName,modeName=''
  const outcome=phase==='won'?'won':phase==='retreated'?'retreated':'lost';
  const symbols={won:'✦',retreated:'◇',lost:'✧'};
  const kicker=training?'TRAINING REPORT':outcome==='won'?'EXPEDITION COMPLETE':outcome==='retreated'?'SAFE RETREAT':'EXPEDITION REPORT';
- if(specialQuest)return {outcome,kicker:outcome==='won'?'ADVENTURE COMPLETE':'ADVENTURE REPORT',badge:symbols[outcome],subtitle:'旅途奇遇 · 迷途的飯香 · '+difficultyName,metrics:[['任務時間',Math.ceil(time)+' 秒'],['護送結果',outcome==='won'?'平安抵達':specialQuest.failure||'未完成'],['胖卡 HP',specialQuest.vehicle?Math.ceil(specialQuest.vehicle.hp)+'/'+specialQuest.vehicle.maxHp:'尚未護送'],['永久獎勵',outcome==='won'?'旅途飯香驛站':'未解鎖本次任務']],notes:outcome==='won'?'一般回血池休息房有 10% 機率遇到飯捲一家，所有角色共用。':'失敗不會解鎖驛站；第三間可從護送起點重試。'};
+ if(specialQuest)return {outcome,kicker:outcome==='won'?'ADVENTURE COMPLETE':'ADVENTURE REPORT',badge:symbols[outcome],subtitle:'旅途奇遇 · 迷途的飯香',metrics:[['任務時間',Math.ceil(time)+' 秒'],['護送結果',outcome==='won'?'平安抵達':specialQuest.failure||'未完成'],['胖卡 HP',specialQuest.vehicle?Math.ceil(specialQuest.vehicle.hp)+'/'+specialQuest.vehicle.maxHp:'尚未護送'],['永久獎勵',outcome==='won'?'旅途飯香驛站':'未解鎖本次任務']],notes:outcome==='won'?'一般回血池休息房有 10% 機率遇到飯捲一家，所有角色共用。':'失敗不會解鎖驛站；第三間可從護送起點重試。'};
  if(mobTrial)return {outcome,kicker:'MOB TRIAL',badge:symbols[outcome],subtitle:stageName,metrics:[
  ['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['測試結果',outcome==='won'?'清除小怪':'測試結束'],['本次經驗','0'],['本次戰利品','無'],['正式通關紀錄','不計入']
  ],notes:'此獨立測試不發放經驗、材料、裝備或正式進度；保留角色與暫存遠征。'};
