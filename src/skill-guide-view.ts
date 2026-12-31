@@ -27,7 +27,7 @@ import {INK_FX_ATLAS,INK_FX_CELL,inkFrame,combatFloat,numberLayout} from './ink-
 import {classHasKit,kitIds,sanitizeKitLoadout,kitStoredLoadout} from './class-kits.mjs';
 import {WARRIOR_IDS,sanitizeWarriorLoadout} from './warrior-kit.mjs';
 import {isSuspendedJob} from './roster-availability.mjs';
-import {GUIDE_JOBS,JOB_GUIDES,guideEntry,skillPreviewArena,fenrirWolfPreview,archerEvolutionPreview,tickSkillPreview,comboPreviews,comboPreviewArena} from './skill-guide.mjs';
+import {GUIDE_JOBS,guideJobEntries,JOB_GUIDES,guideEntry,skillPreviewArena,fenrirWolfPreview,archerEvolutionPreview,tickSkillPreview,comboPreviews,comboPreviewArena} from './skill-guide.mjs';
 import {atlasCellSize,effectArt,effectPose,effectProgress,projectileArt,projectilePose,sustainPose,playerCastPose,lancerFxLayout,flowerFxLayout,persistentFx,playerFxLayout,rainPose,archerFlashPose} from './vfx.mjs';
 import {ActorMotionTracker,paintedActorMotion,motionCell} from './actor-motion.mjs';
 const path='/art/battle/';
@@ -225,7 +225,7 @@ export function createSkillGuide(readProfile:(job:string)=>any,getUnlocked:(job:
   replay();canvas.scrollIntoView({block:'end'});
  }
  function render(){
-  stop();comboId='';evolutionId='';comboDetail=null;comboStatus=null;play.textContent='播放技能演示';const profile=readProfile(job);tabs.replaceChildren(...Object.entries(GUIDE_JOBS).filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;wolfPreview=false;chargePreview=0;render();};return b;}));
+  stop();comboId='';evolutionId='';comboDetail=null;comboStatus=null;play.textContent='播放技能演示';const profile=readProfile(job);tabs.replaceChildren(...guideJobEntries().filter(([k])=>!isSuspendedJob(k)||k===job).map(([k,n])=>{const b=document.createElement('button');b.type='button';b.textContent=n+(getUnlocked(k)?'':' 🔒');b.setAttribute('aria-pressed',String(k===job));b.onclick=()=>{job=k;index=0;wolfPreview=false;chargePreview=0;render();};return b;}));
   $('skillGuidePortrait').className='jobPortrait '+job;$('skillGuideJobTitle').textContent=GUIDE_JOBS[job]+(getUnlocked(job)?'':'（尚未解鎖・可預覽）');$('skillGuideJobDesc').textContent=JOB_GUIDES[job];
   list.replaceChildren(...(classHasKit(job)?[-1,0,1,2,3,4,5,6,7]:[-1,0,1,2,3]).map(i=>{const s=guideEntry(job,i,profile)!,b=document.createElement('button');b.type='button';b.setAttribute('aria-pressed',String(index===i));b.append(text('b',s.name),text('small',i===-1?'Space':classHasKit(job)?(['Q','E','R','F'][sanitizeKitLoadout(kitStoredLoadout(profile,job),profile,job).indexOf(kitIds(job)[i])]||'未配置'):['Q','E','R','F'][i]));b.onclick=()=>{index=i;if(i===3)wolfPreview=false;chargePreview=0;render();};return b;}));
   const s=guideEntry(job,index,profile)!;const hint=panel.querySelector('.skillGuideDemoBar small')!;hint.textContent='Lv.1 基礎技能演示 · '+(s.kind==='lightning'?'已冰凍目標':s.kind==='moonBurst'?'預先疊三層月印':s.kind==='summonResonance'?'預先召喚狼與鳥':s.pet?'首次召喚 → 冷卻完再次指令':s.kind==='warriorRiposte'?'預先取得反擊機會':'獨立模擬');const stats=document.createElement('div');stats.className='guideStats';for(const [label,value] of [['消耗',s.pet?s.cost+'／指令 '+s.pet.commandCost+' MP':s.cost],['冷卻',s.cd],['基礎效果值',s.damage],['持續／機制',s.duration]]){const n=document.createElement('div');n.append(text('small',label),text('b',value));stats.append(n);}
