@@ -1,5 +1,5 @@
 export {purchaseRiceMeal} from './rice-adventure.mjs';
-import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,shouldRiceRest,riceRoomDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick,beginRiceWard,endRiceWard} from './rice-adventure.mjs';
+import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,shouldRiceRest,riceRestDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick,beginRiceWard,endRiceWard} from './rice-adventure.mjs';
 import {CHAPTER_FIVE_STAGES,CHAPTER_FIVE_IDS,chapterFiveStage,C5_BOSS_HP,C5_HP,C5_XP,C5_CARDS,C5_REWARDS,c5Mob,c5ElementFactor} from './chapter-five.mjs';
 import {c5Boss,c5Floor,c5Hidden,c5ArmorHit,c5Defense,c5Damage,chapter5BossTick,c5MobTick} from './chapter-five-boss.mjs';
 import {sanitizeElementRunes,runeCommand,canManageRunes,weaponRune,awardElementRuneClear} from './element-runes.mjs';
@@ -604,7 +604,7 @@ function enterBranch(g,p,choice){
 // Graph gates are never remote-clickable. Only walking to a real gate in a safe
 // room transitions. Saved room objects preserve chest, trap & blessing state.
 function graphDoorPoint(g,door){
- if(g.room?.type==='corridor')return {...(g.room.riceRest?riceRoomDoors:CORRIDOR_DOORS)[door]};
+ if(g.room?.type==='corridor')return {...(g.room.riceRest?riceRestDoors(g):CORRIDOR_DOORS)[door]};
  const point=GRAPH_GATE_POINTS[door]||GRAPH_GATE_POINTS.north;
  return freePosition(point.x,point.y,g.walls,44);
 }
@@ -925,7 +925,7 @@ function enterCorridor(g,p,reward,name){
  if(shouldRiceRest(g,p,g.room.rest.reward)){
   Object.assign(g.room,{name:'旅途飯香驛站',riceRest:true,compact:false,arenaWidth:RICE_REST_WIDTH,rest:newCorridorRest('rice')});setArenaWidth(g,RICE_REST_WIDTH);g.rooms[g.rooms.length-1]=g.room.name;
  }else if(g.room.rest.reward==='spring'&&g.combatFocus){g.room.rest.options[0].name='回血池';}
- const doors=g.room.riceRest?riceRoomDoors:CORRIDOR_DOORS;
+ const doors=g.room.riceRest?riceRestDoors(g):CORRIDOR_DOORS;
  p.x=doors.west.x+100;p.y=doors.west.y;p.facing=0;
  g.chest=g.room.rest.reward==='chest'?{...CORRIDOR_CHEST,opened:false,optional:true}:null;g.portal=placeNewGate({...doors.east,radius:43,kind:'battle'},g.players,g.walls,{axis:'fixed'});
 }

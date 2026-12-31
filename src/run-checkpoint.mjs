@@ -6,7 +6,7 @@ import {sanitizeProfile,stages} from './engine.mjs';
 import {jobs,profileKey} from './save.mjs';
 import {isFenrirOfficial} from './fenrir-stage20.mjs';
 import {DIFFICULTY_IDS} from './difficulty.mjs';
-import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH} from './rice-adventure.mjs';
+import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_LEGACY_REST_WIDTH} from './rice-adventure.mjs';
 export const RUN_CHECKPOINT_KEY='forest-expedition-active-run-v1';
 const VERSION=1,MAX_BYTES=900000,activePhases=new Set(['playing','passage','explore','choice']);
 const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(16).padStart(8,'0')};
@@ -29,7 +29,7 @@ function validate(g){
   if(q.room===3&&(g.arenaWidth!==RICE_WIDTH||p.arenaWidth!==RICE_WIDTH||!obj(v)||!validNum(v.x,165,4650)||!validNum(v.hp,1,v.maxHp)||!validNum(v.maxHp,1,1e8)))return false;
   if(q.room!==3&&(g.arenaWidth||v))return false;
   if(q.dialogue&&(!['request','thanks'].includes(q.dialogue.kind)||!Number.isInteger(q.dialogue.index)||q.dialogue.index<0||q.dialogue.index>3))return false;
- }else if(g.room?.riceRest&&(g.arenaWidth!==RICE_REST_WIDTH||p.arenaWidth!==RICE_REST_WIDTH||g.room.rest?.reward!=='rice'))return false;
+ }else if(g.room?.riceRest&&(![RICE_REST_WIDTH,RICE_LEGACY_REST_WIDTH].includes(g.arenaWidth??960)||(p.arenaWidth??960)!==(g.arenaWidth??960)||g.room.rest?.reward!=='rice'))return false;
  if(g.graph){const m=g.graph;if(!obj(m.nodes)||!Object.hasOwn(m.nodes,m.current)||!obj(m.states)||!Array.isArray(m.edges)||!Array.isArray(m.gates)||!Array.isArray(m.runeObjects)||!obj(m.runeVault)||!m.nodes[m.current].visited)return false;}
  return true;
 }

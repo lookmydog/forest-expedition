@@ -3,7 +3,7 @@ import {growth,STORY_HP,STORY_DAMAGE} from './combat-balance.mjs';
 import {attackContains} from './attack-geometry.mjs';
 export const RICE_QUEST_ID='rice-roll-family';
 export const ADVENTURES=Object.freeze([{id:RICE_QUEST_ID,name:'迷途的飯香',reward:'旅途飯香驛站'}]);
-export const RICE_WIDTH=4800,RICE_REST_WIDTH=1728,RICE_REST_CHANCE=.10;
+export const RICE_WIDTH=4800,RICE_REST_WIDTH=960,RICE_REST_CHANCE=.10;
 export const RICE_VEHICLE_SPEED=92,RICE_VEHICLE_LEASH=250,RICE_REST_POINT=Object.freeze({x:470,y:365});
 export const RICE_PACK_MARKS=Object.freeze([900,1850,2800,3750]);
 export const RICE_FINISH=4650;
@@ -45,6 +45,11 @@ export function beginRiceWard(p){if(p.riceWardPending)p.riceWardActive=true;else
 export function endRiceWard(p){delete p.riceWardActive;}
 
 export const riceRoomDoors=Object.freeze({west:{x:110,y:320},east:{x:RICE_REST_WIDTH-110,y:320}});
+// Existing suspended wide rooms remain valid until the player leaves them.
+export const RICE_LEGACY_REST_WIDTH=1728;
+export function riceRestDoors(g){return g?.room?.arenaWidth===RICE_LEGACY_REST_WIDTH?{west:riceRoomDoors.west,east:{x:RICE_LEGACY_REST_WIDTH-110,y:320}}:riceRoomDoors;}
+export function riceEscortProgress(v){return Math.max(0,Math.min(100,Math.floor(100*(v.x-165)/(RICE_FINISH-165))));}
+export function riceFamilyIdle(role,time){const loop=((time%5600)+5600)%5600;const child=role==='child',t=(loop+(child?1400:0))%5600;const frame=child?(t>=3450&&t<4050?10:t>=1200&&t<1720?9:8):(t>=3250&&t<3900?7:t>=1700&&t<2350?5:4);return {frame,scale:1+Math.sin(t/5600*Math.PI*6)*.018};}
 export function setArenaWidth(g,width=960){
  if(width===960)delete g.arenaWidth;else g.arenaWidth=width;
  for(const p of g.players||[]){for(const o of [p,...(p.summons||[]),p.chargeBat].filter(Boolean)){if(width===960)delete o.arenaWidth;else o.arenaWidth=width;}}
@@ -76,9 +81,9 @@ export function riceTask(g){
  const q=g?.specialQuest;if(!q)return '';
  if(q.room===1)return q.status==='gate'?'前往下一間，調查求救聲':'清除魔物 '+g.enemies.length+' 隻';
  if(q.room===2){if(q.status==='request')return '靠近胖卡與老闆交談';if(q.status==='defend')return '保護修車 · 第 '+q.wave+'/3 波 · 剩餘 '+g.enemies.length+' 隻';return '修理完成 · 一家三口已上車，前往護送入口';}
- if(q.status==='thanks')return '安全抵達 · 聽取老闆的感謝';
+ if(q.status==='thanks'||q.status==='done')return '✓ 護送成功 · 一家三口已安全抵達';
  if(q.status==='failed')return q.failure||'護送失敗';
- const v=q.vehicle,percent=Math.min(100,Math.round((v.x-165)/(RICE_FINISH-165)*100));return '護送胖卡 · '+percent+'%'+(v.blocked?' · 清除附近魔物':v.waiting?' · 等待玩家靠近':'');
+ const v=q.vehicle,percent=riceEscortProgress(v);if(percent===100)return g.enemies.length?'已抵達終點 · 清除剩餘魔物':'已抵達終點 · 請靠近胖卡';return '護送胖卡 · '+percent+'%'+(v.blocked?' · 清除附近魔物':v.waiting?' · 等待玩家靠近':v.x>=RICE_FINISH-350?' · 終點就在前方':'');
 }
 // Called after the normal player skill/target pipeline and mob deaths.
 export function tickRiceVehicle(g,p,dt,spawn){
