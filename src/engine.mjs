@@ -1,5 +1,5 @@
 export {purchaseRiceMeal} from './rice-adventure.mjs';
-import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,shouldRiceRest,riceRestDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick,beginRiceWard,endRiceWard} from './rice-adventure.mjs';
+import {RICE_QUEST_ID,RICE_WIDTH,RICE_REST_WIDTH,RICE_DIALOGUE,riceClears,adventureRosterFlags,riceAdventureReason,shouldRiceRest,riceRestDoors,setArenaWidth,riceQuestState,riceRoom,riceMobs,makeRiceVehicle,riceVehicle,tickRiceVehicle,riceVehicleDamage,riceMobTick,beginRiceWard,endRiceWard} from './rice-adventure.mjs';
 import {CHAPTER_FIVE_STAGES,CHAPTER_FIVE_IDS,chapterFiveStage,C5_BOSS_HP,C5_HP,C5_XP,C5_CARDS,C5_REWARDS,c5Mob,c5ElementFactor} from './chapter-five.mjs';
 import {c5Boss,c5Floor,c5Hidden,c5ArmorHit,c5Defense,c5Damage,chapter5BossTick,c5MobTick} from './chapter-five-boss.mjs';
 import {sanitizeElementRunes,runeCommand,canManageRunes,weaponRune,awardElementRuneClear} from './element-runes.mjs';
@@ -288,8 +288,13 @@ export function createIceMobPreview(stage=16,job='warrior',profile={level:60},ra
  g.iceMobPreview=group.stage;g.combatFocus=true;g.wave=g.totalWaves=1;g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.terrain=null;g.walls=[];g.room={type:'normal',name:group.name,variant:0,openArena:true};g.rooms=[group.name];g.enemies=iceMobActors(group.stage);g.hostId='solo';
  const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;return g;
 }
-export function createRiceAdventure(job='warrior',profile={},tier='normal',random=Math.random){
- tier='normal';
+export function createRiceAdventure(job='warrior',profile={},tier='normal',random=Math.random,options={}){
+ const reason=riceAdventureReason({...options.roster,current:profile},options.trial===true);
+ if(reason)throw Error(reason);
+ return newRiceAdventure(job,profile,random);
+}
+function newRiceAdventure(job,profile,random=Math.random){
+ const tier='normal';
  const g=createGame('forest',false,true,random,{advanced:true,difficulty:tier,combatFocus:true});
  g.combatFocus=true;g.specialQuest=riceQuestState(profile.level,tier);g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.totalWaves=3;
  const p=addPlayer(g,'solo',job,profile);startRiceRoom(g,p,1);return g;
@@ -312,7 +317,7 @@ function startRiceRoom(g,p,n){
 }
 export function retryRiceAdventure(g){
  const p=g?.players?.[0],q=g?.specialQuest;if(!p||!q||!['lost','won','retreated'].includes(g.phase))return null;
- const fresh=createRiceAdventure(p.job,p.profile,q.difficulty);
+ const fresh=newRiceAdventure(p.job,p.profile);
  if(g.phase==='lost'&&q.room===3&&q.entry){
   const p2=fresh.players[0];fresh.specialQuest.entry={...q.entry};p2.hp=Math.min(p2.maxHp,Math.max(1,q.entry.hp));p2.mp=Math.min(p2.maxMp,q.entry.mp);p2.potions=q.entry.potions;
   startRiceRoom(fresh,p2,3);

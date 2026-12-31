@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRiceAdventure,advanceRiceDialogue,retryRiceAdventure,step,setInput,freshProfile,withRosterUnlocks,createGame,addPlayer,combatBonuses,purchaseRiceMeal,createRiceShopPreview} from './src/engine.mjs';
-import {RICE_QUEST_ID,shouldRiceRest,riceUnlocked,RICE_WIDTH,RICE_FINISH,RICE_PACK_MARKS,riceRoadY,tickRiceVehicle,riceVehicleDamage,RICE_MENU,riceMenuAvailable,beginRiceWard,endRiceWard} from './src/rice-adventure.mjs';
+import {RICE_QUEST_ID,riceAdventureReason,shouldRiceRest,riceUnlocked,RICE_WIDTH,RICE_FINISH,RICE_PACK_MARKS,riceRoadY,tickRiceVehicle,riceVehicleDamage,RICE_MENU,riceMenuAvailable,beginRiceWard,endRiceWard} from './src/rice-adventure.mjs';
 import {newCorridorRest,tickCorridorRest} from './src/corridor-rest.mjs';
 import {makeRunCheckpoint,parseRunCheckpoint,restoreRunCheckpoint} from './src/run-checkpoint.mjs';
 import {makeBackup,parseBackup} from './src/save.mjs';
 import {runRice} from './scripts/rice-adventure-balance.mjs';
 const update=g=>step(g,.05);
 function room3(){
- const g=createRiceAdventure('warrior',freshProfile()),p=g.players[0];
+ const g=createRiceAdventure('warrior',{...freshProfile(),clears:{forest:1}}),p=g.players[0];
  g.enemies.forEach(e=>e.hp=0);update(g);assert.equal(g.phase,'passage');
  p.x=g.portal.x;p.y=g.portal.y;update(g);assert.equal(g.specialQuest.room,2);assert.equal(g.enemies.length,0);
  p.x=480;p.y=355;update(g);assert(g.specialQuest.dialogue);for(let i=0;i<4;i++)assert(advanceRiceDialogue(g,p.id));
@@ -66,7 +66,7 @@ test('menu rejects remote, wrong ID, invalid meal, party, dead and old already c
  p.hp=0;assert.equal(purchaseRiceMeal(g,'solo','riceRoll'),null);p.hp=20;r.choice='rice';assert.equal(purchaseRiceMeal(g,'solo','riceTea'),null);assert.equal(p.profile.materials,100);
 });
 test('new adventures use one normal difficulty regardless of old selector argument; story untouched',()=>{
- for(const tier of ['normal','hard','nightmare','abyss']){const g=createRiceAdventure('warrior',{level:60},tier);assert.equal(g.difficulty,'normal');assert.equal(g.specialQuest.difficulty,'normal');}
+ for(const tier of ['normal','hard','nightmare','abyss']){const g=createRiceAdventure('warrior',{level:60,clears:{forest:1}},tier);assert.equal(g.difficulty,'normal');assert.equal(g.specialQuest.difficulty,'normal');}
  const g=createGame('forest',true,true,()=>.25,{advanced:true,difficulty:'abyss',graph:true,combatFocus:true});assert.equal(g.difficulty,'abyss');
 });
 test('actual engine input clears complete adventure and unlocks reward, without simulated HP edits',()=>{
@@ -116,4 +116,25 @@ test('a legacy or resumed mid-route escort converges gently instead of teleporti
  const restored=snapshot.specialQuest.vehicle;assert.equal(restored.y,320);
  for(let i=0;i<60;i++){const actor=snapshot.players[0];actor.x=restored.x;actor.y=restored.y;const y=restored.y;tickRiceVehicle(snapshot,actor,.05,()=>{});assert(Math.abs(restored.y-y)<=1.4+1e-8);}
  assert(Math.abs(restored.y-riceRoadY(restored.x))<1);
+});
+
+test('first stage clear unlocks adventure across the roster, not the meal reward or shared story clears',()=>{
+ const fresh=freshProfile();
+ assert.match(riceAdventureReason({warrior:fresh}),/第 1 關/);
+ assert.throws(()=>createRiceAdventure('warrior',fresh),/第 1 關/);
+ assert.throws(()=>createRiceAdventure('warrior',{...fresh,wins:5,clears:{marsh:1}}),/第 1 關/);
+ assert.throws(()=>createRiceAdventure('mage',fresh,'normal',Math.random,{roster:{warrior:{...fresh,level:60}}}),/第 1 關/);
+ const g=createGame('forest',false,true,()=>.01,{advanced:true,difficulty:'normal'}),p=addPlayer(g,'solo','warrior',fresh);
+ step(g,.05);assert(riceAdventureReason({warrior:p.profile}));g.wave=g.totalWaves;g.enemies.forEach(e=>e.hp=0);step(g,.05);
+ assert.equal(g.portal.kind,'victory');Object.assign(p,{x:g.portal.x,y:g.portal.y});step(g,.05);assert.equal(g.phase,'won');assert.equal(p.profile.clears.forest,1);
+ const restored=parseBackup(makeBackup({warrior:p.profile,mage:fresh})).profiles;
+ assert.equal(riceAdventureReason(restored),'');assert(!riceUnlocked(restored.warrior));
+ const shared=createRiceAdventure('mage',restored.mage,'normal',Math.random,{roster:restored});
+ assert.equal(shared.specialQuest.status,'fight');assert.equal(shared.players[0].profile.clears.forest,undefined);
+ assert(!riceUnlocked(shared.players[0].profile));
+ // A permitted attempt can retry even if the selected character has no own forest clear.
+ shared.phase='lost';assert(retryRiceAdventure(shared));
+ for(const key of ['forest','forest:hard','forest:nightmare','forest:abyss'])assert.equal(riceAdventureReason({mage:{clears:{[key]:1}}}),'');
+ assert.equal(riceAdventureReason({warrior:fresh},true),'');
+ assert(createRiceAdventure('warrior',fresh,'normal',Math.random,{trial:true}).specialQuest);
 });

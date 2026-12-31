@@ -3,7 +3,7 @@ import {fixture,drive,JOBS} from './balance-harness.mjs';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function go(g,p,x,y){const d=Math.hypot(x-p.x,y-p.y)||1;setInput(g,p.id,{dx:(x-p.x)/d,dy:(y-p.y)/d});}
 export function runRice(job,tier,level,build,record=null){
- const g=createRiceAdventure(job,fixture(job,level,build),tier),p=g.players[0],counts={requests:{},hits:{}};let steps=0;let minHP=p.hp;let last='';
+ const g=createRiceAdventure(job,{...fixture(job,level,build),clears:{forest:1}},tier),p=g.players[0],counts={requests:{},hits:{}};let steps=0;let minHP=p.hp;let last='';
  for(;steps<7200&&!['won','lost'].includes(g.phase);steps++){
   const q=g.specialQuest,v=q.vehicle;
   if(q.dialogue)advanceRiceDialogue(g,p.id);

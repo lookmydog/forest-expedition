@@ -1,6 +1,7 @@
 // Independent special stages: sparse flags preserve legacy profile checksums.
 import {growth,STORY_HP,STORY_DAMAGE} from './combat-balance.mjs';
 import {attackContains} from './attack-geometry.mjs';
+import {hasAnyClear} from './difficulty.mjs';
 export const RICE_QUEST_ID='rice-roll-family';
 export const ADVENTURES=Object.freeze([{id:RICE_QUEST_ID,name:'迷途的飯香',reward:'旅途飯香驛站'}]);
 export const RICE_WIDTH=4800,RICE_REST_WIDTH=960,RICE_REST_CHANCE=.10;
@@ -21,6 +22,11 @@ export const RICE_DIALOGUE=Object.freeze({
 export const riceClears=source=>Object.fromEntries(ADVENTURES.filter(a=>source?.[a.id]===true).map(a=>[a.id,true]));
 export function adventureRosterFlags(profiles){const all={};for(const p of Object.values(profiles||{}))Object.assign(all,riceClears(p?.adventureClears));return all;}
 export const riceUnlocked=p=>p?.adventureClears?.[RICE_QUEST_ID]===true;
+// Access and the permanent meal reward are distinct. Any character's recorded
+// Stage 1 clear opens the adventure for the roster, without copying story clears.
+export function riceAdventureReason(profiles,trial=false){
+ return trial||Object.values(profiles||{}).some(p=>hasAnyClear(p,'forest'))?'':'通關第 1 關「暮色森林」後解鎖';
+}
 export function shouldRiceRest(g,p,reward,random=Math.random){
  // Only standard healing-pool rooms; no change to treasure or blessing chances.
  return reward==='spring'&&g?.expedition&&!g.party&&!g.training&&!g.endgameMode&&!g.specialQuest&&!g.fenrirBossPreview&&!g.chapter4DevPreview&&!g.iceMobPreview&&riceUnlocked(p?.profile)&&random()<RICE_REST_CHANCE;
