@@ -1054,3 +1054,6 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 #riceMenuBuy:disabled{opacity:.5}
 @media(max-width:600px){#riceMenu .riceMenuPanel{padding:11px}.riceMenuItem img{width:75px}.riceMenuItem b{font-size:13px}#riceMenuOpen{bottom:28%;font-size:13px}}
 .riceMenuDemo{display:grid;gap:6px;border:1px dashed #9eab84;border-radius:8px;padding:8px;background:#203e32}.riceMenuDemo b{font-size:12px;color:#f7d58a}.riceMenuDemo button{font-size:12px}
+
+/* Independent rice trial: prevent entry until the arena actually initializes. */
+.trialLoading{position:fixed;inset:0;z-index:10000;background:#172f2aee;color:#ffe1a0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:2rem;text-align:center;font-size:1.1rem}.trialLoading button{padding:.8rem 1.15rem;min-height:44px}

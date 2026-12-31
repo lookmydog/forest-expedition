@@ -83,7 +83,7 @@ test('normal story room chooses unlocked rest once; backtracking and checkpoint 
  tick(g.room.rest.options[0]);const materials=p.profile.materials;const meal=purchaseRiceMeal(g,'solo','riceDeluxe');assert(meal);assert.equal(g.room.rest.choice,'riceDeluxe');assert(p.riceWardPending&&!p.riceWardActive);const hp=p.hp;const remaining=p.profile.materials;assert.equal(remaining,materials-meal.paid);
  const snapshot=restoreRunCheckpoint(parseRunCheckpoint(makeRunCheckpoint(g,p.profile,'rice-rest')));assert.equal(snapshot.room.rest.choice,'riceDeluxe');assert.equal(snapshot.arenaWidth,1728);assert(snapshot.players[0].riceWardPending);assert.equal(purchaseRiceMeal(snapshot,'solo','riceTea'),null);
  go('battle2');assert.equal(g.arenaWidth,undefined);assert(p.riceWardPending&&!p.riceWardActive);go('bossRest');assert.equal(g.room.rest.choice,'riceDeluxe');assert.equal(p.hp,hp);assert.equal(p.profile.materials,remaining);
- const before=combatBonuses(p).defense;go('battle3');assert.equal(g.arenaWidth,undefined);assert(p.riceWardActive&&!p.riceWardPending);assert(Math.abs(combatBonuses(p).defense-before*.9)<.0001);clear();assert(!p.riceWardActive);assert.equal(combatBonuses(p).defense,before);
+ const before=combatBonuses(p).defense;go('battle3');assert.equal(g.arenaWidth,undefined);assert(p.riceWardActive&&!p.riceWardPending);assert(Math.abs(combatBonuses(p).defense-before*.9)<.0001);clear();assert(!p.riceWardActive);/* Boss drops may auto-equip armor; compare the same post-clear loadout. */assert(Math.abs(combatBonuses({...p,riceWardActive:true}).defense-combatBonuses(p).defense*.9)<.0001);
 });
 
 test('isolated shop demo can test both payment and free meal without a checkpoint or modifying supplied profile',()=>{

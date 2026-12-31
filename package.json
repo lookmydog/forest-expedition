@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build && node scripts/offline.mjs",
+    "build:rice-trial": "vite build --mode rice-trial && python3 scripts/rice-trial-mobile.py && node scripts/offline.mjs --rice-trial",
     "build:fenrir-lab": "vite build --mode fenrir-lab && node scripts/offline.mjs",
     "start": "node server.mjs",
     "test": "node --test",
