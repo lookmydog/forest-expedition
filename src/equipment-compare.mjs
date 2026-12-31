@@ -1,3 +1,4 @@
+import {weaponRune,canManageRunes,WEAPON_RUNES} from './element-runes.mjs';
 import {RELIC_VARIANTS,setVariant,SET_VARIANTS} from './gear-variants.mjs';
 // Read-only comparison using the same equip transaction and combat calculations
 // as the game. Never mutate the live profile or persist a simulated loadout.
@@ -32,20 +33,21 @@ function sets(p){
 const changedSets=(a,b)=>a.map((s,i)=>({...s,before:s.count,after:b[i].count,gained:[...(s.count<2&&b[i].count>=2?[s.two]:[]),...(s.three&&s.count<3&&b[i].count>=3?[s.three]:[])],lost:[...(s.count>=2&&b[i].count<2?[s.two]:[]),...(s.three&&s.count>=3&&b[i].count<3?[s.three]:[])]})).filter(s=>s.before!==s.after);
 function itemEffects(item,p){
  if(!item)return [];
- const t=treasureForItem(item),r=RELICS[itemRelic(item,p.job)];
- return [item.affix?affixLabel(item):'',t?t.effect:'',r?(item.variantUnlocked&&item.variantMode&&RELIC_VARIANTS[item.relic]?RELIC_VARIANTS[item.relic].name+'：'+RELIC_VARIANTS[item.relic].description:r.title+'：'+r.desc):''].filter(Boolean);
+ const t=treasureForItem(item),r=RELICS[itemRelic(item,p.job)],rune=WEAPON_RUNES[weaponRune(p.profile,item)];
+ return [item.affix?affixLabel(item):'',t?t.effect:'',r?(item.variantUnlocked&&item.variantMode&&RELIC_VARIANTS[item.relic]?RELIC_VARIANTS[item.relic].name+'：'+RELIC_VARIANTS[item.relic].description:r.title+'：'+r.desc):'',rune?rune.name+'：'+rune.effect:''].filter(Boolean);
 }
 export function compareEquipment(g,p,id){
  if(!p?.profile||!skills[p.job]||!classSets[p.job])return null;
  const item=p.profile.inventory.find(i=>i.id===id);
  if(!item)return null;
  const current=p.profile.inventory.find(i=>i.id===p.profile.equipped[item.slot]);
- const blocked=!!(((item.slot==='weapon'&&(itemRelic(item,p.job)||activeRelic(p)))||treasureForItem(item)||treasureForItem(current))&&!safeRelicEquip(g));
+ const runeLocked=item.slot==='weapon'&&(weaponRune(p.profile,item)||weaponRune(p.profile,current))&&!canManageRunes(g);
+ const blocked=!!runeLocked||!!(((item.slot==='weapon'&&(itemRelic(item,p.job)||activeRelic(p)))||treasureForItem(item)||treasureForItem(current))&&!safeRelicEquip(g));
  // Only the equipped map and the player's cached HP/MP are changed by equip.
  const projected={...p,profile:{...p.profile,equipped:{...p.profile.equipped}}};
  // Allow a hypothetical preview of a relic/treasure even if it cannot be equipped here.
  // The live game still validates the actual equip after explicit confirmation.
- const simulation={...g,players:[projected],camp:true};
+ const simulation={...g,players:[projected],camp:true,...(runeLocked?{wave:0,party:false,partyLobby:true,training:null,fenrirBossPreview:false,iceMobPreview:false,chapter4DevPreview:false}: {})};
  if(!changeLoadout(simulation,projected.id,{type:'equip',item:id}))return null;
  const before=metrics(g,p),after=metrics(g,projected);
  return {item,current,before,after,blocked,equipped:current?.id===id,

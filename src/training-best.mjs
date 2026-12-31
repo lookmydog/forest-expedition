@@ -21,7 +21,7 @@ export function readLegacyTrainingBest(storage,job,scenario){
 }
 export function trainingBestCandidate(g,at=Date.now()){
  const p=g?.players?.[0],scenario=g?.training?.scenario;
- if(!p||g.players.length!==1||g.party||!validCategory(p.job,scenario))return null;
+ if(!p||g.training?.runeTrial||g.players.length!==1||g.party||!validCategory(p.job,scenario))return null;
  const tr=trainingSummary(g);if(!tr||!finite(tr.seconds,.001,1e7)||!finite(tr.totalDamage,1,1e12))return null;
  // A whole moving-enemy or boss encounter is comparable even when cleared in
  // under ten seconds. Stopping early or an opening burst on a dummy is not.
