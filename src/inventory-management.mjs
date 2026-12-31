@@ -1,7 +1,7 @@
 // One source of truth for protected items and the batch quote.
 export const BAG_LIMIT=60;
 export const salvageValue=i=>3+4*i.rarity+5*i.rank;
-export const valuableSalvageItem=i=>!!i&&(i.rarity>=3||i.rank>0||!!i.set||!!i.relic);
+export const valuableSalvageItem=i=>!!i&&(i.rarity>=3||i.rank>0||!!i.set||!!i.relic||!!i.elementRune);
 export function salvageReason(profile,item,batch=false){
  if(!item)return '裝備不存在';
  if(Object.values(profile.equipped||{}).includes(item.id))return '已裝備';

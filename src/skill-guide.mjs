@@ -1,4 +1,4 @@
-import {ELEMENTS,skillElement,basicElement,nativeStatusText} from './native-elements.mjs';
+import {ELEMENTS,skillElement,basicElement,nativeStatusText,effectiveHitElement} from './native-elements.mjs';
 import {fenrirChargeName} from './fenrir-wolf-form.mjs';
 import {SUMMON_COMMAND_COST} from './summoner-command.mjs';
 import {OTHER_COMBO_PREVIEWS,otherComboPreviewArena,tickOtherCombo,matchesComboEffect} from './combo-guide.mjs';
@@ -74,7 +74,7 @@ const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
- if(index===-1){const a=basicAttackInfo(job);return {element:ELEMENTS[basicElement(job)],elementEffect:nativeStatusText(job,'attack'),chargeElements:[1,2].map(t=>({element:ELEMENTS[basicElement(job,t)],effect:nativeStatusText(job,'attack',t)})),name:job==='summoner'?'夢靈彈':job==='mage'?'靈力彈':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
+ if(index===-1){const a=basicAttackInfo(job);return {element:ELEMENTS[basicElement(job)],effectiveElement:ELEMENTS[effectiveHitElement({job,profile},'attack')],elementEffect:nativeStatusText(job,'attack'),chargeElements:[1,2].map(t=>({element:ELEMENTS[basicElement(job,t)],effectiveElement:ELEMENTS[effectiveHitElement({job,profile},'attack',{elementChargeTier:t})],effect:nativeStatusText(job,'attack',t)})),name:job==='summoner'?'夢靈彈':job==='mage'?'靈力彈':'普攻',kind:'attack',icon:'✦',cost:'0 MP',cd:a.cd+' 秒',damage:a.damage+'（每次命中基礎值）',duration:'單次攻擊',description:basics[job],upgrade:'普通攻擊不使用技能強化點數。',range:a.range,level:'—',evolutions:[]};}
  const s=skillCatalog(job)[index],rank=skillUpgradeStats(kitRank(profile,job,index)),evo=evolutionUnlocked(profile,job,index)?evolutionFor({job,profile},index):null,pet=SUMMONS[s.kind];
  let [description,duration]=desc[s.kind]||[s.description,'單次命中或有條件的持續效果'];
  if(s.kind==='dreamDeploy'){description+=' 基礎部署距離 380，守陣半徑 '+(72+8*(rank.level-1)+(evo?.mods?.r||0))+'。';duration='到場後 3 秒（可由天賦延長）';}
@@ -97,7 +97,7 @@ if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.ki
  else if(pet)upgrade='目前 Lv.'+rank.level+'：新召喚傷害 +'+rank.damagePercent+'%、HP +'+round(rank.damagePercent/2)+'%';
  else if(s.kind==='summonResonance')upgrade='目前 Lv.'+rank.level+'：增傷 '+round(s.damage*rank.damageMultiplier)+'%（基礎＋強化）';
  else if(s.heal)upgrade='目前 Lv.'+rank.level+'：'+(s.damage?'傷害與':'')+'治癒量 +'+rank.damagePercent+'%';
- return {element:ELEMENTS[skillElement(job,s.kind)],elementEffect:nativeStatusText(job,s.kind),name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='fenrirTransform'?'100 獵意':s.kind==='foxRelease'?'100 妖力':s.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+' 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval,commandCost:SUMMON_COMMAND_COST[s.kind]}:null,evolutions:(evolutionOptions(job)[index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index),available:evolutionUnlocked(profile,job,index)}))};
+ return {element:ELEMENTS[skillElement(job,s.kind)],effectiveElement:ELEMENTS[effectiveHitElement({job,profile},s.kind)],elementEffect:nativeStatusText(job,s.kind),name:s.name,kind:s.kind,icon:s.icon,cost:s.kind==='fenrirTransform'?'100 獵意':s.kind==='foxRelease'?'100 妖力':s.kind==='foxDouble'?FOX_DOUBLE_POWER_COST+' 妖力':s.cost+' MP',cd:s.cd+' 秒',damage,duration,description,upgrade,range:s.r,level:'Lv.'+rank.level+'/4',pet:pet?{hp:pet.hp,range:pet.range,interval:pet.interval,commandCost:SUMMON_COMMAND_COST[s.kind]}:null,evolutions:(evolutionOptions(job)[index]||[]).map(o=>({...o,active:o.id===evo?.id,unlocks:evolutionLevel(index),available:evolutionUnlocked(profile,job,index)}))};
 }
 // Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
 export function skillPreviewArena(job,index,profile=freshProfile()){

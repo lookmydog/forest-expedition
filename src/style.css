@@ -1025,3 +1025,19 @@ button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visi
 .fenrirDifficultyModes button{min-width:0;padding-inline:3px;white-space:nowrap}
 
 .actions button[data-action="attack"][data-charge-job="fenrir"]{--charge-first:#a7dfff;--charge-second:#f2c78e}
+
+/* Weapon elemental sockets: same camp palette, separate from card/strengthen. */
+.runeUiTabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 0 12px}
+.runeUiTabs button{min-height:42px}.runeUiTabs button[aria-pressed=true]{background:#e3c78e;color:#302b20;border-color:#f6daa2}
+.runeUiPanel{display:grid;gap:9px;margin:10px 0;padding:11px;border:1px solid #627b63;border-radius:9px;background:#192d24;color:#f3e5c6}
+.runeUiPanel b{color:#efd29a}.runeUiPanel label{display:grid;gap:7px;font-size:13px;color:#e8d3a6}.runeUiPanel select{width:100%;min-height:42px;color:#f0e3c8;background:#263b30;border:1px solid #71866e;border-radius:6px;padding:5px}
+.runeUiSlots,.runeUiChoices{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.runeUiSlot{display:grid;gap:5px;min-width:0;border:1px solid #607961;background:#263a30;border-radius:6px;padding:8px}
+.runeUiSlot small,.runeUiChoice small,.runeUiCompare small{font-size:11px;color:#c3cdb4;overflow-wrap:anywhere}
+.runeUiSlot button{min-height:40px}.runeUiChoice{display:flex;align-items:center;text-align:left;gap:7px;padding:8px;min-width:0;min-height:66px;white-space:normal}
+.runeUiChoice[aria-pressed=true]{border:2px solid #e8b86b;background:#44382a}.runeUiChoice img{width:38px;height:43px;flex:none}.runeUiChoice div{display:grid;gap:4px;min-width:0}
+.runeUiCompare{display:grid;grid-template-columns:1fr 20px 1fr;align-items:center;gap:4px;text-align:center}
+.runeUiCompare div{display:grid;gap:5px;border:1px solid #5d765c;border-radius:6px;background:#263d30;padding:8px 2px}.runeUiCompare strong{color:#f4d99e;font-size:18px}.runeUiEffect{color:#f1bd7d;font-size:13px}.runeUiPanel .muted{font-size:12px;line-height:1.55}
+.runeUiLine{display:flex;justify-content:space-between;border-top:1px solid #445b4b;padding:7px 0 0;font-size:13px}.runeUiLine b{color:#bce5af}
+.runeUiConfirm{min-height:48px;width:100%}
+@media(max-width:360px){.runeUiChoice{gap:4px;padding:4px}.runeUiChoice img{width:30px}.runeUiChoice b{font-size:12px}}

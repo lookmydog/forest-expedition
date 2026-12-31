@@ -1,3 +1,4 @@
+import {playerWeaponRune} from './element-runes.mjs';
 // Element identities are separate from the physical/magic damage formula.
 // No equipment, resistance table, elemental reactions or save migration in V1.
 export const ELEMENTS=Object.freeze({none:'無屬性',fire:'火',ice:'冰',lightning:'雷',earth:'地',light:'光',dark:'暗',utility:'功能'});
@@ -21,15 +22,23 @@ export function basicElement(job,tier=0){
  return 'none';
 }
 export const skillElement=(job,kind)=>kind==='attack'?basicElement(job):kind==='foxDouble'?'fire':SKILL_ELEMENTS[kind]||'none';
-export function hitElement(job,kind,source={}){
- if(kind==='attack')return basicElement(job,source.elementChargeTier||0);
- return skillElement(job,kind);
+export function hitElement(job,kind,source={},rune=''){
+ const base=kind==='attack'?basicElement(job,source.elementChargeTier||0):skillElement(job,kind);
+ // Only normal basic attacks and neutral weapon attacks inherit a socket.
+ // Native skills, native charged releases, pet attacks, utility, and derived
+ // procs keep their own identity. Fox's normal basic is the explicit exception.
+ if((rune==='fire'||rune==='earth')&&!source.derived&&kind!=='talent'){
+  if(kind==='attack'&&(!source.elementChargeTier||base==='none'))return rune;
+  if(base==='none'&&kind!=='attack'&&!kind.startsWith('summon'))return rune;
+ }
+ return base;
 }
+export const effectiveHitElement=(p,kind,source={})=>hitElement(p.job,kind,source,playerWeaponRune(p));
 // Existing skills with an intrinsic same-type control or mark do not gain a
 // duplicate elemental status. These keep the original duration and immunity.
 const nativeFire=new Set(['magmaMark','foxTail']);
 const nativeIce=new Set(['ice','iceWall','fenrirTornado','fenrirSweep']);
-const nativeEarth=new Set(['thornVolley','foxBind','vineBolt','bloomField','thornSeed','summonCommandGolem']);
+const nativeEarth=new Set(['thornVolley','foxBind','vineBolt','bloomField','thornSeed','summonCommandGolem','trap','warriorBash','charge','break','moonStep','fenrirPounce']);
 const nativeDark=new Set(['blindMist','foxCharm','foxSoul','moonBlade','moonField','moonBurst','moonReap','dreamBurst']);
 export const ELEMENT_LIMITS=Object.freeze({burnTicks:3,burnInterval:1,burnCooldown:5,burnRatio:.02,burnCap:5,shockDelay:.35,shockCooldown:5,shockRatio:.04,shockCap:6,controlCooldown:4,iceSlow:.55,earthStagger:.16,lightBlind:.3,darkWeak:.08,darkDuration:1.5});
 export const nativeStatusText=(job,kind,tier=0)=>{
@@ -50,10 +59,10 @@ const normal=e=>e.kind!=='boss'&&!e.ritualAnchor&&!e.trainingDummy;
 const oldDot=e=>e.dotUntil>0||!!(e.fenrirBleed?.remaining>0);
 export function applyNativeStatus(g,p,e,kind,amount,source={},opts={}){
  if(g.nativeElements===false||!g.expedition&&!g.party&&!g.training||amount<=0||e.hp<=0||e.ritualAnchor||kind==='talent'||kind==='foxDoubleHit'||source.derived||opts.derived&&!source.elementChargeTier)return null;
- const el=hitElement(p.job,kind,source),L=ELEMENT_LIMITS,now=g.time;
+ const el=effectiveHitElement(p,kind,source),L=ELEMENT_LIMITS,now=g.time;
  if(el==='utility'||el==='none')return null;
  if(el==='fire'){
-  if(nativeFire.has(kind)||opts.combo||oldDot(e)||e.elementBurn||e.elementBurnReady>now)return null;
+  if(nativeFire.has(kind)||opts.combo||opts.existingDot||oldDot(e)||e.elementBurn||e.elementBurnReady>now)return null;
   const damage=Math.min(L.burnCap,Math.max(1,Math.floor(amount*L.burnRatio)));
   e.elementBurn={owner:p.id,damage,ticks:L.burnTicks,next:now+L.burnInterval,damageType:opts.damageType};
   e.elementBurnReady=now+L.burnCooldown;return '燃燒';
@@ -67,7 +76,7 @@ export function applyNativeStatus(g,p,e,kind,amount,source={},opts={}){
  let label;
  if(el==='ice'&&!nativeIce.has(kind)&&!(e.slow>0)){
   e.slow=L.iceSlow;label='霜寒';
- }else if(el==='earth'&&!nativeEarth.has(kind)&&!e.telegraph&&!(e.stagger>=L.earthStagger)){
+ }else if(el==='earth'&&!nativeEarth.has(kind)&&!source.existingControl&&!e.telegraph&&!(e.slow>0)&&!(e.stagger>=L.earthStagger)){
   e.stagger=L.earthStagger;label='地震';
  }else if(el==='light'&&!e.telegraph&&!e.leap&&!(e.blindUntil>now)){
   e.blindUntil=now+L.lightBlind;label='眩光';
