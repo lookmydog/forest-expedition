@@ -27,8 +27,19 @@ const pairs=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
 export function bossIntermediate(key,from,to,progress){
  const a=BOSS_SMOOTH_ASSETS[key],i=pairs.findIndex(([x,y])=>x===Math.min(from,to)&&y===Math.max(from,to));
  if(!a||i<0||progress>=1)return null;
- const step=phase(progress,2);
- return {key:a.key,frame:a.offset+i*2+(from<to?step:1-step)};
+ const n=(a.count||12)/6,step=phase(progress,n);
+ return {key:a.key,frame:a.offset+i*n+(from<to?step:n-1-step)};
+}
+// Traverse the original windup poses over the actual warning clock, not
+// a 100ms change followed by a long frozen pose. Do not delay the strike.
+export function legacyBossWindup(o,key,reduced=false){
+ const q=o.telegraph;if(reduced||!q||!BOSS_SMOOTH_ASSETS[key]||key.endsWith('-special'))return null;
+ const p=cap(1-q.remaining/Math.max(.001,q.total||q.remaining));
+ if(p<.12)return {key,frame:0};
+ if(p<.46)return bossIntermediate(key,0,1,(p-.12)/.34)||{key,frame:1};
+ if(p<.58)return {key,frame:1};
+ if(p<.9)return bossIntermediate(key,1,2,(p-.58)/.32)||{key,frame:2};
+ return {key,frame:2};
 }
 export function bossContact(o,frame){
  return !o.telegraph&&(frame===2||(!o.recovery&&o.attackPose>0)||o.roseActive||o.rootActive||o.amberCharge||o.amberCocoon||o.kingCharge||o.starActive||o.venomRush);

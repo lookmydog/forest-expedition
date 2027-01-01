@@ -5,8 +5,8 @@ export const actorVisualScale=(stage,o)=>{
  if(o?.kind==='treantFlower')return 1;
  if(o?.objectiveKind||o?.ritualAnchor)return 1;
  if(o?.kind==='boss'&&!o?.job){
-  if(['forest','marsh','ruins','shrine','volcano','castle','moonprison','frost','bloom','toxin','pollen','roots','frostwood','glacier','blizzard','permafrost','redsand','quicksand','suntemple','goldentomb'].includes(stage))return .5;
-  if(['temple','astral','rose','suncrown'].includes(stage))return .7;
+  if(['forest','marsh','ruins','shrine','volcano','castle','moonprison','frost','bloom','toxin','pollen','roots','frostwood','glacier','blizzard','permafrost','redsand','quicksand','suntemple','goldentomb','tidecoast','shipgrave','thundertrench','abysscity'].includes(stage))return .5;
+  if(['temple','astral','rose','suncrown','seathrone'].includes(stage))return .7;
   return 1;
  }
  return .5;

@@ -25,12 +25,12 @@ export function difficultyReason(profile,stage,difficulty,stages,rosterAccess=[]
  // old unlock rules did not require clearing the preceding map on Hard.
  if(hasDifficultyClear(profile,stage,d))return '';
  if(rank>0&&!hasDifficultyClear(profile,stage,DIFFICULTY_IDS[rank-1]))return '先通關本關'+DIFFICULTIES[DIFFICULTY_IDS[rank-1]].name;
- if(stages[i].chapter===5&&!hasDifficultyClear(profile,'fenrir20',d))return '先通關孤狼雪境（'+DIFFICULTIES[d].name+'）';
+ if(stages[i].chapter>=5&&!hasDifficultyClear(profile,'fenrir20',d))return '先通關孤狼雪境（'+DIFFICULTIES[d].name+'）';
  const required=stages[i].requires;
  if(required&&!hasDifficultyClear(profile,required,d))return '先通關'+(stages[i].requiresName||required)+'（'+DIFFICULTIES[d].name+'）';
  if(i>0&&!required&&!hasDifficultyClear(profile,stages[i-1].id,d)){
-  if(d==='normal'&&stages[i].chapter!==5&&sharedNormalAccess(profile,stages[i],rosterAccess))return '';
-  if(d==='normal'&&stages[i].chapter!==5&&Array.isArray(rosterAccess)&&rosterAccess.includes(stage))return '共享探索需 Lv.'+recommendedLevel(stages[i],'normal');
+  if(d==='normal'&&!(stages[i].chapter>=5)&&sharedNormalAccess(profile,stages[i],rosterAccess))return '';
+  if(d==='normal'&&!(stages[i].chapter>=5)&&Array.isArray(rosterAccess)&&rosterAccess.includes(stage))return '共享探索需 Lv.'+recommendedLevel(stages[i],'normal');
   return '先通關'+stages[i-1].name+'（'+DIFFICULTIES[d].name+'）';
  }
  return '';

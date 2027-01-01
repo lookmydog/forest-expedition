@@ -39,3 +39,10 @@ test('compact boss bar puts health, phase and punish timer before long names',as
  assert.equal(shortCombatStatus([{short:'毒'},{short:'盾'},{short:'急速'}]),'毒 · 盾 +1');
  assert.equal(bossHudSummary({hp:0},'王'),null);
 });
+
+test('two-form chapter bosses show the actual form and guard state, independent of legacy phase2 flag',async()=>{
+ const {bossHudSummary}=await import('./src/combat-hud.mjs');
+ const e={hp:5400,maxHp:12000,c5Form:2};assert.equal(bossHudSummary(e,'利維坦').compact,'45% · P2');
+ assert.match(bossHudSummary({...e,c5Transform:.8},'利維坦').compact,/P2 · 變身/);
+ assert.match(bossHudSummary({...e,c5Form:1,c5Shield:{hp:30,maxHp:60,left:2}},'利維坦').compact,/P1 · 護盾 50%/);
+});

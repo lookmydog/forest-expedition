@@ -1,4 +1,4 @@
-import {CHAPTER_FIVE_IDS,c5Mob} from './chapter-five.mjs';
+import {CHAPTER_ELEMENT_IDS,c5Mob} from './chapter-five.mjs';
 import {c5ActorArt} from './chapter-five-boss.mjs';
 import {CHAPTER_FOUR_IDS} from './chapter-four.mjs';
 import {chapter4BossArt} from './chapter-four-boss.mjs';
@@ -11,7 +11,7 @@ import {actorVisualScale} from './actor-visual-size.mjs';
 import {FOREST_BOSS_SIZE,FOREST_HERO_SIZE,FOREST_MOB_SIZE,forestBossFrame,forestHeroFrame,forestMobFrame,isPaintedTreant} from './forest-showcase.mjs';
 import {moonKnightScale} from './moon-knight.mjs';
 import {mushroomScale} from './mushroom-boss.mjs';
-export const WORLD_STAGES=Object.freeze(['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose',...CHAPTER_FOUR_IDS,...CHAPTER_FIVE_IDS,'training']);
+export const WORLD_STAGES=Object.freeze(['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose',...CHAPTER_FOUR_IDS,...CHAPTER_ELEMENT_IDS,'training']);
 export const WORLD_HEROES=Object.freeze(['mage','archer','fox','cat','flower','summoner','lancer']);
 export const WORLD_MOBS=Object.freeze(['spore','wisp','sentry','phantom','lava_lizard','ember','haunted','mirror','shadowbat','locksentinel','frost_wolf','ice_sprite','astrolabe','star_knight','thornling','blight_sprite','poisoncap','venom_moth','amber_beetle','pollen_priest','root_wolf','seed_wisp','rose_knight','orchid_wisp','summonWolf','summonBird','summonGolem']);
 export const WORLD_HERO_CELL=256,WORLD_BOSS_CELL=320,WORLD_MOB_CELL=176;
@@ -19,7 +19,7 @@ export const worldInkStage=key=>WORLD_STAGES.includes(key);
 export const inkFloorKey=key=>key==='forest'?'forest-showcase-floor':'world-floor-'+key;
 export const inkFloorFile=key=>inkFloorKey(key)+'.webp';
 export function worldBossBaseSize(stage,o){
- if(CHAPTER_FIVE_IDS.includes(stage))return stage==='suncrown'?(o.c5Form===2?322:274):332;
+ if(CHAPTER_ELEMENT_IDS.includes(stage))return ['suncrown','seathrone'].includes(stage)?(o.c5Form===2?322:274):332;
  if(CHAPTER_FOUR_IDS.includes(stage))return stage==='permafrost'?348:316;
  if(stage==='forest')return FOREST_BOSS_SIZE;
  if(stage==='marsh')return 270*mushroomScale(o);

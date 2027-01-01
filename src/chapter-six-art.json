@@ -1,0 +1,225 @@
+{
+  "chapter": 6,
+  "mobs": {
+    "26": {
+      "key": "chapter6-mobs-26",
+      "file": "public/art/battle/chapter6-mobs-26.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "a1f1d3707716059bc737c06511a10640b540d5c22be61808016335edff739117",
+      "authoredKeysPerMob": 2
+    },
+    "27": {
+      "key": "chapter6-mobs-27",
+      "file": "public/art/battle/chapter6-mobs-27.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "ed8e698b368d22e0f391fac52d0874d15ac202d717bb94fb6a9bcbcfd8ce3b3d",
+      "authoredKeysPerMob": 2
+    },
+    "28": {
+      "key": "chapter6-mobs-28",
+      "file": "public/art/battle/chapter6-mobs-28.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "44f930fe97ddc702174b1b37405199b910f0f742c7cb675e8fba654a48edc8f3",
+      "authoredKeysPerMob": 2
+    },
+    "29": {
+      "key": "chapter6-mobs-29",
+      "file": "public/art/battle/chapter6-mobs-29.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "f26ce108c0b9f6221121a9a8b750ab689afa275712e505f7f9b0af8ea9c734f9",
+      "authoredKeysPerMob": 2
+    },
+    "30": {
+      "key": "chapter6-mobs-30",
+      "file": "public/art/battle/chapter6-mobs-30.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "a7f2f56dcd15878a6aa365c88d3d9436dcc1a8d9ccd4db8326697db89ee41ad2",
+      "authoredKeysPerMob": 2
+    }
+  },
+  "bosses": {
+    "26": {
+      "key": "chapter6-boss-26",
+      "file": "public/art/battle/chapter6-boss-26.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "1a555357ae87aeb6c6cdbbb7dab131933678ecc4d646e1da75c017feb0677a4c",
+      "authoredKeys": 9
+    },
+    "27": {
+      "key": "chapter6-boss-27",
+      "file": "public/art/battle/chapter6-boss-27.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "535c4c8389c5eba8b585a81873aa740cfcdeedc751357243c6c2aab273f3fbb7",
+      "authoredKeys": 9
+    },
+    "28": {
+      "key": "chapter6-boss-28",
+      "file": "public/art/battle/chapter6-boss-28.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "5f0a6b3d4f9af0e0b097d9f1fa4ad95157cc082e6abfe68106dfa6c00530d0a5",
+      "authoredKeys": 9
+    },
+    "29": {
+      "key": "chapter6-boss-29",
+      "file": "public/art/battle/chapter6-boss-29.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "b7888105874a3355ec07791a3b1aff74488ee6004ef61cf7454ac49687c51625",
+      "authoredKeys": 9
+    },
+    "30a": {
+      "key": "chapter6-boss-30a",
+      "file": "public/art/battle/chapter6-boss-30a.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "d5af12e7caaf0e6f016ddb5b2c13edac0629b49e23f0b486a0924454db49cdef",
+      "authoredKeys": 9
+    },
+    "30b": {
+      "key": "chapter6-boss-30b",
+      "file": "public/art/battle/chapter6-boss-30b.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "1db68eed0f1c58b658c033209685f3b22224cf378a9985990ebbcc1a421f1f48",
+      "authoredKeys": 9
+    }
+  },
+  "effects": {
+    "26": {
+      "key": "chapter6-mob-attack-26",
+      "file": "public/art/battle/chapter6-mob-attack-26.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "684ec3f7163781539c2336ecef869d0c2623312bae2ff8dc7f9f45d17515cc49"
+    },
+    "27": {
+      "key": "chapter6-mob-attack-27",
+      "file": "public/art/battle/chapter6-mob-attack-27.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "a9694023dec5e279688b07d81186fc0d29c99018c467eb3482d3977daa3f5b67"
+    },
+    "28": {
+      "key": "chapter6-mob-attack-28",
+      "file": "public/art/battle/chapter6-mob-attack-28.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "8ef1852fba1eefe8d3668dab25f7156b49bdd2cde15258ff76154881b0bc28f9"
+    },
+    "29": {
+      "key": "chapter6-mob-attack-29",
+      "file": "public/art/battle/chapter6-mob-attack-29.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "24ab0907e181f3592c90e151fcda2f3552948cf0626be326945d4a12756e9e10"
+    },
+    "30": {
+      "key": "chapter6-mob-attack-30",
+      "file": "public/art/battle/chapter6-mob-attack-30.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "460fda566479cd1dd8661115b5eab68ff19a18bae85f5c00219705d36bce60a8"
+    }
+  },
+  "note": "authored key poses with bounded optical-flow inbetweens; per-skill independent effect and motion timing",
+  "bossEffects": {
+    "key": "chapter6-boss-ink",
+    "file": "public/art/battle/chapter6-boss-ink.webp",
+    "frames": 41,
+    "cell": [
+      192,
+      192
+    ],
+    "sha256": "6cf8849b8234554e00b41a8036fbaed507778f2cb813daa3f530300c2538a46f",
+    "note": "Prior atlas preserved for other skills; legacy whirlpool cels are no longer used by the ritual."
+  },
+  "ritualWave": {
+    "key": "chapter6-ritual-wave",
+    "file": "public/art/battle/chapter6-ritual-wave.webp",
+    "frames": 6,
+    "cell": [
+      768,
+      192
+    ],
+    "sha256": "01aad22d0739d1cb60c3ce753caa5317ed845468c560c58a146de5e4be89937b",
+    "note": "one continuous inward crest; six flowing cels, source generated art"
+  },
+  "leviathanEffects": {
+    "key": "chapter6-leviathan-vfx",
+    "file": "public/art/battle/chapter6-leviathan-vfx.webp",
+    "frames": 6,
+    "cell": [
+      384,
+      384
+    ],
+    "sha256": "39c8c9a07164c1c337fe367797c575a27f7184b16cf41d4c4e4d6f29695e6366",
+    "note": "single water spear, strike, hollow shield, continuous verdict wave, electrified ground splash, long current cropped to visible crest"
+  },
+  "leviathanDeepEffects": {
+    "key": "chapter6-leviathan-deep-vfx",
+    "file": "public/art/battle/chapter6-leviathan-deep-vfx.webp",
+    "frames": 4,
+    "cell": [
+      384,
+      384
+    ],
+    "sha256": "88a0f3ab16e20a674506388aac25cb23b46aa63ba05f6047d600f1f48243380a",
+    "note": "One continuous electrified current per rotating arm, one full tsunami crest per strip, a circular inward vortex, and darker terminal surge. Original generated watercolor art; transparent disk clipped to circle."
+  }
+}

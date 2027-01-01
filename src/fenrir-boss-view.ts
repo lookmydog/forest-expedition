@@ -1,3 +1,4 @@
+import {bossSilhouetteScale} from './boss-visual-scale.mjs';
 import {iceCoverShelters,FENRIR_ICE_DROP} from './fenrir-ice-cover.mjs';
 import {PULL_PATTERN,TORNADO_PATTERN} from './fenrir-human-hazards.mjs';
 import {fenrirHumanSmoothPose} from './fenrir-human-smooth.mjs';
@@ -162,7 +163,7 @@ export class FenrirBossArt {
    if(q&&wind>.12)this.ink(3,Math.floor(wind*8),e.x,e.y+4,82+wind*26,45+wind*8,.18+wind*.26,0,0xc4e3ef,1.2);
    if(d)for(const delay of [.05,.10]){const p=cap((d.age-delay)/d.total);this.paint('fenrir-boss-human',9,d.from.x+(d.to.x-d.from.x)*p,d.from.y+(d.to.y-d.from.y)*p-35,124,124,delay===.05?.32:.17,0,1.9,0x99d7f4,flip);}
    if(e.fenrirSiphon>0){g.lineStyle(3,0xf29fa9,.65).strokeEllipse(e.x,e.y+4,72,25);this.paint('fenrir-boss-ink',3*FENRIR_INK_FRAMES+Math.floor(time*12)%FENRIR_INK_FRAMES,e.x,e.y+8,115,115,.4,0,1.2,0xe397ad);}
-   const ready=this.scene.textures.exists(pose.key);this.paint(ready?pose.key:'fenrir-boss-human',ready?pose.frame:i,e.x,e.y-35-(sz-124)*.29,sz,sz,1,sign*(impact*.07-wind*.035),2.4,e.hit>0?0xffacac:undefined,flip);
+   const ready=this.scene.textures.exists(pose.key),key=ready?pose.key:'fenrir-boss-human',frame=ready?pose.frame:i,stable=sz*bossSilhouetteScale(key,frame);this.paint(key,frame,e.x,e.y-35-(stable-124)*.44,stable,stable,1,sign*(impact*.07-wind*.035),2.4,e.hit>0?0xffacac:undefined,flip);
    return;
   }
   if(e.fenrirForm==='transform'){
@@ -195,7 +196,7 @@ export class FenrirBossArt {
   const headFrame=(side?2:0)+(breathe||bite||howl?1:0),bob=(e.recovery>0?9:2*Math.sin(time*2))+guard*13;
   // Attackable center is the head, not the paws. The pale ring denotes the
   // head's only hitbox; projectiles and all class targeting reuse this point.
-  const headSize=215;const headX=e.x+side*35,headY=e.y+(side?0:-34)+bob;
+  const headSize=215*bossSilhouetteScale('fenrir-boss-head',headFrame);const headX=e.x+side*35,headY=e.y+(side?0:-34)+bob;
   // The pounce reveals a complete rigid wolf: body, hind legs and tail.
   // Blend only over the brief travel transition; the jaws remain aligned
   // with the actual attackable head throughout the recovery.
