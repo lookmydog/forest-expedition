@@ -31,9 +31,11 @@ export function combatHudStatus(player,state){
 export function bossHudSummary(e,name,showWarning=true){
  if(!e||!(e.hp>0))return null;
  const hp=Math.max(0,Math.min(100,Math.ceil(e.hp/Math.max(1,e.maxHp)*100)));
- const phase=e.phase3?3:e.phase2?2:1,parts=[hp+'%', 'P'+phase];
+ const phase=e.phase3?3:e.phase2||e.c5Form===2||e.fenrirForm==='wolf'||e.fenrirForm==='transform'?2:1,parts=[hp+'%', 'P'+phase];
  let action='';
  if(fenrirBossHidden(e)){parts.push('無法攻擊');const q=e.telegraph,c=e.fenrirCast;action='連環踏碎 '+((q?.segment??c?.segment??0)+1)+'/3 · '+(showWarning&&q?(q.stompLocked?'鎖定':'追蹤')+' · '+Math.max(0,q.remaining).toFixed(1)+' 秒 · ':'')+(showWarning&&e.fenrirRocks?.length?'飛石 '+e.fenrirRocks.length+' 顆 · ':'')+'無法攻擊';}
+ else if(e.c5Transform>0){parts.push('變身');action='型態轉換中';}
+ else if(e.c5Shield){const shield=e.c5Shield;parts.push('護盾 '+Math.ceil(shield.hp/Math.max(1,shield.maxHp)*100)+'%');action='擊破護盾 · '+Math.max(0,shield.left).toFixed(1)+' 秒';}
  else if(e.ritual)parts.push(e.ritual.type==='channel'?'中斷儀式':'護盾核心');
  else if(e.amberCocoon)parts.push('聖繭 '+Math.ceil(e.amberCocoon.hp/Math.max(1,e.amberCocoon.maxHp)*100)+'%');
  else if(e.awakenTime>0)parts.push('覺醒');

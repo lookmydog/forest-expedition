@@ -35,5 +35,5 @@ export const C6_PATTERNS=Object.freeze({tidecoast:['雙鉗夾擊','橫行衝鋒'
 export const C6_FX=Object.freeze(Object.fromEntries(Object.values(C6_PATTERNS).flat().map((n,i)=>[n,{frame:i,color:i>=10&&i<15||[22,27,29].includes(i)?0xb7e8ff:i>=5&&i<10?0x9d86d1:0x6ccad6,style:i}])));
 // Fixed visual cells use the same frame contract as Chapter V.
 const at=(offset,n,t)=>offset+Math.min(n-1,Math.floor(Math.max(0,Math.min(1,Number.isFinite(t)?t:0))*n));
-export function c6BossCel(n,form,phase,t,skill){const base={idle:[0,8],walk:[8,12],hurt:[20,6],death:[26,6]}[phase],cast={windup:[0,8],contact:[8,6],recovery:[14,8]}[phase];if(n<26||n>30||!base&&!cast)return null;return {key:'chapter6-boss-'+n+(n===30?(form===2?'b':'a'):''),frame:base?at(...base,t):32+skill*22+at(...cast,t),cell:176};}
+export function c6BossCel(n,form,phase,t,skill){const base={idle:[0,8],walk:[8,12],hurt:[20,6],death:[26,6]}[phase],cast={windup:[0,10],contact:[10,8],recovery:[18,10]}[phase];if(n<26||n>30||!base&&!cast)return null;return {key:'chapter6-boss-'+n+(n===30?(form===2?'b':'a'):''),frame:base?at(...base,t):32+skill*28+at(...cast,t),cell:176};}
 export function c6MobCel(n,index,phase,t){const span={walk:[0,12],idle:[12,8],windup:[20,8],contact:[28,6],recovery:[34,8]}[phase];return span?{key:'chapter6-mobs-'+n,frame:index*42+at(...span,t),cell:112}:null;}

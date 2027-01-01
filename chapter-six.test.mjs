@@ -28,7 +28,7 @@ for(const [key,names] of Object.entries(C6_PATTERNS))for(let n=0;n<5;n++)test(ke
  for(const f of g.fx)if(f.kind==='chapter5Strike')patterns.add(f.pattern);tick(g,1,1/60);
  if(i>60&&active&&!e.telegraph&&!e.c5Follow&&!e.c5Shield&&!e.c5Dash&&!e.c5Rotate&&!e.c5Visual&&!e.c5Shots?.length&&e.recovery>0)break;}
  assert(active);assert(frames.size>4);assert(Number.isFinite(p.hp));assert(C6_FX[names[n]]);
- const start=32+n*22+8;assert([...frames].filter(x=>x>=start&&x<start+6).length>=4,names[n]+' contact frames');
+ const start=32+n*28+10;assert([...frames].filter(x=>x>=start&&x<start+8).length>=4,names[n]+' contact frames');
 });
 test('Leviathan phase at 45% cancels old hazards, remains normally damageable after transform',()=>{
  const {g,e,p}=fixture('seathrone');chapter5Start(g,e,p,0);e.hp=c5Floor(g.stage,e);tick(g);assert.equal(e.c5Form,2);assert(e.c5Transform>0);assert(!e.telegraph);assert.equal(e.c5Shots.length,0);tick(g,40);assert(!e.c5Transform);assert.equal(c5Floor(g.stage,e),0);
@@ -51,7 +51,7 @@ test('all thirty FX use unique cells and respect safe geometry',()=>{
 });
 test('all stage direction art files actually exist and have proper frame contracts',()=>{
  const m=JSON.parse(fs.readFileSync('src/chapter-six-art.json','utf8'));assert.equal(Object.keys(m.bosses).length,6);assert.equal(Object.keys(m.mobs).length,5);
- for(const b of Object.values(m.bosses))assert.equal(b.frames,142);for(const a of Object.values(m.mobs))assert.equal(a.frames,126);
+ for(const b of Object.values(m.bosses))assert.equal(b.frames,172);for(const a of Object.values(m.mobs))assert.equal(a.frames,126);
  for(const a of [...Object.values(m.bosses),...Object.values(m.mobs),...Object.values(m.effects),m.bossEffects])assert(fs.existsSync(a.file),a.file);
 });
 for(const [kind,m] of Object.entries(C6_MOBS))test(kind+' actual attack windup, hit and recovery frames',()=>{

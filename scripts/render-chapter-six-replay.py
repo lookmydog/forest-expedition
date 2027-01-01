@@ -3,8 +3,8 @@ from PIL import Image,ImageDraw,ImageFont,ImageChops
 from pathlib import Path
 import math,json,sys,functools,numpy as np
 SRC=Path(sys.argv[1]);OUT=Path(sys.argv[2]);OUT.mkdir(parents=True,exist_ok=True);A=Path('public/art/battle')
-W,H=624,416;S=W/960
-font='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc';F=ImageFont.truetype(font,21,index=3);SM=ImageFont.truetype(font,14,index=3);SML=ImageFont.truetype(font,12,index=3)
+W,H=480,320;S=W/960
+font='/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc';F=ImageFont.truetype(font,16,index=3);SM=ImageFont.truetype(font,12,index=3);SML=ImageFont.truetype(font,10,index=3)
 names={'tidecoast':'26 潮甲巨蟹','shipgrave':'27 幽海章魚','thundertrench':'28 雷淵電鰻','abysscity':'29 深淵海祭司','seathrone':'30 海皇・利維坦','seathrone2':'30 巨龍利維坦'}
 @functools.lru_cache(maxsize=64)
 def image(key):return Image.open(A/f'{key}.webp').convert('RGBA')
@@ -80,11 +80,11 @@ def render(stage,key,f):
   if z['kind'] in ('hurt','damage','combo') and z.get('text') and z.get('ttl',0)>.30:
    x,y=xy(z['x'],z['y']-12);d.text((max(30,min(W-30,x)),max(65,min(H-20,y))),str(z['text']),font=SM,fill='#FFF0D0',stroke_width=2,stroke_fill='#6B3527',anchor='mm')
  # fixed trace header and HP lines. Fictional overlay explicitly labels replay.
- d.rectangle((0,0,W,60),fill='#342E27');d.text((10,5),names[key]+'　｜　'+f['label'],font=F,fill='#FFEAC4')
- d.rectangle((12,36,355,46),fill='#5B4038');d.rectangle((12,36,12+343*max(0,b['hp']/b['maxHp']),46),fill='#C65A46')
- d.text((367,32),f"王 HP {b['hp']}/{b['maxHp']}",font=SM,fill='#FFE9C4')
- d.rectangle((0,H-23,W,H),fill='#342E27');d.text((10,H-20),f"玩家 HP {p['hp']}/{p['maxHp']}　｜　引擎回放（非實機錄影）",font=SM,fill='#F5E3C6')
- return im.convert('RGB')
+ result=Image.new('RGB',(W,H+70),'#25323a');result.paste(im.convert('RGB'),(0,49));d=ImageDraw.Draw(result);d.text((10,5),names[key]+'　｜　'+f['label'],font=F,fill='#FFEAC4')
+ d.rectangle((12,36,275,46),fill='#5B4038');d.rectangle((12,36,12+263*max(0,b['hp']/b['maxHp']),46),fill='#C65A46')
+ d.text((285,32),f"王 HP {b['hp']}/{b['maxHp']}",font=SM,fill='#FFE9C4')
+ d.text((10,H+52),f"玩家 HP {p['hp']}/{p['maxHp']}　｜　引擎回放（非實機錄影）",font=SM,fill='#F5E3C6')
+ return result
 if __name__=='__main__':
  for j,p in enumerate(sorted(SRC.glob('*.json'))):
   r=json.loads(p.read_text());key=r['key'];frames=[]
@@ -92,8 +92,8 @@ if __name__=='__main__':
    chunk=[render(r['stage'],key,x) for x in cl['frames']]  # 20fps engine samples, keep every contact frame
    if chunk:frames.extend([chunk[0]]*7+chunk+[chunk[-1]]*6)
   if not frames:continue
-  mosaic=Image.new('RGB',(W,H*10))
-  for k,i in enumerate(np.linspace(0,len(frames)-1,10,dtype=int)):mosaic.paste(frames[i],(0,k*H))
-  pal=mosaic.quantize(colors=256);seq=[x.quantize(palette=pal,dither=Image.Dither.NONE) for x in frames]
+  rh=frames[0].height;mosaic=Image.new('RGB',(W,rh*10))
+  for k,i in enumerate(np.linspace(0,len(frames)-1,10,dtype=int)):mosaic.paste(frames[i],(0,k*rh))
+  pal=mosaic.quantize(colors=192);seq=[x.quantize(palette=pal,dither=Image.Dither.NONE) for x in frames]
   dst=OUT/(names[key]+'-首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=50,loop=0,optimize=True,disposal=1)
   print(dst,len(seq),dst.stat().st_size,flush=True)

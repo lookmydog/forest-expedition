@@ -31,3 +31,8 @@ export function collectTrialAssets(loader,declare){
 const CH6_STAGE_ID=['tidecoast','shipgrave','thundertrench','abysscity','seathrone'];
 export const deferredChapterSixAsset=key=>typeof key==='string'&&(key.startsWith('chapter6-')||CH6_STAGE_ID.some(s=>key==='world-floor-'+s));
 export function chapterSixAssetWanted(key,stage){const i=CH6_STAGE_ID.indexOf(stage);if(i<0||!deferredChapterSixAsset(key))return false;return key==='chapter6-boss-ink'||key==='world-floor-'+stage||new RegExp('^chapter6-(?:boss|mobs|mob-attack)-'+(26+i)+'[ab]?$').test(key);}
+
+// Expanded early boss atlases are also lazy. One file per chosen stage.
+const LEGACY_BOSS_MOTION=Object.freeze({forest:'boss-smooth-a0',marsh:'boss-smooth-a0',ruins:'boss-smooth-a0',temple:'boss-smooth-a1',shrine:'boss-smooth-a1',volcano:'boss-smooth-b0',castle:'boss-smooth-b0',moonprison:'boss-smooth-b1',frost:'boss-smooth-b1',astral:'boss-smooth-b2',bloom:'boss-smooth-c0',toxin:'boss-smooth-c0',pollen:'boss-smooth-c0',roots:'boss-smooth-c1',rose:'boss-smooth-c1'});
+export const deferredBossMotionAsset=key=>typeof key==='string'&&key.startsWith('boss-smooth-');
+export const bossMotionAssetWanted=(key,stage)=>LEGACY_BOSS_MOTION[stage]===key;

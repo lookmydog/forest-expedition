@@ -18,7 +18,7 @@ const flashZones=(e,zones,pattern,flash)=>{for(const z of zones)flash('chapter5S
 function warn(g,e,pattern,zones,t,opt={}){const [z,...extra]=zones,total=time(g,e,t);e.telegraph={...z,pattern,extra,total,remaining:total,c5:true,...opt};e.walk=0;e.c5Pattern=pattern;}
 function recovery(e,t=.95){e.recovery=t;e.cd=['suncrown','seathrone'].includes(e.c5Stage)?.28:t+.3;e.walk=0;e.c5Burrow=false;delete e.telegraph;delete e.c5Dash;delete e.c5Follow;}
 function castArt(e,pattern,t=.48,mode='impact'){e.c5Visual={pattern,left:t,total:t,mode};e.attackPose=t;}
-function hit(e,zs,pattern,strike,flash,opt={}){strike(e,zs,pattern,{secondary:true,noFx:true,...opt});flashZones(e,zs,pattern,flash);}
+function hit(e,zs,pattern,strike,flash,opt={}){const {visualDirection,...gameplay}=opt;strike(e,zs,pattern,{secondary:true,noFx:true,...gameplay});flashZones(e,visualDirection?zs.map(z=>({...z,visualDirection})):zs,pattern,flash);}
 function fan(p,a,r,angles,w){return angles.map(x=>strip(p,a+x,r,w));}
 function spawnShot(e,a,speed,range,radius,pattern,opt={}){(e.c5Shots??=[]).push({x:e.x,y:e.y,angle:a,speed,remaining:range/speed,radius,pattern,hitIds:[],...opt});}
 function updateShots(e,dt,players,strike,flash){for(const s of e.c5Shots||[]){if(s.remaining<=0)continue;const old={x:s.x,y:s.y};if(s.homing>0){const target=players.find(p=>p.id===s.targetId&&p.hp>0);if(target){const a=ang(s,target),delta=Math.atan2(Math.sin(a-s.angle),Math.cos(a-s.angle));s.angle+=clamp(delta,-2.6*dt,2.6*dt);}s.homing-=dt;}
@@ -152,7 +152,7 @@ export function chapter5BossTick(g,e,dt,players,strike,flash,move,speed=()=>160)
   if(q.rotate){e.c5Rotate={zones:attackZones(q),current:attackZones(q),pattern:q.pattern,sweep:q.sweep,total:q.rotateTotal,elapsed:0,tick:0};castArt(e,q.pattern,q.rotateTotal);return;}
   if(q.shots){for(const offset of q.angles){spawnShot(e,e.facing+offset,q.homing?315:465,q.pattern==='毒牙噴射'?420:530,q.pattern==='金翼光刃'?23:15,q.pattern,{homing:q.homing||0,targetId:p.id,pool:q.pool});}if(q.pattern==='神翼風暴')hit(e,attackZones(q),q.pattern,strike,flash);}
   else if(q.summon){callAdds(g,e,g.stage,q.summonKind||'jackal-guard');flashZones(e,attackZones(q),q.pattern,flash);}
-  else {hit(e,attackZones(q),q.pattern,strike,flash);if(q.pool)(e.c5Pools??=[]).push({...((q.targetPool)?circle(q,q.radius):circle(e,105,65)),remaining:2.1,tick:.7,pattern:q.pool});}
+  else {hit(e,attackZones(q),q.pattern,strike,flash,{visualDirection:q.push});if(q.pool)(e.c5Pools??=[]).push({...((q.targetPool)?circle(q,q.radius):circle(e,105,65)),remaining:2.1,tick:.7,pattern:q.pool});}
   castArt(e,q.pattern);nextPart(g,e,p,q);return;
  }
  // Remove dead-owned summoned adds separately in the enemy loop. Decoys never stack.
@@ -203,7 +203,7 @@ export function c5ActorArt(o,stage,track,reduced=false){
   else{phase='contact';t=Math.min(1,(elapsed-wind)/contact);}
  }else{const contact=Math.min(.20,v.total*.48);if(elapsed<contact){phase='contact';t=elapsed/contact;}else{phase='recovery';t=(elapsed-contact)/(v.total-contact);}}
  }else if(o.hit>0){phase='hurt';t=1-o.hit/.18;}else if(track?.moving&&!reduced){phase='walk';t=(track.distance%76)/76;}
- const art=(n>=26?c6BossCel:chapter5BossCel)(n,form,phase,reduced?1:t,idx);return {...art,type:'boss',size:(n===25||n===30)?(form===2?322*.7:274*.7):166,flip:Math.cos(o.facing||0)<-.15,height:o.c5Airborne&&q?Math.min(62,62*(1-q.remaining/q.total)):o.hopHeight||0};}
+ const art=(n>=26?c6BossCel:chapter5BossCel)(n,form,phase,reduced?1:t,idx);const aim=n>=26&&q&&q.shape&&Math.hypot(q.x-o.x,q.y-o.y)<30&&Number.isFinite(q.angle)?q.angle:o.facing||0;return {...art,type:'boss',size:(n===25||n===30)?(form===2?322*.7:274*.7):166,flip:Math.cos(aim)<-.15,height:o.c5Airborne&&q?Math.min(62,62*(1-q.remaining/q.total)):o.hopHeight||0};}
  if(o.c5Decoy)return {key:'chapter5-boss-ink-v2',frame:9,cell:192,type:'mob',size:96,flip:false,height:0};
  const m=c5Mob(o.kind);if(!m)return null;let phase='idle',t=(o.c5Age||0)%1;
  if(o.telegraph){phase='windup';t=1-o.telegraph.remaining/o.telegraph.total;}else if(o.c5MobCast){phase='contact';t=o.c5MobCast.elapsed/o.c5MobCast.total;}else if(o.c5Visual){phase='recovery';t=1-o.c5Visual.left/o.c5Visual.total;}else if(track?.moving){phase='walk';t=(track.distance%66)/66;}

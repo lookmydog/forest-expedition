@@ -1,9 +1,10 @@
+import {bossSilhouetteScale} from './boss-visual-scale.mjs';
 import {CHAPTER_ELEMENT_IDS,chapterElementStage,c5Mob} from './chapter-five.mjs';
 import {fenrirMotionFrame,FENRIR_MOTION_CELL} from './fenrir-motion.mjs';
 import {CHAPTER_FOUR_IDS} from './chapter-four.mjs';
 import {chapter4Hidden} from './chapter-four-boss.mjs';
 import {ICE_MOB_SHEETS,ICE_MOB_CELL,iceMob} from './chapter-four-mobs.mjs';
-import {MOB_SMOOTH_SHEETS,BOSS_SMOOTH_SHEETS,monsterSmoothCell,mobSmoothPose,BossSmoothTracker,attackProgress} from './monster-smooth-motion.mjs';
+import {MOB_SMOOTH_SHEETS,BOSS_SMOOTH_SHEETS,monsterSmoothCell,mobSmoothPose,BossSmoothTracker,legacyBossWindup,attackProgress} from './monster-smooth-motion.mjs';
 import {RANGED_HERO_CELL,RANGED_HERO_KEYS} from './ranged-smooth-motion.mjs';
 import {WARRIOR_SKILL_KEY,WARRIOR_SKILL_CELL} from './warrior-skill-motion.mjs';
 import {WARRIOR_SMOOTH_KEY,WARRIOR_SMOOTH_CELL} from './warrior-smooth-motion.mjs';
@@ -167,7 +168,13 @@ export class BattleVisuals {
     const special=o.wardenOpening?3:o.telegraph?.pattern===WARDEN_PATTERNS[0]?0:o.telegraph?.pattern===WARDEN_PATTERNS[1]?1:o.telegraph?.pattern===WARDEN_PATTERNS[2]?2:-1;
     if(special>=0){key='world-boss-moonprison-special';frame=special;}
    }
-   if(type==='boss'){const m=this.bossMotion.pose(o,key,frame,{reduced:reduced(),instant:!!flight});if(m&&this.scene.textures.exists(m.key)){key=m.key;frame=m.frame;}}
+   if(type==='boss'){
+     const m=this.bossMotion.pose(o,key,frame,{reduced:reduced(),instant:!!flight});
+     // A special attack keeps its authored contact pose. Ordinary windups
+     // progress across the full warning clock and land on exact frame 2.
+     const w=!flight&&!key.endsWith('-special')?legacyBossWindup(o,key,reduced()):null,chosen=w||m;
+     if(chosen&&this.scene.textures.exists(chosen.key)){key=chosen.key;frame=chosen.frame;}
+    }
    const customBoss=type==='boss',customHero=type==='hero',customMob=type==='mob',summon=type==='summon';
    const face=o.pose?.facing??(o.telegraph?(stage==='frost'&&Number.isFinite(o.telegraph.angle)?o.telegraph.angle:Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x)):o.attackFacing)??o.facing??0;
    const flip=(art.key.startsWith('chapter4-boss-')||(art.key.startsWith('chapter5-')||art.key.startsWith('chapter6-')))?!!art.flip:patrol?.flip??((key===WARRIOR_SMOOTH_KEY||key===WARRIOR_SKILL_KEY||RANGED_HERO_KEYS.includes(key))?!!art.flip:(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15)));
@@ -176,7 +183,8 @@ export class BattleVisuals {
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
    const alpha=o.c5Burrow?.12:o.c5Decoy?.54:o.iceDeath?Math.min(1,o.ttl/.24):flight?flight.alpha:o.chargeBatVisual?.90:o.shadowDouble?.91:o.decoy?(o.job==='fox'?.62:.43):o.inv>0&&customHero ? .86 : 1;
-   s.setOrigin(.5,(key.startsWith('chapter4-boss-')||(key.startsWith('chapter5-')||key.startsWith('chapter6-')))?.965:WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-((key.startsWith('chapter5-')||key.startsWith('chapter6-'))?0:(customMob||summon||customBoss&&['volcano','shrine','rose'].includes(stage)?(o.hopHeight||0):0))-(flight?.height||0)-((art as any).height||0)).setDisplaySize(size,size*(stage==='toxin'&&o.venomOpening?.78:1)).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
+   const renderSize=customBoss?size*bossSilhouetteScale(key,frame):size;
+   s.setOrigin(.5,(key.startsWith('chapter4-boss-')||(key.startsWith('chapter5-')||key.startsWith('chapter6-')))?.965:WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-((key.startsWith('chapter5-')||key.startsWith('chapter6-'))?0:(customMob||summon||customBoss&&['volcano','shrine','rose'].includes(stage)?(o.hopHeight||0):0))-(flight?.height||0)-((art as any).height||0)).setDisplaySize(renderSize,renderSize).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
    if(o.chargeBatVisual)s.setTint(o.tier===2?0xb9ffeb:0xe1cdfa);else if(o.roseHaste>0&&!o.roseOpening)s.setTint(0xffc5aa);else if(o.rootOpening)s.setTint(0xc3c0a6);else if(o.venomOpening)s.setTint(0xd5c0c0);else if(o.wardenGlow)s.setTint(0x9deaff);else if(o.kind==='wisp'&&stage==='shrine'&&o.foxResonance)s.setTint(0x9de8ff);else if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0x8acfff);else if(o.decoy)s.setTint(o.chargeTier===2?0xffc18e:0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
     g.fillStyle(0x27352b,.25).fillEllipse(o.x+6*bodyScale,o.y+7,shadow,customBoss?size*.10:18*bodyScale);
@@ -224,7 +232,7 @@ export class BattleVisuals {
   const fw=m?m.width/m.height:s.width/s.height,visH=Math.min(h,(o.objectiveKind?100:player?(o.job==='fox'?83:o.job==='lancer'?105:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54)/fw);
   const pose=o.pose,attack=player?playerCastPose(o,reduced()):actorAttackPose(o,reduced()),face=attack.facing??o.facing??0,flip=player||summon?Math.cos(face)<-.15:!boss&&travelled&&!reduced()?nonBossFacingFlip(o,travelled):false;
   const runningWarrior=player&&o.job==='warrior'&&walk>.01;
-  const lean=motion||move||runningWarrior?0:attack.lean,idle=motion?{width:1,height:1,tilt:0}:idlePose(o,t,reduced()),squash=motion||runningWarrior?0:attack.squash;
+  const lean=motion||move||runningWarrior?0:attack.lean,idle=motion||boss?{width:1,height:1,tilt:0}:idlePose(o,t,reduced()),squash=motion||runningWarrior||boss?0:attack.squash;
   const mb=motion?(MOTION_BOUNDS[motion.key]?.[motion.frame]||[.86,.86]):null,maxW=o.objectiveKind?100:player?(o.job==='fox'?83:o.job==='lancer'?105:61):boss?(dragon?ROSE_DRAGON.width:stage==='shrine'?122:91):summon?68:54;
   const motionSize=mb?Math.min(maxW/mb[0],h/mb[1]):0;
   const scale=mushroomScale(o)*moonKnightScale(stage,o)*forestScale*bodyScale;const tilt=move?(move.dx||0)*crouch*14:attack.rotation*Math.cos(face)*(runningWarrior?24:dragon?30:57)+walk*Math.sin(t*.015)*(dragon?1.5:3);

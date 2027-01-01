@@ -61,68 +61,68 @@
     "26": {
       "key": "chapter6-boss-26",
       "file": "public/art/battle/chapter6-boss-26.webp",
-      "frames": 142,
+      "frames": 172,
       "cell": [
         176,
         176
       ],
-      "sha256": "4d94da729a21ecb782c615fcaa4763f7116d9f55ccd840cc01430b83a01fab16",
-      "authoredKeys": 4
+      "sha256": "1a555357ae87aeb6c6cdbbb7dab131933678ecc4d646e1da75c017feb0677a4c",
+      "authoredKeys": 9
     },
     "27": {
       "key": "chapter6-boss-27",
       "file": "public/art/battle/chapter6-boss-27.webp",
-      "frames": 142,
+      "frames": 172,
       "cell": [
         176,
         176
       ],
-      "sha256": "76d55210ccedd9903e0930e0f03f6ce4ee2492fe5a1d1f10c8ed9240c5fbd349",
-      "authoredKeys": 4
+      "sha256": "535c4c8389c5eba8b585a81873aa740cfcdeedc751357243c6c2aab273f3fbb7",
+      "authoredKeys": 9
     },
     "28": {
       "key": "chapter6-boss-28",
       "file": "public/art/battle/chapter6-boss-28.webp",
-      "frames": 142,
+      "frames": 172,
       "cell": [
         176,
         176
       ],
-      "sha256": "079ea1741718623e39cff50ef2520136cae400b5445a67cceabb701e5775a11e",
-      "authoredKeys": 4
+      "sha256": "5f0a6b3d4f9af0e0b097d9f1fa4ad95157cc082e6abfe68106dfa6c00530d0a5",
+      "authoredKeys": 9
     },
     "29": {
       "key": "chapter6-boss-29",
       "file": "public/art/battle/chapter6-boss-29.webp",
-      "frames": 142,
+      "frames": 172,
       "cell": [
         176,
         176
       ],
-      "sha256": "703a7d1c31d5667bc27d536af3f84ed2cb8146cd7a246b88a69692e221d9cb5a",
-      "authoredKeys": 4
+      "sha256": "b7888105874a3355ec07791a3b1aff74488ee6004ef61cf7454ac49687c51625",
+      "authoredKeys": 9
     },
     "30a": {
       "key": "chapter6-boss-30a",
       "file": "public/art/battle/chapter6-boss-30a.webp",
-      "frames": 142,
+      "frames": 172,
       "cell": [
         176,
         176
       ],
-      "sha256": "a8fe6c4834e87293f90abf0796a7656cd13a34fd3ed410d62ac61377d4abb20e",
-      "authoredKeys": 4
+      "sha256": "d5af12e7caaf0e6f016ddb5b2c13edac0629b49e23f0b486a0924454db49cdef",
+      "authoredKeys": 9
     },
     "30b": {
       "key": "chapter6-boss-30b",
       "file": "public/art/battle/chapter6-boss-30b.webp",
-      "frames": 142,
+      "frames": 172,
       "cell": [
         176,
         176
       ],
-      "sha256": "5086145a5869c5e429d376e97d02942ce99a46d01ff6db2129c204d59dabb268",
-      "authoredKeys": 4
+      "sha256": "1db68eed0f1c58b658c033209685f3b22224cf378a9985990ebbcc1a421f1f48",
+      "authoredKeys": 9
     }
   },
   "effects": {
