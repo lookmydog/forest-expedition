@@ -10,9 +10,9 @@ function arena(job,key){
  const g=createGame('forest',false,true,()=>.9),p=addPlayer(g,'p',job,profile(job,key));tick(g);g.walls=[];g.terrain=null;Object.assign(p,{x:440,y:450,facing:0});const e=g.enemies[0];g.enemies=[e];Object.assign(e,{x:520,y:450,hp:5000,maxHp:5000,cd:999,frozen:999});return {g,p,e};
 }
 function cast(g,p,action,x=p.x+80,y=p.y,n=1){p.mp=p.maxMp;p.cooldowns[action]=0;setInput(g,p.id,{action,aimX:x,aimY:y});tick(g,n);setInput(g,p.id,{});}
-test('twenty-one named weapons are mutually exclusive within each of seven classes, canonical on save, legacy unchanged',()=>{
- assert.equal(Object.keys(RELICS).length,24);
- for(const job of jobs.filter(job=>job!=='fenrir')){assert.equal(relicKeys(job).length,3);const key=relicKeys(job)[0];const p=sanitizeProfile(profile(job,key),job);assert.equal(p.inventory[0].name,RELICS[key].name);assert.equal(p.inventory[0].power,22);assert(p.relicBook[key]);
+test('all named weapons are mutually exclusive within each class, canonical on save, legacy unchanged',()=>{
+ assert.equal(Object.keys(RELICS).length,27);
+ for(const job of jobs){assert.equal(relicKeys(job).length,3);const key=relicKeys(job)[0];const p=sanitizeProfile(profile(job,key),job);assert.equal(p.inventory[0].name,RELICS[key].name);assert.equal(p.inventory[0].power,22);assert(p.relicBook[key]);
   const bad=sanitizeProfile({...profile(job,key),inventory:[{...gear(key),slot:'armor'}]},job);assert.equal(itemRelic(bad.inventory[0],job),'');
  }
  const restored=parseBackup(makeBackup(Object.fromEntries(jobs.map(j=>[j,profile(j,relicKeys(j)[0])]))));assert.equal(restored.version,7);assert.equal(restored.profiles.fox.inventory[0].relic,'fox_split');assert(restored.profiles.cat.relicBook.cat_shadow);
