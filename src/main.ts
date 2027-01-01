@@ -1,3 +1,4 @@
+import {expeditionStageCount,stagePreviewArt,partyRoleArt,dialogueRoleArt} from './menu-visuals.mjs';
 import {waterOrbPosition} from './water-visual.mjs';
 import {C6_ELEMENTS,chapterSixStage} from './chapter-six.mjs';
 import {waterUnlocked} from "./water-spirit.mjs";
@@ -7,7 +8,7 @@ import {createRiceAdventure,retryRiceAdventure,advanceRiceDialogue,purchaseRiceM
 import {riceTask,riceUnlocked,riceAdventureReason,ricePityFromRoster,RICE_REST_PITY,RICE_DIALOGUE,RICE_QUEST_ID,RICE_MENU,riceMenuAvailable} from './rice-adventure.mjs';
 import {RiceAdventureArt,loadRiceAdventureArt} from './rice-adventure-view';
 import {Chapter5Art} from './chapter-five-view';
-import {CHAPTER_ELEMENT_IDS,chapterElementStage,c5Mob,C5_ELEMENTS} from './chapter-five.mjs';
+import {CHAPTER_ELEMENT_IDS,c5Mob,C5_ELEMENTS} from './chapter-five.mjs';
 import {c5Boss,c5Hidden} from './chapter-five-boss.mjs';
 import {renderElementRunes} from './element-rune-view';
 import {WEAPON_RUNES,weaponRune,canManageRunes} from './element-runes.mjs';
@@ -298,7 +299,7 @@ function syncJobGroups(){
  if(lastJobGroupSelection!==job){for(const group of [base,link,expedition])group.open=selected(group);lastJobGroupSelection=job;}
 }
 function configurePublicRoster(){
- const available=publicJobs(TRAINING_JOBS);setText('publicJobCount',available.length+' 種職業');
+ const available=publicJobs(TRAINING_JOBS);setText('publicJobCount',available.length+' 種職業');setText('publicStageCount',expeditionStageCount(stages)+' 座地城');
  const countLabel=available.length===7?'七職業':available.length===8?'八職業':available.length+' 種職業';
  setText('trainingRosterLabel','實戰訓練場 · '+countLabel);setText('skillGuideRosterHint',countLabel+' · 尚未解鎖的角色也可預覽。圖鑑不會變更存檔。');
  document.querySelectorAll<HTMLButtonElement>('[data-job]').forEach(b=>{const suspended=isSuspendedJob(b.dataset.job);b.hidden=suspended;if(suspended)b.disabled=true;else if(b.dataset.job==='lancer')b.disabled=false;});
@@ -308,7 +309,7 @@ function syncRiceEntry(){const roster=readRoster(),reason=riceAdventureReason(ro
 function summary(){syncRiceEntry();const water=unlockedWater(),waterButton=document.querySelector<HTMLButtonElement>('[data-job=water]')!;waterButton.disabled=!water;setText("waterLockLabel",water?"水紋・控場・淨化":"第30關單人通關解鎖");if(job==="water"&&!water){job="warrior";stageId="forest";difficulty="normal";}const fenrir=unlockedFenrir(),fenrirButton=document.querySelector<HTMLButtonElement>('[data-job=fenrir]')!;fenrirButton.disabled=!fenrir;setText('fenrirLockLabel',fenrir?'霜爪・追獵・銀狼獸化':'第四章第20關通關解鎖');if(job==='fenrir'&&!fenrir){job='warrior';stageId='forest';difficulty='normal';}if(isSuspendedJob(job)){job='warrior';stageId='forest';difficulty='normal';runMode='story';}refreshResume();refreshTrainingBestSetup();const summoner=unlockedSummoner(),summonerButton=document.querySelector<HTMLButtonElement>('[data-job=summoner]')!;summonerButton.disabled=!summoner;$('summonerLockLabel').textContent=summoner?'夢燈・召喚・共鳴':'第15關通關解鎖';if(job==='summoner'&&!summoner){job='warrior';stageId='forest';difficulty='normal'}const flower=unlockedFlower(),flowerButton=document.querySelector<HTMLButtonElement>('[data-job=flower]')!;flowerButton.disabled=!flower;$('flowerLockLabel').textContent=flower?'藤刺・治癒・百花結界':'森羅花境救援解鎖';if(job==='flower'&&!flower){job='warrior';stageId='forest';difficulty='normal'}const cat=unlockedCat(),catButton=document.querySelector<HTMLButtonElement>('[data-job=cat]')!;catButton.disabled=!cat;$('catLockLabel').textContent=cat?'月印・影步・破印':'鎖月幽牢救援解鎖';if(job==='cat'&&!cat){job='warrior';stageId='forest';difficulty='normal'}const unlocked=unlockedFox(),foxButton=document.querySelector<HTMLButtonElement>('[data-job=fox]')!;foxButton.disabled=!unlocked;$('foxLockLabel').textContent=unlocked?'狐火・幻影・魅惑':'擊敗狐火神社首領解鎖';if(job==='fox'&&!unlocked){job='warrior';stageId='forest';difficulty='normal'}document.querySelectorAll<HTMLButtonElement>('[data-job]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.job===job)));const p=readProfile(job),spec=allSpecialties(job).find((s:any)=>s.id===p.specialty);$('profileSummary').textContent='Lv. '+p.level+' · 裝備 '+p.inventory.length+' 件 · 通關 '+p.wins+' 次 · 卡冊 '+Object.keys(p.cards).length+'/'+Object.keys(monsterCards).length+(difficultyTitle(p)?' · '+difficultyTitle(p):'');
  const access=currentRosterAccess();
  if(!stageAvailable(p,stageId,'normal',access))stageId='forest';if(!stageAvailable(p,stageId,difficulty,access))difficulty='normal';
- syncJobGroups();setText('stageSummaryText','穿越 '+(stages.length+1)+' 座地城，清除魔物、領取回廊寶箱、首領前補給，挑戰覺醒首領，打造專屬技能流派。');
+ syncJobGroups();setText('stageSummaryText','穿越 '+expeditionStageCount(stages)+' 座地城，清除魔物、領取回廊寶箱、首領前補給，挑戰覺醒首領，打造專屬技能流派。');
  renderStageChapters(p,unlocked,cat,flower,access);
  if(runMode!=='story'&&!endgameAvailable(p,runMode))runMode='story';$('endgameStatus').textContent=endgameAvailable(p)?'深淵最高 '+(p.endgame?.abyssBest||0)+' 層 · 十王連戰 '+(p.endgame?.rushBest||0)+'/'+RUSH_ROUNDS+(hiddenSpecialtyUnlocked(p)?' · 隱藏轉職已解鎖':' · 深淵第 8 層或完成十王連戰解鎖隱藏轉職'):'本職業 Lv.25 且通關第十關星墜王庭後開放';
  $('bloomRushStatus').textContent=endgameAvailable(p,'bloomRush')?'花境五王：'+(p.endgame?.bloomBest||0)+'/'+BLOOM_RUSH_ROUNDS+' · 完成 '+(p.endgame?.bloomClears||0)+' 次'+(p.endgame?.bloomTime?' · 最快 '+p.endgame.bloomTime+' 秒':'')+(p.endgame?.bloomClears?' · 花境試煉者':''):endgameLockHint('bloomRush');
@@ -328,7 +329,7 @@ function summary(){syncRiceEntry();const water=unlockedWater(),waterButton=docum
  setText('setupXpLabel',p.level>=MAX_LEVEL?'已達等級上限':'經驗 '+p.xp+' / '+xpNeed(p.level));
  setText('launchHero','Lv. '+p.level+' '+jobs[job].name);
  setText('launchStage',runMode==='story'?stage.name+' · '+selected.name:ENDGAME_MODES[runMode]);
- $('stageFocusArt').style.backgroundImage='url(/art/battle/floor-'+stage.theme+'.webp)';
+ $('stageFocusArt').style.backgroundImage='url('+stagePreviewArt(stage)+')';
  setText('stageFocusName',runMode==='story'?stage.name:ENDGAME_MODES[runMode]);
  setText('stageFocusInfo',runMode==='story'?'首領：'+stage.boss+' · 建議 Lv.'+recommendedLevel(stage,difficulty):'獨立挑戰紀錄・一般遠征進度不變');
 }
@@ -347,12 +348,12 @@ function renderStageChapters(p:any,foxUnlocked:boolean,catUnlocked:boolean,flowe
   const title=document.createElement('span');title.className='chapterTitle';const name=document.createElement('b');name.textContent='第 '+group.number+' 章 · '+group.title;const detail=document.createElement('small');detail.textContent='第 '+group.first+'–'+(group.number===4?20:group.last)+' 關 · 通關 '+(group.cleared+(group.number===4&&p.clears.fenrir20?1:0))+'/'+(group.entries.length+(group.number===4?1:0))+(group.available===0?' · 尚未解鎖':'')+(group.selected?' · 已選 '+group.selected.name:'');title.append(name,detail);
   const sign=document.createElement('span');sign.className='chapterSign';sign.setAttribute('aria-hidden','true');header.append(title,sign);
   const body=document.createElement('div');body.className='chapterBody';body.id=group.id+'-stages';body.hidden=true;
-  for(const s of group.entries){const b=document.createElement('button'),unlocked=stageAvailable(p,s.id,'normal',access),shared=unlocked&&!stageAvailable(p,s.id,'normal');b.className='stageChoice '+s.theme;b.style.setProperty('--stage-preview','url(/art/battle/'+(CHAPTER_FOUR_IDS.includes(s.id)||chapterElementStage(s.id)?'world-':'')+'floor-'+s.theme+'.webp)');b.disabled=!unlocked;b.setAttribute('aria-pressed',String(runMode==='story'&&s.id===stageId));const label=document.createElement('b');label.textContent=(s.number||stages.indexOf(s)+1)+'. '+s.name+(p.clears[s.id]?' ✓':'');const cleared=DIFFICULTY_IDS.filter(d=>hasDifficultyClear(p,s.id,d)).map(d=>difficultyInfo(d).name);const line=document.createElement('small');line.textContent=unlocked?(shared?'共享探索 · ':'')+'建議 Lv.'+s.level+' · '+(p.bestRC?.[s.id]?'最佳 '+p.bestRC[s.id]+'秒':p.best[s.id]?'舊版紀錄 '+p.best[s.id]+'秒':s.id==='shrine'&&foxUnlocked?'楓月幻靈與狐火試煉':s.id==='moonprison'&&catUnlocked?'影翼蝠、縛月鎖靈與鎖月監守':s.id==='bloom'&&flowerUnlocked?'故鄉甦醒 · 森羅花神已加入':s.description):'🔒 '+difficultyReason(p,s.id,'normal',stages,access);b.append(label,line);const loot=DUNGEON_TREASURES[s.id];if(unlocked&&loot){const hint=document.createElement('small');hint.className='stageTreasureHint';hint.textContent='秘寶：'+loot.name+' · '+(treasureOwned(p,s.id)?'已持有':treasureMarks(p,s.id)+'/'+TREASURE_MARK_COST+' 碎片');b.append(hint);}if(cleared.length){const badge=document.createElement('small');badge.className='difficultyClears';badge.textContent='已通關：'+cleared.join('・');b.append(badge);}b.onclick=()=>{stageId=s.id;runMode='story';summary()};body.append(b);}
+  for(const s of group.entries){const b=document.createElement('button'),unlocked=stageAvailable(p,s.id,'normal',access),shared=unlocked&&!stageAvailable(p,s.id,'normal');b.className='stageChoice '+s.theme;b.style.setProperty('--stage-preview','url('+stagePreviewArt(s)+')');b.disabled=!unlocked;b.setAttribute('aria-pressed',String(runMode==='story'&&s.id===stageId));const label=document.createElement('b');label.textContent=(s.number||stages.indexOf(s)+1)+'. '+s.name+(p.clears[s.id]?' ✓':'');const cleared=DIFFICULTY_IDS.filter(d=>hasDifficultyClear(p,s.id,d)).map(d=>difficultyInfo(d).name);const line=document.createElement('small');line.textContent=unlocked?(shared?'共享探索 · ':'')+'建議 Lv.'+s.level+' · '+(p.bestRC?.[s.id]?'最佳 '+p.bestRC[s.id]+'秒':p.best[s.id]?'舊版紀錄 '+p.best[s.id]+'秒':s.id==='shrine'&&foxUnlocked?'楓月幻靈與狐火試煉':s.id==='moonprison'&&catUnlocked?'影翼蝠、縛月鎖靈與鎖月監守':s.id==='bloom'&&flowerUnlocked?'故鄉甦醒 · 森羅花神已加入':s.description):'🔒 '+difficultyReason(p,s.id,'normal',stages,access);b.append(label,line);const loot=DUNGEON_TREASURES[s.id];if(unlocked&&loot){const hint=document.createElement('small');hint.className='stageTreasureHint';hint.textContent='秘寶：'+loot.name+' · '+(treasureOwned(p,s.id)?'已持有':treasureMarks(p,s.id)+'/'+TREASURE_MARK_COST+' 碎片');b.append(hint);}if(cleared.length){const badge=document.createElement('small');badge.className='difficultyClears';badge.textContent='已通關：'+cleared.join('・');b.append(badge);}b.onclick=()=>{stageId=s.id;runMode='story';summary()};body.append(b);}
   header.onclick=()=>{openChapter=openChapter===group.id?null:group.id;sync()};section.append(header,body);return section;
  });
  // Stage 20 is a gated boss arena inside the fourth chapter. Mob-only fixtures are developer-only.
  const body=sections.find(s=>s.dataset.chapter==='chapter-4')!.querySelector<HTMLElement>('.chapterBody')!;
- const entry=document.createElement('button');entry.type='button';entry.id='fenrirTrialStart';entry.className='stageChoice frost';entry.style.setProperty('--stage-preview','url(/art/battle/floor-frost.webp)');
+ const entry=document.createElement('button');entry.type='button';entry.id='fenrirTrialStart';entry.className='stageChoice frost';entry.style.setProperty('--stage-preview','url('+stagePreviewArt(FENRIR_STAGE)+')');
  const entryName=document.createElement('b');entryName.textContent='20. 孤狼雪境 · '+(p.clears.fenrir20?'✓ 已通關':'正式挑戰');const entryDetail=document.createElement('small');const entryReason=fenrirStageReason(p,'normal');entry.disabled=!!entryReason;entryDetail.textContent=entryReason?'🔒 '+entryReason:'芬里爾・建議 Lv.60・四難度；單人正式通關有經驗與解鎖，AI 協助不計進度';const done=DIFFICULTY_IDS.filter(d=>hasDifficultyClear(p,FENRIR_STAGE.id,d)).map(d=>difficultyInfo(d).name);if(done.length){const badge=document.createElement('small');badge.className='difficultyClears';badge.textContent='已通關：'+done.join('・');entry.append(badge);}
  entry.prepend(entryName,entryDetail);entry.onclick=()=>openFenrirPartyPicker(job,difficulty);body.append(entry);
  list.replaceChildren(...sections);sync();
@@ -1534,7 +1535,7 @@ function openFenrirPartyPicker(selected='warrior',selectedDifficulty='normal'){
   practice.setAttribute('aria-pressed',String(trialMode==='practice'));challenge.setAttribute('aria-pressed',String(trialMode==='challenge'));
   list.replaceChildren(...TRIAL_JOBS.map(j=>{
    const selected=j===main,on=companions.includes(j),p=previews[j],b=make('button') as HTMLButtonElement;b.type='button';b.className='fenrirPartyCard';b.disabled=!p||selected||(!on&&companions.length>=3);b.setAttribute('aria-pressed',String(selected||on));b.dataset.job=j;
-   const portrait=Object.assign(document.createElement('img'),{src:'/art/battle/'+j+'.webp',alt:''});portrait.setAttribute('aria-hidden','true');
+   const portrait=Object.assign(document.createElement('img'),{src:partyRoleArt(j),alt:''});portrait.setAttribute('aria-hidden','true');
    const data=make('div');data.append(make('b',jobs[j].name+(selected?'・自己':on?'・AI':'')),make('small',p?'Lv.'+p.profile.level+' · HP '+p.maxHp+' / MP '+p.maxMp:'尚未解鎖'),make('span',p?[0,1,2,3].map(i=>skillAtSlot(p,i)?.name).join('・'):'保留原解鎖條件'));
    b.append(portrait,data);b.onclick=()=>{companions=on?companions.filter(k=>k!==j):[...companions,j].slice(0,3);render();};return b;
   }));
@@ -1582,7 +1583,7 @@ function openFenrirBossPreview(selected='warrior',devFixture=false,options:any={
  const portrait=document.createElement('div');portrait.className='fenrirDialoguePortrait';
  const box=document.createElement('div'),speaker=document.createElement('b'),line=document.createElement('p'),next=document.createElement('button'),skip=document.createElement('button');next.textContent='繼續';skip.textContent='略過對話';
  box.className='fenrirDialogueText';box.append(speaker,line,next,skip);overlay.append(portrait,box);$('stage').append(overlay);
- let n=0;const update=()=>{const [name,text]=FENRIR_DIALOGUE[n];speaker.textContent=name==='旅人'?jobs[job].name:name;line.textContent=text;overlay.classList.toggle('playerSpeaking',name==='旅人');portrait.style.backgroundImage=name==='芬里爾'?'url(/art/fenrir-boss/human-atlas.webp)':'url(/art/battle/'+(job==='fenrir'?'fenrir-portrait':job)+'.webp)';portrait.classList.toggle('fenrirPortrait',name==='芬里爾');next.textContent=n===FENRIR_DIALOGUE.length-1?'開始戰鬥':'繼續';};
+ let n=0;const update=()=>{const [name,text]=FENRIR_DIALOGUE[n];speaker.textContent=name==='旅人'?jobs[job].name:name;line.textContent=text;overlay.classList.toggle('playerSpeaking',name==='旅人');portrait.style.backgroundImage=name==='芬里爾'?'url(/art/fenrir-boss/human-atlas.webp)':'url('+dialogueRoleArt(job)+')';portrait.classList.toggle('fenrirPortrait',name==='芬里爾');next.textContent=n===FENRIR_DIALOGUE.length-1?'開始戰鬥':'繼續';};
  const done=()=>{overlay.remove();stopMovement();clearPlayerInput(state,id);state.fenrirIntro=false;};
  next.onclick=()=>{if(++n>=FENRIR_DIALOGUE.length)done();else update();};skip.onclick=done;update();
  if(FENRIR_PREVIEW)(window as any).__fenrirBossPreview=()=>state;
@@ -1598,6 +1599,6 @@ function showFenrirPact(j:string){
  const portrait=document.createElement('div');portrait.className='fenrirDialoguePortrait';
  const box=document.createElement('div'),speaker=document.createElement('b'),line=document.createElement('p'),next=document.createElement('button');box.className='fenrirDialogueText';box.append(speaker,line,next);overlay.append(portrait,box);$('stage').append(overlay);
  let n=0;
- const update=()=>{const [name,dialogue]=FENRIR_VICTORY_DIALOGUE[n];speaker.textContent=name==='旅人'?jobs[j].name:name;line.textContent=dialogue;portrait.style.backgroundImage=name==='芬里爾'?'url(/art/fenrir-boss/human-atlas.webp)':'url(/art/battle/'+(j==='fenrir'?'fenrir-portrait':j)+'.webp)';portrait.classList.toggle('fenrirPortrait',name==='芬里爾');overlay.classList.toggle('playerSpeaking',name==='旅人');next.textContent=n===0?'繼續':'締結銀狼之約';};
+ const update=()=>{const [name,dialogue]=FENRIR_VICTORY_DIALOGUE[n];speaker.textContent=name==='旅人'?jobs[j].name:name;line.textContent=dialogue;portrait.style.backgroundImage=name==='芬里爾'?'url(/art/fenrir-boss/human-atlas.webp)':'url('+dialogueRoleArt(j)+')';portrait.classList.toggle('fenrirPortrait',name==='芬里爾');overlay.classList.toggle('playerSpeaking',name==='旅人');next.textContent=n===0?'繼續':'締結銀狼之約';};
  next.onclick=()=>{if(++n<FENRIR_VICTORY_DIALOGUE.length){update();return;}const roster=readRoster(),claimed=completeFenrirPact(roster[j],roster);if(claimed){persistFenrirPact(j,claimed);if(isFenrirOfficial(state)&&state.players[0]?.job===j){state.players[0].profile=claimed;lastSaved=JSON.stringify(claimed);}persistFenrirPact('fenrir',{...readProfile('fenrir'),fenrirUnlocked:true,fenrirPactSeen:true,fenrirPactPending:false});notice('已解鎖新角色：芬里爾！');}overlay.remove();summary();};update();
 }
