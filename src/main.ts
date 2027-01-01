@@ -628,7 +628,7 @@ function notice(t:string){$('notice').textContent=t;}
 let previousTrainingSelection:{job:string,stage:string}|null=null;
 function start(next:string,prepare=true,resuming=false){
  if(riceTrial&&trialScene?.prepareTrialAssets(state,()=>start(next,prepare,resuming)))return;
- if(!riceTrial&&trialScene?.prepareChapterSixAssets(state,()=>start(next,prepare,resuming)))return;
+ if(!riceTrial&&trialScene?.prepareChapterSixAssets(state,()=>start(next,prepare,resuming),true))return;
  mode=next;riceDialogueKey='';closeRiceMenu();show('riceDialogue',false);reportSignature='';autoLastSentAt=-Infinity;lastRoute='';mapMode=false;audioStart();audioDirector.reset();audioReset();audioScene(next==='solo',state?.stage||stageId);show('routePanel',false);readyUntil=next==='solo'&&prepare?performance.now()+2500:0;show('ready',next==='solo'&&prepare); aim=null; movementHeading={x:0,y:-1};stopMovement();inputRoom=null;target=null;
  controls();lastSaved='';show('loadout',false);show('characterStatsPanel',false);show('settingsPanel',false);show('audioBtn',true);show('gear',true);
  show('menu',false); show('result',false);show('chooseFox',false);show('foxPact',false);show('chooseCat',false);show('catPact',false);show('chooseFlower',false);show('flowerPact',false);show('chooseSummoner',false);show('summonerPact',false); show('hud',true);show('hudDetails',false);$('hudMore').setAttribute('aria-expanded','false');$('stage').classList.add('hudActive');$('stage').dataset.hudMode=state?.training?'training':next==='multi'||state?.fenrirBossPreview&&state?.party?'party':'solo'; show('touch',true); show('leave',true);
@@ -1064,23 +1064,45 @@ class Arena extends Phaser.Scene{
  riceArt!:RiceAdventureArt;fenrirArt!:FenrirBossArt;chapter4Art!:Chapter4BossArt;chapter5Art!:Chapter5Art;
  treantVines!:TreantVineArt;moonCollapse!:MoonCollapseArt;inkFloats!:InkFloats;propLabels!:WorldPropLabels;
  labels:Phaser.GameObjects.Text[]=[];impactSeen=new WeakSet<object>();theme='';small=false;bossCameraBias=0;g!:Phaser.GameObjects.Graphics;bg!:Phaser.GameObjects.Graphics;bgImage!:Phaser.GameObjects.Image;bgCounter=0;over!:Phaser.GameObjects.Graphics;visuals!:BattleVisuals;paint!:PaintedVfx;roomArt!:RoomArt;mechanisms!:MechanismArt;discoveryArt!:DiscoveryArt;
- private trialCatalog:ReturnType<typeof collectTrialAssets>=[];private trialLoaded=new Set<string>();private trialPending=false;private chapterSixFailed=false;
+ private trialCatalog:ReturnType<typeof collectTrialAssets>=[];private trialLoaded=new Set<string>();private trialPending=false;private chapterSixFailedStage:string|null=null;
  private declareAssets(){loadRiceAdventureArt(this);loadChapter4BossArt(this);loadFenrirBossArt(this);loadMoonCollapseArt(this);loadInkFloats(this);loadTreantVineArt(this);loadVisuals(this);loadPaintedVfx(this);loadRoomArt(this);loadDiscoveryArt(this);}
  preload(){const restore=trialMobile?configureTrialMobileLoader(this.load):()=>{};try{if(!riceTrial){this.trialCatalog=collectTrialAssets(this.load,()=>this.declareAssets());for(const a of this.trialCatalog.filter(a=>!deferredChapterSixAsset(a.key)&&!deferredBossMotionAsset(a.key))){a.enqueue();this.trialLoaded.add(a.key);}return;}this.load.on('progress',(p:number)=>trialLoadStatus('載入遊戲素材 '+Math.floor(p*100)+'%'));this.load.on('loaderror',(f:any)=>console.warn('Trial asset failed',f.key));this.trialCatalog=collectTrialAssets(this.load,()=>this.declareAssets());for(const a of this.trialCatalog.filter(a=>trialAssetWanted(a.key,'menu'))){a.enqueue();this.trialLoaded.add(a.key);}}finally{restore();}}
  prepareTrialAssets(g:any,done:()=>void){const scope=trialAssetScope(g),role=g?.players?.[0]?.job||job,pending=this.trialCatalog.filter(a=>!this.trialLoaded.has(a.key)&&trialAssetWanted(a.key,scope,role));if(!pending.length)return false;if(this.trialPending)return true;this.trialPending=true;trialLoadStatus(scope==='shop'?'載入飯香驛站…':scope==='rice'?'載入迷途的飯香…':'載入遠征素材…');clearTimeout(trialTimeout);trialTimeout=window.setTimeout(()=>trialLoadStatus('素材載入時間較長，請使用相容模式重新載入。',true),45000);for(const a of pending)a.enqueue();const auditStart=performance.now();this.load.once('complete',()=>{if(new URLSearchParams(location.search).has('audit')){const rows=performance.getEntriesByType('resource').filter((e:any)=>e.startTime>=auditStart-1&&(e.name.includes('/art/')||e.name.includes('/mobile-art/'))).map((e:any)=>({file:e.name.split('/').pop(),bytes:e.encodedBodySize,ms:Math.round(e.duration)}));console.info('RICE_ASSET_AUDIT '+JSON.stringify({scope,role,ms:Math.round(performance.now()-auditStart),files:rows.length,bytes:rows.reduce((n:number,e:any)=>n+e.bytes,0),largest:rows.sort((a:any,b:any)=>b.bytes-a.bytes).slice(0,8)}));}for(const a of pending)this.trialLoaded.add(a.key);this.trialPending=false;trialReady();done();});this.load.start();return true;}
 
- prepareChapterSixAssets(g:any,done:()=>void){
+ prepareChapterSixAssets(g:any,done:()=>void,starting=false){
   if(!g?.stage)return false;
-  if(chapterSixStage(g.stage)&&this.chapterSixFailed)return true;
-  if(this.trialPending)return true;
+  if(this.trialPending||this.chapterSixFailedStage===g.stage)return true;
+  // A failed request must not poison every chapter VI stage.
+  if(this.chapterSixFailedStage!==null){this.chapterSixFailedStage=null;trialReady();}
   const pending=this.trialCatalog.filter(a=>(chapterSixAssetWanted(a.key,g.stage)||bossMotionAssetWanted(a.key,g.stage)&&!this.trialLoaded.has(a.key))&&!this.textures.exists(a.key));
   if(!pending.length)return false;
-  this.trialPending=true;trialLoadStatus(chapterSixStage(g.stage)?'載入第六章素材…':'載入首領動畫…',false,true);
+  const stage=g.stage;this.trialPending=true;trialLoadStatus(chapterSixStage(stage)?'載入第六章素材…':'載入首領動畫…',false,true);
   for(const a of pending)a.enqueue();
   this.load.once('complete',()=>{
    const failed=pending.filter(a=>!this.textures.exists(a.key));this.trialPending=false;
-   if(failed.some(a=>deferredChapterSixAsset(a.key))){this.chapterSixFailed=true;trialLoadStatus('第六章素材未完整載入，請重新載入。',true,true);return;}
-   for(const a of pending)this.trialLoaded.add(a.key);
+   for(const a of pending)if(this.textures.exists(a.key)||!deferredChapterSixAsset(a.key))this.trialLoaded.add(a.key);
+   if(failed.some(a=>deferredChapterSixAsset(a.key))){
+    this.chapterSixFailedStage=stage;
+    const showRetry=()=>{
+     trialLoadStatus('第六章素材未完整載入。請確認網路後重試。',false,true);
+     const retry=document.createElement('button');retry.textContent='重試缺少素材';
+     retry.onclick=()=>{if(this.trialPending)return;this.chapterSixFailedStage=null;
+      // Existing textures are kept. Requeue only the absent files.
+      if(!this.prepareChapterSixAssets(state,done,starting)){trialReady();done();}
+     };
+     const back=document.createElement('button');back.textContent=starting?'返回選單':'暫存／返回選單';
+     back.onclick=()=>{
+      trialReady();
+      if(starting){
+       // No battle has begun: keep the existing saved run untouched,
+       // including a checkpoint opened with the resume button.
+       state=null;leave('素材未載入，已返回選單。');
+      }else $('leave').click();
+      if(!state){this.chapterSixFailedStage=null;}else showRetry();
+     };
+     trialLoading?.append(retry,back);
+    };showRetry();return;
+   }
    trialReady();done();
   });this.load.start();return true;
  }
