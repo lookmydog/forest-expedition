@@ -37,6 +37,7 @@ const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
  for(const form of ['human','wolf','transition'])scene.load.spritesheet('fenrir-player-motion-'+form,'/art/fenrir-player/'+form+'-motion.webp',{frameWidth:FENRIR_MOTION_CELL,frameHeight:FENRIR_MOTION_CELL});
  for(const stage of CHAPTER_FOUR_IDS)scene.load.spritesheet('chapter4-boss-'+stage,'/art/battle/chapter4-boss-'+stage+'.webp',{frameWidth:176,frameHeight:176});
+ scene.load.spritesheet('chapter6-ritual-wave','/art/battle/chapter6-ritual-wave.webp',{frameWidth:768,frameHeight:192});
  scene.load.spritesheet('chapter6-boss-ink','/art/battle/chapter6-boss-ink.webp',{frameWidth:192,frameHeight:192});
  scene.load.spritesheet('chapter5-boss-ink-v2','/art/battle/chapter5-boss-ink-v2.webp',{frameWidth:192,frameHeight:192});
  for(let n=21;n<=30;n++){scene.load.spritesheet((n>25?'chapter6-':'chapter5-')+'mobs-'+n,'/art/battle/'+(n>25?'chapter6-':'chapter5-')+'mobs-'+n+'.webp',{frameWidth:112,frameHeight:112});scene.load.spritesheet((n>25?'chapter6-':'chapter5-')+'mob-attack-'+n,'/art/battle/'+(n>25?'chapter6-':'chapter5-')+'mob-attack-'+n+'.webp',{frameWidth:320,frameHeight:192});for(const suffix of (n===25||n===30)?['a','b']:[''])scene.load.spritesheet((n>25?'chapter6-':'chapter5-')+'boss-'+n+suffix,'/art/battle/'+(n>25?'chapter6-':'chapter5-')+'boss-'+n+suffix+'.webp',{frameWidth:176,frameHeight:176});}

@@ -46,13 +46,13 @@ test('both milestone pairs are independent and persist through backup',()=>{
 test('all thirty FX use unique cells and respect safe geometry',()=>{
  const names=Object.values(C6_PATTERNS).flat();assert.equal(new Set(names.map(n=>C6_FX[n].frame)).size,30);
  for(const n of names)for(const z of [{x:480,y:320,radius:140},{x:200,y:320,radius:400,shape:'strip',angle:.2,halfWidth:35},{x:480,y:320,radius:180,shape:'sector',angle:.5,halfAngle:.7},{x:480,y:320,radius:200,inner:90}]){
-  const outs=c6ImpactInk({...z,pattern:n,active:true},.4);assert(outs.length);for(const s of outs){assert(s.frame===C6_FX[n].frame||n==='深淵祭儀'&&s.frame>=30&&s.frame<=40);assert(attackContains(s,z));}
+  const outs=c6ImpactInk({...z,pattern:n,active:true},.4);assert(outs.length);for(const s of outs){assert(s.frame===C6_FX[n].frame||n==='深淵祭儀'&&s.key==='chapter6-ritual-wave'&&s.frame>=0&&s.frame<6);assert(attackContains(s,z));}
  }
 });
 test('all stage direction art files actually exist and have proper frame contracts',()=>{
  const m=JSON.parse(fs.readFileSync('src/chapter-six-art.json','utf8'));assert.equal(Object.keys(m.bosses).length,6);assert.equal(Object.keys(m.mobs).length,5);
  for(const b of Object.values(m.bosses))assert.equal(b.frames,172);for(const a of Object.values(m.mobs))assert.equal(a.frames,126);
- for(const a of [...Object.values(m.bosses),...Object.values(m.mobs),...Object.values(m.effects),m.bossEffects])assert(fs.existsSync(a.file),a.file);
+ for(const a of [...Object.values(m.bosses),...Object.values(m.mobs),...Object.values(m.effects),m.bossEffects,m.ritualWave])assert(fs.existsSync(a.file),a.file);
 });
 for(const [kind,m] of Object.entries(C6_MOBS))test(kind+' actual attack windup, hit and recovery frames',()=>{
  const {g,p,e}=fixture(CHAPTER_SIX_STAGES[m.stage-26].id);e.hp=0;const mob={id:'small',kind,x:470,y:270,hp:500,maxHp:500,cd:0,slow:0,armor:0,frozen:0,pattern:0};g.enemies=[mob];Object.assign(p,{x:530,y:270,inv:100});const seen=new Set;let ready=false,cast=false;
@@ -72,6 +72,7 @@ test('chapter VI actual stage one-time rune reward only at formal victory, and n
 test('C6 stage-specific atlas gate excludes later-stage art and normal startup',async()=>{
  const {deferredChapterSixAsset,chapterSixAssetWanted}=await import('./src/trial-asset-plan.mjs');
  for(const a of ['chapter6-boss-26','chapter6-mob-attack-26','chapter6-mobs-26','world-floor-tidecoast','chapter6-boss-ink']){assert(deferredChapterSixAsset(a));assert(chapterSixAssetWanted(a,'tidecoast'));}
+ assert(deferredChapterSixAsset('chapter6-ritual-wave'));assert(chapterSixAssetWanted('chapter6-ritual-wave','abysscity'));assert(!chapterSixAssetWanted('chapter6-ritual-wave','tidecoast'));
  assert(!deferredChapterSixAsset('chapter5-boss-25a'));assert(!chapterSixAssetWanted('chapter6-boss-30a','tidecoast'));assert(chapterSixAssetWanted('chapter6-boss-30b','seathrone'));
 });
 
@@ -114,17 +115,28 @@ test('abyss priest tide blade and mark enlarge their actual warning and damage g
  assert.equal(zones.length,2);for(const z of zones){assert.equal(z.radius,410);assert.equal(z.halfWidth,36);const poses=c6ImpactInk({...z,pattern:'潮汐法輪',active:true},.2);assert.equal(poses.length,2);assert(poses.every(s=>s.w>200&&s.h>70));}
  chapter5Start(g,e,p,2);assert.equal(e.telegraph.radius,105);while(e.telegraph)tick(g,1,.025);const pool=e.c5Pools.find(x=>x.pattern==='潮痕印記');assert.equal(pool.radius,105);assert(c6PoolInk(pool,.3)[0].alpha>=.9);
 });
-test('abyss ritual has animated whirlpools contained within both actual danger phases',()=>{
- const {g,e,p}=fixture('abysscity');chapter5Start(g,e,p,4);const verify=()=>{
-  const q=e.telegraph,zones=attackZones(q),frames=new Set();
-  for(let i=0;i<12;i++)for(const z of zones)for(const stamp of c6ImpactInk({...z,pattern:q.pattern,active:true},i/12)){frames.add(stamp.frame);
-   for(const dx of [-.499,.499])for(const dy of [-.499,.499]){
-    const x=stamp.x+dx*stamp.w*Math.cos(stamp.angle)-dy*stamp.h*Math.sin(stamp.angle),y=stamp.y+dx*stamp.w*Math.sin(stamp.angle)+dy*stamp.h*Math.cos(stamp.angle);
-    assert(attackContains({x,y},z));
-   }
-  }assert(frames.size>=10);return zones;
- };
- assert.equal(verify().length,5);
- while(e.telegraph||e.c5Follow){tick(g,1,.025);if(e.telegraph?.part===1)break;}
- assert.equal(e.telegraph.part,1);assert.equal(verify().length,2);assert(!attackZones(e.telegraph).some(z=>attackContains({x:e.c6Gap,y:320},z)));
+test('abyss ritual uses exactly one inward crest per strip and preserves the safe opening',()=>{
+ for(const px of [40,480,920]){
+  const {g,e,p}=fixture('abysscity');p.x=px;chapter5Start(g,e,p,4);
+  const verify=(count)=>{
+   const q=e.telegraph,zones=attackZones(q),frames=new Set();assert.equal(zones.length,count);
+   for(let i=0;i<12;i++){
+    const stamps=zones.flatMap(z=>{
+     const list=c6ImpactInk({...z,pattern:q.pattern,active:true},i/12);assert.equal(list.length,1);
+     for(const stamp of list){
+      assert.equal(stamp.key,'chapter6-ritual-wave');frames.add(stamp.frame);
+      assert((480-stamp.x)*(-Math.sin(stamp.angle))+(320-stamp.y)*Math.cos(stamp.angle)>=-1e-6);
+      for(const dx of [-.499,.499])for(const dy of [-.499,.499]){
+       const x=stamp.x+dx*stamp.w*Math.cos(stamp.angle)-dy*stamp.h*Math.sin(stamp.angle),y=stamp.y+dx*stamp.w*Math.sin(stamp.angle)+dy*stamp.h*Math.cos(stamp.angle);
+       assert(attackContains({x,y},z));
+      }
+     }return list;
+    });assert.equal(stamps.length,count);
+   }assert.equal(frames.size,6);return zones;
+  };
+  const zs=verify(5);assert(!zs.some(z=>attackContains({x:e.c6Gap,y:560},z)));
+  assert(!zs.some(z=>attackContains({x:e.c6Gap,y:320},z)));
+  while(e.telegraph||e.c5Follow){tick(g,1,.025);if(e.telegraph?.part===1)break;}
+  assert.equal(e.telegraph.part,1);assert(!verify(2).some(z=>attackContains({x:e.c6Gap,y:320},z)));
+ }
 });

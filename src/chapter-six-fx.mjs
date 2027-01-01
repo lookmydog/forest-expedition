@@ -19,15 +19,14 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
   if(z.pattern==='潮汐法輪'){
    for(const f of [.25,.75])stamp(...polar(z,r*f,head),r*.495,w*.985,heading,.99);return out;
   }
-  // Ritual remains the same two-phase safe-area attack. A few large rotating
-  // whirlpools are confined to each damaging strip. Atlas phase rotation
-  // occurs inside the cell, so no art spills into the safe corridor.
+  // One continuous crest per authoritative strip. The horizontal art breaks
+  // toward local +Y; turn each crest toward the arena centre. Animate the
+  // surge within the strip instead of tiling or rotating whirlpools.
   if(z.pattern==='深淵祭儀'){
-   const parts=Math.max(1,Math.min(4,Math.ceil(r/Math.max(270,w*1.65))));
-   for(let i=0;i<parts;i++){
-    const phase=Math.floor((u*12+i*2)%12),frame=phase?29+phase:v.frame;
-    stamp(...polar(z,r*(i+.5)/parts,head),r/parts*.97,Math.min(w*.98,r/parts*1.25),heading,.99,frame);
-   }
+   const [cx,cy]=polar(z,r*.5,head),nx=-Math.sin(head),ny=Math.cos(head);
+   const inward=(480-cx)*nx+(320-cy)*ny>=0?1:-1;
+   const advance=cap(u*2.3),height=w*(.58+.40*advance),shift=inward*(advance-.5)*(w-height);
+   out.push({key:'chapter6-ritual-wave',frame:Math.min(5,Math.floor(u*6)),x:cx+nx*shift,y:cy+ny*shift,w:r*.99,h:height,angle:head+(inward<0?Math.PI:0),alpha:a});
    return out;
   }
   // Lightning storm uses only two large branches per band, with the

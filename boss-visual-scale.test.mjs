@@ -40,7 +40,7 @@ test('C6 large-area ink rectangles stay inside real danger geometry and follow h
    const x=a.x+dx*a.w*Math.cos(a.angle)-dy*a.h*Math.sin(a.angle),y=a.y+dx*a.w*Math.sin(a.angle)+dy*a.h*Math.cos(a.angle);
    assert(attackContains({x,y},z),pattern+' '+JSON.stringify(z));
   }
-  if(z.shape==='strip')assert(Math.abs(a.angle-angle)<1e-8,pattern);
+  if(z.shape==='strip')assert(pattern==='深淵祭儀'?Math.abs(Math.sin(a.angle-angle))<1e-8:Math.abs(a.angle-angle)<1e-8,pattern);
  }
  const z={x:10,y:15,radius:800,shape:'strip',halfWidth:75,angle:0,visualDirection:-1,pattern:'潮流逆轉',active:true};assert(c6ImpactInk(z,.5).every(a=>a.angle===Math.PI));
 });

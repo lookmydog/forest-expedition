@@ -187,19 +187,17 @@
       192
     ],
     "sha256": "6cf8849b8234554e00b41a8036fbaed507778f2cb813daa3f530300c2538a46f",
-    "ritualRotationFrames": [
-      19,
-      30,
-      31,
-      32,
-      33,
-      34,
-      35,
-      36,
-      37,
-      38,
-      39,
-      40
-    ]
+    "note": "Prior atlas preserved for other skills; legacy whirlpool cels are no longer used by the ritual."
+  },
+  "ritualWave": {
+    "key": "chapter6-ritual-wave",
+    "file": "public/art/battle/chapter6-ritual-wave.webp",
+    "frames": 6,
+    "cell": [
+      768,
+      192
+    ],
+    "sha256": "01aad22d0739d1cb60c3ce753caa5317ed845468c560c58a146de5e4be89937b",
+    "note": "one continuous inward crest; six flowing cels, source generated art"
   }
 }
