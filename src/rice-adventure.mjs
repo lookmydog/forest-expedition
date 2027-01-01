@@ -91,6 +91,40 @@ export const RICE_LEGACY_REST_WIDTH=1728;
 export function riceRestDoors(g){return g?.room?.arenaWidth===RICE_LEGACY_REST_WIDTH?{west:riceRoomDoors.west,east:{x:RICE_LEGACY_REST_WIDTH-110,y:320}}:riceRoomDoors;}
 export function riceEscortProgress(v){return Math.max(0,Math.min(100,Math.floor(100*(v.x-165)/(RICE_FINISH-165))));}
 export function riceFamilyIdle(role,time){const loop=((time%5600)+5600)%5600;const child=role==='child',t=(loop+(child?1400:0))%5600;const frame=child?(t>=3450&&t<4050?10:t>=1200&&t<1720?9:8):(t>=3250&&t<3900?7:t>=1700&&t<2350?5:4);return {frame,scale:1+Math.sin(t/5600*Math.PI*6)*.018};}
+// Cosmetic, arc-length sampled playground route. Kept below the truck, away
+// from the father, menu label and both doors; never affects collision or saves.
+const RICE_CHASE_POINTS=[[267,406],[359,426],[390,486],[565,490],[710,478],[752,522],[685,573],[365,558],[238,485]];
+const chaseSamples=[];let chaseLength=0,childLead=0;
+for(let i=0;i<RICE_CHASE_POINTS.length;i++){
+ const n=RICE_CHASE_POINTS.length,p0=RICE_CHASE_POINTS[(i+n-1)%n],p1=RICE_CHASE_POINTS[i],p2=RICE_CHASE_POINTS[(i+1)%n],p3=RICE_CHASE_POINTS[(i+2)%n];
+ for(let j=0;j<32;j++){
+  const t=j/32,t2=t*t,t3=t2*t,axis=k=>.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);
+  const x=axis(0),y=axis(1),previous=chaseSamples.at(-1);
+  if(previous)chaseLength+=Math.hypot(x-previous.x,y-previous.y);
+  if(i===1&&j===0)childLead=chaseLength;
+  chaseSamples.push({x,y,d:chaseLength});
+ }
+}
+const chaseStart=chaseSamples[0],chaseEnd=chaseSamples.at(-1);
+chaseLength+=Math.hypot(chaseStart.x-chaseEnd.x,chaseStart.y-chaseEnd.y);
+chaseSamples.push({...chaseStart,d:chaseLength});
+export const RICE_CHASE_SPEED=87;
+function chasePoint(distance){
+ const d=((distance%chaseLength)+chaseLength)%chaseLength;
+ let lo=0,hi=chaseSamples.length-1;while(hi-lo>1){const mid=(lo+hi)>>1;if(chaseSamples[mid].d<=d)lo=mid;else hi=mid;}
+ const a=chaseSamples[lo],b=chaseSamples[hi],f=(d-a.d)/(b.d-a.d);
+ return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f};
+}
+export function riceFamilyChase(elapsedMs){
+ const time=Math.max(0,Number.isFinite(elapsedMs)?elapsedMs:0),distance=Math.max(0,time-480)*.001*RICE_CHASE_SPEED;
+ const actor=(child,offset)=>{
+  const p=chasePoint(distance+offset),before=chasePoint(distance+offset-5),after=chasePoint(distance+offset+5),stride=time/105+(child?1:0);
+  // Depart the former waiting positions smoothly when the shutters close.
+  if(time<480){const f=time/480,from=child?[359,391]:[267,377];p.x=from[0]+(p.x-from[0])*f;p.y=from[1]+(p.y-from[1])*f;}
+  return {...p,flip:after.x<before.x,frame:(child?4:0)+Math.floor(stride)%4,bob:Math.abs(Math.sin(stride*Math.PI/2))*2};
+ };
+ return {mother:actor(false,0),child:actor(true,childLead)};
+}
 export function setArenaWidth(g,width=960){
  if(width===960)delete g.arenaWidth;else g.arenaWidth=width;
  for(const p of g.players||[]){for(const o of [p,...(p.summons||[]),p.chargeBat].filter(Boolean)){if(width===960)delete o.arenaWidth;else o.arenaWidth=width;}}

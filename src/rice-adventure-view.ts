@@ -1,15 +1,16 @@
 import Phaser from 'phaser';
 import {visibleWorldTiles} from './world-map-tiles.mjs';
-import {RICE_REST_WIDTH,RICE_WIDTH,RICE_FINISH,riceFamilyIdle} from './rice-adventure.mjs';
+import {RICE_REST_WIDTH,RICE_WIDTH,RICE_FINISH,riceFamilyIdle,riceFamilyChase} from './rice-adventure.mjs';
 const root='/art/battle/';
 export function loadRiceAdventureArt(scene:Phaser.Scene){
  scene.load.spritesheet('riceTruck',root+'rice-truck-quest.webp',{frameWidth:256,frameHeight:208});
  scene.load.spritesheet('riceNPC',root+'rice-npc-quest.webp',{frameWidth:128,frameHeight:160});
+ scene.load.spritesheet('riceChase',root+'rice-family-chase.webp',{frameWidth:128,frameHeight:160});
  scene.load.spritesheet('riceMeal',root+'rice-meal-quest.webp',{frameWidth:128,frameHeight:128});
  scene.load.image('riceRoad',root+'rice-road.webp');scene.load.image('riceRest',root+'rice-rest.webp');scene.load.image('riceClosed',root+'rice-truck-closed.webp');scene.load.spritesheet('ricePhone',root+'rice-father-phone.webp',{frameWidth:128,frameHeight:128});scene.load.image('riceMenuSet',root+'rice-menu-set.webp');
 }
 export class RiceAdventureArt {
- private pool:Phaser.GameObjects.Image[]=[]; private labels:Phaser.GameObjects.Text[]=[];private i=0;private j=0;
+ private pool:Phaser.GameObjects.Image[]=[]; private labels:Phaser.GameObjects.Text[]=[];private i=0;private j=0;private chaseStart:number|null=null;
  constructor(private scene:Phaser.Scene){}
  begin(){this.i=0;this.j=0;}
  end(){for(let i=this.i;i<this.pool.length;i++)this.pool[i].setVisible(false);for(let j=this.j;j<this.labels.length;j++)this.labels[j].setVisible(false);}
@@ -29,12 +30,21 @@ export class RiceAdventureArt {
  private family(role:string,x:number,y:number,time:number,h=62){const idle=riceFamilyIdle(role,time);this.put('riceNPC',idle.frame,x,y,h*.8,h*idle.scale,1.72);}
  render(g:Phaser.GameObjects.Graphics,state:any,time:number){
   const q=state.specialQuest,rest=state.room?.riceRest;
+  if(!rest||!state.room.rest?.choice)this.chaseStart=null;
   if(!q&&!rest)return;
   if(rest){
    const sold=!!state.room.rest?.choice;
    const width=state.arenaWidth||RICE_REST_WIDTH;this.map('riceRest',width,width>960?864:960,state);
    this.put(sold?'riceClosed':'riceTruck',sold?0:1,305,313,200,162);
-   if(sold)this.put('ricePhone',[0,1,0,2,0,3][Math.floor(time/320)%6],416,355,61,61,1.72);else this.npc(3,416,349);this.family('mother',267,377,time);this.family('child',359,391,time,44);
+   if(sold){
+    this.put('ricePhone',[0,1,0,2,0,3][Math.floor(time/320)%6],416,355,61,61,1.72);
+    if(this.chaseStart===null||time<this.chaseStart)this.chaseStart=time;
+    const chase=riceFamilyChase(time-this.chaseStart);
+    for(const [role,h] of [['mother',62],['child',44]] as const){
+     const actor=chase[role],key=this.scene.textures.exists('riceChase')?'riceChase':'riceNPC',frame=key==='riceChase'?actor.frame:riceFamilyIdle(role,time).frame;
+     this.put(key,frame,actor.x,actor.y-actor.bob,h*.8,h,1.72,actor.flip);
+    }
+   }else{this.npc(3,416,349);this.family('mother',267,377,time);this.family('child',359,391,time,44);}
    if(!sold){this.put('riceMenuSet',0,470,386,68,68,1.8);this.label(470,393,'飯香菜單');}
    else {this.label(470,393,'今日售完・下次再見');}
    return;
