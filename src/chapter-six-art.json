@@ -199,5 +199,16 @@
     ],
     "sha256": "01aad22d0739d1cb60c3ce753caa5317ed845468c560c58a146de5e4be89937b",
     "note": "one continuous inward crest; six flowing cels, source generated art"
+  },
+  "leviathanEffects": {
+    "key": "chapter6-leviathan-vfx",
+    "file": "public/art/battle/chapter6-leviathan-vfx.webp",
+    "frames": 6,
+    "cell": [
+      384,
+      384
+    ],
+    "sha256": "39c8c9a07164c1c337fe367797c575a27f7184b16cf41d4c4e4d6f29695e6366",
+    "note": "single water spear, strike, hollow shield, continuous verdict wave, electrified ground splash, long current cropped to visible crest"
   }
 }

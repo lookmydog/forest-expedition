@@ -20,7 +20,7 @@ export const c5Hidden=e=>!!(e?.c5Transform>0||e?.c5Burrow||e?.c5Airborne);
 export const c5Floor=(stage,e)=>c5Boss(stage,e)&&['suncrown','seathrone'].includes(stage)&&e.c5Form!==2?Math.ceil(e.maxHp*.45):0;
 export const c5ArmorHit=(e,amount)=>{if(!e.c5Shield||e.c5Shield.hp<=0)return null;const hit=Math.min(e.c5Shield.hp,Math.max(0,Math.round(amount)));e.c5Shield.hp-=hit;return hit;};
 export const c5Defense=(e,type)=>e.c5Resist?.left>0&&e.c5Resist.type===type?.75:1;
-export const c5Damage=(stage,e,pattern)=>!c5Boss(stage,e)?1:({'赤砂咆哮':.85,'炎鬃旋斬':.9,'流沙潛襲':1.08,'沙穴吞噬':1.05,'毒牙噴射':.64,'蝕砂毒潭':.22,'炎鬃火痕':.22,'日輪光束':.55,'聖炎落柱':.82,'光影交替':.9,'日蝕審判':1.02,'冥砂飛彈':.57,'咒印連爆':.88,'冥界審判':1.15,'金翼光刃':.72,'烈日追星':.65,'日冕旋光':.55,'神權鎮壓':.86,'神翼風暴':.72,'太陽墜擊':1.04,'日珥環爆':.9,'永晝之火':.88,'日蝕終焉':1.14,'墨霧蔓延':.40,'導電水窪':.42,'潮痕印記':.42,'雷霆落海':.55,'八足圍獵':.65,'雷珠追獵':.62,'海皇三叉':.70,'終末沉潮':1.08,'深淵噬咬':1.02,'潮汐法輪':.46,'深淵祭儀':.65,'漲潮退潮':.72,'雷海環流':.48}[pattern]??.95);
+export const c5Damage=(stage,e,pattern)=>!c5Boss(stage,e)?1:({'赤砂咆哮':.85,'炎鬃旋斬':.9,'流沙潛襲':1.08,'沙穴吞噬':1.05,'毒牙噴射':.64,'蝕砂毒潭':.22,'炎鬃火痕':.22,'日輪光束':.55,'聖炎落柱':.82,'光影交替':.9,'日蝕審判':1.02,'冥砂飛彈':.57,'咒印連爆':.88,'冥界審判':1.15,'金翼光刃':.72,'烈日追星':.65,'日冕旋光':.55,'神權鎮壓':.86,'神翼風暴':.72,'太陽墜擊':1.04,'日珥環爆':.9,'永晝之火':.88,'日蝕終焉':1.14,'墨霧蔓延':.40,'導電水窪':.42,'潮痕印記':.42,'雷霆落海':.55,'殘雷電域':.18,'八足圍獵':.65,'雷珠追獵':.62,'海皇五叉':.70,'終末沉潮':1.08,'深淵噬咬':1.02,'潮汐法輪':.46,'深淵祭儀':.65,'漲潮退潮':.72,'雷海環流':.48}[pattern]??.95);
 const targetOf=(e,players)=>players.filter(p=>p.hp>0&&!p.disconnected).sort((a,b)=>d(e,a)-d(e,b))[0];
 const time=(g,e,t)=>t*(e.c5Form===2?.95:1)*(g.hard?.95:1);
 const flashZones=(e,zones,pattern,flash)=>{for(const z of zones)flash('chapter5Strike',z.x,z.y,z.radius,e.id,{...z,pattern,ttl:.52,visualDuration:.52});};
@@ -33,7 +33,14 @@ function spawnShot(e,a,speed,range,radius,pattern,opt={}){(e.c5Shots??=[]).push(
 function updateShots(e,dt,players,strike,flash){for(const s of e.c5Shots||[]){if(s.remaining<=0)continue;const old={x:s.x,y:s.y};if(s.homing>0){const target=players.find(p=>p.id===s.targetId&&p.hp>0);if(target){const a=ang(s,target),delta=Math.atan2(Math.sin(a-s.angle),Math.cos(a-s.angle));s.angle+=clamp(delta,-2.6*dt,2.6*dt);}s.homing-=dt;}
  const step=Math.min(s.remaining,dt);s.x+=Math.cos(s.angle)*step*s.speed;s.y+=Math.sin(s.angle)*step*s.speed;s.remaining-=step;strike(e,[lane(old,s,s.radius),circle(s,s.radius)],s.pattern,{secondary:true,noFx:true,hitIds:s.hitIds});if(s.pool&&s.remaining<=0&&s.x>=0&&s.x<=960&&s.y>=0&&s.y<=640)(e.c5Pools??=[]).push({...circle(s,31),remaining:2.8,tick:.6,pattern:s.pool});if(s.x< -30||s.x>990||s.y< -30||s.y>670)s.remaining=0;
  }e.c5Shots=(e.c5Shots||[]).filter(s=>s.remaining>0);}
-function updatePools(e,dt,strike){for(const p of e.c5Pools||[]){p.remaining-=dt;p.tick-=dt;if(p.tick<=0&&p.remaining>0){p.tick+=.7;strike(e,[p],p.pattern,{secondary:true,noFx:true,persistent:true});}}e.c5Pools=(e.c5Pools||[]).filter(p=>p.remaining>0);}
+function updatePools(e,dt,strike){
+ // Residual Leviathan lightning pulses use a shared cadence and union
+ // of live circles, so overlapping puddles cannot multiply damage.
+ for(const p of e.c5Pools||[]){p.remaining-=dt;if(p.pattern==='雷霆落海')continue;p.tick-=dt;if(p.tick<=0&&p.remaining>0){p.tick+=.7;strike(e,[p],p.pattern,{secondary:true,noFx:true,persistent:true});}}
+ e.c5Pools=(e.c5Pools||[]).filter(p=>p.remaining>1e-8);
+ const thunder=e.c5Pools.filter(p=>p.pattern==='雷霆落海');if(!thunder.length){delete e.c6ThunderTick;return;}
+ e.c6ThunderTick=(e.c6ThunderTick??.5)-dt;if(e.c6ThunderTick<=1e-8){e.c6ThunderTick+=.5;strike(e,thunder,'殘雷電域',{secondary:true,noFx:true,persistent:true});}
+}
 function safeWedge(e,angle,radius=1100,half=Math.PI/4){const total=2*Math.PI-2*half;return Array.from({length:3},(_,i)=>sector(e,angle+half+total*(i+.5)/3,radius,total/6));}
 export {safeWedge as c5SafeWedge};
 function halfRoom(e,side){return strip({x:side===0?240:720,y:0},Math.PI/2,640,240);}
@@ -79,8 +86,8 @@ function sequence(g,e,target,index,part=0,random=Math.random){
  case '潮痕印記':return mark(circle(p,105),1.25,{pool:'潮痕印記',targetPool:true});
  case '漲潮退潮':{const side=part?1-(e.c5Side||0):(e.c5Side=p.y<320?0:1);return mark(tideSide(side),part?2.7:2.2,{next:part===0,safeMove:true});}
  case '深淵祭儀':{const gap=part?e.c6Gap:(e.c6Gap=clamp(p.x,285,675));return mark(part?sideGap(gap,84):[band(80,80),band(560,80,0,gap-65),band(560,80,gap+65,960-gap-65),vband(110,110,159,322),vband(850,110,159,322)],part?1.65:1.8,{next:part===0,opening:1.6,safeMove:true});}
- case '海皇三叉':return mark(fan(e,a,610,[-.48,0,.48],20),1.05,{shots:3,angles:[-.48,0,.48]});
- case '潮流逆轉':{const y=clamp(p.y,100,540),dir=p.x<480?1:-1;return mark(band(y,75),1.65,{push:dir});}
+ case '海皇五叉':{const angles=[-.64,-.32,0,.32,.64];return mark(fan(e,a,610,angles,20),1.05,{shots:5,angles});}
+ case '潮流逆轉':{const y=clamp(p.y,100,540),dir=p.x<480?1:-1;const y2=y+(y<320?210:-210);return mark([band(y,75),band(y2,75)],1.65,{push:dir});}
  case '雷霆落海':return mark(circle(p,83),part?.80:1.02,{next:part<2,pool:'雷霆落海',targetPool:true});
  case '深海護壁':{const hp=Math.round(e.maxHp*.06);e.c5Shield={hp,maxHp:hp,left:4,pattern};castArt(e,pattern,4,'guard');return;}
  case '海域裁決':return mark(sideGap(clamp(p.x+(p.x<480?150:-150),150,810),84),1.65,{opening:1.2,safeMove:true});
@@ -164,9 +171,9 @@ export function chapter5BossTick(g,e,dt,players,strike,flash,move,speed=()=>160)
   if(q.burrow){move(e,q.x-e.x,q.y-e.y);}
   if(q.dashTo){setDash(e,q,q.landing?.40:.25);return;}
   if(q.rotate){e.c5Rotate={zones:attackZones(q),current:attackZones(q),pattern:q.pattern,sweep:q.sweep,total:q.rotateTotal,elapsed:0,tick:0};castArt(e,q.pattern,q.rotateTotal);return;}
-  if(q.shots){for(const offset of q.angles){spawnShot(e,e.facing+offset,q.homing?315:465,q.pattern==='毒牙噴射'?420:530,q.pattern==='金翼光刃'?23:q.pattern==='雷珠追獵'?22:15,q.pattern,{homing:q.homing||0,targetId:p.id,pool:q.pool});}if(q.pattern==='神翼風暴')hit(e,attackZones(q),q.pattern,strike,flash);}
+  if(q.shots){const five=q.pattern==='海皇五叉',shared=[];for(const offset of q.angles){spawnShot(e,e.facing+offset,q.homing?315:465,five?590:q.pattern==='毒牙噴射'?420:530,five?20:q.pattern==='金翼光刃'?23:q.pattern==='雷珠追獵'?22:15,q.pattern,{homing:q.homing||0,targetId:p.id,pool:q.pool,...(five?{hitIds:shared}:{})});}if(q.pattern==='神翼風暴')hit(e,attackZones(q),q.pattern,strike,flash);}
   else if(q.summon){callAdds(g,e,g.stage,q.summonKind||'jackal-guard');flashZones(e,attackZones(q),q.pattern,flash);}
-  else {hit(e,attackZones(q),q.pattern,strike,flash,{visualDirection:q.push});if(q.pool)(e.c5Pools??=[]).push({...((q.targetPool)?circle(q,q.radius):circle(e,105,65)),remaining:2.1,tick:.7,pattern:q.pool});}
+  else {hit(e,attackZones(q),q.pattern,strike,flash,{visualDirection:q.push});if(q.pool)(e.c5Pools??=[]).push({...((q.targetPool)?circle(q,q.radius):circle(e,105,65)),remaining:q.pool==='雷霆落海'?2:2.1,tick:.7,pattern:q.pool});}
   castArt(e,q.pattern);nextPart(g,e,p,q);return;
  }
  // Remove dead-owned summoned adds separately in the enemy loop. Decoys never stack.

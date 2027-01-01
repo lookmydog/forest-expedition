@@ -1,5 +1,6 @@
 import {C6_FX} from './chapter-six.mjs';
 const cap=x=>Math.max(0,Math.min(1,x)),key='chapter6-boss-ink';
+const leviathanKey='chapter6-leviathan-vfx';
 const polar=(z,r,a)=>[z.x+r*Math.cos(a),z.y+r*Math.sin(a)];
 export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
  const v=C6_FX[z.pattern];if(!v||!(z.radius>0))return [];
@@ -29,6 +30,18 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
    out.push({key:'chapter6-ritual-wave',frame:Math.min(5,Math.floor(u*6)),x:cx+nx*shift,y:cy+ny*shift,w:r*.99,h:height,angle:head+(inward<0?Math.PI:0),alpha:a});
    return out;
   }
+  // Two continuous currents, one per real lane, with flow along the
+  // push direction. The crest runs across the lane in one uninterrupted image.
+  if(z.pattern==='潮流逆轉'){
+   const reach=r*(.82+.17*cap(u*2)),at=reach/(2*r)+(1-reach/r)*u,f=dir>0?at:1-at;
+   const [cx,cy]=polar(z,r*f,head);out.push({key:leviathanKey,frame:5,x:cx,y:cy,w:reach,h:w*.98,angle:heading,alpha:a});return out;
+  }
+  // One huge wave on each half; its white crest faces the actual safe gap.
+  if(z.pattern==='海域裁決'){
+   const [cx,cy]=polar(z,r*.5,head),nx=-Math.sin(head),ny=Math.cos(head);
+   const inward=(480-cx)*nx+(320-cy)*ny>=0?1:-1,advance=cap(u*2.3),height=w*(.76+.22*advance),shift=inward*(advance-.5)*(w-height);
+   out.push({key:leviathanKey,frame:3,x:cx+nx*shift,y:cy+ny*shift,w:r*.99,h:height,angle:head+(inward>0?Math.PI:0),alpha:a});return out;
+  }
   // Lightning storm uses only two large branches per band, with the
   // original full-map danger zones and center escape corridor untouched.
   if(z.pattern==='深海雷暴'){
@@ -57,6 +70,11 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
   const m=(r+z.inner)/2,w=(r-z.inner)*.68,count=Math.max(6,Math.min(24,Math.ceil(Math.PI*2*m/(w*1.4))));
   for(let i=0;i<count;i++){const angle=i/count*Math.PI*2+u*.35;stamp(...polar(z,m,angle),w,w,angle+Math.PI/2,.9);}
  }else {
+  if(z.pattern==='雷霆落海'){
+   const side=r*Math.SQRT2*.985;out.push({key:leviathanKey,frame:4,x:z.x,y:z.y,w:side,h:side,angle:0,alpha:a});
+   // Lightning is elevated air art: ground strike remains the radius-83 circle.
+   out.push({key:leviathanKey,frame:1,x:z.x,y:z.y-r*.90,w:r*1.65,h:r*2.75,angle:0,alpha:a,elevated:true,groundX:z.x,groundY:z.y});return out;
+  }
   if(z.pattern==='潮痕印記'){
    const side=r*Math.SQRT2*.985;stamp(z.x,z.y,side,side,u*.85,1);return out;
   }
@@ -67,9 +85,11 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
  return out;
 }
 export function c6ShotInk(q,time=0){const v=C6_FX[q.pattern];if(!v)return [];const a=q.angle||0,r=q.radius;
+ if(q.pattern==='海皇五叉')return [{key:leviathanKey,frame:0,x:q.x,y:q.y,w:r*3.5,h:r*1.9,alpha:1,angle:a}];
  if(q.pattern==='雷珠追獵')return [{key,frame:v.frame,x:q.x,y:q.y,w:2*r,h:2*r,alpha:1,angle:a+time*2.5}];
  return [{key,frame:v.frame,x:q.x,y:q.y,w:r*2.35,h:r*1.8,alpha:.98,angle:a},{key,frame:v.frame,x:q.x-Math.cos(a)*r*1.6,y:q.y-Math.sin(a)*r*1.6,w:r*1.8,h:r*1.4,alpha:.35,angle:a}];}
 export function c6PoolInk(p,time=0){
+ if(p.pattern==='雷霆落海'){const d=p.radius*Math.SQRT2*.985;return [{key:leviathanKey,frame:4,x:p.x,y:p.y,w:d,h:d,angle:time*.35,alpha:.79+.19*Math.sin(time*10)}];}
  if(p.pattern==='潮痕印記')return c6ImpactInk({...p,active:true},(time*.36)%1).map(s=>({...s,alpha:.94}));
  if(p.pattern==='導電水窪'){
   const r=p.radius,frame=C6_FX[p.pattern].frame,glow=.88+.12*Math.sin(time*6);
@@ -80,6 +100,7 @@ export function c6PoolInk(p,time=0){
 export function c6ActorInk(e,time=0){const p=e.c5Shield?.pattern,q=e.telegraph,out=[];
  if(p&&C6_FX[p]){
   if(p==='潮甲防禦'){const pulse=1+.035*Math.sin(time*5);out.push({key,frame:C6_FX[p].frame,x:e.x,y:e.y-26,w:246*pulse,h:206*pulse,angle:time*.10,alpha:1});}
+  else if(p==='深海護壁'){const pulse=1+.035*Math.sin(time*5);out.push({key:leviathanKey,frame:2,x:e.x,y:e.y-65,w:252*pulse,h:236*pulse,angle:time*.12,alpha:1});}
   else out.push({key,frame:C6_FX[p].frame,x:e.x,y:e.y-6,w:181,h:135,angle:0,alpha:.58});
  }
  if(q?.pull||q?.push)for(const z of [q,...(q.extra||[])])out.push(...c6ImpactInk({...z,pattern:q.pattern,active:true,visualDirection:q.push},.2+Math.sin(time*1.7)*.15).map(t=>({...t,alpha:.36*t.alpha})));

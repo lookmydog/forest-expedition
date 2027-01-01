@@ -46,13 +46,13 @@ test('both milestone pairs are independent and persist through backup',()=>{
 test('all thirty FX use unique cells and respect safe geometry',()=>{
  const names=Object.values(C6_PATTERNS).flat();assert.equal(new Set(names.map(n=>C6_FX[n].frame)).size,30);
  for(const n of names)for(const z of [{x:480,y:320,radius:140},{x:200,y:320,radius:400,shape:'strip',angle:.2,halfWidth:35},{x:480,y:320,radius:180,shape:'sector',angle:.5,halfAngle:.7},{x:480,y:320,radius:200,inner:90}]){
-  const outs=c6ImpactInk({...z,pattern:n,active:true},.4);assert(outs.length);for(const s of outs){assert(s.frame===C6_FX[n].frame||n==='深淵祭儀'&&s.key==='chapter6-ritual-wave'&&s.frame>=0&&s.frame<6);assert(attackContains(s,z));}
+  const outs=c6ImpactInk({...z,pattern:n,active:true},.4);assert(outs.length);for(const s of outs){assert(s.frame===C6_FX[n].frame||n==='深淵祭儀'&&s.key==='chapter6-ritual-wave'&&s.frame>=0&&s.frame<6||['潮流逆轉','海域裁決','雷霆落海'].includes(n)&&s.key==='chapter6-leviathan-vfx');assert(attackContains(s.elevated?{x:s.groundX,y:s.groundY}:s,z));}
  }
 });
 test('all stage direction art files actually exist and have proper frame contracts',()=>{
  const m=JSON.parse(fs.readFileSync('src/chapter-six-art.json','utf8'));assert.equal(Object.keys(m.bosses).length,6);assert.equal(Object.keys(m.mobs).length,5);
  for(const b of Object.values(m.bosses))assert.equal(b.frames,172);for(const a of Object.values(m.mobs))assert.equal(a.frames,126);
- for(const a of [...Object.values(m.bosses),...Object.values(m.mobs),...Object.values(m.effects),m.bossEffects,m.ritualWave])assert(fs.existsSync(a.file),a.file);
+ for(const a of [...Object.values(m.bosses),...Object.values(m.mobs),...Object.values(m.effects),m.bossEffects,m.ritualWave,m.leviathanEffects])assert(fs.existsSync(a.file),a.file);
 });
 for(const [kind,m] of Object.entries(C6_MOBS))test(kind+' actual attack windup, hit and recovery frames',()=>{
  const {g,p,e}=fixture(CHAPTER_SIX_STAGES[m.stage-26].id);e.hp=0;const mob={id:'small',kind,x:470,y:270,hp:500,maxHp:500,cd:0,slow:0,armor:0,frozen:0,pattern:0};g.enemies=[mob];Object.assign(p,{x:530,y:270,inv:100});const seen=new Set;let ready=false,cast=false;
@@ -72,7 +72,7 @@ test('chapter VI actual stage one-time rune reward only at formal victory, and n
 test('C6 stage-specific atlas gate excludes later-stage art and normal startup',async()=>{
  const {deferredChapterSixAsset,chapterSixAssetWanted}=await import('./src/trial-asset-plan.mjs');
  for(const a of ['chapter6-boss-26','chapter6-mob-attack-26','chapter6-mobs-26','world-floor-tidecoast','chapter6-boss-ink']){assert(deferredChapterSixAsset(a));assert(chapterSixAssetWanted(a,'tidecoast'));}
- assert(deferredChapterSixAsset('chapter6-ritual-wave'));assert(chapterSixAssetWanted('chapter6-ritual-wave','abysscity'));assert(!chapterSixAssetWanted('chapter6-ritual-wave','tidecoast'));
+ assert(deferredChapterSixAsset('chapter6-ritual-wave'));assert(chapterSixAssetWanted('chapter6-ritual-wave','abysscity'));assert(!chapterSixAssetWanted('chapter6-ritual-wave','tidecoast'));assert(chapterSixAssetWanted('chapter6-leviathan-vfx','seathrone'));assert(!chapterSixAssetWanted('chapter6-leviathan-vfx','abysscity'));
  assert(!deferredChapterSixAsset('chapter5-boss-25a'));assert(!chapterSixAssetWanted('chapter6-boss-30a','tidecoast'));assert(chapterSixAssetWanted('chapter6-boss-30b','seathrone'));
 });
 
@@ -139,4 +139,44 @@ test('abyss ritual uses exactly one inward crest per strip and preserves the saf
   while(e.telegraph||e.c5Follow){tick(g,1,.025);if(e.telegraph?.part===1)break;}
   assert.equal(e.telegraph.part,1);assert(!verify(2).some(z=>attackContains({x:e.c6Gap,y:320},z)));
  }
+});
+
+test('Leviathan five distinct spears track five actual projectile directions and share hit ownership',async()=>{
+ const {c6ShotInk}=await import('./src/chapter-six-fx.mjs');
+ const {g,e,p}=fixture('seathrone');chapter5Start(g,e,p,0);
+ const zones=attackZones(e.telegraph);assert.equal(zones.length,5);assert.equal(new Set(zones.map(z=>z.angle)).size,5);
+ while(e.telegraph)tick(g,1,.025);
+ assert.equal(e.c5Shots.length,5);
+ for(const q of e.c5Shots){assert(q.hitIds===e.c5Shots[0].hitIds);assert.equal(q.radius,20);assert.equal(q.remaining*q.speed+q.radius,610);assert.equal(c6ShotInk(q).length,1);assert.equal(c6ShotInk(q)[0].key,'chapter6-leviathan-vfx');}
+});
+test('Leviathan two currents are actual separate lanes with a safe middle gap and one continuous artwork each',()=>{
+ for(const y of [40,320,600]){
+  const {g,e,p}=fixture('seathrone');p.y=y;chapter5Start(g,e,p,1);
+  const q=e.telegraph,zs=attackZones(q);assert.equal(zs.length,2);assert(Math.abs(zs[0].y-zs[1].y)>150);
+  assert(!zs.some(z=>attackContains({x:480,y:(zs[0].y+zs[1].y)/2},z)));
+  for(const z of zs){const a=c6ImpactInk({...z,pattern:q.pattern,visualDirection:q.push,active:true},.4);assert.equal(a.length,1);assert(a[0].w>=800);}
+ }
+});
+test('Leviathan lightning retains radius 83 for exactly two seconds, pulses actual damage, overlapping pools do not stack',async()=>{
+ const {c6PoolInk}=await import('./src/chapter-six-fx.mjs');
+ const simulate=(overlap,inside)=>{
+  const {g,e,p}=fixture('seathrone');chapter5Start(g,e,p,2);assert.equal(e.telegraph.radius,83);
+  while(e.telegraph)tick(g,1,.025);const pool=e.c5Pools[0];assert.equal(pool.remaining,2);assert.equal(pool.radius,83);
+  assert(c6PoolInk(pool,.4)[0].key==='chapter6-leviathan-vfx');
+  if(overlap)e.c5Pools.push({...pool});delete e.c5Follow;e.cd=9999;e.recovery=6;
+  Object.assign(p,{x:pool.x+(inside?0:84),y:pool.y,inv:0});const before=p.hp;
+  tick(g,79,.025);assert(e.c5Pools.length>0);const after=p.hp;
+  tick(g,1,.025);assert.equal(e.c5Pools.length,0);tick(g,30,.025);assert.equal(p.hp,after);
+  return before-after;
+ };
+ const single=simulate(false,true);assert(single>0);assert.equal(simulate(true,true),single);assert.equal(simulate(false,false),0);
+});
+test('Leviathan shield visible hollow rim and two giant verdict waves preserve actual safe corridor',async()=>{
+ const {c6ActorInk}=await import('./src/chapter-six-fx.mjs');
+ const {g,e,p}=fixture('seathrone');chapter5Start(g,e,p,3);assert.equal(e.c5Shield.maxHp,720);
+ const rim=c6ActorInk(e,.3)[0];assert.equal(rim.key,'chapter6-leviathan-vfx');assert.equal(rim.frame,2);assert(rim.w>240&&rim.alpha===1);
+ delete e.c5Shield;chapter5Start(g,e,p,4);const zs=attackZones(e.telegraph);
+ const stamps=zs.flatMap(z=>c6ImpactInk({...z,pattern:e.telegraph.pattern,active:true},.4));assert.equal(stamps.length,2);assert(stamps.every(s=>s.w>630&&s.key==='chapter6-leviathan-vfx'));
+ const gap=(zs[0].x+zs[0].halfWidth+zs[1].x-zs[1].halfWidth)/2;
+ assert(!zs.some(z=>attackContains({x:gap,y:320},z)));
 });
