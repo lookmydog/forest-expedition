@@ -200,3 +200,22 @@ test('older backups and checkpoints remain sparse; malformed counters are ignore
  assert(!Object.hasOwn(p.profile,'riceRestPity'));const snapshot=restoreRunCheckpoint(parseRunCheckpoint(makeRunCheckpoint(g,p.profile,'old-no-pity')));
  assert(!Object.hasOwn(snapshot.players[0].profile,'riceRestPity'));
 });
+
+import {riceFamilyChase,RICE_CHASE_SPEED} from './src/rice-adventure.mjs';
+test('after sale playground uses a smooth closed route, animated alternating directions and non-overlapping sprites',()=>{
+ const {g,p}=mealFixture(100);assert(!g.room.rest.choice);
+ assert(purchaseRiceMeal(g,p.id,'riceSet'));assert(g.room.rest.choice);
+ const first=riceFamilyChase(0);assert.deepEqual([first.mother.x,first.mother.y,Math.round(first.child.x),Math.round(first.child.y)],[267,377,359,391]);
+ const frames={mother:new Set(),child:new Set()},directions={mother:new Set(),child:new Set()};
+ const box=(v,h)=>({l:v.x-h*.4,r:v.x+h*.4,t:v.y-v.bob-h*.92,b:v.y-v.bob+h*.08});
+ const overlaps=(a,b)=>a.l<b.r&&b.l<a.r&&a.t<b.b&&b.t<a.b;
+ const obstacles=[{l:205,r:405,t:164,b:326},{l:385,r:447,t:299,b:362},{l:405,r:535,t:393,b:409}];
+ for(let t=0;t<60000;t+=16){
+  const a=riceFamilyChase(t),b=riceFamilyChase(t+16);
+  for(const role of ['mother','child']){const v=a[role],next=b[role];assert(v.x>215&&v.x<800&&v.y>=377&&v.y<600);assert(Math.hypot(v.x-next.x,v.y-next.y)<=RICE_CHASE_SPEED*.016+1e-6);frames[role].add(v.frame);directions[role].add(v.flip);}
+  const mother=box(a.mother,62),child=box(a.child,44);assert(!overlaps(mother,child));
+  if(t>=480)for(const o of obstacles){assert(!overlaps(mother,o));assert(!overlaps(child,o));}
+ }
+ assert.deepEqual([...frames.mother].sort(),[0,1,2,3]);assert.deepEqual([...frames.child].sort(),[4,5,6,7]);assert.equal(directions.mother.size,2);assert.equal(directions.child.size,2);
+ const snapshot=structuredClone(g.room.rest);riceFamilyChase(1e7);assert.deepEqual(g.room.rest,snapshot);assert.equal(purchaseRiceMeal(g,p.id,'riceRoll'),null);
+});
