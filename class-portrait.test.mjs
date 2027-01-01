@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {partyRoleArt} from './src/menu-visuals.mjs';
 const read=p=>fs.readFileSync(new URL(p,import.meta.url),'utf8');
 function dimensions(buf){
  assert.equal(buf.subarray(0,4).toString(),'RIFF');assert.equal(buf.subarray(8,12).toString(),'WEBP');
@@ -30,10 +31,11 @@ test('selection, loadout and skill guide share class portrait styles without cha
 test('Fenrir party card uses the same transparent combat sprite as all other roles, not the full portrait',()=>{
  const main=read('./src/main.ts'),css=read('./src/style.css');
  const picker=main.slice(main.indexOf('function openFenrirPartyPicker('),main.indexOf('function openIceMobPreview('));
- assert.match(picker,/const portrait=Object\.assign\(document\.createElement\('img'\),\{src:'\/art\/battle\/'\+j\+'\.webp',alt:''\}\)/);
+ assert.match(picker,/const portrait=Object\.assign\(document\.createElement\('img'\),\{src:partyRoleArt\(j\),alt:''\}\)/);
  assert.doesNotMatch(picker,/fenrirPartyPortrait|fenrir-portrait/);
  assert.match(css,/\.fenrirPartyCard img\{width:49px;height:59px;object-fit:contain;flex:none\}/);
  assert.match(css,/\.jobPortrait\.fenrir\{background-image:url\('\/art\/battle\/fenrir-portrait\.webp'\)/);
- const sprite=fs.readFileSync(new URL('./public/art/battle/fenrir.webp',import.meta.url));
+ assert.equal(partyRoleArt('fenrir'),'/art/battle/fenrir.webp');
+ const sprite=fs.readFileSync(new URL('./public'+partyRoleArt('fenrir'),import.meta.url));
  assert.deepEqual(dimensions(sprite),[192,192]);assert(sprite.includes(Buffer.from('ALPH'))||(sprite.subarray(12,16).toString()==='VP8L'));
 });
