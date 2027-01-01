@@ -74,9 +74,9 @@ function sequence(g,e,target,index,part=0,random=Math.random){
  case '導電水窪':return mark(circle(p,73),part?.85:1.18,{next:part<2,pool:'導電水窪',targetPool:true});
  case '雷尾掃擊':return mark(sector(e,a,230,1.35),1.05);
  case '深海雷暴':{const safeX=clamp(p.x,150,810);return mark([vband((safeX-70)/2,(safeX-70)/2),vband((safeX+70+960)/2,(960-safeX-70)/2)],1.55,{opening:1.4});}
- case '潮汐法輪':return mark([strip(e,a,360,28),strip(e,a+Math.PI,360,28)],.95,{rotate:true,rotateTotal:2.0,sweep:Math.PI*.7});
+ case '潮汐法輪':return mark([strip(e,a,410,36),strip(e,a+Math.PI,410,36)],.95,{rotate:true,rotateTotal:2.0,sweep:Math.PI*.7});
  case '海靈召喚':return mark(circle(e,100),.88,{summon:true,summonKind:'tide-mage'});
- case '潮痕印記':return mark(circle(p,84),1.25,{pool:'潮痕印記',targetPool:true});
+ case '潮痕印記':return mark(circle(p,105),1.25,{pool:'潮痕印記',targetPool:true});
  case '漲潮退潮':{const side=part?1-(e.c5Side||0):(e.c5Side=p.y<320?0:1);return mark(tideSide(side),part?2.7:2.2,{next:part===0,safeMove:true});}
  case '深淵祭儀':{const gap=part?e.c6Gap:(e.c6Gap=clamp(p.x,130,830));return mark(part?sideGap(gap,84):[band(80,80),band(560,80,0,gap-65),band(560,80,gap+65,960-gap-65),vband(110,110),vband(850,110)],part?1.65:1.8,{next:part===0,opening:1.6,safeMove:true});}
  case '海皇三叉':return mark(fan(e,a,610,[-.48,0,.48],20),1.05,{shots:3,angles:[-.48,0,.48]});

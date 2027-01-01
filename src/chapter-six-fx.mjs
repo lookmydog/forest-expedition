@@ -4,7 +4,7 @@ const polar=(z,r,a)=>[z.x+r*Math.cos(a),z.y+r*Math.sin(a)];
 export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
  const v=C6_FX[z.pattern];if(!v||!(z.radius>0))return [];
  const r=z.radius,head=z.angle||0,u=cap(t),a=z.active?1:cap((1-u)*2),out=[];
- const stamp=(x,y,w,h,angle=0,alpha=1)=>{if(w>0&&h>0&&a>0)out.push({key,frame:v.frame,x,y,w,h,angle,alpha:alpha*a});};
+ const stamp=(x,y,w,h,angle=0,alpha=1,frame=v.frame)=>{if(w>0&&h>0&&a>0)out.push({key,frame,x,y,w,h,angle,alpha:alpha*a});};
  if(z.shape==='strip'){
   // Tiles follow the exact axis; long, broad sweep art fills the lane
   // rather than rotating a single vertically stretched brush image.
@@ -13,6 +13,22 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
   if(z.pattern==='雙鉗夾擊'){
    const reach=r*(.90+.095*Math.sin(Math.PI*cap(u*1.5))),f=reach/(2*r);
    stamp(...polar(z,r*f,head),reach*.99,w*.98,head,.98);return out;
+  }
+  // The rotating tide is a two broad adjoining sweeping water crests, not three
+  // tiny copies of a circular glyph. It follows the actual moving lane.
+  if(z.pattern==='潮汐法輪'){
+   for(const f of [.25,.75])stamp(...polar(z,r*f,head),r*.495,w*.985,heading,.99);return out;
+  }
+  // Ritual remains the same two-phase safe-area attack. A few large rotating
+  // whirlpools are confined to each damaging strip. Atlas phase rotation
+  // occurs inside the cell, so no art spills into the safe corridor.
+  if(z.pattern==='深淵祭儀'){
+   const parts=Math.max(1,Math.min(4,Math.ceil(r/Math.max(270,w*1.65))));
+   for(let i=0;i<parts;i++){
+    const phase=Math.floor((u*12+i*2)%12),frame=phase?29+phase:v.frame;
+    stamp(...polar(z,r*(i+.5)/parts,head),r/parts*.97,Math.min(w*.98,r/parts*1.25),heading,.99,frame);
+   }
+   return out;
   }
   // Lightning storm uses only two large branches per band, with the
   // original full-map danger zones and center escape corridor untouched.
@@ -42,6 +58,9 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
   const m=(r+z.inner)/2,w=(r-z.inner)*.68,count=Math.max(6,Math.min(24,Math.ceil(Math.PI*2*m/(w*1.4))));
   for(let i=0;i<count;i++){const angle=i/count*Math.PI*2+u*.35;stamp(...polar(z,m,angle),w,w,angle+Math.PI/2,.9);}
  }else {
+  if(z.pattern==='潮痕印記'){
+   const side=r*Math.SQRT2*.985;stamp(z.x,z.y,side,side,u*.85,1);return out;
+  }
   const side=r*Math.SQRT2*(.76+.20*Math.sin(Math.PI*cap(u)));
   stamp(z.x,z.y,side,side,[8,15,27].includes(v.style)?u*1.7:0,.98);
   if(r>125)for(let i=0;i<5;i++){const angle=i*Math.PI*2/5+u*.5,dist=r*.65;stamp(...polar(z,dist,angle),r*.44,r*.44,angle,.58);}
@@ -52,6 +71,7 @@ export function c6ShotInk(q,time=0){const v=C6_FX[q.pattern];if(!v)return [];con
  if(q.pattern==='雷珠追獵')return [{key,frame:v.frame,x:q.x,y:q.y,w:2*r,h:2*r,alpha:1,angle:a+time*2.5}];
  return [{key,frame:v.frame,x:q.x,y:q.y,w:r*2.35,h:r*1.8,alpha:.98,angle:a},{key,frame:v.frame,x:q.x-Math.cos(a)*r*1.6,y:q.y-Math.sin(a)*r*1.6,w:r*1.8,h:r*1.4,alpha:.35,angle:a}];}
 export function c6PoolInk(p,time=0){
+ if(p.pattern==='潮痕印記')return c6ImpactInk({...p,active:true},(time*.36)%1).map(s=>({...s,alpha:.94}));
  if(p.pattern==='導電水窪'){
   const r=p.radius,frame=C6_FX[p.pattern].frame,glow=.88+.12*Math.sin(time*6);
   return [{key,frame,x:p.x,y:p.y,w:r*1.84,h:r*.76,angle:0,alpha:glow},

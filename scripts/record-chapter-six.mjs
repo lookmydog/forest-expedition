@@ -29,7 +29,7 @@ for(const [key,patterns] of Object.entries(C6_PATTERNS)){if(process.argv.length>
     // Review player moves using the same real input/skill driver as balance.
     c5Control(g,p,'evade',counts,true);
    }step(g,.05);
-   if(i>17&&busy&&e.recovery>0&&!e.telegraph&&!e.c5Dash&&!e.c5Follow&&!e.c5Rotate&&!e.c5Shield&&!e.c5Visual&&!e.c5Shots?.length&&(patterns[idx]!=='日曜護體'||i>24))break;
+   if(i>17&&busy&&e.recovery>0&&!e.telegraph&&!e.c5Dash&&!e.c5Follow&&!e.c5Rotate&&!e.c5Shield&&!e.c5Visual&&!e.c5Shots?.length&&!e.c5Pools?.length&&(patterns[idx]!=='日曜護體'||i>24))break;
    if(g.phase!=='playing')break;
   }
   clips.push({name:patterns[idx],frames});

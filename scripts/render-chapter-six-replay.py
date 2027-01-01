@@ -67,6 +67,7 @@ def render(stage,key,f):
    col,_=fxColor(z.get('pattern',''));overlay(im,z,col,(.25 if z.get('pattern')=='日蝕終焉' else .18 if z.get('pattern')=='光影交替' else .10)*min(1,z.get('ttl',.5)/.52))
  for pool in b.get('pools') or []:
   if pool.get('pattern')=='導電水窪':overlay(im,pool,(74,215,239,255),.28)
+  if pool.get('pattern')=='潮痕印記':overlay(im,pool,(64,181,223,255),.26)
  for q in f.get('ink',[]):
   tex=atlas(q.get('key','chapter6-boss-ink'),q['frame'],192).resize((max(1,round(q['w']*S)),max(1,round(q['h']*S))),Image.Resampling.LANCZOS)
   tex=tex.rotate(-math.degrees(q['angle']),resample=Image.Resampling.BICUBIC,expand=True)

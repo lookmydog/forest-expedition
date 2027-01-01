@@ -46,7 +46,7 @@ test('both milestone pairs are independent and persist through backup',()=>{
 test('all thirty FX use unique cells and respect safe geometry',()=>{
  const names=Object.values(C6_PATTERNS).flat();assert.equal(new Set(names.map(n=>C6_FX[n].frame)).size,30);
  for(const n of names)for(const z of [{x:480,y:320,radius:140},{x:200,y:320,radius:400,shape:'strip',angle:.2,halfWidth:35},{x:480,y:320,radius:180,shape:'sector',angle:.5,halfAngle:.7},{x:480,y:320,radius:200,inner:90}]){
-  const outs=c6ImpactInk({...z,pattern:n,active:true},.4);assert(outs.length);for(const s of outs){assert.equal(s.frame,C6_FX[n].frame);assert(attackContains(s,z));}
+  const outs=c6ImpactInk({...z,pattern:n,active:true},.4);assert(outs.length);for(const s of outs){assert(s.frame===C6_FX[n].frame||n==='深淵祭儀'&&s.frame>=30&&s.frame<=40);assert(attackContains(s,z));}
  }
 });
 test('all stage direction art files actually exist and have proper frame contracts',()=>{
@@ -106,4 +106,25 @@ test('eel orb, water pool and storm retain clear geometry and bounded visuals',a
  const pool={pattern:'導電水窪',x:480,y:320,radius:73};for(const s of c6PoolInk(pool,1))for(const dx of [-.499,.499])for(const dy of [-.499,.499])assert(attackContains({x:s.x+dx*s.w,y:s.y+dy*s.h},pool));
  chapter5Start(g,e,p,4);const zones=attackZones(e.telegraph);assert.equal(zones.length,2);const ink=zones.flatMap(z=>c6ImpactInk({...z,pattern:e.telegraph.pattern,active:true},.4));assert.equal(ink.length,4);assert(ink.every(s=>s.w>=300));
  const crab=fixture('tidecoast');chapter5Start(crab.g,crab.e,crab.p,4);const shield=c6ActorInk(crab.e,1);assert(shield[0].w>230&&shield[0].alpha===1);assert(crab.g.enemies.filter(v=>v.c6Part==='claw').every(v=>c5ActorArt(v,'tidecoast',null).frame===0));
+});
+
+test('abyss priest tide blade and mark enlarge their actual warning and damage geometry',async()=>{
+ const {c6PoolInk}=await import('./src/chapter-six-fx.mjs');
+ const {g,e,p}=fixture('abysscity');chapter5Start(g,e,p,0);const zones=attackZones(e.telegraph);
+ assert.equal(zones.length,2);for(const z of zones){assert.equal(z.radius,410);assert.equal(z.halfWidth,36);const poses=c6ImpactInk({...z,pattern:'潮汐法輪',active:true},.2);assert.equal(poses.length,2);assert(poses.every(s=>s.w>200&&s.h>70));}
+ chapter5Start(g,e,p,2);assert.equal(e.telegraph.radius,105);while(e.telegraph)tick(g,1,.025);const pool=e.c5Pools.find(x=>x.pattern==='潮痕印記');assert.equal(pool.radius,105);assert(c6PoolInk(pool,.3)[0].alpha>=.9);
+});
+test('abyss ritual has animated whirlpools contained within both actual danger phases',()=>{
+ const {g,e,p}=fixture('abysscity');chapter5Start(g,e,p,4);const verify=()=>{
+  const q=e.telegraph,zones=attackZones(q),frames=new Set();
+  for(let i=0;i<12;i++)for(const z of zones)for(const stamp of c6ImpactInk({...z,pattern:q.pattern,active:true},i/12)){frames.add(stamp.frame);
+   for(const dx of [-.499,.499])for(const dy of [-.499,.499]){
+    const x=stamp.x+dx*stamp.w*Math.cos(stamp.angle)-dy*stamp.h*Math.sin(stamp.angle),y=stamp.y+dx*stamp.w*Math.sin(stamp.angle)+dy*stamp.h*Math.cos(stamp.angle);
+    assert(attackContains({x,y},z));
+   }
+  }assert(frames.size>=10);return zones;
+ };
+ assert.equal(verify().length,5);
+ while(e.telegraph||e.c5Follow){tick(g,1,.025);if(e.telegraph?.part===1)break;}
+ assert.equal(e.telegraph.part,1);assert.equal(verify().length,2);assert(!attackZones(e.telegraph).some(z=>attackContains({x:e.c6Gap,y:320},z)));
 });

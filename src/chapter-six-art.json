@@ -181,11 +181,25 @@
   "bossEffects": {
     "key": "chapter6-boss-ink",
     "file": "public/art/battle/chapter6-boss-ink.webp",
-    "frames": 30,
+    "frames": 41,
     "cell": [
       192,
       192
     ],
-    "sha256": "99764f1e6f9183972032da47fada1994fb114d71c6d3c4a1e0ff588b6e7e88e4"
+    "sha256": "6cf8849b8234554e00b41a8036fbaed507778f2cb813daa3f530300c2538a46f",
+    "ritualRotationFrames": [
+      19,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40
+    ]
   }
 }
