@@ -127,6 +127,7 @@ export const slots=['weapon','armor','accessory'];
 export const slotNames={weapon:'武器',armor:'防具',accessory:'飾品'};
 const rarities=['普通','稀有','史詩','傳說'];
 const gearNames={weapon:['木柄短刃','暮林武裝','星鐵武裝','森隙聖武'],armor:['旅人披風','狼皮護甲','琥珀戰衣','古森守護'],accessory:['草編護符','露珠戒指','星光墜飾','月之冠冕']};
+const gearName=(job,slot,rarity)=>job===FENRIR_JOB&&slot==='weapon'?['皮革獵爪','霜鋼利爪','星鐵狼爪','極北銀爪'][rarity]:gearNames[slot][rarity];
 export const monsterCards={
  slime:{name:'史萊姆卡',icon:'●',slot:'armor',effect:'ward',value:3,location:'暮色森林',boss:false},
  wolf:{name:'森林狼卡',icon:'◆',slot:'weapon',effect:'fierce',value:4,location:'暮色森林',boss:false},
@@ -245,7 +246,7 @@ export function sanitizeProfile(v,job,{legacyPointLedger=false}={}){
  p.inventory=(Array.isArray(v.inventory)?v.inventory:[]).filter(i=>i&&typeof i.id==='string'&&i.id.length<=80&&slots.includes(i.slot)&&Number.isInteger(i.rarity)&&i.rarity>=0&&i.rarity<=3).slice(0,BAG_LIMIT).map(i=>{
   const relic=itemRelic(i,job),r=RELICS[relic],rank=clamp(Math.floor(num(i.rank)),0,5),set=r?r.job:(Object.hasOwn(classSets,i.set)||job===FENRIR_JOB&&i.set===FENRIR_JOB)&&i.rarity>=1&&(!isDungeonSet(i.set)||!!treasureForItem(i))?i.set:'';
   if(r)p.relicBook[relic]=true;const treasure=!r&&treasureForItem(i);if(treasure)p.dungeonBook[treasure.stage]=true;
-  return {id:i.id,slot:i.slot,rarity:i.rarity,name:r?r.name:set?(set===FENRIR_JOB?FENRIR_SET:classSets[set]).pieces[i.slot]:gearNames[i.slot][i.rarity],set,rank,affix:Object.hasOwn(affixes,i.affix)&&affixFits(i.affix,i.slot)&&(!isSpecialAffix(i.affix)||i.rarity>=2)?i.affix:'',power:4+6*i.rarity+3*rank,...(r?{relic,...(i.variantUnlocked===true&&Object.hasOwn(RELIC_VARIANTS,relic)?{variantUnlocked:true,variantMode:i.variantMode===true}:{})}:{}),...(i.locked===true?{locked:true}:{}),...(i.favorite===true?{favorite:true}:{})};
+  return {id:i.id,slot:i.slot,rarity:i.rarity,name:r?r.name:set?(set===FENRIR_JOB?FENRIR_SET:classSets[set]).pieces[i.slot]:gearName(job,i.slot,i.rarity),set,rank,affix:Object.hasOwn(affixes,i.affix)&&affixFits(i.affix,i.slot)&&(!isSpecialAffix(i.affix)||i.rarity>=2)?i.affix:'',power:4+6*i.rarity+3*rank,...(r?{relic,...(i.variantUnlocked===true&&Object.hasOwn(RELIC_VARIANTS,relic)?{variantUnlocked:true,variantMode:i.variantMode===true}:{})}:{}),...(i.locked===true?{locked:true}:{}),...(i.favorite===true?{favorite:true}:{})};
  });
  if(v.mixedModes&&typeof v.mixedModes==='object'){p.mixedModes={};for(const k of Object.keys(SET_VARIANTS))if(v.mixedModes[k]===true)p.mixedModes[k]=true;}
  p.inventory=p.inventory.filter((i,j,a)=>a.findIndex(x=>x.id===i.id)===j);for(const i of p.inventory)if(i.relic)delete p.pendingRelics[i.relic];
@@ -564,7 +565,7 @@ function drop(p,g,rarity,x,y,boss=false,relic=''){
  const missing=set?slots.filter(slot=>!profile.inventory.some(i=>i.slot===slot&&i.set===set)):[];
  const pool=boss&&missing.length?missing:slots,slot=unique?'weapon':pool[Math.floor(Math.random()*pool.length)];
  const affix=chooseDropAffix(keys,rarity,()=>affixRoll,g.expedition,slot,p.gearKit);
- const item={id:Date.now().toString(36)+'-'+g.serial+'-'+p.id+'-'+(++g.lootSerial),slot,rarity,name:unique?unique.name:set?classSets[set].pieces[slot]:gearNames[slot][rarity],set,rank:0,affix,power:4+6*rarity,...(unique?{relic}:{})};
+ const item={id:Date.now().toString(36)+'-'+g.serial+'-'+p.id+'-'+(++g.lootSerial),slot,rarity,name:unique?unique.name:set?classSets[set].pieces[slot]:gearName(p.job,slot,rarity),set,rank:0,affix,power:4+6*rarity,...(unique?{relic}:{})};
  if(profile.inventory.length>=BAG_LIMIT){
   if(unique){profile.pendingRelics??={};profile.pendingRelics[relic]=true;profile.relicBook??={};profile.relicBook[relic]=true;p.lastLoot='背包已滿・'+unique.name+' 已保留，營地免費領取';}
   else {const stones=salvageValue(item);profile.materials+=stones;p.lastLoot='背包已滿・新'+item.name+'轉為 '+stones+' 鍛造石';}

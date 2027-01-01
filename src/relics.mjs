@@ -24,6 +24,9 @@ export const RELICS={
  cat_eclipse:{job:'cat',name:'銀蝕雙月刃',title:'月印回流',desc:'月蝕破印每消耗一層月印追加傷害（新版每層 +4，額外最多 18），並額外回復 2 MP／層，受共同回魔預算限制。',frame:8},
  flower_haven:{job:'flower',name:'春庭守心杖',title:'甦醒護佑',desc:'森之甦醒治癒比例提高 30%，並替範圍內存活盟友施加 1.0 秒護盾。',frame:3},
  dream_vigil:{job:'summoner',name:'星羽巡夢燈',title:'疾羽穿星',desc:'新召喚的星羽靈鳥攻擊間隔縮短 20%，額外貫穿一名敵人（最多三名）。',frame:3,art:'dream_command'},
+ fenrir_rend:{job:'fenrir',name:'霜裂獠爪',title:'凍裂獵痕',desc:'霜牙裂爪流血持續 +0.8 秒、每跳傷害 +2；同一流血不重複疊加。',frame:8,art:'fenrir_rend'},
+ fenrir_hunt:{job:'fenrir',name:'銀月獵爪',title:'踏雪追獵',desc:'雪狼撲擊最大距離 +30，落地獲得 0.6 秒護盾；可與技能進化搭配。',frame:8,art:'fenrir_hunt'},
+ fenrir_vortex:{job:'fenrir',name:'寒渦晶爪',title:'凜風聚霜',desc:'冰龍捲半徑 +8、MP −2；不增加脈衝、傷害上限或冰凍。',frame:8,art:'fenrir_vortex'},
  jade_point:{job:'lancer',name:'碧風裂空槍',title:'貫風槍勢',desc:'疾風穿刺距離 +35。',frame:1},
  jade_arc:{job:'lancer',name:'翠影迴旋槍',title:'迴風槍陣',desc:'迴旋橫掃半徑 +30，傷害 +15%。',frame:1},
  jade_aegis:{job:'lancer',name:'守林青玉槍',title:'青玉守勢',desc:'架槍時間窗 +0.1 秒、護盾延長 0.8 秒。',frame:1}
@@ -41,7 +44,7 @@ export function chooseRelic(profile,job,random=Math.random){
  const roll=random();return pool[Math.max(0,Math.min(pool.length-1,Math.floor((Number.isFinite(roll)?roll:0)*pool.length)))]||'';
 }
 export function rollRelic(profile,job,{stage,hard=false,guardian=false,difficulty}={},random=Math.random){
- if(!guardian&&!relicBossEligible(stage,hard))return '';
+ if(!guardian&&!relicBossEligible(stage,hard)&&!(job==='fenrir'&&['frostwood','glacier','blizzard','permafrost','redsand','quicksand','suntemple','goldentomb','suncrown'].includes(stage)))return '';
  if(guardian){profile.relicPity=0;return chooseRelic(profile,job,random)}
  const pity=(profile.relicPity||0)+1;
  if(pity>=(difficulty==='abyss'?2:difficulty==='nightmare'?3:hard?4:6)||random()<(difficulty==='abyss'?.50:difficulty==='nightmare'?.40:hard?.30:.15)){profile.relicPity=0;return chooseRelic(profile,job,random);}
@@ -69,5 +72,6 @@ export const safeRelicEquip=g=>g.camp===true||g.wave===0||['won','lost','retreat
 export function queueRelicEffect(p,effect){p.relicEffects??=[];if(p.relicEffects.length>=4)return false;p.relicEffects.push(effect);return true;}
 
 // Additive duration/radius/chain and multiplicative intervals combine with skill evolutions.
-const SKILL_MODS={jade_point:{lanceThrust:{r:35}},jade_arc:{lanceSweep:{r:30,damage:1.15}},jade_aegis:{lanceParry:{window:.1,guard:.8}},iron_bastion:{guard:{guard:1.5,burst:30,r:48}},thunder_relay:{lightning:{chain:2}},rain_bind:{rain:{r:35,stun:1.2}},fox_siren:{foxCharm:{freeze:1.6,charmTargets:1}},cat_eclipse:{moonBurst:{mark:14,markMp:2,markMpCap:12}},flower_haven:{bloomBurst:{heal:1.30}},dream_vigil:{summonBird:{interval:.8,pierce:1}}};
-export function relicSkillMods(p,kind,evolution={}){const extra=SKILL_MODS[activeRelic(p)]?.[kind];if(!extra)return evolution;const m={...evolution};for(const [key,value] of Object.entries(extra))m[key]=['interval','heal','damage'].includes(key)?(m[key]||1)*value:(m[key]||0)+value;return m;}
+const SKILL_MODS={fenrir_rend:{fenrirClaw:{bleedTime:.8,bleed:2}},fenrir_hunt:{fenrirPounce:{charge:30,guard:.6}},fenrir_vortex:{fenrirTornado:{r:8,cost:-2}},jade_point:{lanceThrust:{r:35}},jade_arc:{lanceSweep:{r:30,damage:1.15}},jade_aegis:{lanceParry:{window:.1,guard:.8}},iron_bastion:{guard:{guard:1.5,burst:30,r:48}},thunder_relay:{lightning:{chain:2}},rain_bind:{rain:{r:35,stun:1.2}},fox_siren:{foxCharm:{freeze:1.6,charmTargets:1}},cat_eclipse:{moonBurst:{mark:14,markMp:2,markMpCap:12}},flower_haven:{bloomBurst:{heal:1.30}},dream_vigil:{summonBird:{interval:.8,pierce:1}}};
+const FENRIR_VARIANT_MODS={fenrir_rend:{fenrirClaw:{r:18}},fenrir_hunt:{fenrirBite:{heal:.02}},fenrir_vortex:{fenrirSweep:{r:18,slow:.3}}};
+export function relicSkillMods(p,kind,evolution={}){const extra=SKILL_MODS[activeRelic(p)]?.[kind]||FENRIR_VARIANT_MODS[activeVariant(p)]?.[kind];if(!extra)return evolution;const m={...evolution};for(const [key,value] of Object.entries(extra))m[key]=['interval','heal','damage'].includes(key)?(m[key]||1)*value:(m[key]||0)+value;return m;}

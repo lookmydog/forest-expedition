@@ -1,6 +1,9 @@
 // Phase 5 gear sidegrades: one active effect, no new gear tier.
 import {refundMp} from './combat-balance.mjs';
 export const RELIC_VARIANTS=Object.freeze({
+  fenrir_rend:{name:'裂霜展爪',description:'霜牙裂爪距離 +18，取代武器原本的額外流血。'},
+  fenrir_hunt:{name:'獵血回息',description:'噬血狼牙命中已流血目標時，額外回復2%最大HP，取代撲擊距離及護盾增益。'},
+  fenrir_vortex:{name:'霜環散風',description:'雪痕迴旋半徑 +18、普通敵人緩速延長0.3秒，取代冰龍捲增益。'},
   "thorn_sweep": {
     "name": "裂刃引鋒",
     "description": "裂刃命中後下一次旋風斬半徑+22，取消原二次掃擊，範圍型交換；與裂風斬仍只各結算一次。"
