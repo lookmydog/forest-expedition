@@ -26,7 +26,7 @@ export function tickDefense(p,dt){
  if(p.timedDodge){p.timedDodge.left-=dt;if(p.timedDodge.left<=0)p.timedDodge=null;}
  p.timedGuard=Math.max(0,(p.timedGuard||0)-dt);
 }
-export function clearCombatDepth(p){p.foxFold=null;p.foxFoldReturning=null;p.basicCharge=null;p.flowerChargeOrb=null;p.mageWardUntil=0;p.timedDodge=null;p.timedGuard=0;p.lanceParry=null;p.meleeChain=0;p.meleeChainUntil=0;}
+export function clearCombatDepth(p){p.waterPending=null;p.waterFields=[];p.waterShield=null;p.waterFlowUntil=0;p.waterChargeReadyAt=0;p.foxFold=null;p.foxFoldReturning=null;p.basicCharge=null;p.flowerChargeOrb=null;p.mageWardUntil=0;p.timedDodge=null;p.timedGuard=0;p.lanceParry=null;p.meleeChain=0;p.meleeChainUntil=0;}
 export function nextMeleeChain(p,time,landed){
  // A miss resets the chain; ordinary attacks retain exactly the same DPS.
  p.meleeChain=landed?(p.meleeChainUntil>=time?(p.meleeChain||0)%3+1:1):0;
@@ -49,7 +49,7 @@ export function interruptWindup(e,kind){
 }
 export function tickEnemyDepth(e,dt){
  e.interruptLock=Math.max(0,(e.interruptLock||0)-dt);
- e.recovery=Math.max(0,(e.recovery||0)-dt);
+ e.recovery=Math.max(0,(e.recovery||0)-dt);if(!e.recovery)e.waterOpeningExtended=false;
 }
 // Preserve original attacks on hard modes; on chapter-one normal, two nearby
 // melee attackers can wind up at once, others circle/stage their attack.

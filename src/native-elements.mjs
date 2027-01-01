@@ -5,12 +5,12 @@ export const ELEMENTS=Object.freeze({none:'無屬性',fire:'火',ice:'冰',light
 const groups={
  none:['spin','charge','break','warriorRend','warriorBash','warriorRiposte','triple','rain','trap','backshot','snipe','windPierce','moonStep','moonTwin','moonReturn','fenrirPounce','fenrirBite','fenrirMark','summonWolf','summonBite','summonCommandWolf','lanceThrust','lanceSweep','lanceRetreat','lanceParry'],
  fire:['fire','magmaMark','foxOrbit','foxTail','foxDoubleHit','foxDouble'],
- ice:['ice','iceWall','fenrirClaw','fenrirFang','fenrirTornado','fenrirSweep'],
+ ice:['waterBlade','ice','iceWall','fenrirClaw','fenrirFang','fenrirTornado','fenrirSweep'],
  lightning:['lightning'],
  earth:['thornVolley','foxBind','vineBolt','bloomField','bloomBurst','thornSeed','spiritBloom','summonGolem','summonSmash','summonCommandGolem'],
  light:['summonBird','summonFeather','summonCommandBird'],
  dark:['blindMist','foxCharm','foxSoul','moonBlade','moonField','moonBurst','moonReap','dreamBurst','foxChargeBurst','batChargeHit'],
- utility:['guard','warriorRally','starShift','eagleFocus','foxClone','foxRelease','moonVeil','healBloom','springWard','pureDew','summonResonance','dreamDeploy','dreamSwap','dreamProtect','fenrirTransform']
+ utility:['waterShield','waterLotus','waterCage','guard','warriorRally','starShift','eagleFocus','foxClone','foxRelease','moonVeil','healBloom','springWard','pureDew','summonResonance','dreamDeploy','dreamSwap','dreamProtect','fenrirTransform']
 };
 export const SKILL_ELEMENTS=Object.freeze(Object.fromEntries(Object.entries(groups).flatMap(([el,ids])=>ids.map(id=>[id,el]))));
 export function basicElement(job,tier=0){
@@ -27,7 +27,7 @@ export function hitElement(job,kind,source={},rune=''){
  // Only normal basic attacks and neutral weapon attacks inherit a socket.
  // Native skills, native charged releases, pet attacks, utility, and derived
  // procs keep their own identity. Fox's normal basic is the explicit exception.
- if((['fire','earth','ice','lightning'].includes(rune))&&!source.derived&&kind!=='talent'){
+ if(!(job==='water'&&kind!=='attack')&&(['fire','earth','ice','lightning'].includes(rune))&&!source.derived&&kind!=='talent'){
   if(kind==='attack'&&(!source.elementChargeTier||base==='none'))return rune;
   if(base==='none'&&kind!=='attack'&&!kind.startsWith('summon'))return rune;
  }
@@ -37,7 +37,7 @@ export const effectiveHitElement=(p,kind,source={})=>hitElement(p.job,kind,sourc
 // Existing skills with an intrinsic same-type control or mark do not gain a
 // duplicate elemental status. These keep the original duration and immunity.
 const nativeFire=new Set(['magmaMark','foxTail']);
-const nativeIce=new Set(['ice','iceWall','fenrirTornado','fenrirSweep']);
+const nativeIce=new Set(['waterBlade','ice','iceWall','fenrirTornado','fenrirSweep']);
 const nativeEarth=new Set(['thornVolley','foxBind','vineBolt','bloomField','thornSeed','summonCommandGolem','trap','warriorBash','charge','break','moonStep','fenrirPounce']);
 const nativeDark=new Set(['blindMist','foxCharm','foxSoul','moonBlade','moonField','moonBurst','moonReap','dreamBurst']);
 export const ELEMENT_LIMITS=Object.freeze({burnTicks:3,burnInterval:1,burnCooldown:5,burnRatio:.02,burnCap:5,shockDelay:.35,shockCooldown:5,shockRatio:.04,shockCap:6,controlCooldown:4,iceSlow:.55,earthStagger:.16,lightBlind:.3,darkWeak:.08,darkDuration:1.5});

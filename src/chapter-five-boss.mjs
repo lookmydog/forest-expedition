@@ -1,3 +1,4 @@
+import {waterSlow} from './water-spirit.mjs';
 import {chapterSixStage,C6_PATTERNS,c6BossCel,c6MobCel} from './chapter-six.mjs';
 import {attackZones,attackContains} from './attack-geometry.mjs';
 import {chapterElementStage,CHAPTER_ELEMENT_IDS,c5Mob,CHAPTER_FIVE_STAGES} from './chapter-five.mjs';
@@ -210,7 +211,7 @@ export function c5MobTick(g,e,dt,target,strike,flash,move,sight){
   const point=m.range?at(e,Math.min(m.range,dist),a):e;const z=m.shape==='circle'?circle(point,m.radius):m.shape==='sector'?sector(e,a,m.range,m.halfAngle):strip(e,a,m.range,m.halfWidth);
   const zones=['venom','feather'].includes(m.effect)?fan(e,a,m.range,[-m.halfAngle*.86,0,m.halfAngle*.86],12):[z];warn(g,e,m.attack,zones,m.windup,{targetX:target.x,targetY:target.y,fxRange:m.shape==='circle'&&m.range?d(e,point):m.range});e.pattern++;return;
  }
- const sign=m.retreat&&dist<m.retreat&&e.cd>.05?-1:dist>range*.77?1:0;move(e,Math.cos(a)*m.speed*sign*dt*(e.slow>0?.5:1),Math.sin(a)*m.speed*sign*dt*(e.slow>0?.5:1));e.walk=!!sign;
+ const sign=m.retreat&&dist<m.retreat&&e.cd>.05?-1:dist>range*.77?1:0;move(e,Math.cos(a)*m.speed*sign*dt*(e.slow>0?.5:waterSlow(e,g.time)),Math.sin(a)*m.speed*sign*dt*(e.slow>0?.5:waterSlow(e,g.time)));e.walk=!!sign;
 }
 export function c5ActorArt(o,stage,track,reduced=false){
  if(o.c6Part==='claw')return {key:'chapter6-boss-ink',frame:0,cell:192,type:'mob',size:108,flip:Math.cos(o.facing||0)<-.15,height:0};

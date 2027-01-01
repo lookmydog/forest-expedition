@@ -9,6 +9,12 @@ const warn=(at,seconds)=>({at,fixture:'warning',seconds});
 const make=(id,name,steps,effect,condition,result,opts={})=>({id,name,steps:[...new Set(steps.filter(s=>s.kind).map(s=>s.kind))],sequence:steps,effect,condition,result,...opts});
 const c=cast;
 const rows={
+water:[
+ make('tidalFreeze','霜潮凝結',[c(.3,'waterWave'),{...c(1.1,'ice'),partner:true}],'waterFreeze','浪湧命中疊水紋，隊友冰擊消耗一層。','附傷8基礎值；Boss既有破綻最多延長0.35秒。',{dist:110,partner:'mage',party:true}),
+ make('tidalConduct','導電潮汐',[c(.3,'waterWave'),{...c(1.1,'lightning'),partner:true}],'waterConduct','浪湧命中疊水紋，隊友雷擊消耗一層。','附傷8基礎值；配對冷卻10秒。',{dist:110,partner:'mage',party:true}),
+ make('tidalSpring','靈泉滋養',[c(.3,'waterWave'),{...c(1.1,'vineBolt'),partner:true}],'waterSpring','水紋有效期間，花神藤刺實際命中。','附傷8基礎值；同目標共用2秒保護。',{dist:110,partner:'flower',party:true}),
+ make('dragon','沧溟引爆',[c(.3,'waterWave'),c(1.15,'waterCage'),c(2,'waterDragon')],'waterDragon','浪湧命中、水牢施加易傷，再施放水龍。','消耗本人水紋，單次爆發；不是強制破綻。',{dist:110})
+],
 fenrir:[
 make('blood','血牙追獵',[c(.3,'fenrirClaw'),c(1.1,'fenrirBite')],'fenrirBloodCombo','裂爪命中造成自己的流血，4 秒內狼牙命中同一敵人。','基礎回復 8% 最大 HP；滿血不額外回血。',{dist:65}),
 make('markClaw','刻痕裂爪',[c(.3,'fenrirMark'),c(1.1,'fenrirClaw')],'fenrirMarkClawCombo','追獵刻痕實際命中，4 秒內裂爪命中同一敵人。','消耗本人刻痕，原有 +12 基礎傷害一次。',{dist:65}),
@@ -65,7 +71,7 @@ export function comboTalentProfile(job,id){
 }
 export function otherComboPreviewArena(job,id){
  const combo=rows[job]?.find(x=>x.id===id);if(!combo)return null;
- const profile=job==='fenrir'?{...freshProfile(),level:60,points:59,fenrirUnlocked:true}:comboTalentProfile(job,combo.talent),loadout=combo.loadout||[...new Set([...combo.sequence.filter(s=>s.kind&&!s.partner&&s.kind!=='attack').map(s=>s.kind),...defaultKit(job)])].slice(0,4);
+ const profile=job==='water'?{...freshProfile(),level:60,points:59,waterUnlocked:true}:job==='fenrir'?{...freshProfile(),level:60,points:59,fenrirUnlocked:true}:comboTalentProfile(job,combo.talent),loadout=combo.loadout||[...new Set([...combo.sequence.filter(s=>s.kind&&!s.partner&&s.kind!=='attack').map(s=>s.kind),...defaultKit(job)])].slice(0,4);
  const g=createTrainingGame(job,'dummy',profile,loadout),p=g.players[0],e=g.enemies[0];p.x=combo.startX||390;p.y=320;p.facing=0;
  Object.assign(e,{kind:'slime',x:p.x+combo.dist,y:320,hp:100000,maxHp:100000,cd:999,frozen:0});g.enemies=[e];
  let partner=null;

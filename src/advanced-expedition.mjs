@@ -40,6 +40,7 @@ export function endgameAvailable(p,mode='rush'){
 export function endgameLockHint(mode){return mode==='bloomRush'?'本職業 Lv.50 且通關第十五關黑薔薇王座後開放':'本職業 Lv.25 且通關第十關星墜王庭後開放';}
 export function hiddenSpecialtyUnlocked(p){return !!(p?.level>=25&&(p.endgame?.abyssBest>=8||p.endgame?.rushClears>0))}
 export const HIDDEN_SPECIALTIES={
+ water:{id:"water_saint",name:"滄溟聖靈",icon:"💧",desc:"靈泉漩渦半徑+10。",hidden:true},
  warrior:{id:'seal_saint',name:'守印劍聖',icon:'✦',desc:'突進傷害＋15%，到達時形成至少 1.2 秒護盾。',hidden:true},
  mage:{id:'astral_archmage',name:'星界大法師',icon:'✦',desc:'主動技能傷害＋10%，消耗 MP −12%。',hidden:true},
  archer:{id:'windstalker',name:'流風獵王',icon:'✦',desc:'移速＋10%，閃避冷卻 −15%。',hidden:true},

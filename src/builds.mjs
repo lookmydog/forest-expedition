@@ -1,3 +1,4 @@
+import {WATER_EVOLUTIONS} from './water-spirit.mjs';
 import {C6_CARDS} from './chapter-six.mjs';
 import {C5_CARDS} from './chapter-five.mjs';
 import {CHAPTER_FOUR_CARDS} from './chapter-four.mjs';
@@ -8,6 +9,7 @@ import {CHAPTER_THREE_POWERS} from './chapter-three.mjs';
 // Two freely swappable evolutions for each active skill.
 const option=(id,name,desc,mods)=>({id,name,desc,mods});
 export const evolutions={
+ water:WATER_EVOLUTIONS,
  warrior:[
  [option('sweep','裂風旋斬','範圍大幅擴大，可清理群怪。',{r:60,damage:.9}),option('rend','裂傷旋斬','命中後造成持續流血。',{dot:11,duration:3})],
  [option('rush','長槍衝鋒','更遠的突進，撞擊路線上的敵人。',{charge:80,pierce:true}),option('bulwark','盾擊衝鋒','突進後獲得短時間護盾。',{guard:1.8})],

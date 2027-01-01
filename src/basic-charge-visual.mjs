@@ -4,6 +4,7 @@ import {rangedFxLoop} from './ranged-smooth-vfx.mjs';
 import {basicChargeJob} from './archer-basic-charge.mjs';
 import {chargeTier} from './warrior-basic-charge.mjs';
 const colors=Object.freeze({
+ water:Object.freeze({first:0x75d4e9,second:0xb4f9f9,firstCore:0xc1f6ff,secondCore:0xffffff,firstArt:"mageMagmaSigilA",secondArt:"mageWardA",ground:"mageWardB",kind:"spirit"}),
  fenrir:Object.freeze({first:0xa7dfff,second:0xf2c78e,firstCore:0xe5f8ff,secondCore:0xffeed1,firstArt:'warriorWaveSilverA',secondArt:'warriorWaveGoldA',ground:'warriorRallyA',kind:'blade'}),
  flower:Object.freeze({first:0xa8edbd,second:0xf8d39b,firstCore:0xe8ffe8,secondCore:0xfff0cf,firstArt:'flowerChargePearlA',secondArt:'flowerChargeGoldA',ground:'flowerChargePetalsA',kind:'spirit'}),
  cat:Object.freeze({first:0xbad9ff,second:0xd4a9fb,firstCore:0xe5f6ff,secondCore:0xffebc2,firstArt:'catChargeFocusA',secondArt:'catChargeFullA',ground:'catChargeFocusA',kind:'moon'}),

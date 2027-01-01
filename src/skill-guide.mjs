@@ -10,10 +10,11 @@ import {skills,skillCatalog,skillUpgradeStats,basicAttackInfo,createGame,addPlay
 import {evolutions,evolutionOptions,evolutionLevel,evolutionFor,evolutionUnlocked} from './builds.mjs';
 import {SUMMONS} from './summoner.mjs';
 import {talentTrees,talentState} from './talents.mjs';
-export const GUIDE_JOBS={fenrir:'芬里爾',warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
+export const GUIDE_JOBS={water:"水精靈",fenrir:'芬里爾',warrior:'劍士',mage:'法師',archer:'弓箭手',fox:'九尾狐',cat:'月影貓靈',flower:'森羅花神',summoner:'御靈召喚師',lancer:'長槍手'};
 // Keep the public class tabs in progression order; the engine's key order is independent.
-export const guideJobEntries=()=>Object.entries(GUIDE_JOBS).sort(([a],[b])=>Number(a==='fenrir')-Number(b==='fenrir'));
+export const guideJobEntries=()=>Object.entries(GUIDE_JOBS).sort(([a],[b])=>(a==='water'?2:a==='fenrir'?1:0)-(b==='water'?2:b==='fenrir'?1:0));
 export const JOB_GUIDES={
+ water:"水紋控場、輔助與輸出；命中技能疊水紋，使用水龍引爆。",
  fenrir:"近戰追獵：裂爪造成流血，狼牙命中流血敵人可回血。命中與完美閃避累積獵意，滿100獸化。",
  warrior:'近戰破陣：先破甲再輸出，善用突進與格擋。',
  mage:'遠程法術：先熔印再火球、冰凍再雷擊；冰凍後改用火球可觸發霜炎裂變。',
@@ -70,7 +71,7 @@ const desc={
  summonGolem:['高血量樹靈嘲諷附近普通魔物；存活時同鍵消耗 12 MP 指令震地，半徑 85、至多三個額外目標、可打斷普通敵人。首領不受打斷。','存活直到死亡或被替換；基礎嘲諷半徑 170。'],
  summonResonance:['至少一隻存活夢靈才可施放，集火目標並加速攻擊。','基礎 5 秒、加速受攻速預算限制。']
 };
-const basics={lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP；貫穿訓練每級多一敵，最多三敵，依序 100%、85%、65%，後續命中不重複觸發普攻附加效果。長按 1 秒破風重矢：單體，普通可移動怪減速 0.6 秒，首領免疫。長按 2 秒貫星箭：最多四敵，100%、60%、35%、20%，總傷害有蓄力預算上限。均不觸發精準狙擊或風矢穿行的專屬聯攜。',fox:'遠程狐火命中累積妖力。啟用兩段蓄力：1 秒幻影誘敵、2 秒幻影爆裂，最多一個，持續 3 秒，僅誘引普通怪；二段到期爆炸最多三敵，不觸發額外妖力、天賦、裝備或連攜。幻影有獨立 4.5 秒間隔；未就緒則放開時為普通狐火。',cat:'近戰斬擊，命中疊 1 層月印。啟用兩段蓄力：1 秒凝月刃（前方 175 距離、單體 150% 普攻傷害）；2 秒月痕散華（前方 90 度、160 距離、最多三敵各 100% 普攻傷害）。實際命中每敵只疊 1 層本人月印，不消耗 MP、不額外觸發裝備卡片、暴擊疊印或技能連攜。可移動，閃避及技能取消蓄力。',flower:'遠程魔彈，不消耗 MP。啟用蓄力：1 秒花露追靈，追蹤 280 距離內生命比例最低的受傷存活角色，恢復 2% 最大 HP；2 秒花露綻放，抵達後 85 半徑最多三名存活受傷角色各恢復 3%。單人自補。共用 6 秒冷卻，戰鬥中限定，同時最多一顆；不傷害敵人、不消耗 MP，不附帶護盾、淨化、回魔、復活、額外治療倍率及聯攜。冷卻中或沒有有效目標時放開為原普攻。',summoner:'紫金夢靈彈命中留下 5 秒夢印。啟用兩段蓄力後，1 秒夢靈砲擊召喚獨眼蝙蝠 3 秒，最多三發單體靈彈；2 秒夢靈貫星改為兩次直線貫穿光束，最多三敵（100%、40%、20%）。不占原兩隻夢靈名額，蝙蝠最多一隻，新召喚取代舊的；無 MP 或聯攜、共鳴加成。'};
+const basics={water:"普攻水靈彈，0 MP。長按1秒凝露彈（150%傷害＋水紋）；2秒流泉彈（180%＋水紋，留下2秒加速水流），共用5秒冷卻。",lancer:'立即直線刺擊最多三敵，不阻礙走路。距離 100 以上傷害 +20%。',warrior:'近戰斬擊，命中前方最多四個敵人。設定啟用兩段蓄力時，長按滿 1 秒放開發射銀色劍氣，滿 2 秒發射金色劍氣並擊退普通可移動敵人，首領免疫。',mage:'發射藍紫色靈力彈，基礎射程 335，命中單一敵人，不消耗 MP。',archer:'遠程射箭，不消耗 MP；貫穿訓練每級多一敵，最多三敵，依序 100%、85%、65%，後續命中不重複觸發普攻附加效果。長按 1 秒破風重矢：單體，普通可移動怪減速 0.6 秒，首領免疫。長按 2 秒貫星箭：最多四敵，100%、60%、35%、20%，總傷害有蓄力預算上限。均不觸發精準狙擊或風矢穿行的專屬聯攜。',fox:'遠程狐火命中累積妖力。啟用兩段蓄力：1 秒幻影誘敵、2 秒幻影爆裂，最多一個，持續 3 秒，僅誘引普通怪；二段到期爆炸最多三敵，不觸發額外妖力、天賦、裝備或連攜。幻影有獨立 4.5 秒間隔；未就緒則放開時為普通狐火。',cat:'近戰斬擊，命中疊 1 層月印。啟用兩段蓄力：1 秒凝月刃（前方 175 距離、單體 150% 普攻傷害）；2 秒月痕散華（前方 90 度、160 距離、最多三敵各 100% 普攻傷害）。實際命中每敵只疊 1 層本人月印，不消耗 MP、不額外觸發裝備卡片、暴擊疊印或技能連攜。可移動，閃避及技能取消蓄力。',flower:'遠程魔彈，不消耗 MP。啟用蓄力：1 秒花露追靈，追蹤 280 距離內生命比例最低的受傷存活角色，恢復 2% 最大 HP；2 秒花露綻放，抵達後 85 半徑最多三名存活受傷角色各恢復 3%。單人自補。共用 6 秒冷卻，戰鬥中限定，同時最多一顆；不傷害敵人、不消耗 MP，不附帶護盾、淨化、回魔、復活、額外治療倍率及聯攜。冷卻中或沒有有效目標時放開為原普攻。',summoner:'紫金夢靈彈命中留下 5 秒夢印。啟用兩段蓄力後，1 秒夢靈砲擊召喚獨眼蝙蝠 3 秒，最多三發單體靈彈；2 秒夢靈貫星改為兩次直線貫穿光束，最多三敵（100%、40%、20%）。不占原兩隻夢靈名額，蝙蝠最多一隻，新召喚取代舊的；無 MP 或聯攜、共鳴加成。'};
 const round=n=>Math.round(n*100)/100;
 export function guideEntry(job,index,profile=freshProfile()){
  if(!skills[job]||!Number.isInteger(index)||index< -1||index>=skillCatalog(job).length)return null;
@@ -102,7 +103,7 @@ if(classHasKit(job)&&index>=4)description+=' 習得條件：'+kitUnlock(job,s.ki
 // Actual engine, separate in-memory Lv.1 sandbox. No calls to storage, server or reward UI.
 export function skillPreviewArena(job,index,profile=freshProfile()){
  const entry=guideEntry(job,index);if(!entry)return null;
- const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,job==='fenrir'?{...profile,fenrirUnlocked:true}:profile);step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
+ const g=createGame('forest',false,true,()=>.1),p=addPlayer(g,'guide',job,job==='water'?{...profile,waterUnlocked:true}:job==='fenrir'?{...profile,fenrirUnlocked:true}:profile);step(g,.05);g.walls=[];g.terrain=null;g.discoveryPlan=null;
  p.x=390;p.y=320;p.facing=0;p.mp=p.maxMp;p.hp=Math.round(p.maxHp*.55);
  const kind=entry.kind,near=['warriorRend','warriorBash','warriorRiposte','warriorRally','spin','break','guard','moonBurst','bloomBurst','bloomField','trap','foxClone'].includes(kind)||job==='fenrir'||kind==='attack'&&['warrior','cat','lancer'].includes(job);
  const e=g.enemies[0];Object.assign(e,{x:kind==='fenrirTornado'?478:kind==='trap'?540:kind==='lanceSweep'||kind==='lanceRetreat'||kind==='lanceParry'?500:near?455:580,y:320,hp:100000,maxHp:100000,cd:999,frozen:999});g.enemies=[e];
@@ -115,11 +116,12 @@ export function skillPreviewArena(job,index,profile=freshProfile()){
  if(kind==='foxRelease'||kind==='foxDouble')p.foxPower=100;if(kind==='fenrirTransform')p.fenrirPower=100;if(kind==='fenrirBite')e.fenrirBleed={owner:p.id,damage:1,remaining:4,tick:.8};
  if(['moonTwin','moonReturn','moonReap','foxTail','snipe'].includes(kind)){e.x=kind==='snipe'?680:455;if(kind==='moonReap'){e.moonOwner=p.id;e.moonMarks=3;e.moonMarkTime=9;}}
  if(['dreamDeploy','dreamSwap','dreamProtect'].includes(kind)){kitSetTrial(p,[kind,'summonWolf','summonBird','summonGolem']);setInput(g,p.id,{action:'skill1',aimX:e.x,aimY:e.y});step(g,.05);p.mp=p.maxMp;g.fx=[];}
- if(kind==='pureDew')p.terrainSlow=3;
+ if(kind==='waterLotus')p.terrainSlow=3;if(kind==='waterShield'){e.frozen=0;e.x=p.x+45;e.telegraph={remaining:.55,total:.55,x:p.x,y:p.y,radius:80,pattern:'突襲'};}if(kind==='pureDew')p.terrainSlow=3;
  if(kind==='summonResonance'){for(const a of ['skill','skill1']){setInput(g,p.id,{action:a,aimX:e.x,aimY:e.y});step(g,.05);}p.mp=p.maxMp;g.fx=[];}
  const action=index<0?'attack':index===0||classHasKit(job)&&index>=4?'skill':'skill'+index;
- return {g,p,e,action,kind,started:false,elapsed:0,duration:SUMMONS[kind]?10.6:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='fenrirTornado'?3.2:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
+ return {g,p,e,action,kind,started:false,elapsed:0,duration:job==='water'?6:SUMMONS[kind]?10.6:kind==='eagleFocus'?7.2:kind==='foxRelease'?9.6:kind==='foxOrbit'?7.5:['foxClone','moonField','bloomField','summonWolf','summonBird','summonGolem','summonResonance'].includes(kind)?6:kind==='fenrirTornado'?3.2:kind==='warriorRally'?4.8:['foxDouble','iceWall','thornSeed','thornVolley','spiritBloom','dreamDeploy','dreamProtect'].includes(kind)?6.3:kind==='trap'?3:2.7};
 }
+export function waterChargePreview(index,tier=0){const d=skillPreviewArena('water',index);if(d&&tier&&index===-1){d.chargeTier=tier;d.duration=tier===2?4.8:3.8;d.chargeName=tier===1?'凝露彈':'流泉彈';}return d;}
 export function fenrirWolfPreview(index,wolf=false,tier=0){
  const d=skillPreviewArena('fenrir',index,{...freshProfile(),level:60,fenrirUnlocked:true});
  if(!d)return null;

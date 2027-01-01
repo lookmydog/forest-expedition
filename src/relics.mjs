@@ -3,6 +3,9 @@ import {BAG_LIMIT} from './inventory-management.mjs';
 // Every item has an actual skill-changing effect. Two weapons per role compete for
 // the same slot; no blanket raw-stat increase over existing rarity-3 equipment.
 export const RELICS={
+ water_heart:{job:"water",name:"滄海之心",title:"怒濤擴張",desc:"滄溟怒濤半徑+15。",frame:2,art:"water_heart"},
+ water_tide:{job:"water",name:"潮汐靈珠",title:"深渦牽引",desc:"靈泉漩渦半徑+10，MP−2。",frame:3,art:"water_tide"},
+ water_pearl:{job:"water",name:"淨泉明珠",title:"清蓮庇護",desc:"清蓮癒露範圍+15、MP−2。",frame:2,art:"water_pearl"},
  thorn_sweep:{job:'warrior',name:'荊光迴刃',title:'旋斬迴響',desc:'旋風斬在原地延遲 0.35 秒再掃一圈，造成 40% 技能傷害。',frame:0},
  oath_charge:{job:'warrior',name:'守誓長劍',title:'衝鋒護壁',desc:'突進到達終點時形成至少 1.8 秒護盾，可與原本進化搭配。',frame:1},
  ember_echo:{job:'mage',name:'燼星法杖',title:'餘燼爆裂',desc:'火球命中後延遲 0.4 秒再次爆裂，造成 40% 技能傷害。',frame:2},
@@ -44,7 +47,7 @@ export function chooseRelic(profile,job,random=Math.random){
  const roll=random();return pool[Math.max(0,Math.min(pool.length-1,Math.floor((Number.isFinite(roll)?roll:0)*pool.length)))]||'';
 }
 export function rollRelic(profile,job,{stage,hard=false,guardian=false,difficulty}={},random=Math.random){
- if(!guardian&&!relicBossEligible(stage,hard)&&!(job==='fenrir'&&['frostwood','glacier','blizzard','permafrost','redsand','quicksand','suntemple','goldentomb','suncrown'].includes(stage)))return '';
+ if(!guardian&&!relicBossEligible(stage,hard)&&!(job==='water'&&['tidecoast','shipgrave','thundertrench','abysscity','seathrone'].includes(stage))&&!(job==='fenrir'&&['frostwood','glacier','blizzard','permafrost','redsand','quicksand','suntemple','goldentomb','suncrown'].includes(stage)))return '';
  if(guardian){profile.relicPity=0;return chooseRelic(profile,job,random)}
  const pity=(profile.relicPity||0)+1;
  if(pity>=(difficulty==='abyss'?2:difficulty==='nightmare'?3:hard?4:6)||random()<(difficulty==='abyss'?.50:difficulty==='nightmare'?.40:hard?.30:.15)){profile.relicPity=0;return chooseRelic(profile,job,random);}
@@ -72,6 +75,6 @@ export const safeRelicEquip=g=>g.camp===true||g.wave===0||['won','lost','retreat
 export function queueRelicEffect(p,effect){p.relicEffects??=[];if(p.relicEffects.length>=4)return false;p.relicEffects.push(effect);return true;}
 
 // Additive duration/radius/chain and multiplicative intervals combine with skill evolutions.
-const SKILL_MODS={fenrir_rend:{fenrirClaw:{bleedTime:.8,bleed:2}},fenrir_hunt:{fenrirPounce:{charge:30,guard:.6}},fenrir_vortex:{fenrirTornado:{r:8,cost:-2}},jade_point:{lanceThrust:{r:35}},jade_arc:{lanceSweep:{r:30,damage:1.15}},jade_aegis:{lanceParry:{window:.1,guard:.8}},iron_bastion:{guard:{guard:1.5,burst:30,r:48}},thunder_relay:{lightning:{chain:2}},rain_bind:{rain:{r:35,stun:1.2}},fox_siren:{foxCharm:{freeze:1.6,charmTargets:1}},cat_eclipse:{moonBurst:{mark:14,markMp:2,markMpCap:12}},flower_haven:{bloomBurst:{heal:1.30}},dream_vigil:{summonBird:{interval:.8,pierce:1}}};
+const SKILL_MODS={water_heart:{waterDragon:{r:15}},water_tide:{waterVortex:{r:10,cost:-2}},water_pearl:{waterLotus:{r:15,cost:-2}},fenrir_rend:{fenrirClaw:{bleedTime:.8,bleed:2}},fenrir_hunt:{fenrirPounce:{charge:30,guard:.6}},fenrir_vortex:{fenrirTornado:{r:8,cost:-2}},jade_point:{lanceThrust:{r:35}},jade_arc:{lanceSweep:{r:30,damage:1.15}},jade_aegis:{lanceParry:{window:.1,guard:.8}},iron_bastion:{guard:{guard:1.5,burst:30,r:48}},thunder_relay:{lightning:{chain:2}},rain_bind:{rain:{r:35,stun:1.2}},fox_siren:{foxCharm:{freeze:1.6,charmTargets:1}},cat_eclipse:{moonBurst:{mark:14,markMp:2,markMpCap:12}},flower_haven:{bloomBurst:{heal:1.30}},dream_vigil:{summonBird:{interval:.8,pierce:1}}};
 const FENRIR_VARIANT_MODS={fenrir_rend:{fenrirClaw:{r:18}},fenrir_hunt:{fenrirBite:{heal:.02}},fenrir_vortex:{fenrirSweep:{r:18,slow:.3}}};
 export function relicSkillMods(p,kind,evolution={}){const extra=SKILL_MODS[activeRelic(p)]?.[kind]||FENRIR_VARIANT_MODS[activeVariant(p)]?.[kind];if(!extra)return evolution;const m={...evolution};for(const [key,value] of Object.entries(extra))m[key]=['interval','heal','damage'].includes(key)?(m[key]||1)*value:(m[key]||0)+value;return m;}

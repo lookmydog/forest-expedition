@@ -7,7 +7,7 @@ import {partyThreatTarget,warriorTaunt} from './src/party-coop.mjs';
 import {FENRIR_WOLF,FENRIR_GUARD_RAISE,FENRIR_BOSS_HP} from './src/fenrir-boss.mjs';
 import {seeded} from './scripts/balance-harness.mjs';
 import {PARTY_LINKS} from './src/party-links.mjs';
-const base={level:60,clears:Object.fromEntries(stages.map(s=>[s.id,1])),upgrades:[3,2,1,0],materials:155,foxUnlocked:true,catUnlocked:true,flowerUnlocked:true,summonerUnlocked:true,fenrirUnlocked:true};
+const base={level:60,clears:Object.fromEntries(stages.map(s=>[s.id,1])),upgrades:[3,2,1,0],materials:155,foxUnlocked:true,catUnlocked:true,flowerUnlocked:true,summonerUnlocked:true,fenrirUnlocked:true,waterUnlocked:true};
 const api={input:setInput,wait:actionWait,runtime:skillRuntime,reach:basicAttackInfo,basicTarget:autoBasicTarget};
 const builds={warrior:['break','guard','warriorRally','spin'],mage:['ice','fire','iceWall','lightning'],archer:['triple','snipe','windPierce','trap'],fox:['foxTail','foxSoul','foxDouble','foxOrbit'],cat:['moonStep','moonBurst','moonBlade','moonTwin'],flower:['healBloom','bloomField','bloomBurst','vineBolt'],summoner:['summonWolf','summonBird','summonGolem','dreamDeploy']};
 const pairs=[['warrior','archer','breakStar'],['mage','cat','frostMoon'],['fox','mage','foxStar'],['flower','warrior','flowerOath'],['archer','summoner','huntDream'],['summoner','flower','forestSpring'],['cat','fox','moonFox'],['mage','archer','crystalArrow'],['warrior','cat','shieldMoon']];
@@ -30,7 +30,7 @@ test('only equipped slots can be selected; AI stops attacks during transformatio
  for(const job of TRIAL_JOBS){const g=trial(job==='warrior'?'mage':'warrior',[job]),p=g.players[1],e=g.enemies[0];p.x=480;p.y=240;e.x=480;e.y=170;assert(p.trialAI);
   for(const state of [{fenrirForm:'transform'},{fenrirForm:'wolf',fenrirGuard:{age:FENRIR_GUARD_RAISE+.1}},{fenrirForm:'wolf',telegraph:{pattern:FENRIR_WOLF[4],x:900,y:580,radius:15,remaining:1,total:1}}]){
    delete e.fenrirGuard;delete e.telegraph;Object.assign(e,state);assert(!trialBossTargetable(e));const cmd=trialAiCommand(g,p,api);const i=['skill','skill1','skill2','skill3'].indexOf(cmd.action);assert.notEqual(cmd.action,'attack');
-   if(i>=0)assert(['healBloom','bloomField','springWard','pureDew','bloomBurst'].includes(skillAtSlot(p,i).kind));
+   if(i>=0)assert(['healBloom','bloomField','springWard','pureDew','bloomBurst','waterLotus','waterShield'].includes(skillAtSlot(p,i).kind));
   }
   Object.assign(e,{fenrirForm:'human',telegraph:null,fenrirGuard:null,cd:999});p.mp=0;for(const a of ['skill','skill1','skill2','skill3'])p.cooldowns[a]=10;p.cooldowns.attack=0;
   const cmd=trialAiCommand(g,p,api);assert(!['skill','skill1','skill2','skill3'].includes(cmd.action));assert(p.mp===0&&p.cooldowns.skill===10);

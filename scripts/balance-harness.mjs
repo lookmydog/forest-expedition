@@ -38,7 +38,7 @@ function bestCard(slot,effect){
 // Reproducible legal fixture, not a claim that a new Lv.1 player owns gear,
 // not an optimizer and not a player save. Stress affixes are intentionally stacked.
 export function fixture(job,level,build='naked',variant=0){
- const p=freshProfile();p.level=level;p.points=level-1;if(job==='fenrir')p.fenrirUnlocked=true;
+ const p=freshProfile();p.level=level;p.points=level-1;if(job==='fenrir')p.fenrirUnlocked=true;if(job==='water'){p.waterUnlocked=true;if(level>=26){p.classKitJob='water';p.classLoadout=variant%2?['waterVortex','waterShield','waterLotus','waterCage']:['waterWave','waterRain','waterBlade','waterDragon'];}}
  if(build==='naked')return sanitizeProfile(p,job);
  const stress=STRESS.includes(build);
  const rarity=stress?3:level===1?0:level<40?1:2;
@@ -80,7 +80,7 @@ export function panel(g,p){
   skills:actions.map((_,i)=>{const x=skillRuntime(g,p,i);return {name:x.base.name,cost:x.cost,cd:round(x.cd),baseResolvedDamage:round(x.damage)};})};
 }
 function closest(g,p){return g.enemies.filter(e=>e.hp>0).sort((a,b)=>(b.ritualAnchor?1:0)-(a.ritualAnchor?1:0)||dist(a,p)-dist(b,p)||a.id.localeCompare(b.id))[0];}
-const priorities={fenrir:[3,0,2,1],
+const priorities={water:[0,2,1,3],fenrir:[3,0,2,1],
  warrior:[2,1,0,3],mage:[1,2,0,3],archer:[2,1,0,3],fox:[3,0,2,1],
  cat:[1,0,2,3],flower:[1,2,3,0],summoner:[0,1,2,3]
 };
@@ -124,6 +124,8 @@ export function drive(g,p,policy,counts,options={}){
  if(policy==='rotation'||policy==='evade'){
   for(const n of priorities[p.job]){
    const a=actions[n],rt=skillRuntime(g,p,n);
+   if(p.job==='water'&&rt?.base.kind==='waterShield'&&(p.hp/p.maxHp>.8||!e.telegraph))continue;
+   if(p.job==='water'&&rt?.base.kind==='waterLotus'&&p.hp/p.maxHp>.8)continue;
    if(p.job==='flower'&&n===1&&g.players.every(q=>q.hp/q.maxHp>.78))continue;
    if(p.job==='cat'&&n===3&&!(e.moonMarks>=2))continue;
    if(p.job==='summoner'&&n===3&&p.summons.length<2)continue;

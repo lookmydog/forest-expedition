@@ -26,14 +26,14 @@ export function c5Control(g,p,policy,counts,preview=false){
  if(preview){setInput(g,p.id,{dx:0,dy:0});return;}
  drive(g,p,'rotation',counts);
 }
-export function trial(stage,job,build,rune,seed,policy,difficulty='normal'){
+export function trial(stage,job,build,rune,seed,policy,difficulty='normal',limit=240){
  return seeded(seed,()=>{
   let pr=fixture(job,60,'regular',seed%2);if(build==='low'){for(const i of pr.inventory){i.rarity=1;i.rank=1;delete i.relic;}pr.cardSlots={};pr=sanitizeProfile(pr,job);}
   for(const s of [...stages,{id:'fenrir20'}])for(const d of DIFFICULTY_IDS)pr.clears[difficultyKey(s.id,d)]=1;
   if(rune!=='none'){pr.elementRuneProgress=['ice','lightning'].includes(rune)?{stage26:true,stage27:true,choice26:rune}:{stage21:true,stage22:true,choice:rune};pr.inventory.find(i=>i.slot==='weapon').elementRune=rune;}
   const g=createGame(stage,difficulty!=='normal',true,Math.random,{advanced:true,difficulty});g.totalWaves=1;g.chapter4DevPreview=true;const p=addPlayer(g,'solo',job,pr);step(g,dt);
   const boss=g.enemies.find(e=>e.kind==='boss');let phase2=false;const counts={requests:{},manaLimitedTicks:0};let tick=0;
-  for(;tick<4800&&g.phase==='playing';tick++){c5Control(g,p,policy,counts);step(g,dt);phase2||=boss.c5Form===2;}
+  for(;tick<Math.round(limit/dt)&&g.phase==='playing';tick++){c5Control(g,p,policy,counts);step(g,dt);phase2||=boss.c5Form===2;}
   const seconds=+g.time.toFixed(1);
   // Finish real movement to the exit. A one-tick teleport can be moved
   // off the portal by the last active dodge, giving a false passage failure.
