@@ -74,7 +74,7 @@ test('water facing locks to cast direction, and both hands mirror consistently i
    assert.equal(waterInk(q,0,layout),null);
    q.delay=0;const before=JSON.stringify(q);const ink=waterInk(q,0,layout);
    assert.equal(ink.x,r.x);assert.equal(ink.y,r.y);assert.equal(JSON.stringify(q),before);
-   q.x=485;const end=waterOrbPosition(q,layout);assert.equal(end.x,485);assert.equal(end.y,308);
+   q.x=725;const end=waterOrbPosition(q,layout);assert.equal(end.x,725);assert.equal(end.y,308);
   }
   for(const k of ['waterBasic','waterCharge',...WATER_KINDS])assert.equal(waterPose({hp:100,facing:0,pose:{kind:k,duration:.4,left:.25,facing:Math.PI}},null).flip,true,k);
   assert.equal(waterFlip(0),false);assert.equal(waterFlip(Math.PI),true);
@@ -94,5 +94,26 @@ test('real water basic and both charge tiers release toward either side without 
    assert(released&&launch);assert(d.e.hp<100000);damages.push(100000-d.e.hp);
   }
   assert.equal(damages[0],damages[1]);
+ }
+});
+
+test('water spirit occupies only the expedition group; Fenrir remains linked',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ const ids=id=>[...html.match(new RegExp('<details[^>]*id="'+id+'"[^>]*>([\\s\\S]*?)</details>'))[1].matchAll(/data-job="([^"]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(ids('expeditionJobGroup'),['water']);
+ assert.deepEqual(ids('linkJobGroup'),['fox','cat','flower','summoner','fenrir']);
+ assert(!ids('baseJobGroup').includes('water'));
+});
+test('all water orb tiers stay on one straight visual ray for the full range, all directions and views',()=>{
+ for(const layout of ['world','guide','gif'])for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2,.71,-2.2])for(const tier of [0,1,2]){
+  const fromX=400,fromY=320,reach=325,dx=Math.cos(angle),dy=Math.sin(angle),q={type:'waterOrb',fromX,fromY,angle,chargeTier:tier,launchRange:reach,left:reach,x:fromX,y:fromY,delay:0};
+  const start=waterOrbPosition(q,layout),end={x:fromX+reach*dx,y:fromY+reach*dy-12};
+  for(const d of [10,40,84,85,86,120,240,325]){
+   q.x=fromX+dx*d;q.y=fromY+dy*d;q.left=reach-d;
+   const a=waterInk(q,0,layout),t=d/reach;
+   assert(Math.abs(a.x-(start.x+(end.x-start.x)*t))<1e-7);
+   assert(Math.abs(a.y-(start.y+(end.y-start.y)*t))<1e-7);
+   assert(Math.abs(a.angle-start.angle)<1e-7);
+  }
  }
 });

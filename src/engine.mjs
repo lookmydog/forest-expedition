@@ -1291,7 +1291,7 @@ if(p.foxOrbs){const o=p.foxOrbs;o.ttl-=dt;o.delay-=dt;if(o.delay<=0&&o.count>0){
      if(a==='attack'){
        if(p.waterPending)continue;
        p.cooldowns.attack=basicCd(p,bonuses);trialStat(g,p.id,'basicAttacks',1);
-        if(p.job==='water'){const tier=charged&&!(p.waterChargeReadyAt>g.time)?charged:0;if(tier)p.waterChargeReadyAt=g.time+5;pose(p,tier?'waterCharge':'waterBasic',.32,.08);const serial=p.waterSerial=(p.waterSerial||0)+1;g.projectiles.push({type:'waterOrb',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:620,left:reach,delay:.08,radius:0,damage:atk*(tier===1?1.5:tier===2?1.8:1),statScale:1,kind:'attack',chargeTier:tier,waterCast:serial,pierce:1,hitIds:[],fromX:p.x,fromY:p.y});flash('waterOrbLaunch',p.x,p.y,0,p.id,{ttl:.22,tier,facing:p.facing,water:true});continue;}
+        if(p.job==='water'){const tier=charged&&!(p.waterChargeReadyAt>g.time)?charged:0;if(tier)p.waterChargeReadyAt=g.time+5;pose(p,tier?'waterCharge':'waterBasic',.32,.08);const serial=p.waterSerial=(p.waterSerial||0)+1;g.projectiles.push({type:'waterOrb',owner:p.id,x:p.x,y:p.y,dx:ax,dy:ay,angle:p.facing,speed:620,left:reach,launchRange:reach,delay:.08,radius:0,damage:atk*(tier===1?1.5:tier===2?1.8:1),statScale:1,kind:'attack',chargeTier:tier,waterCast:serial,pierce:1,hitIds:[],fromX:p.x,fromY:p.y});flash('waterOrbLaunch',p.x,p.y,0,p.id,{ttl:.22,tier,facing:p.facing,water:true});continue;}
         if(charged&&p.job==='fenrir'){
          const wolf=wolfForm(p);p.meleeChain=0;p.meleeChainUntil=0;
          if(charged===1){pose(p,'fenrirClaw',.33,0);const e=line(reach,FENRIR_CHARGE.firstWidth)[0];if(e)hit(e,p,atk*FENRIR_CHARGE.firstFactor,'attack',1,{...p,chargeSecondary:true,fenrirCharge:true,elementChargeTier:1});

@@ -23,15 +23,18 @@ export function waterHandAnchor(x,y,facing,tier=0,holding=false,layout='world'){
 }
 export function waterOrbPosition(q,layout='world'){
  const facing=q.angle??Math.atan2(q.dy||0,q.dx||1),ox=q.fromX??q.x,oy=q.fromY??q.y,
-  hand=waterHandAnchor(ox,oy,facing,q.chargeTier||0,false,layout),travel=Math.hypot(q.x-ox,q.y-oy),
-  blend=clamp(travel/85,0,1),baseY=-12;
- // Pure rendering offset eases from the hand onto the original collision
- // path; never lengthen range, skip point-blank contact, or change damage.
- return {x:q.x+(hand.x-ox)*(1-blend),y:q.y+(hand.y-oy)*(1-blend)+baseY*blend};
+  hand=waterHandAnchor(ox,oy,facing,q.chargeTier||0,false,layout),travel=Math.hypot(q.x-ox,q.y-oy);
+ // One constant straight ray from the palm to the projected original max
+ // range. Use the invariant total (travelled + remaining), not a short
+ // handoff segment. Collision stays on the original ground-plane ray.
+ const range=Math.max(1,q.launchRange??(Number.isFinite(q.left)?travel+q.left:325)),
+  sx=(handLayouts[layout]||handLayouts.world).sx,sy=(handLayouts[layout]||handLayouts.world).sy,
+  vx=Math.cos(facing)*range+ox-hand.x,vy=Math.sin(facing)*range+oy-12-hand.y,t=travel/range;
+ return {x:hand.x+vx*t,y:hand.y+vy*t,angle:Math.atan2(vy*sy,vx*sx)};
 }
 export function waterInk(f,now=0,layout='world'){
  let i=WATER_KINDS.indexOf(f.kind),x=f.x,y=f.y,r=f.radius||0;
- if(f.type==='waterOrb'){if(f.delay>0)return null;const tier=f.chargeTier||0,angle=f.angle||0,size=tier===2?58:tier===1?44:36;return {key:'water-player-orbs',frame:tier,...waterOrbPosition(f,layout),w:size,h:size,angle,alpha:1};}
+ if(f.type==='waterOrb'){if(f.delay>0)return null;const tier=f.chargeTier||0,size=tier===2?58:tier===1?44:36;return {key:'water-player-orbs',frame:tier,...waterOrbPosition(f,layout),w:size,h:size,alpha:1};}
  if(f.kind==='waterOrbVisual'){const tier=f.chargeTier||0,size=f.visualSize||28;return {key:'water-player-orbs',frame:tier,x,y,w:size,h:size,angle:0,alpha:f.alpha??1};}
  if(f.kind==='waterOrbLaunch'){if(f.ttl>.14||f.ttl<=0)return null;const tier=f.tier||0,size=9+tier*2;return {key:'water-player-orbs',frame:tier,...waterHandAnchor(x,y,f.facing||0,tier,false,layout),w:size,h:size,angle:f.facing||0,alpha:.55*Math.min(1,f.ttl/.07)};}
  if(f.kind==='waterCurrent')return {key:'water-player-orbs',frame:3,x,y,w:r*1.94,h:r*1.4,angle:0,alpha:.75};
