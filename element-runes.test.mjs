@@ -13,7 +13,7 @@ const profile=()=>({...freshProfile(),level:60,materials:88,inventory:[weapon('o
 const camp=(pr=profile(),job='warrior')=>{const g=createGame('forest',false,true);g.camp=true;const p=addPlayer(g,'p',job,pr);return {g,p,cmd:m=>changeLoadout(g,p.id,m)};};
 const socket=(item,rune,from='',previous='')=>({type:'elementRuneSocket',item,rune,from,previous});
 test('old saves retain their byte-compatible shape and no early rune grant',()=>{
- const a=sanitizeProfile(freshProfile(),'warrior');assert.equal(Object.hasOwn(a,'elementRuneProgress'),false);assert.equal(ownsWeaponRune(a,'fire'),false);assert.deepEqual(stages.filter(s=>s.elementRuneStage).map(s=>[s.id,s.elementRuneStage]),[['redsand',21],['quicksand',22]]);
+ const a=sanitizeProfile(freshProfile(),'warrior');assert.equal(Object.hasOwn(a,'elementRuneProgress'),false);assert.equal(ownsWeaponRune(a,'fire'),false);assert.deepEqual(stages.filter(s=>s.elementRuneStage).map(s=>[s.id,s.elementRuneStage]),[['redsand',21],['quicksand',22],['tidecoast',26],['shipgrave',27]]);
  const {g,p,cmd}=camp({...profile(),elementRuneProgress:undefined});assert(!cmd(socket('one','fire')));assert(!cmd({type:'elementRuneClaim',rune:'fire'}));
  const before=JSON.stringify(p.profile);assert.equal(awardElementRuneClear(g,p,{id:g.stage,elementRuneStage:21}),false);assert.equal(JSON.stringify(p.profile),before);
 });

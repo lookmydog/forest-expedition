@@ -26,3 +26,8 @@ export function collectTrialAssets(loader,declare){
  try{declare();}finally{for(const method of methods)loader[method]=originals[method];}
  return catalog;
 }
+// Chapter VI assets are loaded for the selected arena only, rather than adding
+// its complete 12 MB catalog to early-game startup. Keep shared boss effects.
+const CH6_STAGE_ID=['tidecoast','shipgrave','thundertrench','abysscity','seathrone'];
+export const deferredChapterSixAsset=key=>typeof key==='string'&&(key.startsWith('chapter6-')||CH6_STAGE_ID.some(s=>key==='world-floor-'+s));
+export function chapterSixAssetWanted(key,stage){const i=CH6_STAGE_ID.indexOf(stage);if(i<0||!deferredChapterSixAsset(key))return false;return key==='chapter6-boss-ink'||key==='world-floor-'+stage||new RegExp('^chapter6-(?:boss|mobs|mob-attack)-'+(26+i)+'[ab]?$').test(key);}

@@ -9,7 +9,7 @@ export function c5Control(g,p,policy,counts,preview=false){
  if(p.hp<=0)return;
  if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});return;}
  const hazards=g.enemies.flatMap(e=>[
-  ...(e.telegraph?.c5&&e.telegraph.remaining<=((e.telegraph.safeAngle!==undefined||e.telegraph.pattern==='光影交替')?9:.68)?attackZones(e.telegraph):[]),
+  ...(e.telegraph?.c5&&e.telegraph.remaining<=((e.telegraph.safeAngle!==undefined||e.telegraph.safeMove||e.telegraph.pattern==='光影交替')?9:.68)?attackZones(e.telegraph):[]),
   ...(e.c5Rotate?.current||[]),
   ...(e.c5Pools||[]),
   ...(e.c5Shots||[]).map(s=>({...s,radius:s.radius+10})),
@@ -30,7 +30,7 @@ export function trial(stage,job,build,rune,seed,policy,difficulty='normal'){
  return seeded(seed,()=>{
   let pr=fixture(job,60,'regular',seed%2);if(build==='low'){for(const i of pr.inventory){i.rarity=1;i.rank=1;delete i.relic;}pr.cardSlots={};pr=sanitizeProfile(pr,job);}
   for(const s of [...stages,{id:'fenrir20'}])for(const d of DIFFICULTY_IDS)pr.clears[difficultyKey(s.id,d)]=1;
-  if(rune!=='none'){pr.elementRuneProgress={stage21:true,stage22:true,choice:rune};pr.inventory.find(i=>i.slot==='weapon').elementRune=rune;}
+  if(rune!=='none'){pr.elementRuneProgress=['ice','lightning'].includes(rune)?{stage26:true,stage27:true,choice26:rune}:{stage21:true,stage22:true,choice:rune};pr.inventory.find(i=>i.slot==='weapon').elementRune=rune;}
   const g=createGame(stage,difficulty!=='normal',true,Math.random,{advanced:true,difficulty});g.totalWaves=1;g.chapter4DevPreview=true;const p=addPlayer(g,'solo',job,pr);step(g,dt);
   const boss=g.enemies.find(e=>e.kind==='boss');let phase2=false;const counts={requests:{},manaLimitedTicks:0};let tick=0;
   for(;tick<4800&&g.phase==='playing';tick++){c5Control(g,p,policy,counts);step(g,dt);phase2||=boss.c5Form===2;}

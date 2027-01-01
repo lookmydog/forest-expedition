@@ -1,4 +1,4 @@
-const titles=['森境初探','異界深處','花境復甦','極北霜境','赤砂失落王國'];
+const titles=['森境初探','異界深處','花境復甦','極北霜境','赤砂失落王國','深海沉沒之城'];
 export const chapterSizes=[4,6];
 export function stageChapters(stages,profile,selected,isAvailable){
  const result=[];

@@ -11,7 +11,7 @@ function webpDims(path){const b=readFileSync(path);assert.equal(b.toString('asci
 test('30 small mob and summon kinds have 16 cells; all 19 boss source groups have 12 intermediates',()=>{
  assert.equal(Object.keys(MOB_SMOOTH_ASSETS).length,30);assert.equal(Object.keys(BOSS_SMOOTH_ASSETS).length,19);
  for(const kind of [...WORLD_MOBS,'slime','wolf','treantFlower'])assert(MOB_SMOOTH_ASSETS[kind],kind);
- for(const stage of WORLD_STAGES.filter(k=>!['training','frostwood','glacier','blizzard','permafrost','redsand','quicksand','suntemple','goldentomb','suncrown'].includes(k)))assert(BOSS_SMOOTH_ASSETS[stage==='forest'?'forest-showcase-boss':'world-boss-'+stage],stage);
+ for(const stage of WORLD_STAGES.filter(k=>!['training','frostwood','glacier','blizzard','permafrost','redsand','quicksand','suntemple','goldentomb','suncrown','tidecoast','shipgrave','thundertrench','abysscity','seathrone'].includes(k)))assert(BOSS_SMOOTH_ASSETS[stage==='forest'?'forest-showcase-boss':'world-boss-'+stage],stage);
  for(const [groups,sheets,n,cols,count] of [[MOB_SMOOTH_ASSETS,MOB_SMOOTH_SHEETS,96,8,16],[BOSS_SMOOTH_ASSETS,BOSS_SMOOTH_SHEETS,192,6,12]]){
   for(const key of sheets){const [w,h]=webpDims('public/art/battle/'+key+'.webp');assert.equal(monsterSmoothCell(key),n);assert.equal(w,n*cols);assert.equal(h%n,0);for(const a of Object.values(groups).filter(a=>a.key===key))assert(a.offset+count<=w/n*h/n);}
  }

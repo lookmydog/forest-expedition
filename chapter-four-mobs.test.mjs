@@ -7,7 +7,7 @@ import {attackContains,attackZones,attackExit} from './src/attack-geometry.mjs';
 import {isActiveRun} from './src/run-checkpoint.mjs';
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 test('four independent rooms, 12 unique mobs, six separated enemies; no story progression',()=>{
- assert.equal(stages.length,24);assert.equal(Object.keys(ICE_MOBS).length,12);
+ assert.equal(stages.length,29);assert.equal(Object.keys(ICE_MOBS).length,12);
  for(const group of ICE_MOB_GROUPS){const g=createIceMobPreview(group.stage,'warrior',{level:60});const p=g.players[0],profile=structuredClone(p.profile);assert.equal(g.enemies.length,6);assert.equal(new Set(g.enemies.map(e=>e.kind)).size,3);assert(!isActiveRun(g));assert(g.enemies.every(e=>Math.hypot(e.x-p.x,e.y-p.y)>175));for(const e of g.enemies)e.hp=0;tick(g);assert.equal(g.phase,'won');assert.deepEqual(p.profile,profile);assert.equal(nextStoryStage(g,p),null);assert.equal(g.fx.filter(f=>f.kind==='iceMobDeath').length,6);}
 });
 for(const group of ICE_MOB_GROUPS)for(const kind of group.kinds){

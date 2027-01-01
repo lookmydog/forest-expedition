@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createGame,addPlayer,step,stages,stageAvailable,freshProfile,changeLoadout} from './src/engine.mjs';
+import {CHAPTER_SIX_STAGES,C6_MOBS,C6_PATTERNS,C6_BOSS_HP,C6_FX} from './src/chapter-six.mjs';
+import {chapter5Start,c5ActorArt,c5Floor,c5ArmorHit} from './src/chapter-five-boss.mjs';
+import {c5ElementFactor} from './src/chapter-five.mjs';
+import {attackContains,attackZones} from './src/attack-geometry.mjs';
+import {c6ImpactInk} from './src/chapter-six-fx.mjs';
+import {awardElementRuneClear,ownsWeaponRune,runeChoicePending} from './src/element-runes.mjs';
+import {effectiveHitElement} from './src/native-elements.mjs';
+import {makeBackup,parseBackup} from './src/save.mjs';
+import {stageChapters} from './src/stage-chapters.mjs';
+const tick=(g,n=1,dt=.05)=>{for(let j=0;j<n;j++)step(g,dt);};
+function fixture(stage,form=1){const g=createGame(stage,false,true,()=>.3,{advanced:true,difficulty:'normal'});g.totalWaves=1;const p=addPlayer(g,'solo','warrior',{...freshProfile(),level:60,clears:{...Object.fromEntries(stages.map(s=>[s.id,1])),fenrir20:1}});tick(g);const e=g.enemies.find(v=>v.kind==='boss');g.enemies=[e];g.walls=[];Object.assign(e,{x:480,y:270,cd:999,c5Form:form,c5Cycle:0});if(form===2)e.hp=Math.ceil(e.maxHp*.45);Object.assign(p,{x:620,y:340,inv:100});return {g,e,p};}
+test('sixth chapter is numbered 26–30, five bosses and fifteen mobs; actual same-difficulty progression',()=>{
+ assert.equal(stages.length,29);assert.deepEqual(CHAPTER_SIX_STAGES.map(s=>s.number),[26,27,28,29,30]);assert.equal(Object.keys(C6_MOBS).length,15);
+ assert(!stageAvailable({level:60,clears:{fenrir20:1}},'tidecoast','normal',['tidecoast']));
+ assert(stageAvailable({level:60,clears:{fenrir20:1,suncrown:1}},'tidecoast','normal'));
+ assert(!stageAvailable({level:60,clears:{fenrir20:1,suncrown:1}},'shipgrave','normal'));
+ const groups=stageChapters(stages,freshProfile(),'seathrone',stageAvailable);assert.equal(groups[5].title,'深海沉沒之城');assert.equal(groups[5].first,26);assert.equal(groups[5].last,30);
+ for(const s of CHAPTER_SIX_STAGES){const {e}=fixture(s.id);assert.equal(e.maxHp,C6_BOSS_HP[s.id]);assert(c5ElementFactor(s.id,e,'neutral')===1);}
+});
+for(const [key,names] of Object.entries(C6_PATTERNS))for(let n=0;n<5;n++)test(key+' '+names[n]+' actual engine cast and visual frames',()=>{
+ const stage=key==='seathrone2'?'seathrone':key,{g,e,p}=fixture(stage,key==='seathrone2'?2:1);chapter5Start(g,e,p,n);const frames=new Set(),patterns=new Set();let active=false;
+ for(let i=0;i<800;i++){const art=c5ActorArt(e,stage,null);assert(art.key.startsWith('chapter6-boss'));frames.add(art.frame);if(e.telegraph){active=true;patterns.add(e.telegraph.pattern);assert(e.telegraph.total>0);}
+ if(e.c5Shield||e.c5Dash||e.c5Rotate||e.c5Shots?.length||e.c5Visual)active=true;
+ for(const f of g.fx)if(f.kind==='chapter5Strike')patterns.add(f.pattern);tick(g,1,1/60);
+ if(i>60&&active&&!e.telegraph&&!e.c5Follow&&!e.c5Shield&&!e.c5Dash&&!e.c5Rotate&&!e.c5Visual&&!e.c5Shots?.length&&e.recovery>0)break;}
+ assert(active);assert(frames.size>4);assert(Number.isFinite(p.hp));assert(C6_FX[names[n]]);
+ const start=32+n*22+8;assert([...frames].filter(x=>x>=start&&x<start+6).length>=4,names[n]+' contact frames');
+});
+test('Leviathan phase at 45% cancels old hazards, remains normally damageable after transform',()=>{
+ const {g,e,p}=fixture('seathrone');chapter5Start(g,e,p,0);e.hp=c5Floor(g.stage,e);tick(g);assert.equal(e.c5Form,2);assert(e.c5Transform>0);assert(!e.telegraph);assert.equal(e.c5Shots.length,0);tick(g,40);assert(!e.c5Transform);assert.equal(c5Floor(g.stage,e),0);
+});
+test('crab shield is breakable and claws separately targetable without additional loot',()=>{
+ const {g,e,p}=fixture('tidecoast');chapter5Start(g,e,p,4);assert(e.c5Shield.hp>0);assert.equal(g.enemies.filter(x=>x.c6Part==='claw').length,2);for(const x of g.enemies.filter(x=>x.c6Part==='claw')){assert(x.summoned);x.hp=0;}tick(g);assert(!e.c5Shield);assert(e.recovery>0);
+ const f=fixture('seathrone');chapter5Start(f.g,f.e,f.p,3);assert(c5ArmorHit(f.e,99999)>0);tick(f.g);assert(!f.e.c5Shield);
+});
+test('both milestone pairs are independent and persist through backup',()=>{
+ const p0={...freshProfile(),elementRuneProgress:{stage21:true,stage22:true,choice:'fire'},inventory:[{slot:'weapon',id:'w',rarity:1,rank:0}],equipped:{weapon:'w'}};
+ const {g,p}=fixture('tidecoast');p.profile=p0;g.phase='won';assert(awardElementRuneClear(g,p,CHAPTER_SIX_STAGES[0]));assert(!awardElementRuneClear(g,p,CHAPTER_SIX_STAGES[0]));assert(runeChoicePending(p.profile,'ice'));assert(!runeChoicePending(p.profile,'fire'));
+ g.stage='shipgrave';assert(awardElementRuneClear(g,p,CHAPTER_SIX_STAGES[1]));g.stage='tidecoast';g.phase='ready';g.camp=true;g.wave=0;assert(changeLoadout(g,p.id,{type:'elementRuneClaim',rune:'lightning'}));for(const r of ['fire','earth','ice','lightning'])assert(ownsWeaponRune(p.profile,r));
+ assert(changeLoadout(g,p.id,{type:'elementRuneSocket',item:'w',rune:'ice',from:'',previous:''}));assert.equal(effectiveHitElement(p,'attack'),'ice');assert.equal(effectiveHitElement({...p,job:'mage'},'fire'),'fire');const saved=parseBackup(makeBackup({warrior:p.profile})).profiles.warrior;assert(ownsWeaponRune(saved,'lightning'));assert.equal(saved.inventory.find(i=>i.id==='w').elementRune,'ice');
+});
+test('all thirty FX use unique cells and respect safe geometry',()=>{
+ const names=Object.values(C6_PATTERNS).flat();assert.equal(new Set(names.map(n=>C6_FX[n].frame)).size,30);
+ for(const n of names)for(const z of [{x:480,y:320,radius:140},{x:200,y:320,radius:400,shape:'strip',angle:.2,halfWidth:35},{x:480,y:320,radius:180,shape:'sector',angle:.5,halfAngle:.7},{x:480,y:320,radius:200,inner:90}]){
+  const outs=c6ImpactInk({...z,pattern:n,active:true},.4);assert(outs.length);for(const s of outs){assert.equal(s.frame,C6_FX[n].frame);assert(attackContains(s,z));}
+ }
+});
+test('all stage direction art files actually exist and have proper frame contracts',()=>{
+ const m=JSON.parse(fs.readFileSync('src/chapter-six-art.json','utf8'));assert.equal(Object.keys(m.bosses).length,6);assert.equal(Object.keys(m.mobs).length,5);
+ for(const b of Object.values(m.bosses))assert.equal(b.frames,142);for(const a of Object.values(m.mobs))assert.equal(a.frames,126);
+ for(const a of [...Object.values(m.bosses),...Object.values(m.mobs),...Object.values(m.effects),m.bossEffects])assert(fs.existsSync(a.file),a.file);
+});
+for(const [kind,m] of Object.entries(C6_MOBS))test(kind+' actual attack windup, hit and recovery frames',()=>{
+ const {g,p,e}=fixture(CHAPTER_SIX_STAGES[m.stage-26].id);e.hp=0;const mob={id:'small',kind,x:470,y:270,hp:500,maxHp:500,cd:0,slow:0,armor:0,frozen:0,pattern:0};g.enemies=[mob];Object.assign(p,{x:530,y:270,inv:100});const seen=new Set;let ready=false,cast=false;
+ for(let i=0;i<130;i++){const a=c5ActorArt(mob,g.stage,null);assert(a.key.startsWith('chapter6-mobs-'));seen.add(a.frame);ready||=!!mob.telegraph;cast||=!!mob.c5MobCast;tick(g);if(ready&&cast&&!mob.telegraph&&!mob.c5MobCast&&mob.mobRest>0)break;}
+ assert(ready&&cast);assert(seen.size>=8);
+});
+test('chapter VI actual stage one-time rune reward only at formal victory, and not in practice',()=>{
+ const old={...freshProfile(),level:60,clears:{fenrir20:1,suncrown:1}};
+ let profile=old;for(const s of CHAPTER_SIX_STAGES.slice(0,2)){
+  const g=createGame(s.id,false,true,()=>.25,{advanced:true,difficulty:'normal',graph:true});const p=addPlayer(g,'solo','warrior',profile);tick(g);
+  const clear=()=>{for(const e of g.enemies)e.hp=0;tick(g);};
+  const go=id=>{const gate=g.graph.gates.find(x=>x.to===id);assert(gate,id);Object.assign(p,{x:gate.x,y:gate.y});tick(g);assert.equal(g.graph.current,id);};
+  const before=JSON.stringify(p.profile.elementRuneProgress);clear();assert.equal(JSON.stringify(p.profile.elementRuneProgress),before);go('hall');assert(g.chest);go('battle2');clear();go('bossRest');assert.equal(g.room.rest.reward,'spring');go('battle3');assert.equal(g.enemies.find(e=>e.kind==='boss').maxHp,C6_BOSS_HP[s.id]);clear();assert(p.profile.clears[s.id]);assert(runeChoicePending(p.profile,'ice'));profile=parseBackup(makeBackup({warrior:p.profile})).profiles.warrior;
+ }
+ assert(profile.elementRuneProgress.stage27);
+});
+test('C6 stage-specific atlas gate excludes later-stage art and normal startup',async()=>{
+ const {deferredChapterSixAsset,chapterSixAssetWanted}=await import('./src/trial-asset-plan.mjs');
+ for(const a of ['chapter6-boss-26','chapter6-mob-attack-26','chapter6-mobs-26','world-floor-tidecoast','chapter6-boss-ink']){assert(deferredChapterSixAsset(a));assert(chapterSixAssetWanted(a,'tidecoast'));}
+ assert(!deferredChapterSixAsset('chapter5-boss-25a'));assert(!chapterSixAssetWanted('chapter6-boss-30a','tidecoast'));assert(chapterSixAssetWanted('chapter6-boss-30b','seathrone'));
+});

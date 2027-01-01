@@ -1,4 +1,4 @@
-import {CHAPTER_FIVE_IDS,chapterFiveStage,c5Mob} from './chapter-five.mjs';
+import {CHAPTER_ELEMENT_IDS,chapterElementStage,c5Mob} from './chapter-five.mjs';
 import {fenrirMotionFrame,FENRIR_MOTION_CELL} from './fenrir-motion.mjs';
 import {CHAPTER_FOUR_IDS} from './chapter-four.mjs';
 import {chapter4Hidden} from './chapter-four-boss.mjs';
@@ -29,15 +29,16 @@ import {sealGateTexture} from './dungeon-art-layout.mjs';
 import {bakeFoxAtlas,foxFrame} from './fox-motion.mjs';
 const ACTORS=['lancer','lancer-attack','lancer-sweep','warrior','mage','archer','slime','wolf','spore','wisp','sentry','phantom','forest_boss','marsh_boss','ruins_boss','temple_boss','fox','shrine_boss','lava_lizard','ember','volcano_boss','haunted','mirror','castle_boss','cat','shadowbat','locksentinel','moonprison_boss','frost_wolf','ice_sprite','frost_boss','astrolabe','star_knight','astral_boss','flower','thornling','blight_sprite','bloom_boss','poisoncap','venom_moth','toxin_boss','amber_beetle','pollen_priest','pollen_boss','root_wolf','seed_wisp','roots_boss','rose_knight','orchid_wisp','rose_boss','summoner','summoner-move','summoner-attack','summonWolf','summonWolf-move','summonWolf-attack','summonBird','summonBird-move','summonBird-attack','summonGolem','summonGolem-move','summonGolem-attack'];
 export const BLESSINGS:Record<string,{color:number,label:string}>={spring:{color:0x92e6e2,label:'療癒泉'},altar:{color:0xffce8c,label:'古森祭壇'},hunter:{color:0xb9e79c,label:'獵人石碑'},ward:{color:0xaed8ff,label:'守護石'},flame:{color:0xd9b3ff,label:'靈火營地'}};
-const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose',...CHAPTER_FOUR_IDS,...CHAPTER_FIVE_IDS,'training'];
+const MAPS=['forest','marsh','ruins','temple','shrine','volcano','castle','moonprison','frost','astral','bloom','toxin','pollen','roots','rose',...CHAPTER_FOUR_IDS,...CHAPTER_ELEMENT_IDS,'training'];
 type G=Phaser.GameObjects.Graphics;
 const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
  for(const form of ['human','wolf','transition'])scene.load.spritesheet('fenrir-player-motion-'+form,'/art/fenrir-player/'+form+'-motion.webp',{frameWidth:FENRIR_MOTION_CELL,frameHeight:FENRIR_MOTION_CELL});
  for(const stage of CHAPTER_FOUR_IDS)scene.load.spritesheet('chapter4-boss-'+stage,'/art/battle/chapter4-boss-'+stage+'.webp',{frameWidth:176,frameHeight:176});
+ scene.load.spritesheet('chapter6-boss-ink','/art/battle/chapter6-boss-ink.webp',{frameWidth:192,frameHeight:192});
  scene.load.spritesheet('chapter5-boss-ink-v2','/art/battle/chapter5-boss-ink-v2.webp',{frameWidth:192,frameHeight:192});
- for(let n=21;n<=25;n++){scene.load.spritesheet('chapter5-mobs-'+n,'/art/battle/chapter5-mobs-'+n+'.webp',{frameWidth:112,frameHeight:112});scene.load.spritesheet('chapter5-mob-attack-'+n,'/art/battle/chapter5-mob-attack-'+n+'.webp',{frameWidth:320,frameHeight:192});for(const suffix of n===25?['a','b']:[''])scene.load.spritesheet('chapter5-boss-'+n+suffix,'/art/battle/chapter5-boss-'+n+suffix+'.webp',{frameWidth:176,frameHeight:176});}
+ for(let n=21;n<=30;n++){scene.load.spritesheet((n>25?'chapter6-':'chapter5-')+'mobs-'+n,'/art/battle/'+(n>25?'chapter6-':'chapter5-')+'mobs-'+n+'.webp',{frameWidth:112,frameHeight:112});scene.load.spritesheet((n>25?'chapter6-':'chapter5-')+'mob-attack-'+n,'/art/battle/'+(n>25?'chapter6-':'chapter5-')+'mob-attack-'+n+'.webp',{frameWidth:320,frameHeight:192});for(const suffix of (n===25||n===30)?['a','b']:[''])scene.load.spritesheet((n>25?'chapter6-':'chapter5-')+'boss-'+n+suffix,'/art/battle/'+(n>25?'chapter6-':'chapter5-')+'boss-'+n+suffix+'.webp',{frameWidth:176,frameHeight:176});}
  for(const key of ICE_MOB_SHEETS)scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:ICE_MOB_CELL,frameHeight:ICE_MOB_CELL});
  scene.load.image('forest-showcase-floor','/art/battle/forest-showcase-floor.webp');
  scene.load.image('forest-showcase-front','/art/battle/forest-showcase-front.webp');
@@ -56,7 +57,7 @@ export function loadVisuals(scene:Phaser.Scene){
  scene.load.spritesheet('world-boss-moonprison-special','/art/battle/world-boss-moonprison-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  scene.load.spritesheet('world-boss-shrine-special','/art/battle/world-boss-shrine-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  scene.load.spritesheet('world-boss-castle-special','/art/battle/world-boss-castle-special.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
- for(const stage of WORLD_STAGES.filter(k=>k!=='forest'&&k!=='training'&&!chapterFiveStage(k)))scene.load.spritesheet('world-boss-'+stage,'/art/battle/world-boss-'+stage+'.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
+ for(const stage of WORLD_STAGES.filter(k=>k!=='forest'&&k!=='training'&&!chapterElementStage(k)))scene.load.spritesheet('world-boss-'+stage,'/art/battle/world-boss-'+stage+'.webp',{frameWidth:WORLD_BOSS_CELL,frameHeight:WORLD_BOSS_CELL});
  for(const key of [...MOB_SMOOTH_SHEETS,...BOSS_SMOOTH_SHEETS]){const n=monsterSmoothCell(key);scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:n,frameHeight:n});}
  for(const kind of WORLD_MOBS)scene.load.spritesheet('world-mob-'+kind,'/art/battle/world-mob-'+kind+'.webp',{frameWidth:WORLD_MOB_CELL,frameHeight:WORLD_MOB_CELL});
  for(const key of Object.keys(BLESSINGS))scene.load.image('blessing-'+key,'/art/battle/blessing-'+key+'.webp');
@@ -169,13 +170,13 @@ export class BattleVisuals {
    if(type==='boss'){const m=this.bossMotion.pose(o,key,frame,{reduced:reduced(),instant:!!flight});if(m&&this.scene.textures.exists(m.key)){key=m.key;frame=m.frame;}}
    const customBoss=type==='boss',customHero=type==='hero',customMob=type==='mob',summon=type==='summon';
    const face=o.pose?.facing??(o.telegraph?(stage==='frost'&&Number.isFinite(o.telegraph.angle)?o.telegraph.angle:Math.atan2(o.telegraph.y-o.y,o.telegraph.x-o.x)):o.attackFacing)??o.facing??0;
-   const flip=(art.key.startsWith('chapter4-boss-')||art.key.startsWith('chapter5-'))?!!art.flip:patrol?.flip??((key===WARRIOR_SMOOTH_KEY||key===WARRIOR_SKILL_KEY||RANGED_HERO_KEYS.includes(key))?!!art.flip:(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15)));
+   const flip=(art.key.startsWith('chapter4-boss-')||(art.key.startsWith('chapter5-')||art.key.startsWith('chapter6-')))?!!art.flip:patrol?.flip??((key===WARRIOR_SMOOTH_KEY||key===WARRIOR_SKILL_KEY||RANGED_HERO_KEYS.includes(key))?!!art.flip:(customBoss?(stage!=='forest'&&Math.cos(face)<-.15):(travelled?.moving?travelled.flip:Math.cos(face)<-.15)));
    let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,key,frame).setDepth(2+this.used*.001);this.sprites.push(s);}
    if(s.texture.key!==key||String(s.frame.name)!==String(frame))s.setTexture(key,frame);
    const landing=flight&&flight.height<180&&flight.alpha>0&&o.telegraph.remaining<o.telegraph.total*.12;
    const x=landing?o.telegraph.x:o.x,y=landing?o.telegraph.y:o.y;
    const alpha=o.c5Burrow?.12:o.c5Decoy?.54:o.iceDeath?Math.min(1,o.ttl/.24):flight?flight.alpha:o.chargeBatVisual?.90:o.shadowDouble?.91:o.decoy?(o.job==='fox'?.62:.43):o.inv>0&&customHero ? .86 : 1;
-   s.setOrigin(.5,(key.startsWith('chapter4-boss-')||key.startsWith('chapter5-'))?.965:WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-(key.startsWith('chapter5-')?0:(customMob||summon||customBoss&&['volcano','shrine','rose'].includes(stage)?(o.hopHeight||0):0))-(flight?.height||0)-((art as any).height||0)).setDisplaySize(size,size*(stage==='toxin'&&o.venomOpening?.78:1)).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
+   s.setOrigin(.5,(key.startsWith('chapter4-boss-')||(key.startsWith('chapter5-')||key.startsWith('chapter6-')))?.965:WORLD_MOB_ORIGIN_Y).setPosition(x,y+WORLD_MOB_FOOT_OFFSET-((key.startsWith('chapter5-')||key.startsWith('chapter6-'))?0:(customMob||summon||customBoss&&['volcano','shrine','rose'].includes(stage)?(o.hopHeight||0):0))-(flight?.height||0)-((art as any).height||0)).setDisplaySize(size,size*(stage==='toxin'&&o.venomOpening?.78:1)).setFlipX(flip).setAngle(0).setAlpha(alpha).setVisible(true);
    if(o.chargeBatVisual)s.setTint(o.tier===2?0xb9ffeb:0xe1cdfa);else if(o.roseHaste>0&&!o.roseOpening)s.setTint(0xffc5aa);else if(o.rootOpening)s.setTint(0xc3c0a6);else if(o.venomOpening)s.setTint(0xd5c0c0);else if(o.wardenGlow)s.setTint(0x9deaff);else if(o.kind==='wisp'&&stage==='shrine'&&o.foxResonance)s.setTint(0x9de8ff);else if(o.kingOrder||o.kingCharge)s.setTint(0xff8caa);else if(o.shadowDouble)s.setTint(0x8acfff);else if(o.decoy)s.setTint(o.chargeTier===2?0xffc18e:0xd9b2ff);else if(o.foxRelease>0)s.setTint(0xffe0b6);else if(o.foxCharm>0)s.setTint(0xf1bbf8);else if(summon&&o.boost>0)s.setTint(0xf0deb7);else if(o.hit>0||o.hurtTime>0)s.setTint(0xffd1bb);else if(o.frozen>0)s.setTint(0xb6eaff);else s.clearTint();
    if(!flight){const shadow=customBoss?size*.39:(customHero?70:52)*bodyScale;
     g.fillStyle(0x27352b,.25).fillEllipse(o.x+6*bodyScale,o.y+7,shadow,customBoss?size*.10:18*bodyScale);
@@ -250,7 +251,7 @@ export class BattleVisuals {
    const frame=custom?(key.startsWith('chapter4-boss-')?18+Math.min(4,Math.floor(o.progress*5)):boss?3:custom.frame):o.secretGuardian?6:undefined;
    if(s.texture.key!==key||frame!==undefined&&String(s.frame.name)!==String(frame))s.setTexture(key,frame);
    const scale=moonKnightScale(stage,o)*forestActorScale(o,this.inkWorld)*actorVisualScale(stage,o),h=custom?custom.size:dragon?ROSE_DRAGON.height*scale:boss?91*scale:50*actorVisualScale(stage,o),w=custom?custom.size:Math.min(dragon?ROSE_DRAGON.width*scale:boss?91*scale:54*scale,h*s.width/s.height),height=custom?w:w*s.height/s.width,a=1-o.progress;
-   s.setVisible(true).setOrigin(.5,(key.startsWith('chapter4-boss-')||key.startsWith('chapter5-'))?.965:.94).setPosition(o.x,o.y+8).setDisplaySize(key.startsWith('chapter4-boss-')?w:w*(1+.08*o.progress),key.startsWith('chapter4-boss-')?height:height*(1-.38*o.progress)).setFlipX(boss&&stage==='forest'?false:o.flip).setAngle(key.startsWith('chapter4-boss-')?0:(o.flip?-1:1)*24*o.progress).setAlpha(a*.72).clearTint();
+   s.setVisible(true).setOrigin(.5,(key.startsWith('chapter4-boss-')||(key.startsWith('chapter5-')||key.startsWith('chapter6-')))?.965:.94).setPosition(o.x,o.y+8).setDisplaySize(key.startsWith('chapter4-boss-')?w:w*(1+.08*o.progress),key.startsWith('chapter4-boss-')?height:height*(1-.38*o.progress)).setFlipX(boss&&stage==='forest'?false:o.flip).setAngle(key.startsWith('chapter4-boss-')?0:(o.flip?-1:1)*24*o.progress).setAlpha(a*.72).clearTint();
   }
  }
  ambient(g:G,t:number,theme:string){
