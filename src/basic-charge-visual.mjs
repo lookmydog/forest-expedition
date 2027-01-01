@@ -1,3 +1,4 @@
+import {waterHandAnchor} from './water-visual.mjs';
 import {rangedFxLoop} from './ranged-smooth-vfx.mjs';
 // Render-only geometry. The authoritative simulation owns elapsed time and
 // charge tier; these halos and symbols are status cues, never hitbox outlines.
@@ -23,7 +24,7 @@ export function basicChargeVisual(player,time,readyEvent=null,quiet=false,cheap=
  const wolf=player.job==='fenrir'&&player.fenrirForm>0;const facing=Number.isFinite(player.facing)?player.facing:0,sign=Math.cos(facing)<-.15?-1:1;
  // All hero sheets flip horizontally. Keep the focus just beyond the hand,
  // instead of masking the face while the player points north or south.
- const x=player.x,y=player.y,focusX=x+sign*(wolf?30:p.kind==='blade'?-22:p.kind==='spirit'||p.kind==='moon'?25:33),focusY=y-(wolf?21:p.kind==='blade'?37:p.kind==='spirit'||p.kind==='moon'?17:24)+Math.sin(facing)*3;
+ const x=player.x,y=player.y,water=player.job==='water'?waterHandAnchor(x,y,facing,tier,true):null,focusX=water?.x??(x+sign*(wolf?30:p.kind==='blade'?-22:p.kind==='spirit'||p.kind==='moon'?25:33)),focusY=water?.y??(y-(wolf?21:p.kind==='blade'?37:p.kind==='spirit'||p.kind==='moon'?17:24)+Math.sin(facing)*3);
  const weaponAngle=p.kind==='blade'?Math.atan2(-.82,-sign*.70):facing;
  const progress=clamp(tier===2?1:tier===1?elapsed-1:elapsed),energy=clamp(elapsed/2);
  const t=quiet?0:(Number.isFinite(time)?time:0)*.001;

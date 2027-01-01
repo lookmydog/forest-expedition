@@ -2,7 +2,7 @@
 import sys,math,cv2
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image,ImageOps
 cv2.setNumThreads(1)
 A=Path('public/art/battle');C=176
 def read(path):return Image.open(path).convert('RGBA')
@@ -46,13 +46,17 @@ def atlas(frames,file,cell,cols):
  for i,q in enumerate(frames):out.alpha_composite(q,(i%cols*cell,i//cols*cell))
  out.save(file,'WEBP',quality=81,alpha_quality=95,method=4)
 keys=[align(q) for q in grid(read(sys.argv[1]),4,4)]
+# Source idle/prayer look left while the locomotion and attack keys look right.
+# Normalize before interpolation so the body does not turn backwards mid-cast.
+for n in (0,1):keys[n]=ImageOps.mirror(keys[n])
 idle=keys[0];frames=path([idle,shift(idle,0,-4),idle],12)+path([keys[2],keys[3],keys[2]],16)+path([idle,keys[6],shift(keys[6],3,-2),idle],10)+path([idle,keys[4],keys[5],idle],12)+path([idle,keys[7],idle],6)
 frames+=path([idle,keys[7],shift(keys[7],0,5,12)],8)
-frames+=path([keys[1],shift(keys[1],0,-3),keys[5]],12)+path([keys[9],shift(keys[9],0,-4),keys[5]],12)
+frames+=path([keys[8],shift(keys[8],0,-3),keys[8]],12)+path([keys[9],shift(keys[9],0,-4),keys[9]],12)
 for i in range(8):
  k=keys[i+8];wind=shift(keys[1],0,1,2);frames+=path([idle,wind,warp(wind,k,.32)],10)+path([k,shift(k,2,-2,-2),k],8)+path([k,wind,idle],10)
 assert len(frames)==312
 atlas(frames,A/'water-player-motion.webp',C,16)
+if '--motion-only' in sys.argv:sys.exit(0)
 portrait=read(sys.argv[2]);portrait.thumbnail((720,720),Image.Resampling.LANCZOS);portrait.save(A/'water-portrait.webp',quality=91,method=6)
 idle.save(A/'water-icon.webp',quality=90)
 # Approved user icons, exact circular mask and no white background.

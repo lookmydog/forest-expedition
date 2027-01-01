@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {createGame,addPlayer,freshProfile,setInput,step,skillCatalog,skillRuntime,withRosterUnlocks,changeLoadout,combatBonuses,stages} from './src/engine.mjs';
 import {kitSetTrial,kitIds,kitLearned} from './src/class-kits.mjs';
 import {WATER_KINDS,WATER_TALENTS,WATER_EVOLUTIONS,waterMark,waterLayers,waterAbsorb,waterVulnerability,waterUnlocked,waterLink} from './src/water-spirit.mjs';
-import {waterInk,waterPose} from './src/water-visual.mjs';
+import {waterInk,waterPose,waterFlip,waterHandAnchor,waterOrbPosition} from './src/water-visual.mjs';
 import {makeBackup,parseBackup} from './src/save.mjs';
 import {talentState,talentSpent} from './src/talents.mjs';
 import {skillPreviewArena,tickSkillPreview,waterChargePreview,comboPreviewArena} from './src/skill-guide.mjs';
@@ -62,4 +62,37 @@ test('real team links trigger once and use marks, not a forced boss phase',()=>{
 test('actual VFX and motion sheets exist, water art does not modify existing atlas indices',()=>{
  for(const f of ['water-player-motion','water-player-fx','water-player-orbs','water-portrait','water_heart','water_tide','water_pearl',...Array.from({length:8},(_,i)=>'water-skill-'+i)])assert(fs.statSync('public/art/battle/'+f+'.webp').size>1000);
  const z={kind:'waterWave',x:200,y:300,radius:300,shape:'strip',angle:.3,halfWidth:55,ttl:.5,visualDuration:.5},a=waterInk(z);assert(attackContains(a,z));assert.equal(a.w,300);assert.equal(a.h,110);
+});
+
+test('water facing locks to cast direction, and both hands mirror consistently in every view',()=>{
+ for(const layout of ['world','guide','gif']){
+  const r=waterHandAnchor(400,320,0,0,false,layout),l=waterHandAnchor(400,320,Math.PI,0,false,layout);
+  assert(r.x>400&&l.x<400&&r.y<320);assert(Math.abs(r.x+l.x-800)<1e-7);assert.equal(r.y,l.y);
+  const up=waterHandAnchor(400,320,-Math.PI/2,0,false,layout);assert(Number.isFinite(up.x)&&up.y<320);
+  for(const tier of [0,1,2]){
+   const q={type:'waterOrb',x:400,y:320,fromX:400,fromY:320,angle:0,chargeTier:tier,delay:.08};
+   assert.equal(waterInk(q,0,layout),null);
+   q.delay=0;const before=JSON.stringify(q);const ink=waterInk(q,0,layout);
+   assert.equal(ink.x,r.x);assert.equal(ink.y,r.y);assert.equal(JSON.stringify(q),before);
+   q.x=485;const end=waterOrbPosition(q,layout);assert.equal(end.x,485);assert.equal(end.y,308);
+  }
+  for(const k of ['waterBasic','waterCharge',...WATER_KINDS])assert.equal(waterPose({hp:100,facing:0,pose:{kind:k,duration:.4,left:.25,facing:Math.PI}},null).flip,true,k);
+  assert.equal(waterFlip(0),false);assert.equal(waterFlip(Math.PI),true);
+ }
+});
+test('real water basic and both charge tiers release toward either side without changing damage or collision',()=>{
+ for(const tier of [0,1,2]){
+  const damages=[];
+  for(const sign of [1,-1]){
+   const d=waterChargePreview(-1,tier);d.p.x=480;d.e.x=480+sign*160;d.p.facing=sign===1?0:Math.PI;
+   let released=false,launch=false;
+   for(let i=0;i<220;i++){
+    tickSkillPreview(d,.025);
+    for(const q of d.g.projectiles.filter(q=>q.type==='waterOrb'&&q.delay<=0)){assert.equal(Math.sign(q.dx),sign);assert.equal(waterPose(d.p,null).flip,sign===-1);released=true;}
+    for(const f of d.g.fx.filter(f=>f.kind==='waterOrbLaunch')){assert(f.water);const a=waterInk(f,d.g.time);if(a){assert.equal(Math.sign(a.x-f.x),sign);launch=true;}}
+   }
+   assert(released&&launch);assert(d.e.hp<100000);damages.push(100000-d.e.hp);
+  }
+  assert.equal(damages[0],damages[1]);
+ }
 });

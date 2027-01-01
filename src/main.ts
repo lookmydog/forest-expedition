@@ -1,3 +1,4 @@
+import {waterOrbPosition} from './water-visual.mjs';
 import {C6_ELEMENTS,chapterSixStage} from './chapter-six.mjs';
 import {waterUnlocked} from "./water-spirit.mjs";
 import {collectTrialAssets,trialAssetWanted,trialAssetScope,deferredChapterSixAsset,chapterSixAssetWanted,deferredBossMotionAsset,bossMotionAssetWanted} from './trial-asset-plan.mjs';
@@ -1211,7 +1212,7 @@ class Arena extends Phaser.Scene{
   for(const offset of (quality.cheap?[]:[-8,8]))g.lineStyle(2,back?0xd2fff0:0xf3e6c6,a*(back?.62:.42)).lineBetween(f.x-dy*offset-dx*11,f.y+4+dx*offset-dy*11,f.toX-dy*offset,f.toY+4+dx*offset);
  }
  // Moving projectiles reflect the actual engine coordinates. No impact before reaching their target.
- for(const q of state.projectiles||[]){if(q.delay>0)continue;if(q.type==='waterOrb'){if(playerRangeVisible(controlPrefs,q,state.players))g.lineStyle(1.2,0xc8faff,.65).strokeCircle(q.x,q.y,21);if(this.paint.waterEffect(q,state.time))continue;const s=q.chargeTier===2?13:q.chargeTier===1?10:7;g.fillStyle(0x68d4e8,.9).fillCircle(q.x,q.y-12,s);g.fillStyle(0xe4ffff,.95).fillCircle(q.x-2,q.y-15,s*.45);continue;}
+ for(const q of state.projectiles||[]){if(q.delay>0)continue;if(q.type==='waterOrb'){if(playerRangeVisible(controlPrefs,q,state.players))g.lineStyle(1.2,0xc8faff,.65).strokeCircle(q.x,q.y,21);if(this.paint.waterEffect(q,state.time))continue;const s=q.chargeTier===2?13:q.chargeTier===1?10:7;const ink=waterOrbPosition(q);g.fillStyle(0x68d4e8,.9).fillCircle(ink.x,ink.y,s);g.fillStyle(0xe4ffff,.95).fillCircle(ink.x-2,ink.y-3,s*.45);continue;}
 
  const caster=state.players.find((p:any)=>p.id===q.owner);if(q.type==='fenrirTornado'){
   if(playerRangeVisible(controlPrefs,q,state.players))g.lineStyle(1.3,0xd7f5ed,.65).strokeCircle(q.x,q.y,q.radius);

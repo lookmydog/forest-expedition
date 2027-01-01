@@ -69,7 +69,7 @@ export class PaintedVfx {
  constructor(private scene:Phaser.Scene,quality:any){this.limits=fxLimits(quality);this.worldInkLimit=brushBudget(quality.cheap)}
  begin(){this.counts={shot:0,ground:0,impact:0,windup:0,total:0};this.rootUsed=0;this.roseUsed=0;this.worldInkUsed=0;this.fenrirUsed=0;this.waterUsed=0}
  end(){for(let i=this.waterUsed;i<this.waterPool.length;i++)this.waterPool[i].setVisible(false);for(const layer of Object.keys(this.pool) as Layer[])for(let i=this.counts[layer];i<this.pool[layer].length;i++)this.pool[layer][i].setVisible(false);for(let i=this.rootUsed;i<this.rootFloor.length;i++)this.rootFloor[i].setVisible(false);for(let i=this.roseUsed;i<this.roseFloor.length;i++)this.roseFloor[i].setVisible(false);for(let i=this.worldInkUsed;i<this.worldInkPool.length;i++)this.worldInkPool[i].setVisible(false);for(let i=this.fenrirUsed;i<this.fenrirPool.length;i++)this.fenrirPool[i].setVisible(false)}
- waterEffect(f:any,time:number){const a=waterInk(f,time);const key=a?.key||"water-player-fx";if(!a||!this.scene.textures.exists(key)||this.waterUsed>=22)return false;const i=this.waterUsed++;let o=this.waterPool[i];if(!o){o=this.scene.add.image(0,0,key,a.frame).setDepth(1.14);this.waterPool.push(o);}o.setTexture(key,a.frame).setOrigin(.5,.5).setPosition(a.x,a.y).setDisplaySize(a.w,a.h).setRotation(a.angle).setAlpha(a.alpha).setVisible(true);return true;}
+ waterEffect(f:any,time:number){const a=waterInk(f,time);const key=a?.key||"water-player-fx";if(!a||!this.scene.textures.exists(key)||this.waterUsed>=22)return false;const i=this.waterUsed++;let o=this.waterPool[i];if(!o){o=this.scene.add.image(0,0,key,a.frame).setDepth(1.14);this.waterPool.push(o);}o.setTexture(key,a.frame).setOrigin(.5,.5).setPosition(a.x,a.y).setDisplaySize(a.w,a.h).setRotation(a.angle).setDepth(f.type==='waterOrb'||f.kind==='waterOrbLaunch'||f.kind==='waterOrbVisual'?2.4:1.14).setAlpha(a.alpha).setVisible(true);return true;}
  // Dedicated bounded pool for critical world effects. All artwork is below
  // the actor layer (including large boss waves); exact warning lines remain
  // in Graphics, and the previous cheap path remains the last-resort fallback.
@@ -204,6 +204,7 @@ export class PaintedVfx {
   return this.draw(archerGroundLayer(f,l)?'ground':'impact',art,l.x,l.y,1,f.kind==='trap'?.84:.93,l.angle,undefined,f.starLinked?undefined:f.archerTint,{...pose,size:1,angle:0},{width:l.width,height:l.height});
  }
  basicCharge(v:any){
+  if(v.job==='water')return this.waterEffect({kind:'waterOrbVisual',x:v.focusX,y:v.focusY,chargeTier:v.tier,visualSize:v.focusSize*.9,alpha:.85},0);
   if(v.job==='fenrir'){const key=v.wolf?FENRIR_WOLF_FX_KEY:FENRIR_SKILL_FX_KEY;return this.fenrirImage(key,6*8+3,v.x,v.y+4,v.haloWidth,v.haloHeight,.45+.3*v.energy,1.12)||false;}
   const a=this.draw('ground',v.ground,v.x,v.y+6,1,.49+.21*v.energy,0,undefined,v.color,undefined,{width:v.haloWidth,height:v.haloHeight});
   const aspect=v.kind==='spirit'||v.kind==='moon'?{width:v.focusSize,height:v.focusSize}:v.kind==='blade'?{width:v.focusSize*.86,height:v.focusSize*1.26}:{width:v.focusSize*1.25,height:v.focusSize*.52};
