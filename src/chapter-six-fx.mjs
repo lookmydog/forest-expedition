@@ -9,6 +9,18 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
   // Tiles follow the exact axis; long, broad sweep art fills the lane
   // rather than rotating a single vertically stretched brush image.
   const w=2*z.halfWidth,wide=w>120,dir=z.visualDirection===-1?-1:1,heading=head+(dir<0?Math.PI:0);
+  // Actual claws extend along both marked lanes, not repeated wave tiles.
+  if(z.pattern==='雙鉗夾擊'){
+   const reach=r*(.90+.095*Math.sin(Math.PI*cap(u*1.5))),f=reach/(2*r);
+   stamp(...polar(z,r*f,head),reach*.99,w*.98,head,.98);return out;
+  }
+  // Lightning storm uses only two large branches per band, with the
+  // original full-map danger zones and center escape corridor untouched.
+  if(z.pattern==='深海雷暴'){
+   const parts=Math.max(1,Math.min(2,Math.ceil(r/300)));
+   for(let i=0;i<parts;i++)stamp(...polar(z,r*(i+.5)/parts,head),r/parts*.96,Math.min(w*.98,r/parts*.96),head,.92);
+   return out;
+  }
   const parts=Math.max(1,Math.min(8,Math.ceil(r/(wide?145:170)))),rows=wide?Math.max(1,Math.min(4,Math.ceil(w/145))):1;
   for(let i=0;i<parts;i++){
    const f=(i+.5)/parts,phase=(dir>0?f:1-f),pulse=.72+.25*Math.sin(Math.PI*cap(1-Math.abs(phase-u)*1.6));
@@ -36,10 +48,21 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
  }
  return out;
 }
-export function c6ShotInk(q,time=0){const v=C6_FX[q.pattern];if(!v)return [];const a=q.angle||0,r=q.radius;return [{key,frame:v.frame,x:q.x,y:q.y,w:r*2.35,h:r*1.8,alpha:.98,angle:a},{key,frame:v.frame,x:q.x-Math.cos(a)*r*1.6,y:q.y-Math.sin(a)*r*1.6,w:r*1.8,h:r*1.4,alpha:.35,angle:a}];}
-export function c6PoolInk(p,time=0){return c6ImpactInk({...p,active:true},.2+.15*Math.sin(time*1.8)).map(x=>({...x,alpha:.52*x.alpha}));}
+export function c6ShotInk(q,time=0){const v=C6_FX[q.pattern];if(!v)return [];const a=q.angle||0,r=q.radius;
+ if(q.pattern==='雷珠追獵')return [{key,frame:v.frame,x:q.x,y:q.y,w:2*r,h:2*r,alpha:1,angle:a+time*2.5}];
+ return [{key,frame:v.frame,x:q.x,y:q.y,w:r*2.35,h:r*1.8,alpha:.98,angle:a},{key,frame:v.frame,x:q.x-Math.cos(a)*r*1.6,y:q.y-Math.sin(a)*r*1.6,w:r*1.8,h:r*1.4,alpha:.35,angle:a}];}
+export function c6PoolInk(p,time=0){
+ if(p.pattern==='導電水窪'){
+  const r=p.radius,frame=C6_FX[p.pattern].frame,glow=.88+.12*Math.sin(time*6);
+  return [{key,frame,x:p.x,y:p.y,w:r*1.84,h:r*.76,angle:0,alpha:glow},
+   ...[-1,1].map(sign=>({key,frame,x:p.x,y:p.y+sign*r*.42,w:r*1.28,h:r*.55,angle:0,alpha:.76}))];
+ }
+ return c6ImpactInk({...p,active:true},.2+.15*Math.sin(time*1.8)).map(x=>({...x,alpha:.52*x.alpha}));}
 export function c6ActorInk(e,time=0){const p=e.c5Shield?.pattern,q=e.telegraph,out=[];
- if(p&&C6_FX[p])out.push({key,frame:C6_FX[p].frame,x:e.x,y:e.y-6,w:181,h:135,angle:0,alpha:.58});
+ if(p&&C6_FX[p]){
+  if(p==='潮甲防禦'){const pulse=1+.035*Math.sin(time*5);out.push({key,frame:C6_FX[p].frame,x:e.x,y:e.y-26,w:246*pulse,h:206*pulse,angle:time*.10,alpha:1});}
+  else out.push({key,frame:C6_FX[p].frame,x:e.x,y:e.y-6,w:181,h:135,angle:0,alpha:.58});
+ }
  if(q?.pull||q?.push)for(const z of [q,...(q.extra||[])])out.push(...c6ImpactInk({...z,pattern:q.pattern,active:true,visualDirection:q.push},.2+Math.sin(time*1.7)*.15).map(t=>({...t,alpha:.36*t.alpha})));
  if(e.c5Transform>0)out.push({key,frame:C6_FX['終末沉潮'].frame,x:e.x,y:e.y,w:230,h:200,angle:time*.22,alpha:.62});
  return out;

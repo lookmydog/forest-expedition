@@ -5,6 +5,15 @@ import {chapter5BossCel,chapter5MobCel} from './chapter-five-motion.mjs';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x),pos=(x,y)=>({x:clamp(x,38,922),y:clamp(y,40,600)}),at=(p,r,a)=>pos(p.x+r*Math.cos(a),p.y+r*Math.sin(a));
 const circle=(p,r,inner=0)=>({x:p.x,y:p.y,radius:r,inner}),sector=(p,a,r,halfAngle)=>({x:p.x,y:p.y,radius:r,shape:'sector',angle:a,halfAngle}),strip=(p,a,r,halfWidth)=>({x:p.x,y:p.y,radius:r,shape:'strip',angle:a,halfWidth});
 const lane=(a,b,w)=>strip(a,ang(a,b),Math.max(1,d(a,b)),w);
+// Lock at the start of each windup. Extend through the target along the SAME
+// ray, stopping at the floor boundary, not a preset opposite-side coordinate.
+function chargeThrough(e,p,extra=70){
+ const a=d(e,p)<.01?(e.facing||0):ang(e,p),dx=Math.cos(a),dy=Math.sin(a);
+ const bx=dx>1e-6?(922-e.x)/dx:dx< -1e-6?(38-e.x)/dx:Infinity;
+ const by=dy>1e-6?(602-e.y)/dy:dy< -1e-6?(38-e.y)/dy:Infinity;
+ const len=Math.max(0,Math.min(d(e,p)+extra,bx,by));
+ return {x:e.x+dx*len,y:e.y+dy*len};
+}
 export const C5_PATTERNS=Object.freeze({redsand:['赤爪連擊','獅王追撲','赤砂咆哮','炎鬃旋斬','荒王反獵'],quicksand:['毒牙噴射','流沙潛襲','巨尾橫掃','沙穴吞噬','蛇王蛻皮'],suntemple:['日輪光束','聖炎落柱','日曜印記','光影交替','日蝕審判'],goldentomb:['冥砂飛彈','王墓守衛','咒印連爆','黃金封棺','冥界審判'],suncrown:['金翼光刃','烈日追星','日冕旋光','神權鎮壓','日曜護體'],suncrown2:['神翼風暴','太陽墜擊','日珥環爆','永晝之火','日蝕終焉']});
 export const c5Boss=(stage,e)=>chapterElementStage(stage)&&e.kind==='boss'&&!e.secretGuardian;
 export const c5Hidden=e=>!!(e?.c5Transform>0||e?.c5Burrow||e?.c5Airborne);
@@ -45,8 +54,13 @@ function sequence(g,e,target,index,part=0,random=Math.random){
 
  switch(pattern){
 
- case '雙鉗夾擊':{const gap=clamp(p.x,210,750);return mark(sideGap(gap,72),1.20);}
- case '橫行衝鋒':{const q=pos(e.x<480?918:42,Math.max(185,p.y));return mark(lane(e,q,47),part?.92:1.0,{dashTo:q,pathStrike:true,next:part===0});}
+ case '雙鉗夾擊':{
+  // Two physical pincers start on the crab's flanks, aligned toward the
+  // player, with a real narrow escape corridor between them.
+  const n=a+Math.PI/2,len=clamp(d(e,p)+90,220,520);
+  return mark([-1,1].map(sign=>strip({x:e.x+Math.cos(n)*sign*78,y:e.y+Math.sin(n)*sign*78},a,len,48)),1.20);
+ }
+ case '橫行衝鋒':{const q=chargeThrough(e,p,85);return mark(lane(e,q,47),part?.92:1.0,{dashTo:q,pathStrike:true,next:part===0});}
  case '水壓砲':return mark(strip(e,a,950,26),1.05);
  case '寒潮浪襲':{const y=[130,320,510][part];return mark(band(y,37),part?.88:1.0,{next:part<2});}
  case '潮甲防禦':{const hp=Math.round(e.maxHp*.052);spawnParts('hermit-crab',2,.012,[at(e,72,a-.95),at(e,72,a+.95)],'claw');e.c5Shield={hp,maxHp:hp,left:3.5,pattern,breakPart:'claw'};castArt(e,pattern,3.5,'guard');return;}
@@ -55,8 +69,8 @@ function sequence(g,e,target,index,part=0,random=Math.random){
  case '墨霧蔓延':return mark(circle(p,96),1.05,{pool:'墨霧蔓延',targetPool:true});
  case '深海漩渦':return mark(circle(e,222),1.65,{pull:true,opening:1.4});
  case '八足圍獵':{const points=Array.from({length:8},(_,i)=>pos(480+Math.cos(i*Math.PI/4)*305,320+Math.sin(i*Math.PI/4)*220));spawnParts('ink-octo',8,.009,points,'tentacle');return mark(points.map(q=>circle(q,54)),.95);}
- case '電弧突進':{const x=e.x<480?Math.min(918,e.x+280):Math.max(42,e.x-280),y=clamp(p.y+(part%2===0?-90:90),185,595),q=pos(x,y);return mark(lane(e,q,36),part?.78:.92,{dashTo:q,pathStrike:true,next:part<2});}
- case '雷珠追獵':return mark(fan(e,a,500,[-.29,0,.29],16),.88,{shots:3,angles:[-.29,0,.29],homing:1.0});
+ case '電弧突進':{const q=chargeThrough(e,p,70);return mark(lane(e,q,36),part?.78:.92,{dashTo:q,pathStrike:true,next:part<2});}
+ case '雷珠追獵':return mark(fan(e,a,500,[-.29,0,.29],22),.88,{shots:3,angles:[-.29,0,.29],homing:1.0});
  case '導電水窪':return mark(circle(p,73),part?.85:1.18,{next:part<2,pool:'導電水窪',targetPool:true});
  case '雷尾掃擊':return mark(sector(e,a,230,1.35),1.05);
  case '深海雷暴':{const safeX=clamp(p.x,150,810);return mark([vband((safeX-70)/2,(safeX-70)/2),vband((safeX+70+960)/2,(960-safeX-70)/2)],1.55,{opening:1.4});}
@@ -150,7 +164,7 @@ export function chapter5BossTick(g,e,dt,players,strike,flash,move,speed=()=>160)
   if(q.burrow){move(e,q.x-e.x,q.y-e.y);}
   if(q.dashTo){setDash(e,q,q.landing?.40:.25);return;}
   if(q.rotate){e.c5Rotate={zones:attackZones(q),current:attackZones(q),pattern:q.pattern,sweep:q.sweep,total:q.rotateTotal,elapsed:0,tick:0};castArt(e,q.pattern,q.rotateTotal);return;}
-  if(q.shots){for(const offset of q.angles){spawnShot(e,e.facing+offset,q.homing?315:465,q.pattern==='毒牙噴射'?420:530,q.pattern==='金翼光刃'?23:15,q.pattern,{homing:q.homing||0,targetId:p.id,pool:q.pool});}if(q.pattern==='神翼風暴')hit(e,attackZones(q),q.pattern,strike,flash);}
+  if(q.shots){for(const offset of q.angles){spawnShot(e,e.facing+offset,q.homing?315:465,q.pattern==='毒牙噴射'?420:530,q.pattern==='金翼光刃'?23:q.pattern==='雷珠追獵'?22:15,q.pattern,{homing:q.homing||0,targetId:p.id,pool:q.pool});}if(q.pattern==='神翼風暴')hit(e,attackZones(q),q.pattern,strike,flash);}
   else if(q.summon){callAdds(g,e,g.stage,q.summonKind||'jackal-guard');flashZones(e,attackZones(q),q.pattern,flash);}
   else {hit(e,attackZones(q),q.pattern,strike,flash,{visualDirection:q.push});if(q.pool)(e.c5Pools??=[]).push({...((q.targetPool)?circle(q,q.radius):circle(e,105,65)),remaining:2.1,tick:.7,pattern:q.pool});}
   castArt(e,q.pattern);nextPart(g,e,p,q);return;
@@ -192,6 +206,7 @@ export function c5MobTick(g,e,dt,target,strike,flash,move,sight){
  const sign=m.retreat&&dist<m.retreat&&e.cd>.05?-1:dist>range*.77?1:0;move(e,Math.cos(a)*m.speed*sign*dt*(e.slow>0?.5:1),Math.sin(a)*m.speed*sign*dt*(e.slow>0?.5:1));e.walk=!!sign;
 }
 export function c5ActorArt(o,stage,track,reduced=false){
+ if(o.c6Part==='claw')return {key:'chapter6-boss-ink',frame:0,cell:192,type:'mob',size:108,flip:Math.cos(o.facing||0)<-.15,height:0};
  if(o.c6Part==='tentacle')return {key:'chapter6-boss-ink',frame:9,cell:192,type:'mob',size:90,flip:Math.cos(o.facing||0)<-.15,height:0};
  if(c5Boss(stage,o)){const n=21+CHAPTER_ELEMENT_IDS.indexOf(stage),form=o.c5Form===2&&!(o.c5Transform>.83)?2:1,idx=o.c5Index??0,q=o.telegraph,v=o.c5Visual;let phase='idle',t=(o.c5Age||0)%1;
  if(o.hp<=0){phase='death';t=1;}else if(o.c5Transform>0){phase='idle';t=0;}else if(q){phase='windup';t=1-q.remaining/q.total;}else if(o.c5Dash){phase='contact';t=o.c5Dash.elapsed/o.c5Dash.total;}else if(o.c5Rotate){phase='contact';t=o.c5Rotate.elapsed/o.c5Rotate.total;}else if(v){

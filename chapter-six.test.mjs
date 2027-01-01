@@ -74,3 +74,36 @@ test('C6 stage-specific atlas gate excludes later-stage art and normal startup',
  for(const a of ['chapter6-boss-26','chapter6-mob-attack-26','chapter6-mobs-26','world-floor-tidecoast','chapter6-boss-ink']){assert(deferredChapterSixAsset(a));assert(chapterSixAssetWanted(a,'tidecoast'));}
  assert(!deferredChapterSixAsset('chapter5-boss-25a'));assert(!chapterSixAssetWanted('chapter6-boss-30a','tidecoast'));assert(chapterSixAssetWanted('chapter6-boss-30b','seathrone'));
 });
+
+test('crab and eel charge directly through a stationary player, then relock each segment',()=>{
+ for(const stage of ['tidecoast','thundertrench']){
+  const index=stage==='tidecoast'?1:0;
+  for(const target of [{x:650,y:410},{x:285,y:110},{x:922,y:38},{x:38,y:602}]){
+   const {g,e,p}=fixture(stage);Object.assign(p,target,{inv:0});const hp=p.hp;
+   chapter5Start(g,e,p,index);assert(attackContains(p,e.telegraph,1),stage+' initial charge misses target');
+   assert.equal(e.telegraph.part,0);
+   for(let i=0;i<100&&!e.c5Follow;i++)tick(g,1,.025);
+   assert(p.hp<hp,stage+' stationary player takes a hit');
+   // The next segment targets the player's new position, not a stale offset.
+   assert(e.c5Follow);Object.assign(p,{x:480,y:450,inv:100});while(e.c5Follow)tick(g,1,.025);assert.equal(e.c5Part,1);assert(attackContains(p,e.telegraph,1));
+  }
+  const {g,e,p}=fixture(stage);p.inv=0;chapter5Start(g,e,p,index);
+  const q=e.telegraph,hp=p.hp;Object.assign(p,{x:p.x+Math.sin(q.angle)*125,y:p.y-Math.cos(q.angle)*125});
+  while(e.telegraph||e.c5Dash)tick(g,1,.025);
+  assert.equal(p.hp,hp,stage+' telegraphed side-step remains safe');
+ }
+});
+test('two real pincer lanes preserve a central escape gap and use only two large claws',()=>{
+ const {g,e,p}=fixture('tidecoast');chapter5Start(g,e,p,0);const zones=attackZones(e.telegraph);
+ assert.equal(zones.length,2);assert(!zones.some(z=>attackContains(p,z)));
+ for(const z of zones){assert.equal(z.shape,'strip');const ink=c6ImpactInk({...z,pattern:e.telegraph.pattern,active:true},.3);assert.equal(ink.length,1);assert(ink[0].w>190);}
+});
+test('eel orb, water pool and storm retain clear geometry and bounded visuals',async()=>{
+ const {c6ShotInk,c6PoolInk,c6ActorInk}=await import('./src/chapter-six-fx.mjs');
+ const {g,e,p}=fixture('thundertrench');chapter5Start(g,e,p,1);assert.equal(e.telegraph.halfWidth,22);
+ while(e.telegraph)tick(g,1,.025);assert.equal(e.c5Shots.length,3);
+ assert(e.c5Shots.every(s=>s.radius===22&&c6ShotInk(s)[0].w===44));
+ const pool={pattern:'導電水窪',x:480,y:320,radius:73};for(const s of c6PoolInk(pool,1))for(const dx of [-.499,.499])for(const dy of [-.499,.499])assert(attackContains({x:s.x+dx*s.w,y:s.y+dy*s.h},pool));
+ chapter5Start(g,e,p,4);const zones=attackZones(e.telegraph);assert.equal(zones.length,2);const ink=zones.flatMap(z=>c6ImpactInk({...z,pattern:e.telegraph.pattern,active:true},.4));assert.equal(ink.length,4);assert(ink.every(s=>s.w>=300));
+ const crab=fixture('tidecoast');chapter5Start(crab.g,crab.e,crab.p,4);const shield=c6ActorInk(crab.e,1);assert(shield[0].w>230&&shield[0].alpha===1);assert(crab.g.enemies.filter(v=>v.c6Part==='claw').every(v=>c5ActorArt(v,'tidecoast',null).frame===0));
+});

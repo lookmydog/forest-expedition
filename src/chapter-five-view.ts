@@ -40,7 +40,7 @@ export class Chapter5Art{
   if(e.c5MobCast){const c=e.c5MobCast;this.mobEffect(e,c,.60*c.elapsed/c.total);}
   else if(c5Mob(e.kind)&&e.c5Visual&&!e.c6Part){const c=e.c5Visual;this.mobEffect(e,c,.60+.40*(1-c.left/c.total));}
   for(const s of e.c5Shots||[]){const m=c5Mob(e.kind);if(s.mobArt&&m?.stage>=26)this.drawInk([{key:'chapter6-mob-attack-'+m.stage,frame:m.index*18+10,x:s.x,y:s.y,w:s.radius*3.0,h:s.radius*2.2,angle:s.angle||0,alpha:1}]);else if(!s.mobArt)this.drawInk(C6_FX[s.pattern]?c6ShotInk(s,time):c5ShotInk(s,time));}
-  for(const p of e.c5Pools||[]){if(p.inner)g.lineStyle(p.radius-p.inner,0xb85c2b,.15).strokeCircle(p.x,p.y,(p.radius+p.inner)/2);else g.fillStyle(0x82aa58,.17).fillCircle(p.x,p.y,p.radius);this.drawInk(C6_FX[p.pattern]?c6PoolInk(p,time):c5PoolInk(p,time));}
+  for(const p of e.c5Pools||[]){if(p.inner)g.lineStyle(p.radius-p.inner,0xb85c2b,.15).strokeCircle(p.x,p.y,(p.radius+p.inner)/2);else if(p.pattern==='導電水窪'){g.fillStyle(0x4ad7ef,.28).fillCircle(p.x,p.y,p.radius);g.lineStyle(2.5,0xc8f8ff,.72+.24*Math.sin(time*7)).strokeCircle(p.x,p.y,p.radius-1.5);}else g.fillStyle(0x82aa58,.17).fillCircle(p.x,p.y,p.radius);this.drawInk(C6_FX[p.pattern]?c6PoolInk(p,time):c5PoolInk(p,time));}
   if(e.c5Resist){const col=e.c5Resist.type==='physical'?0xffdf87:0xbb96f5;g.lineStyle(3,col,.70).strokeEllipse(e.x,e.y,133,66);}
 
   if(e.c5Rotate)for(const z of e.c5Rotate.current||e.c5Rotate.zones)this.impact(g,{...z,pattern:e.c5Rotate.pattern,active:true,ttl:.5,visualDuration:.52},paint,e.c5Rotate.elapsed/e.c5Rotate.total);

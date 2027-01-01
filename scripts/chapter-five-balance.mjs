@@ -34,7 +34,13 @@ export function trial(stage,job,build,rune,seed,policy,difficulty='normal'){
   const g=createGame(stage,difficulty!=='normal',true,Math.random,{advanced:true,difficulty});g.totalWaves=1;g.chapter4DevPreview=true;const p=addPlayer(g,'solo',job,pr);step(g,dt);
   const boss=g.enemies.find(e=>e.kind==='boss');let phase2=false;const counts={requests:{},manaLimitedTicks:0};let tick=0;
   for(;tick<4800&&g.phase==='playing';tick++){c5Control(g,p,policy,counts);step(g,dt);phase2||=boss.c5Form===2;}
-  const seconds=+g.time.toFixed(1);if(g.phase==='passage'&&g.portal?.kind==='victory'&&boss.hp<=0){Object.assign(p,{x:g.portal.x,y:g.portal.y});setInput(g,p.id,{});step(g,dt);}
+  const seconds=+g.time.toFixed(1);
+  // Finish real movement to the exit. A one-tick teleport can be moved
+  // off the portal by the last active dodge, giving a false passage failure.
+  for(let i=0;i<240&&g.phase==='passage'&&g.portal?.kind==='victory'&&boss.hp<=0;i++){
+   const dx=g.portal.x-p.x,dy=g.portal.y-p.y,len=Math.hypot(dx,dy)||1;
+   setInput(g,p.id,{dx:dx/len,dy:dy/len});step(g,dt);
+  }
   return {stage,job,build,rune,seed,policy,difficulty,outcome:g.phase,seconds,hp:p.hp,bossHp:boss.hp,phase2};
  });
 }
