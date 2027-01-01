@@ -9,7 +9,7 @@ import {PARTY_LINKS} from './party-links.mjs';
 import {RESCUE_RANGE,RESCUE_LIMIT} from './party-coop.mjs';
 import {partyHP} from './combat-balance.mjs';
 import {moonCount} from './moon-marks.mjs';
-export const TRIAL_JOBS=Object.freeze(['warrior','mage','archer','fox','cat','flower','summoner','fenrir']);
+export const TRIAL_JOBS=Object.freeze(['warrior','mage','archer','fox','cat','flower','summoner','fenrir','water']);
 export const TRIAL_MODES=Object.freeze(['practice','challenge']);
 const SLOTS=['skill','skill1','skill2','skill3'];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -21,7 +21,7 @@ const idle={dx:0,dy:0};
 const aim=(action,p,target,move=idle)=>({...move,action,aimX:target.x,aimY:target.y});
 export function trialRoster(main,companions=[]){
  const seen=new Set([main]);return (Array.isArray(companions)?companions:[]).filter(x=>{
-  if(!x||!TRIAL_JOBS.includes(x.job)||!x.profile||x.job==='fenrir'&&!x.profile.fenrirUnlocked||seen.has(x.job))return false;seen.add(x.job);return true;
+  if(!x||!TRIAL_JOBS.includes(x.job)||!x.profile||x.job==='fenrir'&&!x.profile.fenrirUnlocked||x.job==='water'&&!x.profile.waterUnlocked||seen.has(x.job))return false;seen.add(x.job);return true;
  }).slice(0,3);
 }
 export const trialBossHp=(mode,n)=>Math.round(FENRIR_BOSS_HP*(mode==='challenge'?partyHP(clamp(n,1,4)):1));
@@ -83,7 +83,7 @@ function linkPriority(g,p,e,k){
   if((g.linkCooldowns?.[id]||0)>g.time)continue;
   const partners=g.players.filter(q=>q!==p&&q.hp>0&&q.job===(d.to===p.job?d.from:d.to));
   if(!partners.length)continue;
-  const mark=e.partyMarks?.[id];
+  const mark=d.water&&p.job!=='water'?Object.values(e.waterMarks||{}).find(m=>m.until>g.time&&m.layers>0):e.partyMarks?.[id];
   if(d.to===p.job&&d.finish?.includes(action)&&mark?.until>g.time&&partners.some(q=>q.id===mark.owner)&&(!(id==='frostMoon')||moonCount(e,p)>0))priority=Math.max(priority,95);
   if(d.from===p.job&&d.strike?.includes(action)&&!(mark?.until>g.time))priority=Math.max(priority,32);
  }
@@ -130,6 +130,9 @@ function supportScoreAction(g,p,k,e,r,desired){
 }
 function specialScore(g,p,e,k,slots,zones){
  const hp=p.hp/p.maxHp,now=g.time,range=dist(p,e);
+ if(k==='waterShield')return hp<.8?55:0;
+ if(k==='waterLotus')return g.players.some(q=>q.hp>0&&q.hp/q.maxHp<.82&&dist(p,q)<140)?85:0;
+ if(k==='waterCage')return range<300&&!(e.waterVulnerableUntil>now)?54:0;
  if(k==='guard')return (p.job==='warrior'&&range<=250&&e.targetId!==p.id&&!(e.tauntUntil>now))?53:hp<.70?30:0;
  if(k==='warriorRally')return g.players.some(q=>q.job==='flower'&&q.bloomField?.ttl>0&&dist(q.bloomField,p)<100)?90:range<120?35:0;
  if(k==='eagleFocus')return !p.procs?.eagleFocus?44:0;

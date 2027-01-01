@@ -20,7 +20,7 @@ test('pact persists pending, is claimed once and shares roster',()=>{
  assert.equal(beginFenrirPact(win,clear,{warrior:claimed}),null);
  assert.equal(withRosterUnlocks(freshProfile(),{warrior:claimed}).fenrirUnlocked,true);
  assert.equal(FENRIR_VICTORY_DIALOGUE.length,2);
- const imported=parseBackup(makeBackup({warrior:claimed,fenrir:{...freshProfile(),level:10}}));assert.equal(imported.version,7);assert.equal(imported.profiles.fenrir.level,10);assert.ok(imported.profiles.warrior.fenrirUnlocked);
+ const imported=parseBackup(makeBackup({warrior:claimed,fenrir:{...freshProfile(),level:10}}));assert.equal(imported.version,8);assert.equal(imported.profiles.fenrir.level,10);assert.ok(imported.profiles.warrior.fenrirUnlocked);
 });
 test('engine rejects locked player outside lab but permits unlocked player',()=>{
  let g=createGame('forest',false,true);assert.equal(addPlayer(g,'a','fenrir',freshProfile()).job,'warrior');

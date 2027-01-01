@@ -76,7 +76,7 @@ export function fenrirGuardAmount(e){
 // elemental damage type; classify by the owning profession consistently,
 // including projectiles, pets, chargeds, linked hits and persistent damage.
 export const FENRIR_FROST_ARMOR_TIME=6,FENRIR_FROST_ARMOR_FACTOR=.60,FENRIR_FROST_BREAK_TIME=2;
-export const fenrirDamageType=p=>['warrior','archer','cat','lancer','fenrir'].includes(p?.job)?'physical':['mage','fox','flower','summoner'].includes(p?.job)?'magic':null;
+export const fenrirDamageType=p=>['warrior','archer','cat','lancer','fenrir'].includes(p?.job)?'physical':['mage','fox','flower','summoner','water'].includes(p?.job)?'magic':null;
 export const fenrirFrostArmor=e=>e?.fenrirBoss&&e.fenrirForm==='wolf'&&e.fenrirFrost?.broken<=0&&e.fenrirFrost.remaining>0?e.fenrirFrost:null;
 export const fenrirFrostBroken=e=>e?.fenrirBoss&&e.fenrirForm==='wolf'&&e.fenrirFrost?.broken>0?e.fenrirFrost.broken:0;
 export const fenrirFrostResists=(e,type)=>!!(type&&fenrirFrostArmor(e)?.type===type);

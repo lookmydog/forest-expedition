@@ -1,3 +1,4 @@
+import {waterPose} from "./water-visual.mjs";
 import {CHAPTER_ELEMENT_IDS,c5Mob} from './chapter-five.mjs';
 import {c5ActorArt} from './chapter-five-boss.mjs';
 import {CHAPTER_FOUR_IDS} from './chapter-four.mjs';
@@ -62,6 +63,7 @@ export function worldActorArt(o,stage,track,reduced=false,originalMotion=false){
  const smoothMob=originalMotion?null:mobSmoothPose(o,track,reduced);
  if(o.chargeBatVisual)return {key:'world-mob-shadowbat',frame:reduced?0:o.attackPose>0?3:Math.floor((o.age||0)*7)%3,...smoothMob,size:81,type:'mob'};
  if(o.secretGuardian||o.ritualAnchor||o.objectiveKind)return null;
+ if(o.job==='water'){const a=waterPose(o,track,reduced);return {...a,size:FOREST_HERO_SIZE*actorVisualScale(stage,o),cell:176,type:'hero'};}
  if(o.job){
   if(o.job==='warrior'){
    const motion=warriorSkillPose(o,track,reduced)||warriorSmoothPose(o,track,reduced);

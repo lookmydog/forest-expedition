@@ -29,7 +29,7 @@ test('boss wakes exactly once, summons reinforcement, and remains challenging in
  clear(g);assert.equal(g.phase,'passage');assert.equal(p.profile.wins,1);enter(g,p,g.portal);assert.equal(g.phase,'won');
 });
 test('all 40 evolutions are unlockable by the correct class and preserved, not changeable mid-run',()=>{
- for(const j of jobs){const g=createGame('forest',false,true),p=addPlayer(g,'p',j,{level:11,fenrirUnlocked:j==='fenrir'});for(let i=0;i<4;i++)for(const o of evolutionOptions(j)[i]){assert.ok(changeLoadout(g,p.id,{type:'evolution',index:i,evolution:o.id}));assert.equal(evolutionFor(p,i).id,o.id);assert.equal(sanitizeProfile(p.profile).evolutions[i],o.id);}step(g,.05);assert.equal(changeLoadout(g,p.id,{type:'evolution',index:0,evolution:''}),false);}
+ for(const j of jobs){const g=createGame('forest',false,true),p=addPlayer(g,'p',j,{level:11,fenrirUnlocked:j==='fenrir',waterUnlocked:j==='water'});for(let i=0;i<4;i++)for(const o of evolutionOptions(j)[i]){assert.ok(changeLoadout(g,p.id,{type:'evolution',index:i,evolution:o.id}));assert.equal(evolutionFor(p,i).id,o.id);assert.equal(sanitizeProfile(p.profile).evolutions[i],o.id);}step(g,.05);assert.equal(changeLoadout(g,p.id,{type:'evolution',index:0,evolution:''}),false);}
  const g=createGame(),p=addPlayer(g,'p','warrior');assert.equal(changeLoadout(g,p.id,{type:'evolution',index:0,evolution:'rend'}),false);assert.equal(addPlayer(createGame(),'m','mage',{level:11,evolutions:['rend','','','']}).profile.evolutions[0],'');
 });
 test('evolved skills have real effects: bleed, extra MP cost, pierce',()=>{

@@ -1,3 +1,4 @@
+import {waterPose} from './water-visual.mjs';
 import {bossSilhouetteScale} from './boss-visual-scale.mjs';
 import {CHAPTER_ELEMENT_IDS,chapterElementStage,c5Mob} from './chapter-five.mjs';
 import {fenrirMotionFrame,FENRIR_MOTION_CELL} from './fenrir-motion.mjs';
@@ -35,6 +36,9 @@ type G=Phaser.GameObjects.Graphics;
 const motionQuery=window.matchMedia('(prefers-reduced-motion: reduce)');
 const reduced=()=>motionQuery.matches;
 export function loadVisuals(scene:Phaser.Scene){
+ scene.load.spritesheet('water-player-orbs','/art/battle/water-player-orbs.webp',{frameWidth:192,frameHeight:192});
+ scene.load.spritesheet('water-player-motion','/art/battle/water-player-motion.webp',{frameWidth:176,frameHeight:176});
+ scene.load.spritesheet('water-player-fx','/art/battle/water-player-fx.webp',{frameWidth:192,frameHeight:192});
  for(const form of ['human','wolf','transition'])scene.load.spritesheet('fenrir-player-motion-'+form,'/art/fenrir-player/'+form+'-motion.webp',{frameWidth:FENRIR_MOTION_CELL,frameHeight:FENRIR_MOTION_CELL});
  for(const stage of CHAPTER_FOUR_IDS)scene.load.spritesheet('chapter4-boss-'+stage,'/art/battle/chapter4-boss-'+stage+'.webp',{frameWidth:176,frameHeight:176});
  scene.load.spritesheet('chapter6-leviathan-vfx','/art/battle/chapter6-leviathan-vfx.webp',{frameWidth:384,frameHeight:384});
@@ -131,6 +135,7 @@ export class BattleVisuals {
   if(claimed)s.setTint(0xb3c5b7);else s.clearTint();return true;
  }
  actor(g:G,o:any,t:number,stage:string){
+  if(o.job==='water'){const frame=waterPose(o,this.motion.observe(o),reduced(),t/1000),key=frame.key;if(this.scene.textures.exists(key)){let sprite=this.sprites[this.used++];if(!sprite){sprite=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(sprite);}const size=FOREST_HERO_SIZE*actorVisualScale(stage,o);sprite.setTexture(key,frame.frame).setVisible(true).setOrigin(.5,.93).setPosition(o.x,o.y+6).setDisplaySize(size,size).setAngle(0).setFlipX(frame.flip).setAlpha(1).clearTint();g.fillStyle(0x081c26,.22).fillEllipse(o.x,o.y+5,size*.4,size*.11);return true;}}
   if(o.job==='fenrir'&&o.hp>0){const frame=fenrirMotionFrame(o,t/1000,this.motion.observe(o),reduced()),key='fenrir-player-motion-'+frame.atlas;if(this.scene.textures.exists(key)){let sprite=this.sprites[this.used++];if(!sprite){sprite=this.scene.add.image(0,0,key).setDepth(2+this.used*.001);this.sprites.push(sprite);}const size=frame.size;sprite.setTexture(key,frame.index).setVisible(true).setOrigin(.5,.93).setPosition(o.x,o.y+6).setDisplaySize(size,size).setAngle(0).setFlipX(frame.flip??(Math.cos(o.facing||0)<0)).setAlpha(1).clearTint();g.fillStyle(0x081c26,.38).fillEllipse(o.x,o.y+5,size*.6,size*.18);return true;}}
   if(chapter4Hidden(o))return true;
   const travelled=this.motion.observe(o),forestScale=forestActorScale(o,this.inkWorld),bodyScale=actorVisualScale(stage,o);

@@ -10,6 +10,7 @@ export function trialAssetWanted(key,scope,job='warrior'){
  if(key==='painted-gate'||key==='ink-brush-digits')return true;
  if(key==='actor-'+job||key.startsWith('actor-'+job+'-')||key==='world-hero-'+job||key===job+'-smooth-motion'||key==='actor-motion-'+ROLE_MOTION[job])return true;
  if(job==='warrior'&&['forest-showcase-hero','warrior-skill-motion'].includes(key))return true;
+ if(job==='water'&&key.startsWith('water-player-'))return true;
  if(job==='fenrir'&&key.startsWith('fenrir-player-'))return true;
  if(scope==='shop')return false;
  if(COMMON.has(key)||key==='mage-spirit-orb'||key.startsWith('blessing-')||key.startsWith('trap-')||key.startsWith('room-props'))return true;

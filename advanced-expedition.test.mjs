@@ -43,10 +43,10 @@ test('ten boss rush fights physically advance, awards full completion and record
 });
 test('six hidden promotions are locked before milestone and persist through backup',()=>{
  const profiles={};
- for(const job of jobs.filter(job=>job!=='fenrir')){const p=playerProfile(),spec=HIDDEN_SPECIALTIES[job];assert(allSpecialties(job).some(s=>s.id===spec.id));const g=createGame('forest',false,true);g.camp=true;const q=addPlayer(g,'p',job,p);
+ for(const job of jobs.filter(job=>!['fenrir','water'].includes(job))){const p=playerProfile(),spec=HIDDEN_SPECIALTIES[job];assert(allSpecialties(job).some(s=>s.id===spec.id));const g=createGame('forest',false,true);g.camp=true;const q=addPlayer(g,'p',job,p);
   assert(!changeLoadout(g,'p',{type:'specialty',specialty:spec.id}));q.profile.endgame.abyssBest=8;assert(changeLoadout(g,'p',{type:'specialty',specialty:spec.id}));profiles[job]=q.profile;
  }
- const saved=parseBackup(makeBackup(profiles)).profiles;for(const job of jobs.filter(job=>job!=='fenrir')){assert.equal(saved[job].specialty,HIDDEN_SPECIALTIES[job].id);assert.equal(saved[job].endgame.abyssBest,8);}
+ const saved=parseBackup(makeBackup(profiles)).profiles;for(const job of jobs.filter(job=>!['fenrir','water'].includes(job))){assert.equal(saved[job].specialty,HIDDEN_SPECIALTIES[job].id);assert.equal(saved[job].endgame.abyssBest,8);}
  assert.equal(sanitizeProfile({...playerProfile(),specialty:'nine_seer'},'fox').specialty,'none');
  const fox=addPlayer(createGame('forest',false,true),'p','fox',profiles.fox);foxGain(fox,20);assert.equal(fox.foxPower,25);
 });

@@ -91,7 +91,7 @@ test('physical branches lead to elite combat and cursed boss with distinct rewar
  assert.deepEqual(g.route,['菁英守衛廳','詛咒首領殿']);
 });
 test('specializations unlock at level 4, enforce class and camp selection, preserve in saves',()=>{
- for(const job of Object.keys(specialties)){const g=createGame(),p=addPlayer(g,'p',job);assert.equal(changeLoadout(g,'p',{type:'specialty',specialty:specialties[job][0].id}),false);p.profile.level=4;
+ for(const job of Object.keys(specialties)){const g=createGame(),p=addPlayer(g,'p',job,job==='water'?{waterUnlocked:true}:undefined);assert.equal(changeLoadout(g,'p',{type:'specialty',specialty:specialties[job][0].id}),false);p.profile.level=4;
  for(const spec of specialties[job])assert.ok(changeLoadout(g,'p',{type:'specialty',specialty:spec.id}));
  assert.equal(sanitizeProfile(p.profile).specialty,specialties[job][1].id);step(g,.05);assert.equal(changeLoadout(g,'p',{type:'specialty',specialty:'none'}),false)}
 });

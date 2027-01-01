@@ -1,6 +1,8 @@
+import {WATER_DEFAULT,WATER_EXTRA} from './water-spirit.mjs';
 import {WARRIOR_DEFAULT,WARRIOR_EXTRA,WARRIOR_IDS,warriorKitEnabled,warriorRank,warriorLoadout,warriorExtraSpent,warriorSkillLearned,warriorSkillUnlock,SLOT_ACTIONS} from './warrior-kit.mjs';
 // Profile fields are optional; old saves and old active expeditions do not change.
 export const CLASS_DEFAULT=Object.freeze({
+ water:WATER_DEFAULT,
  fenrir:["fenrirClaw","fenrirPounce","fenrirBite","fenrirTransform"],
  "mage": [
   "fire",
@@ -40,6 +42,7 @@ export const CLASS_DEFAULT=Object.freeze({
  ]
 });
 export const CLASS_EXTRA=Object.freeze({
+ water:WATER_EXTRA,
  fenrir:[
  {name:'冰牙飛爪',icon:'❄',cost:15,cd:4.8,damage:42,r:210,kind:'fenrirFang',stage:'forest',unlock:'Lv.14',description:'發出短程冰爪，最多命中兩敵，第二敵傷害70%。'},
  {name:'冰龍捲',icon:'🌪',cost:17,cd:9,damage:12,r:44,kind:'fenrirTornado',stage:'marsh',unlock:'Lv.18',description:'釋放冰龍捲緩慢追蹤最近可視敵人，持續2.4秒，最多3個目標，每個最多4次傷害；普通敵人短暫緩速。'},
@@ -1136,6 +1139,7 @@ export const CLASS_TALENTS=Object.freeze({
  ]
 });
 export const CLASS_PRESETS=Object.freeze({
+ water:[{name:"怒濤輸出",ids:["waterWave","waterRain","waterBlade","waterDragon"]},{name:"潮汐輔助",ids:["waterVortex","waterShield","waterLotus","waterCage"]}],
  "mage": [
   {
    "name": "星火爆發",
@@ -1317,7 +1321,7 @@ export const extraKit=job=>job==='warrior'?WARRIOR_EXTRA:CLASS_EXTRA[job]||[];
 const CATALOG_IDS=Object.fromEntries(Object.keys(CLASS_DEFAULT).map(j=>[j,Object.freeze([...CLASS_DEFAULT[j],...CLASS_EXTRA[j].map(s=>s.kind)])]));
 export const kitIds=job=>job==='warrior'?WARRIOR_IDS:CATALOG_IDS[job]||[];
 export const kitEnabled=p=>warriorKitEnabled(p)||!!p?.classKit&&Object.hasOwn(CLASS_DEFAULT,p.job);
-export const kitLearned=(profile,job,kind)=>job==='warrior'?warriorSkillLearned(profile,kind):defaultKit(job).includes(kind)||job==='fenrir'&&extraKit(job).some((s,i)=>s.kind===kind&&profile?.level>=[14,18,22,26][i])||job!=='fenrir'&&extraKit(job).some(s=>s.kind===kind&&Object.entries(profile?.clears||{}).some(([k,n])=>n>0&&(k===s.stage||k.startsWith(s.stage+':'))));
+export const kitLearned=(profile,job,kind)=>job==='warrior'?warriorSkillLearned(profile,kind):defaultKit(job).includes(kind)||['fenrir','water'].includes(job)&&extraKit(job).some((s,i)=>s.kind===kind&&profile?.level>=[14,18,22,26][i])||!['fenrir','water'].includes(job)&&extraKit(job).some(s=>s.kind===kind&&Object.entries(profile?.clears||{}).some(([k,n])=>n>0&&(k===s.stage||k.startsWith(s.stage+':'))));
 export const kitUnlock=(job,kind)=>job==='warrior'?warriorSkillUnlock(kind):extraKit(job).find(s=>s.kind===kind)?.unlock||'初始技能';
 const migrateKitLoadout=(list,job)=>job==='fenrir'&&Array.isArray(list)?list.map(k=>k==='fenrirWard'?'fenrirTornado':k):list;
 export function validKitLoadout(list,profile,job,trial=false){list=migrateKitLoadout(list,job);return classHasKit(job)&&Array.isArray(list)&&list.length===4&&new Set(list).size===4&&list.every(k=>kitIds(job).includes(k)&&(trial||kitLearned(profile,job,k)))&&(job!=='summoner'||list.some(k=>['summonWolf','summonBird','summonGolem'].includes(k)))}
@@ -1332,4 +1336,4 @@ export const kitExtraSpent=profile=>warriorExtraSpent(profile)+(profile?.classEx
 export const kitStoredLoadout=(profile,job)=>job==='warrior'?profile?.warriorLoadout:profile?.classLoadout;
 export function kitSetTrial(p,list){const val=sanitizeKitLoadout(list,p.profile,p.job,true);if(p.job==='warrior')p.warriorTrialLoadout=val;else if(classHasKit(p.job))p.classTrialLoadout=val;}
 export const kitTrial=p=>p?.job==='warrior'?p.warriorTrialLoadout:p?.classTrialLoadout;
-export const kitUpgradeLabel=(kind,rank)=>({foxClone:'折返窗口 +'+(rank*.1).toFixed(2)+' 秒',starShift:'星移距離 +'+8*rank,eagleFocus:'專注持續 +'+(rank*.15).toFixed(2)+' 秒',foxDouble:'分身跟隨距離 +'+10*rank,moonVeil:'潛影持續 +'+(rank*.15).toFixed(2)+' 秒',springWard:'移速持續 +'+(rank*.15).toFixed(2)+' 秒',dreamDeploy:'守陣半徑 +'+8*rank,dreamSwap:'換位距離 +'+5*rank,dreamProtect:'護主窗口 +'+(rank*.15).toFixed(2)+' 秒',pureDew:'治癒量 +'+6*rank+'%',spiritBloom:'傷害／治癒量 +'+6*rank+'%'})[kind]||null;
+export const kitUpgradeLabel=(kind,rank)=>({waterShield:'吸收HP比例 +'+rank+'%',waterLotus:'立即治癒 +'+(rank*.5).toFixed(1)+'%',waterCage:'易傷時間 +'+(rank*.1).toFixed(1)+' 秒',foxClone:'折返窗口 +'+(rank*.1).toFixed(2)+' 秒',starShift:'星移距離 +'+8*rank,eagleFocus:'專注持續 +'+(rank*.15).toFixed(2)+' 秒',foxDouble:'分身跟隨距離 +'+10*rank,moonVeil:'潛影持續 +'+(rank*.15).toFixed(2)+' 秒',springWard:'移速持續 +'+(rank*.15).toFixed(2)+' 秒',dreamDeploy:'守陣半徑 +'+8*rank,dreamSwap:'換位距離 +'+5*rank,dreamProtect:'護主窗口 +'+(rank*.15).toFixed(2)+' 秒',pureDew:'治癒量 +'+6*rank+'%',spiritBloom:'傷害／治癒量 +'+6*rank+'%'})[kind]||null;

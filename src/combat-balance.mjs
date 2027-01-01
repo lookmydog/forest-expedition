@@ -42,10 +42,10 @@ export function tickShieldBudget(p,dt){
  const max=LIMITS.shieldCapacity;
  p.shieldRecovery=Math.max(0,(p.shieldRecovery||0)-dt);
  p.shieldBudget=clamp(p.shieldBudget??max,0,max);
- if(p.shieldRecovery>0){p.shield=0;return;}
- if(p.shield>0){
+ if(p.shieldRecovery>0){p.shield=0;p.waterShield=null;return;}
+ if(p.shield>0||p.waterShield?.hp>0){
   p.shieldBudget=Math.max(0,p.shieldBudget-dt);p.shield=Math.min(p.shield,p.shieldBudget);
-  if(p.shieldBudget<=1e-6){p.shield=0;p.shieldRecovery=LIMITS.shieldRecovery;p.shieldBudget=max;}
+  if(p.shieldBudget<=1e-6){p.shield=0;p.waterShield=null;p.shieldRecovery=LIMITS.shieldRecovery;p.shieldBudget=max;}
  }else p.shieldBudget=Math.min(max,p.shieldBudget+dt*LIMITS.shieldRecharge);
 }
 export const skillFloor=(p,action,now)=>balanced(p)?Math.max(0,(p.skillFloorUntil?.[action]||0)-now):0;

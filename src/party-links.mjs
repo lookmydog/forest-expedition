@@ -4,6 +4,10 @@ import {refundMp} from './combat-balance.mjs';
 import {kitAction} from './class-kits.mjs';
 import {sight} from './dungeon.mjs';
 export const PARTY_LINKS=Object.freeze({
+ waterFreeze:{name:'霜潮凝結',from:'water',to:'mage',strike:['waterWave','waterVortex','waterRain','waterBlade'],finish:['ice','iceWall'],extra:8,cd:10,water:true},
+ waterConduct:{name:'導電潮汐',from:'water',to:'mage',strike:['waterWave','waterVortex','waterRain','waterBlade'],finish:['lightning'],extra:8,cd:10,water:true},
+ waterSpring:{name:'靈泉滋養',from:'water',to:'flower',strike:['waterWave','waterVortex','waterRain','waterBlade'],finish:['vineBolt','bloomField','bloomBurst','thornSeed'],extra:8,cd:10,water:true},
+
  breakStar:{name:'破陣穿星',from:'warrior',to:'archer',strike:['break'],finish:['snipe','triple'],extra:10,cd:8},
  frostMoon:{name:'霜月碎印',from:'mage',to:'cat',strike:['ice'],finish:['moonBurst','moonReap'],extra:8,cd:8},
  foxStar:{name:'狐焰引星',from:'fox',to:'mage',strike:['foxTail','foxCharm'],finish:['fire'],extra:10,cd:8},
@@ -27,7 +31,7 @@ export function markPartyLink(g,p,e,k){if(!on(g)||!validActor(g,p)||!e||e.hp<=0|
 export function evaluatePartyLink(g,p,e,kind,source=p){
  if(!on(g)||!validActor(g,p)||!e||e.ritualAnchor||e.ritual||kind==='talent'||kind==='foxDoubleHit')return null;
  for(const [key,d] of Object.entries(PARTY_LINKS)){
-  if(d.to!==p.job||!d.finish?.includes(kind)||!ready(g,key))continue;
+  if(d.water||d.to!==p.job||!d.finish?.includes(kind)||!ready(g,key))continue;
   const m=e.partyMarks?.[key],other=m&&g.players.find(a=>a.id===m.owner);
   if(!m||m.until<=g.time||!validActor(g,other)||other.id===p.id||other.job!==d.from)continue;
   if(d.extra&&(e.partyDamageUntil||0)>g.time)continue;
@@ -45,7 +49,7 @@ export function commitPartyHit(g,p,e,kind,source,plan,flash){
    if(key==='crystalArrow'){const a=kitAction(p,'triple');if(a)p.cooldowns[a]=Math.max(0,p.cooldowns[a]-.3);}
    if(key==='shieldMoon'&&!p.shieldRecovery){p.shield=Math.max(p.shield,.4);}
    record(g,key,p,other,e,flash);}}
- for(const [key,d] of Object.entries(PARTY_LINKS)){if(d.from!==p.job||!d.strike?.includes(kind))continue;
+ for(const [key,d] of Object.entries(PARTY_LINKS)){if(d.water||d.from!==p.job||!d.strike?.includes(kind))continue;
   if(kind==='foxCharm'&&source?.id&&source.id!==p.id)continue;
   markPartyLink(g,p,e,key);
  }

@@ -20,7 +20,7 @@ test('all 35 preview actions run the real engine with an independent disposable 
   const startHp=d.p.hp,enemyHp=d.e.hp,kind=d.kind;
   let triggered=false;for(let n=0;n<150;n++){tickSkillPreview(d,.05);triggered ||= d.p.cooldowns[d.action]>0||d.p.foxRelease>0;}
   assert(triggered,job+' '+kind+' cast');assert.equal(separate.p.profile.level,1);assert.equal(separate.e.hp,enemyHp);
-  if(['guard','foxRelease','foxClone','fenrirTransform'].includes(kind))continue;
+  if(['guard','foxRelease','foxClone','fenrirTransform','waterShield'].includes(kind))continue;
   if(kind==='healBloom')assert(d.p.hp>startHp);
   else if(kind==='bloomField')assert(d.p.hp>startHp&&d.e.hp<enemyHp);
   else assert(d.e.hp<enemyHp,job+' '+kind+' damage');
@@ -40,6 +40,6 @@ test('archer guide can preview each evolution in isolation even if the real char
 });
 
 test('guide tabs keep Fenrir last and preserve previous class order',()=>{
- assert.deepEqual(guideJobEntries().map(([job])=>job).filter(job=>job!=='lancer'),['warrior','mage','archer','fox','cat','flower','summoner','fenrir']);
+ assert.deepEqual(guideJobEntries().map(([job])=>job).filter(job=>job!=='lancer'),['warrior','mage','archer','fox','cat','flower','summoner','fenrir','water']);
  assert.deepEqual(guideJobEntries().map(([job])=>job).sort(),Object.keys(GUIDE_JOBS).sort());
 });
