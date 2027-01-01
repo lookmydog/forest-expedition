@@ -70,7 +70,7 @@ def render(stage,key,f):
   if pool.get('pattern')=='導電水窪':overlay(im,pool,(74,215,239,255),.28)
   if pool.get('pattern')=='潮痕印記':overlay(im,pool,(64,181,223,255),.26)
  for q in f.get('ink',[]):
-  tex=(image('chapter6-ritual-wave').crop((0,q['frame']*192,768,(q['frame']+1)*192)) if q.get('key')=='chapter6-ritual-wave' else atlas(q.get('key','chapter6-boss-ink'),q['frame'],384 if q.get('key')=='chapter6-leviathan-vfx' else 192)).resize((max(1,round(q['w']*S)),max(1,round(q['h']*S))),Image.Resampling.LANCZOS)
+  tex=(image('chapter6-ritual-wave').crop((0,q['frame']*192,768,(q['frame']+1)*192)) if q.get('key')=='chapter6-ritual-wave' else atlas(q.get('key','chapter6-boss-ink'),q['frame'],384 if q.get('key') in ('chapter6-leviathan-vfx','chapter6-leviathan-deep-vfx') else 192)).resize((max(1,round(q['w']*S)),max(1,round(q['h']*S))),Image.Resampling.LANCZOS)
   tex=tex.rotate(-math.degrees(q['angle']),resample=Image.Resampling.BICUBIC,expand=True)
   tex.putalpha(tex.getchannel('A').point(lambda a:round(a*q['alpha'])))
   x,y=xy(q['x'],q['y']);im.alpha_composite(tex,(x-tex.width//2,y-tex.height//2))

@@ -38,6 +38,7 @@ export function loadVisuals(scene:Phaser.Scene){
  for(const form of ['human','wolf','transition'])scene.load.spritesheet('fenrir-player-motion-'+form,'/art/fenrir-player/'+form+'-motion.webp',{frameWidth:FENRIR_MOTION_CELL,frameHeight:FENRIR_MOTION_CELL});
  for(const stage of CHAPTER_FOUR_IDS)scene.load.spritesheet('chapter4-boss-'+stage,'/art/battle/chapter4-boss-'+stage+'.webp',{frameWidth:176,frameHeight:176});
  scene.load.spritesheet('chapter6-leviathan-vfx','/art/battle/chapter6-leviathan-vfx.webp',{frameWidth:384,frameHeight:384});
+ scene.load.spritesheet('chapter6-leviathan-deep-vfx','/art/battle/chapter6-leviathan-deep-vfx.webp',{frameWidth:384,frameHeight:384});
  scene.load.spritesheet('chapter6-ritual-wave','/art/battle/chapter6-ritual-wave.webp',{frameWidth:768,frameHeight:192});
  scene.load.spritesheet('chapter6-boss-ink','/art/battle/chapter6-boss-ink.webp',{frameWidth:192,frameHeight:192});
  scene.load.spritesheet('chapter5-boss-ink-v2','/art/battle/chapter5-boss-ink-v2.webp',{frameWidth:192,frameHeight:192});

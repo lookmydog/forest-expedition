@@ -1,6 +1,7 @@
 import {C6_FX} from './chapter-six.mjs';
 const cap=x=>Math.max(0,Math.min(1,x)),key='chapter6-boss-ink';
 const leviathanKey='chapter6-leviathan-vfx';
+const leviathanDeepKey='chapter6-leviathan-deep-vfx';
 const polar=(z,r,a)=>[z.x+r*Math.cos(a),z.y+r*Math.sin(a)];
 export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
  const v=C6_FX[z.pattern];if(!v||!(z.radius>0))return [];
@@ -42,6 +43,21 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
    const inward=(480-cx)*nx+(320-cy)*ny>=0?1:-1,advance=cap(u*2.3),height=w*(.76+.22*advance),shift=inward*(advance-.5)*(w-height);
    out.push({key:leviathanKey,frame:3,x:cx+nx*shift,y:cy+ny*shift,w:r*.99,h:height,angle:head+(inward>0?Math.PI:0),alpha:a});return out;
   }
+  // Dragon form: each real rotating arm is one uninterrupted electrified
+  // seawater ribbon. Its tip and width match the moving danger lane.
+  if(z.pattern==='雷海環流'){
+   const [cx,cy]=polar(z,r*.5,head),pulse=.90+.08*Math.sin(u*30);
+   out.push({key:leviathanDeepKey,frame:0,x:cx,y:cy,w:r*.99,h:w*.98,angle:head,alpha:a*pulse});return out;
+  }
+  // One wall of water per actual danger strip. Resize within the strip;
+  // crest faces into the safe corridor, not past it.
+  if(z.pattern==='海嘯'||z.pattern==='終末沉潮'){
+   const [cx,cy]=polar(z,r*.5,head),nx=-Math.sin(head),ny=Math.cos(head);
+   const inward=(480-cx)*nx+(320-cy)*ny>=0?1:-1;
+   const advance=cap(u*3),height=w*(.84+.145*advance);
+   const shift=inward*(advance-.5)*(w-height);
+   out.push({key:leviathanDeepKey,frame:z.pattern==='海嘯'?1:3,x:cx+nx*shift,y:cy+ny*shift,w:r*.99,h:height,angle:head+(inward>0?Math.PI:0),alpha:a});return out;
+  }
   // Lightning storm uses only two large branches per band, with the
   // original full-map danger zones and center escape corridor untouched.
   if(z.pattern==='深海雷暴'){
@@ -74,6 +90,12 @@ export function c6ImpactInk(z,t=cap(1-z.ttl/(z.visualDuration||.52))){
    const side=r*Math.SQRT2*.985;out.push({key:leviathanKey,frame:4,x:z.x,y:z.y,w:side,h:side,angle:0,alpha:a});
    // Lightning is elevated air art: ground strike remains the radius-83 circle.
    out.push({key:leviathanKey,frame:1,x:z.x,y:z.y-r*.90,w:r*1.65,h:r*2.75,angle:0,alpha:a,elevated:true,groundX:z.x,groundY:z.y});return out;
+  }
+  if(z.pattern==='終末沉潮'){
+   // Circular implosion: a single large whirlpool, never tiled. Its
+   // transparent circular alpha occupies the disk; outer corners stay clear.
+   const side=r*(1.85+.13*Math.sin(Math.PI*u));
+   out.push({key:leviathanDeepKey,frame:2,x:z.x,y:z.y,w:side,h:side,angle:-u*1.3,alpha:a,disk:true});return out;
   }
   if(z.pattern==='潮痕印記'){
    const side=r*Math.SQRT2*.985;stamp(z.x,z.y,side,side,u*.85,1);return out;

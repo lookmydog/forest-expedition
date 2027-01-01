@@ -210,5 +210,16 @@
     ],
     "sha256": "39c8c9a07164c1c337fe367797c575a27f7184b16cf41d4c4e4d6f29695e6366",
     "note": "single water spear, strike, hollow shield, continuous verdict wave, electrified ground splash, long current cropped to visible crest"
+  },
+  "leviathanDeepEffects": {
+    "key": "chapter6-leviathan-deep-vfx",
+    "file": "public/art/battle/chapter6-leviathan-deep-vfx.webp",
+    "frames": 4,
+    "cell": [
+      384,
+      384
+    ],
+    "sha256": "88a0f3ab16e20a674506388aac25cb23b46aa63ba05f6047d600f1f48243380a",
+    "note": "One continuous electrified current per rotating arm, one full tsunami crest per strip, a circular inward vortex, and darker terminal surge. Original generated watercolor art; transparent disk clipped to circle."
   }
 }

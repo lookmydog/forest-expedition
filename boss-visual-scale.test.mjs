@@ -37,11 +37,12 @@ test('C6 large-area ink rectangles stay inside real danger geometry and follow h
  {x:480,y:320,radius:200}
  ])for(const a of c6ImpactInk({...z,pattern,active:true},.45)){
   if(a.elevated){assert.equal(pattern,'雷霆落海');assert(attackContains({x:a.groundX,y:a.groundY},z));assert(a.w<z.radius*2);continue;}
+  if(a.disk){assert.equal(pattern,'終末沉潮');assert(!z.shape&&!z.inner);assert(a.w===a.h&&a.w<=z.radius*2);assert(attackContains(a,z));continue;}
   for(const [dx,dy] of [[-.499,-.499],[.499,-.499],[.499,.499],[-.499,.499]]){
    const x=a.x+dx*a.w*Math.cos(a.angle)-dy*a.h*Math.sin(a.angle),y=a.y+dx*a.w*Math.sin(a.angle)+dy*a.h*Math.cos(a.angle);
    assert(attackContains({x,y},z),pattern+' '+JSON.stringify(z));
   }
-  if(z.shape==='strip')assert(['深淵祭儀','海域裁決'].includes(pattern)?Math.abs(Math.sin(a.angle-angle))<1e-8:Math.abs(a.angle-angle)<1e-8,pattern);
+  if(z.shape==='strip')assert(['深淵祭儀','海域裁決','海嘯','終末沉潮'].includes(pattern)?Math.abs(Math.sin(a.angle-angle))<1e-8:Math.abs(a.angle-angle)<1e-8,pattern);
  }
  const z={x:10,y:15,radius:800,shape:'strip',halfWidth:75,angle:0,visualDirection:-1,pattern:'潮流逆轉',active:true};assert(c6ImpactInk(z,.5).every(a=>a.angle===Math.PI));
 });
