@@ -288,6 +288,19 @@ export function createFenrirBossPreview(job='warrior',profile={level:60},random=
  if((official||options.publicEntry===true)&&!options.devFixture&&fenrirStageReason(profile,tier))throw Error(fenrirStageReason(profile,tier));
  const g=createGame('frost',tier!=='normal',true,random,{advanced:true,party,partyKit:party,partyLinks:party,difficulty:tier});g.fenrirBossPreview=true;g.fenrirOfficial=official;g.combatFocus=true;g.wave=g.totalWaves=1;g.graph=null;g.discoveryPlan=null;g.corridorReward=null;g.doorCounts=[];g.terrain=null;g.walls=[];g.room={type:'normal',name:'孤狼雪境',variant:0,openArena:true};g.rooms=['孤狼雪境'];g.trialMode=trialMode;g.trialBossHP=fenrirStageHP(trialBossHp(trialMode,roster.length+1),tier);g.trialStats={};g.hostId='solo';g.enemies=[makeFenrirBoss(g.trialBossHP)];g.fenrirIntro=true;const p=addPlayer(g,'solo',job,profile);p.x=480;p.y=505;for(const [i,entry] of roster.entries()){const q=addPlayer(g,'trial-ai-'+entry.job,entry.job,entry.profile);q.trialAI=true;q.x=480+(i%2===0?-1:1)*(i===2?115:82);q.y=510-(i===2?55:0);}return g;
 }
+// A real LAN arena uses the same boss and team mechanics as the challenge,
+// but no AI actors, solo XP, pact, or browser-profile mutations.
+export function createLanFenrirLobby(difficulty='normal',random=Math.random){
+ const tier=difficultyId(difficulty),g=createGame('frost',tier!=='normal',true,random,{advanced:true,party:true,partyKit:true,partyLinks:true,difficulty:tier});
+ Object.assign(g,{lanParty:true,lanFenrir:true,lanStageId:FENRIR_STAGE.id,fenrirBossPreview:true,fenrirOfficial:false,combatFocus:true,wave:0,totalWaves:1,graph:null,discoveryPlan:null,corridorReward:null,doorCounts:[],terrain:null,walls:[],room:{type:'normal',name:'孤狼雪境',variant:0,openArena:true},rooms:['孤狼雪境'],trialMode:'challenge',trialStats:{},fenrirIntro:false,partyLobby:true,camp:true});
+ return g;
+}
+export function startLanFenrir(g){
+ if(!g.lanFenrir||!g.partyLobby||!g.players.length||g.players.some(p=>p.trialAI||p.disconnected||!stageAvailable(p.profile,FENRIR_STAGE.id,g.difficulty)))return false;
+ g.trialBossHP=fenrirStageHP(trialBossHp('challenge',g.players.length),g.difficulty);
+ g.enemies=[makeFenrirBoss(g.trialBossHP)];g.wave=1;
+ return true;
+}
 // An independent Chapter 4 mob-only room: no boss, progression, XP, loot or save.
 export function createIceMobPreview(stage=16,job='warrior',profile={level:60},random=Math.random){
  const group=iceMobGroup(stage),g=createGame(CHAPTER_FOUR_STAGES[group.stage-16].id,false,true,random,{advanced:true});
@@ -467,7 +480,7 @@ export function autoBasicTarget(g,p,heading=null){
  return chooseCombatTarget(candidates,p,walls);
 }
 export function addPlayer(g,id,job='warrior',profile){
- if(!Object.hasOwn(settings,job)||job==='water'&&profile?.waterUnlocked!==true||job===FENRIR_JOB&&g.fenrirLab!==true&&profile?.fenrirUnlocked!==true)job='warrior';if(g.players.some(p=>p.id===id))return;
+ if(!Object.hasOwn(settings,job)||!g.lanParty&&(job==='water'&&profile?.waterUnlocked!==true||job===FENRIR_JOB&&g.fenrirLab!==true&&profile?.fenrirUnlocked!==true))job='warrior';if(g.players.some(p=>p.id===id))return;
  const n=g.players.length,p={id,job,balanceVersion:g.balanceVersion??1,...(job==='warrior'&&g.warriorKit?{warriorKit:true}:{}),...(Object.hasOwn(CLASS_EXTRA,job)&&g.classKit?{classKit:true}:{}),...(classHasKit(job)&&g.gearKit?{gearKit:true}:{}),x:435+(n%2)*90,y:470+Math.floor(n/2)*60,hp:0,mp:0,facing:-Math.PI/2,cooldowns:{attack:0,skill:0,skill1:0,skill2:0,skill3:0,dash:0},inv:0,shield:0,dodge:null,chargeMotion:null,cast:null,pose:null,hurtTime:0,profile:sanitizeProfile(profile,job),newUnlocks:{fox:false,cat:false,flower:false,summoner:false},relicEffects:[],talentEffects:[],talentsEnabled:!!g.expedition||!!g.partyKit,lastLoot:'',lastCard:'',traps:[],foxPower:0,foxRelease:0,foxOrbs:null,foxClone:null,moonField:null,bloomField:null,summons:[],summonSerial:0,summonMark:0,summonTarget:'',procs:{},potions:2,boons:{damage:0,cooldown:0,defense:0,regen:0,crit:0}};
  if(!specialtyAllowed(p.profile,job,p.profile.specialty))p.profile.specialty='none';p.profile.evolutions=p.profile.evolutions.map((key,i)=>evolutionOptions(job)[i]?.some(o=>o.id===key)?key:'');if(isFenrir(p))initFenrir(p);stats(p);p.hp=p.maxHp;p.mp=p.maxMp;g.players.push(p);return p;
 }
@@ -2074,7 +2087,14 @@ if(kind==='warriorRend'){
  }
  if(g.specialQuest){riceAfterCombat(g,g.players[0],dt);return g;}
  if(!g.players.some(p=>p.hp>0)){g.phase='lost';return g;}
- if(g.fenrirBossPreview||g.iceMobPreview){if(!g.enemies.length){g.phase='won';if(isFenrirOfficial(g)&&g.players[0].hp>0&&!g.fenrirRewardGranted){const p=g.players[0],pr=p.profile,key=fenrirClearKey(g.difficulty);
+ if(g.fenrirBossPreview||g.iceMobPreview){if(!g.enemies.length){g.phase='won';
+  if(g.lanFenrir&&g.lanParty&&!g.fenrirRewardGranted&&g.players.some(p=>!p.trialAI&&!p.disconnected&&p.hp>0)){
+   g.fenrirRewardGranted=true;g.lanFenrirClearIds=[];
+   for(const p of g.players){if(p.disconnected||p.trialAI)continue;const pr=p.profile,key=fenrirClearKey(g.difficulty);
+    pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));g.lanFenrirClearIds.push(p.id);
+   }
+  }
+  if(isFenrirOfficial(g)&&g.players[0].hp>0&&!g.fenrirRewardGranted){const p=g.players[0],pr=p.profile,key=fenrirClearKey(g.difficulty);
    // Only a successful, living solo player receives the one arena reward.
    g.fenrirRewardGranted=true;g.fenrirEarnedXP=pr.level<MAX_LEVEL?fenrirStageXP(g.difficulty):0;pr.kills++;pr.wins++;pr.clears[key]=(pr.clears[key]||0)+1;pr.bestRC[key]=Math.min(pr.bestRC[key]||Infinity,Math.max(1,Math.ceil(g.time)));
    pr.xp+=g.fenrirEarnedXP;while(pr.level<MAX_LEVEL&&pr.xp>=xpNeed(pr.level)){pr.xp-=xpNeed(pr.level);pr.level++;reconcileSkillPoints(pr,p.job);stats(p);}if(pr.level===MAX_LEVEL)pr.xp=Math.min(pr.xp,xpNeed(MAX_LEVEL)-1);

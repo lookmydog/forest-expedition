@@ -4,7 +4,7 @@ import {sight} from './dungeon.mjs';
 export const RESCUE_RANGE=96,RESCUE_SECONDS=2,RESCUE_LIMIT=2,TAUNT_RANGE=260,TAUNT_SECONDS=4;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const visible=(g,a,b)=>sight(a.x,a.y,b.x,b.y,g.walls||[]);
-export const partyRole=job=>job==='warrior'?'坦克':job==='flower'?'補師':'輸出';
+export const partyRole=job=>job==='warrior'?'坦克':job==='flower'?'補師':job==='water'?'輔助／輸出':'輸出';
 function addThreat(e,p,n){
  if(!Number.isFinite(n)||n<=0||!p.id)return;
  e.threat||={};
@@ -33,7 +33,7 @@ export function warriorTaunt(g,p){
 }
 export function partyThreatTarget(g,e,dt){
  if(!g.party)return null;
- const alive=g.players.filter(p=>p.hp>0);
+ const alive=g.players.filter(p=>p.hp>0&&!p.disconnected);
  if(!alive.length){e.targetId='';return null;}
  e.threat||={};
  const ids=new Set(alive.map(p=>p.id));
