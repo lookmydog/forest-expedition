@@ -12,7 +12,7 @@ test('opt-in roster normal exploration needs actual other-character normal clear
  const p={...freshProfile(),level:22};
  const roster={warrior:progression,mage:p,archer:{...freshProfile(),clears:{castle:1,'rose:hard':2}}};
  const access=rosterNormalAccess(roster,'mage',stages);
- assert.equal(access.length,29);
+ assert.equal(access.length,34);
  assert.deepEqual(rosterNormalAccess({mage:progression,archer:roster.archer},'mage',stages),['castle']);
  assert(!stageAvailable(p,'castle','normal'));
  assert(stageAvailable(p,'castle','normal',access));

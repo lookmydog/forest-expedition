@@ -17,7 +17,10 @@ export const DUNGEON_TREASURES=Object.freeze(Object.fromEntries([
  piece('toxin','starbloom','weapon','紫毒花牙','幽毒花晶','技能實際命中附加毒傷 8，每 0.8 秒一次、3 秒；內部冷卻 4 秒'),
  piece('pollen','rose_covenant','accessory','琥珀聖核','琥珀聖晶','技能實際命中回復 4 MP；內部冷卻 3 秒'),
  piece('roots','rose_covenant','armor','深根古甲','古根木晶','HP <35% 自動獲得 1.2 秒護盾；內部冷卻 16 秒'),
- piece('rose','rose_covenant','weapon','黑薔薇龍刺','黑薔薇龍印','對首領傷害 +12%')
+ piece('rose','rose_covenant','weapon','黑薔薇龍刺','黑薔薇龍印','對首領傷害 +12%'),
+ piece('clocktower','sky_vow','accessory','時輪引靈墜','時輪晶片','每秒額外回復1 MP',{focus:1}),
+ piece('skytemple','sky_vow','armor','天光守甲','天光聖印','承傷 −4%',{ward:4}),
+ piece('skythrone','sky_vow','weapon','天穹碎核','天穹星核','對首領可破壞護盾的傷害 +8%（僅護盾）')
 ].map(x=>[x.stage,x])));
 const set=(key,name,two,three,effects2,effects3)=>({name,two,three,effects2,effects3,pieces:Object.fromEntries(Object.values(DUNGEON_TREASURES).filter(p=>p.set===key).map(p=>[p.slot,p.name]))});
 export const DUNGEON_SETS=Object.freeze({
@@ -25,7 +28,8 @@ export const DUNGEON_SETS=Object.freeze({
  moonfire_vow:set('moonfire_vow','月火誓契','冷卻 −6%','非普攻傷害再 +8%',{swift:6},{}),
  phantom_frost:set('phantom_frost','幻霜銀月','暴擊率 +5%','對受控敵人傷害再 +8%',{critical:5},{}),
  starbloom:set('starbloom','星花守護','承傷 −7%','治癒量再 +15%、MP/秒 +1',{ward:7},{focus:1}),
- rose_covenant:set('rose_covenant','薔薇盟約','MP/秒 +2','對首領傷害再 +8%、承傷 −5%',{focus:2},{ward:5})
+ rose_covenant:set('rose_covenant','薔薇盟約','MP/秒 +2','對首領傷害再 +8%、承傷 −5%',{focus:2},{ward:5}),
+ sky_vow:set('sky_vow','天穹守望','移速 +3%','治癒量 +5%',{speed:3},{})
 });
 const slots=['weapon','armor','accessory'];
 export const TREASURE_MARK_COST=4;
@@ -41,10 +45,10 @@ const active=(p,key)=>treasureCount(p,key)>=3;
 const enabled=p=>!!p?.talentsEnabled;
 export function treasureStats(p){const out={};if(!enabled(p))return out;const merge=o=>{for(const [k,v] of Object.entries(o))out[k]=(out[k]||0)+v;};for(const t of equipped(p))merge(t.stats);for(const [key,s] of Object.entries(DUNGEON_SETS)){const n=treasureCount(p,key);if(n>=2)merge(s.effects2);if(n>=3)merge(s.effects3);}return out;}
 const controlled=e=>e.frozen>0||e.slow>0||e.armor>0||e.foxCharm>0;
-export function treasureDamage(p,e,kind){if(!enabled(p))return 1;const eq=equipped(p),owns=key=>eq.some(t=>t.stage===key),full=key=>eq.filter(t=>t.set===key).length>=3;let n=0;if(kind==='attack'&&owns('forest'))n+=12;if(kind!=='attack'&&owns('volcano'))n+=10;if(kind!=='attack'&&full('moonfire_vow'))n+=8;if(e.hp/e.maxHp>=.8&&owns('shrine'))n+=10;if(controlled(e)){if(owns('frost'))n+=12;if(full('phantom_frost'))n+=8;}if(e.kind==='boss'){if(owns('rose'))n+=12;if(full('rose_covenant'))n+=8;}return 1+n/100;}
+export function treasureDamage(p,e,kind){if(!enabled(p))return 1;const eq=equipped(p),owns=key=>eq.some(t=>t.stage===key),full=key=>eq.filter(t=>t.set===key).length>=3;let n=0;if(kind==='attack'&&owns('forest'))n+=12;if(kind!=='attack'&&owns('volcano'))n+=10;if(kind!=='attack'&&full('moonfire_vow'))n+=8;if(e.hp/e.maxHp>=.8&&owns('shrine'))n+=10;if(controlled(e)){if(owns('frost'))n+=12;if(full('phantom_frost'))n+=8;}if(e.kind==='boss'){if(e.c5Shield?.hp>0&&owns('skythrone'))n+=8;if(owns('rose'))n+=12;if(full('rose_covenant'))n+=8;}return 1+n/100;}
 export const treasureDefense=p=>enabled(p)&&p.hp/p.maxHp<=.35&&has(p,'moonprison')?.88:1;
 export const treasureHazard=p=>enabled(p)&&has(p,'marsh')?.75:1;
-export const treasureHealing=p=>enabled(p)?(has(p,'bloom')?1.15:1)*(active(p,'starbloom')?1.15:1):1;
+export const treasureHealing=p=>enabled(p)?(has(p,'bloom')?1.15:1)*(active(p,'starbloom')?1.15:1)*(active(p,'sky_vow')?1.05:1):1;
 export function treasureOnHit(p,e,kind,flash){if(!enabled(p)||p.hp<=0||kind==='attack'||kind==='talent')return;
  if(has(p,'toxin')&&!p.procs.treasureToxin&&!e.ritualAnchor&&e.hp>0){e.dot=Math.max(e.dot||0,8);e.dotUntil=Math.max(e.dotUntil||0,3);e.dotTick=Math.min(e.dotTick||.8,.8);p.procs.treasureToxin=4;flash('combo',e.x,e.y,20,p.id,{ttl:.6,text:'紫毒花牙'});}
  if(has(p,'pollen')&&!p.procs.treasurePollen&&p.mp<p.maxMp){const before=p.mp;refundMp(p,4);p.procs.treasurePollen=3;flash('combo',p.x,p.y,20,p.id,{ttl:.6,text:'琥珀 +'+Math.round(p.mp-before)+' MP'});}
@@ -61,7 +65,7 @@ export function awardDungeonTreasure(g,p,random=Math.random){
  const pr=p.profile;pr.dungeonMarks??={};pr.dungeonBook??={};const d=treasureRates[g.difficulty]||treasureRates[g.hard?'hard':'normal'];
  if(treasureOwned(pr,key)){pr.materials+=d.marks*5;return {converted:d.marks*5};}
  pr.dungeonMarks[key]=Math.min(TREASURE_MARK_COST,treasureMarks(pr,key)+d.marks);
- const found=random()<d.chance;
+ const found=random()<d.chance||(['clocktower','skytemple','skythrone'].includes(key)&&!pr.dungeonBook[key]);
  if(found||pr.dungeonMarks[key]>=TREASURE_MARK_COST){
   if(pr.inventory.length>=60){pr.dungeonMarks[key]=TREASURE_MARK_COST;p.lastLoot=t.name+'・兌換資格已保留';return {reserved:true};}
   const guaranteed=!found&&pr.dungeonMarks[key]>=TREASURE_MARK_COST;

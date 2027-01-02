@@ -23,7 +23,7 @@ function bossRoom(stage){
 function navigate(g,p,id){const gate=g.graph.gates.find(x=>x.to===id);assert(gate,id);Object.assign(p,{x:gate.x,y:gate.y});setInput(g,p.id,{});tick(g);assert.equal(g.graph.current,id);}
 const clear=(g)=>{g.enemies.forEach(e=>e.hp=0);tick(g);};
 test('third chapter is exactly stage 11–15, sequential and old ten-boss challenge intact',()=>{
- assert.equal(stages.length,29);assert.deepEqual(stages.slice(11,15).map(s=>s.id),['toxin','pollen','roots','rose']);
+ assert.equal(stages.length,34);assert.deepEqual(stages.slice(11,15).map(s=>s.id),['toxin','pollen','roots','rose']);
  const profile=freshProfile();profile.clears.bloom=1;
  assert(stageAvailable(profile,'toxin','normal'));assert(!stageAvailable(profile,'pollen','normal'));
  const chapter=stageChapters(stages,profile,'toxin',stageAvailable)[2];assert.equal(chapter.first,11);assert.equal(chapter.last,15);assert.equal(chapter.entries.length,5);assert.equal(RUSH_ROUNDS,10);

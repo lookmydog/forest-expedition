@@ -1,0 +1,191 @@
+{
+  "chapter": 7,
+  "mobs": {
+    "31": {
+      "key": "chapter7-mobs-31",
+      "file": "public/art/battle/chapter7-mobs-31.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "4feca6d963c87544024e38ea58b0f732e62b294ff4f2fd4dcb9e941eee07c875",
+      "authoredKeysPerMob": 2
+    },
+    "32": {
+      "key": "chapter7-mobs-32",
+      "file": "public/art/battle/chapter7-mobs-32.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "79619a98b4d42c2185972f759913c1070d0ca2a55a55ae891648f998934b00a4",
+      "authoredKeysPerMob": 2
+    },
+    "33": {
+      "key": "chapter7-mobs-33",
+      "file": "public/art/battle/chapter7-mobs-33.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "118872844e9416f5893b04f86e9a5ac52cb20c69df4fccda2027b7a9a443cf4b",
+      "authoredKeysPerMob": 2
+    },
+    "34": {
+      "key": "chapter7-mobs-34",
+      "file": "public/art/battle/chapter7-mobs-34.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "2d8b1cbccffaa4c40e1673d876b6635aa1191bf5c835f785f37a41fdafca9cf1",
+      "authoredKeysPerMob": 2
+    },
+    "35": {
+      "key": "chapter7-mobs-35",
+      "file": "public/art/battle/chapter7-mobs-35.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "bc2d0b0790f2c38dac98009f7981a98040f4f7e42f612c5b05adb0d99b3f0bbe",
+      "authoredKeysPerMob": 2
+    }
+  },
+  "bosses": {
+    "31": {
+      "key": "chapter7-boss-31",
+      "file": "public/art/battle/chapter7-boss-31.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "406467c2ec2860406bd940c7a6f91fcc678069f4ce0e73ff039f04a997e79764",
+      "authoredKeys": 4
+    },
+    "32": {
+      "key": "chapter7-boss-32",
+      "file": "public/art/battle/chapter7-boss-32.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "6fdf6ed2b0fc1e775e033720bc8d67a8cdc2a66f578633f59a5831600e42a803",
+      "authoredKeys": 4
+    },
+    "33": {
+      "key": "chapter7-boss-33",
+      "file": "public/art/battle/chapter7-boss-33.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "a4378e68c47065cda8518b6a2185654ef75e88a2e9b5a5d1d3736af0306bd8b1",
+      "authoredKeys": 4
+    },
+    "34": {
+      "key": "chapter7-boss-34",
+      "file": "public/art/battle/chapter7-boss-34.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "0798e8f9f55333fcd5089e804152264bc37d0cc9e010bf43bbecb387752ab850",
+      "authoredKeys": 4
+    },
+    "35a": {
+      "key": "chapter7-boss-35a",
+      "file": "public/art/battle/chapter7-boss-35a.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "52a0d4d5a1aefc589d68d0c9ad511d2d00f52dba3626ce1c4faf121f4400f4e7",
+      "authoredKeys": 4
+    },
+    "35b": {
+      "key": "chapter7-boss-35b",
+      "file": "public/art/battle/chapter7-boss-35b.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "50f6c6ae1c5f1f25fd18b9fb940c7bb306fd774bbf3b93cb4c98d096dfe76091",
+      "authoredKeys": 4
+    }
+  },
+  "effects": {
+    "31": {
+      "key": "chapter7-mob-attack-31",
+      "file": "public/art/battle/chapter7-mob-attack-31.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "e7954c6ba41334d156b40bcdd190ac872e23545787095ce6f8f5c492b6eab746"
+    },
+    "32": {
+      "key": "chapter7-mob-attack-32",
+      "file": "public/art/battle/chapter7-mob-attack-32.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "282f8926cce0637a1fb07e17a845b72e4165e1268a10b49cb7223581d929c20a"
+    },
+    "33": {
+      "key": "chapter7-mob-attack-33",
+      "file": "public/art/battle/chapter7-mob-attack-33.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "4a395a008fd1c5b91f56cecad56ceaf173a0f0f0520b430d1134939f1307274f"
+    },
+    "34": {
+      "key": "chapter7-mob-attack-34",
+      "file": "public/art/battle/chapter7-mob-attack-34.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "568fb459174942b86863564149d48b0a9749b71c8fa2ed1568cdaa4281f9bc5c"
+    },
+    "35": {
+      "key": "chapter7-mob-attack-35",
+      "file": "public/art/battle/chapter7-mob-attack-35.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "8ba610e3dc6a0f1ca01e622e00c93a6cb55f278256ab500b23c697dd656f012f"
+    }
+  },
+  "note": "authored key poses with bounded optical-flow inbetweens; per-skill independent effect and motion timing",
+  "bossEffects": {
+    "key": "chapter7-boss-ink",
+    "file": "public/art/battle/chapter7-boss-ink.webp",
+    "frames": 30,
+    "cell": [
+      192,
+      192
+    ],
+    "sha256": "2fbb3253676cfa24d96e1fb9cf85e51ed0fdb3bf619fd62062db11326a44b8b8"
+  }
+}

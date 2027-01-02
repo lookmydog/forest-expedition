@@ -13,7 +13,7 @@ import {FENRIR_HUMAN,FENRIR_HUMAN_ORDER,FENRIR_WOLF,FENRIR_TRANSFORM,makeFenrirB
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
 test('independent trial does not add a story stage or reinforcements; intro truly pauses',()=>{
- const g=createFenrirBossPreview();assert.equal(stages.length,29);assert.equal(g.enemies.length,1);assert.equal(g.wave,1);assert.equal(g.terrain,null);
+ const g=createFenrirBossPreview();assert.equal(stages.length,34);assert.equal(g.enemies.length,1);assert.equal(g.wave,1);assert.equal(g.terrain,null);
  const before=JSON.stringify(g);tick(g,20);assert.equal(JSON.stringify(g),before);
  g.fenrirIntro=false;g.players[0].inv=100;tick(g,400);assert.equal(g.enemies.length,1);
 });

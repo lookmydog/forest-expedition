@@ -61,7 +61,7 @@ test('all playable hero and mob atlases halve, all 15 story bosses shrink accord
  }
  for(const [i,s] of stages.entries()){
   const boss={kind:'boss',hp:100,moonKnightEnhanced:s.id==='temple'};
-  const ratio=[4,10,15,25,30].includes(s.number||i+1)?.7:.5;
+  const ratio=[4,10,15,25,30,35].includes(s.number||i+1)?.7:.5;
   assert.equal(actorVisualScale(s.id,boss),ratio);
   assert.equal(worldActorArt(boss,s.id,null).size,worldBossBaseSize(s.id,boss)*ratio);
   assert.equal(worldBossSize(s.id,boss),worldBossBaseSize(s.id,boss)*ratio);
