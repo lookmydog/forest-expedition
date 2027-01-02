@@ -49,3 +49,43 @@ for(const [kind,m] of Object.entries(C7_MOBS))test(kind+' real windup/contact/re
  for(let i=0;i<150;i++){const a=c5ActorArt(mob,g.stage,null);assert(a.key.startsWith('chapter7-mobs-'));seen.add(a.frame);ready||=!!mob.telegraph;cast||=!!mob.c5MobCast;recovery||=!!mob.c5Visual;tick(g);if(recovery)break;}
  assert(ready&&cast&&recovery);assert(seen.size>=5);
 });
+
+test('V2 moving eye travels, stays safe inside and actually damages outside',()=>{
+ const {g,e,p}=make('cloudroad');chapter5Start(g,e,p,3);tick(g,34);assert.equal(e.c7Field.kind,'eye');
+ const z=e.c7Field.current[0],x=z.x;assert(!attackContains({x:z.x,y:z.y},z));assert(attackContains({x:z.x+130,y:z.y},z));
+ p.inv=0;Object.assign(p,{x:z.x-170,y:z.y});const hp=p.hp;tick(g,18);assert(e.c7Field.current[0].x!==x);assert(p.hp<hp);
+});
+test('V2 wind pushes within its cone; slow field clears when exiting',()=>{
+ const a=make('cloudroad');Object.assign(a.p,{x:610,y:270,inv:0});chapter5Start(a.g,a.e,a.p,1);tick(a.g,18);const x=a.p.x;tick(a.g,8);assert(a.p.x>x);
+ const b=make('clocktower');chapter5Start(b.g,b.e,b.p,1);b.p.inv=0;tick(b.g,24);assert(b.p.terrainSlow>0);b.p.x=100;tick(b.g,8);assert.equal(b.p.terrainSlow,0);
+});
+test('V2 returned projectile follows planned bends, and revisits origin',()=>{
+ const {g,e,p}=make('cloudroad');chapter5Start(g,e,p,2);tick(g,24);assert.equal(e.c5Shots.length,2);
+ const a=e.c5Shots[0],origin=a.path[0];assert.equal(a.path.length,5);const before=a.x;tick(g,11);assert(a.x!==before);assert(a.pathIndex>0);assert.deepEqual(a.path.at(-1),origin);
+});
+test('V2 mirror trail uses recorded positions; breaking a clone cancels only its wave',()=>{
+ const {g,e,p}=make('mirrorhall');for(let i=0;i<6;i++){p.x=350+25*i;p.y=230+i*18;tick(g,8);}chapter5Start(g,e,p,1);
+ assert(attackZones(e.telegraph).some(z=>attackContains({x:375,y:248},z)));assert(!attackZones(e.telegraph).some(z=>attackContains({x:820,y:555},z)));
+ delete e.telegraph;e.recovery=0;chapter5Start(g,e,p,2);const clones=g.enemies.filter(v=>v.c6Part==='mirror');assert.equal(clones.length,2);clones[0].hp=0;tick(g,34);assert.equal(e.telegraph?.c7Caster,clones[1].id);
+});
+test('V2 moving wall preserves its gap and shadow protection widens behind pillar',()=>{
+ const {g,e,p}=make('skytemple');chapter5Start(g,e,p,2);tick(g,27);const q=e.c7Field,x=q.current[0].x;assert(!q.current.some(z=>attackContains({x,y:q.gap},z)));assert(q.current.some(z=>attackContains({x,y:20},z)));tick(g,8);assert(q.current[0].x!==x);
+ delete e.c7Field;delete e.telegraph;chapter5Start(g,e,p,4);const pillar=e.telegraph.c7Pillar,side=e.telegraph.c7Shadow.side,behind={x:pillar.x+side*250,y:pillar.y};
+ assert(!attackZones(e.telegraph).some(z=>attackContains(behind,z)));assert(attackZones(e.telegraph).some(z=>attackContains({x:pillar.x-side*110,y:pillar.y},z)));
+});
+test('V2 directional guard blocks face only, triggers one warned counter',async()=>{
+ const {c7GuardHit}=await import('./src/chapter-five-boss.mjs');const {g,e,p}=make('skythrone');
+ Object.assign(p,{x:e.x+130,y:e.y,inv:0});chapter5Start(g,e,p,1);
+ assert(!c7GuardHit(e,{x:e.x-80,y:e.y}));assert(c7GuardHit(e,p));assert(e.c7Guard.triggered);tick(g);
+ assert.equal(e.telegraph.pattern,'格擋反擊');assert(e.telegraph.remaining>.7);assert(!e.c7Guard);
+});
+test('V2 feint never strikes and actual attack follows; three spear tracks',()=>{
+ const {g,e,p}=make('skythrone');p.inv=0;chapter5Start(g,e,p,2);assert(e.telegraph.c7Harmless);const hp=p.hp;tick(g,15);assert.equal(p.hp,hp);tick(g,7);assert.equal(e.telegraph?.pattern,'真假蓄力斬');assert(!e.telegraph.c7Harmless);
+ delete e.telegraph;delete e.c5Follow;chapter5Start(g,e,p,0);const parts=new Set();for(let i=0;i<110;i++){if(e.telegraph?.pattern==='天穹長槍')parts.add(e.telegraph.part);tick(g);}assert.deepEqual([...parts],[0,1,2]);
+});
+test('V2 wing lanes alternate; gravity reverses; final safe zones traverse left-centre-right',()=>{
+ const {g,e,p}=make('skythrone',2);chapter5Start(g,e,p,0);const first=attackZones(e.telegraph).map(v=>v.x);tick(g,35);const second=attackZones(e.telegraph).map(v=>v.x);assert.notDeepEqual(first,second);
+ delete e.telegraph;delete e.c5Follow;chapter5Start(g,e,p,2);p.inv=0;tick(g,21);const x=p.x;tick(g,10);assert(p.x>x);tick(g,34);const mid=p.x;tick(g,10);assert(p.x<mid);
+ delete e.c7Field;delete e.telegraph;chapter5Start(g,e,p,4);const safe=[];for(let i=0;i<175;i++){if(e.telegraph?.pattern==='終焉天門'&&safe[e.telegraph.part]===undefined)safe[e.telegraph.part]=[180,480,780].find(x=>!attackZones(e.telegraph).some(z=>attackContains({x,y:320},z)));tick(g);}
+ assert.equal(safe[1],480);assert.equal(safe[0]+safe[2],960);
+});

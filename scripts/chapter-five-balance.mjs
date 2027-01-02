@@ -8,9 +8,12 @@ const dt=.05,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 export function c5Control(g,p,policy,counts,preview=false){
  if(p.hp<=0)return;
  if(p.hp/p.maxHp<.38&&p.potions>0){setInput(g,p.id,{action:'potion',dx:0,dy:0});return;}
+ const eye=g.enemies.find(e=>e.c7Field?.kind==='eye')?.c7Field;
+ if(eye){const q=eye.current[0],dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy);if(len>45){setInput(g,p.id,{dx:dx/len,dy:dy/len});return;}}
  const hazards=g.enemies.flatMap(e=>[
-  ...(e.telegraph?.c5&&e.telegraph.remaining<=((e.telegraph.safeAngle!==undefined||e.telegraph.safeMove||e.telegraph.pattern==='光影交替')?9:.68)?attackZones(e.telegraph):[]),
+  ...(e.telegraph?.c5&&!e.telegraph.c7Harmless&&e.telegraph.remaining<=((e.telegraph.safeAngle!==undefined||e.telegraph.safeMove||e.telegraph.pattern==='光影交替')?9:.68)?attackZones(e.telegraph):[]),
   ...(e.c5Rotate?.current||[]),
+  ...(e.c7Field?.current||[]),
   ...(e.c5Pools||[]),
   ...(e.c5Shots||[]).map(s=>({...s,radius:s.radius+10})),
   ...(e.c5MobCast?.elapsed>e.c5MobCast?.total*.5?attackZones(e.c5MobCast.q):[])

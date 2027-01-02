@@ -55,13 +55,25 @@ def actor(im,o):
  size=max(1,round(art['size']*S));p=p.resize((size,size),Image.Resampling.LANCZOS)
  if art.get('flip'):p=p.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
  if o.get('burrow'):p.putalpha(p.getchannel('A').point(lambda v:round(v*.18)))
- if o.get('c5Decoy'):p.putalpha(p.getchannel('A').point(lambda v:round(v*.54)))
+ if o.get('c5Decoy') or o.get('c6Part')=='mirror':p.putalpha(p.getchannel('A').point(lambda v:round(v*.54)))
  x,y=xy(o['x'],o['y']+8-art.get('height',0));d=ImageDraw.Draw(im);d.ellipse((x-size*.18,y-5,x+size*.18,y+5),fill=(74,60,44,120));im.alpha_composite(p,(x-size//2,y-round(size*.96)))
 def render(stage,key,f):
  im=image('world-floor-'+stage).resize((W,H),Image.Resampling.LANCZOS).copy();b=f['boss'];p=f['player'];d=ImageDraw.Draw(im)
  for actor_state in [b,*f['adds']]:
   if actor_state.get('warning'):
-   for z in actor_state['warning']['zones']:overlay(im,z,(210,66,51,255),.24)
+   for z in actor_state['warning']['zones']:overlay(im,z,(142,105,177,255) if actor_state['warning'].get('harmless') else (210,66,51,255),.24)
+ field=b.get('field') or {}
+ for z in field.get('current') or []:
+  overlay(im,z,(105,151,184,255),.28 if field.get('kind')=='eye' else .17)
+  if field.get('kind')=='eye':
+   x,y=xy(z['x'],z['y']);r=z['inner']*S;ImageDraw.Draw(im).ellipse((x-r,y-r,x+r,y+r),outline=(187,245,230,245),width=3)
+ props=b.get('props') or {}
+ for o in props.get('c7Mirrors') or []:
+  x,y=xy(o['x'],o['y']);ImageDraw.Draw(im).ellipse((x-10,y-17,x+10,y+17),fill='#907ba7',outline='#e4d4fb',width=2)
+ if props.get('c7Pillar'):
+  o=props['c7Pillar'];x,y=xy(o['x'],o['y']);ImageDraw.Draw(im).ellipse((x-11,y-18,x+11,y+18),fill='#eee4b5',outline='#cc9c56',width=2)
+ if b.get('guard'):
+  guard=b['guard'];overlay(im,dict(x=b['x'],y=b['y'],radius=90,shape='sector',angle=guard['angle'],halfAngle=guard['halfAngle']),(241,204,111,255),.32)
  for z in f['fx']:
   if z['kind']=='chapter5Strike':
    col,_=fxColor(z.get('pattern',''));overlay(im,z,col,(.36 if z.get('pattern')=='雷霆落海' else .25 if z.get('pattern')=='日蝕終焉' else .18 if z.get('pattern')=='光影交替' else .10)*min(1,z.get('ttl',.5)/.52))
@@ -99,5 +111,5 @@ if __name__=='__main__':
   rh=frames[0].height;mosaic=Image.new('RGB',(W,rh*10))
   for k,i in enumerate(np.linspace(0,len(frames)-1,10,dtype=int)):mosaic.paste(frames[i],(0,k*rh))
   pal=mosaic.quantize(colors=192);seq=[x.quantize(palette=pal,dither=Image.Dither.NONE) for x in frames]
-  dst=OUT/(names[key]+'-首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=50,loop=0,optimize=True,disposal=1)
+  dst=OUT/(names[key]+'-V2首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=50,loop=0,optimize=True,disposal=1)
   print(dst,len(seq),dst.stat().st_size,flush=True)

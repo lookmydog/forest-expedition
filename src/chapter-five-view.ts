@@ -31,14 +31,32 @@ export class Chapter5Art{
   const ratio=m.range&&m.shape==='circle'?Math.max(.40,(c.range||m.range)/m.range):1;
   s.setTexture(a.key,a.frame).setPosition(c.from.x,c.from.y).setOrigin(a.origin[0]/a.width,a.origin[1]/a.height).setDisplaySize(a.width*ratio,a.height).setRotation(c.angle||0).setDepth(1.16).setAlpha(.96).setVisible(true);
  }
- warning(g:G,over:G,z:any,p:number){
-  const color=0xd9685e;p=cap(p);
-  if(z.shape){const pts=attackOutline(z);g.fillStyle(color,.15).fillPoints(pts,true);const a=attackOutline({...z,radius:z.radius*p});g.fillStyle(color,.22).fillPoints(a,true);over.lineStyle(2,0xffa69c,.92).strokePoints(pts,true);}
-  else if(z.inner){g.lineStyle(z.radius-z.inner,color,.18).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);over.lineStyle(2,0xffa69c,.95).strokeCircle(z.x,z.y,z.radius).strokeCircle(z.x,z.y,z.inner);}
-  else{g.fillStyle(color,.16).fillCircle(z.x,z.y,z.radius);g.fillStyle(color,.22).fillCircle(z.x,z.y,z.radius*p);over.lineStyle(2,0xffa69c,.95).strokeCircle(z.x,z.y,z.radius);}
+ warning(g:G,over:G,z:any,p:number,harmless=false){
+  const color=harmless?0xa697d5:0xd9685e;const edge=harmless?0xd5bdf7:0xffa69c;p=cap(p);
+  if(z.shape){const pts=attackOutline(z);g.fillStyle(color,.15).fillPoints(pts,true);const a=attackOutline({...z,radius:z.radius*p});g.fillStyle(color,.22).fillPoints(a,true);over.lineStyle(2,edge,.92).strokePoints(pts,true);}
+  else if(z.inner){g.lineStyle(z.radius-z.inner,color,.18).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);over.lineStyle(2,edge,.95).strokeCircle(z.x,z.y,z.radius).strokeCircle(z.x,z.y,z.inner);}
+  else{g.fillStyle(color,.16).fillCircle(z.x,z.y,z.radius);g.fillStyle(color,.22).fillCircle(z.x,z.y,z.radius*p);over.lineStyle(2,edge,.95).strokeCircle(z.x,z.y,z.radius);}
  }
  actor(g:G,over:G,e:any,paint:any,show:boolean,time:number){
-  if(e.telegraph&&show)for(const z of attackZones(e.telegraph))this.warning(g,over,z,1-e.telegraph.remaining/e.telegraph.total);
+  const q=e.telegraph,f=e.c7Field;
+  if(q&&show)for(const z of attackZones(q))this.warning(g,over,z,1-q.remaining/q.total,!!q.c7Harmless);
+  // A distinct, continuously moving effect uses the same live geometry as damage.
+  if(f){for(const z of f.current||f.zones){
+    if(f.kind==='eye'){g.lineStyle(z.radius-z.inner,0x68839b,.19).strokeCircle(z.x,z.y,(z.radius+z.inner)/2);g.lineStyle(6,0xb0e6e5,.93).strokeCircle(z.x,z.y,z.inner);g.lineStyle(16,0x779bb8,.28).strokeCircle(z.x,z.y,z.inner+9);}
+    else this.impact(g,{...z,pattern:f.pattern,active:true,ttl:.5,visualDuration:.52},paint,f.elapsed/f.total);
+   }
+   if(f.kind==='gravity'||f.kind==='wind'){
+    const a=f.kind==='gravity'?(f.elapsed<f.total/2?0:Math.PI):f.forceAngle,dx=Math.cos(a),dy=Math.sin(a),z=f.current[0];
+    for(let i=0;i<9;i++){const h=(time*120+i*108)%960,x=f.kind==='gravity'?(dx>0?h:960-h):e.x+dx*(80+i*35)-dy*Math.sin(i*2.4)*90,y=f.kind==='gravity'?80+(i%5)*110:e.y+dy*(80+i*35)+dx*Math.sin(i*2.4)*90;if(f.kind==='wind'&&!attackContains({x,y},z))continue;g.lineStyle(5,0xb8e0ed,.36).lineBetween(x-dx*38,y-dy*38,x+dx*38,y+dy*38);g.lineStyle(2,0xe6f7f5,.72).lineBetween(x-dx*25,y-dy*25,x+dx*40,y+dy*40);}
+   }
+  }
+  if(q?.c7Active==='eye'){g.lineStyle(5,0xa8dedc,.95).strokeCircle(q.x,q.y,q.inner);}
+  const props=q||e.c7Setpiece;
+  if(props?.c7Mirrors)for(const o of props.c7Mirrors){g.fillStyle(0x796ca5,.30).fillEllipse(o.x,o.y,26,68);over.lineStyle(4,0xdfcef6,.85).strokeEllipse(o.x,o.y,26,68);}
+  if(props?.c7Pillar){const o=props.c7Pillar;g.fillStyle(0xf4e9c2,.80).fillEllipse(o.x,o.y,32,68);over.lineStyle(3,0xd9b76b,.9).strokeEllipse(o.x,o.y,32,68);}
+  if(props?.c7Nodes)for(const o of props.c7Nodes){g.lineStyle(3,0xdac08a,.80).strokeCircle(o.x,o.y,34);}
+  if(e.c7Guard){const v=e.c7Guard,pts=attackOutline({x:e.x,y:e.y,shape:'sector',radius:90,angle:v.angle,halfAngle:v.halfAngle}).slice(1);g.fillStyle(0xd5bd81,.19).fillPoints([{x:e.x,y:e.y},...pts],true);over.lineStyle(6,0xffda87,.96).strokePoints(pts,false);over.lineStyle(2,0xfff0cb,.85).strokePoints(pts,false);}
+
   if(e.c5MobCast){const c=e.c5MobCast;this.mobEffect(e,c,.60*c.elapsed/c.total);}
   else if(c5Mob(e.kind)&&e.c5Visual&&!e.c6Part){const c=e.c5Visual;this.mobEffect(e,c,.60+.40*(1-c.left/c.total));}
   for(const s of e.c5Shots||[]){const m=c5Mob(e.kind);if(s.mobArt&&m?.stage>=26)this.drawInk([{key:(m.stage>=31?'chapter7-mob-attack-':'chapter6-mob-attack-')+m.stage,frame:m.index*18+10,x:s.x,y:s.y,w:s.radius*3.0,h:s.radius*2.2,angle:s.angle||0,alpha:1}]);else if(!s.mobArt)this.drawInk(C7_FX[s.pattern]?c7ShotInk(s,time):C6_FX[s.pattern]?c6ShotInk(s,time):c5ShotInk(s,time));}
