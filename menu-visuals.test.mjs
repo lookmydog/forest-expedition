@@ -8,19 +8,19 @@ import {expeditionStageCount,stagePreviewArt,partyRoleArt,dialogueRoleArt} from 
 const ordered=[...stages.slice(0,19),FENRIR_STAGE,...stages.slice(19)];
 const exists=path=>existsSync('public'+path);
 test('public expedition count includes the separately implemented 20th stage',()=>{
- assert.equal(expeditionStageCount(stages),35);
- assert.equal(expeditionStageCount(ordered),35);
- assert.equal(expeditionStageCount([...stages,{id:'future'}]),36);
+ assert.equal(expeditionStageCount(stages),39);
+ assert.equal(expeditionStageCount(ordered),39);
+ assert.equal(expeditionStageCount([...stages,{id:'future'}]),40);
  const html=readFileSync('index.html','utf8');
- assert.match(html,/<span id="publicStageCount">35 座地城<\/span>/);
+ assert.match(html,/<span id="publicStageCount">39 座地城<\/span>/);
 });
-test('all 35 stage previews resolve to real art, including chapter IV–VII',()=>{
+test('all 39 stage previews resolve to real art, including chapter IV–VII',()=>{
  for(const [i,s] of ordered.entries()){
   const art=stagePreviewArt(s);
   assert(exists(art),`stage ${i+1}: ${art}`);
   assert.equal(art.includes('world-floor-'),i>=15&&i!==19);
  }
- assert.equal(new Set(ordered.slice(20).map(stagePreviewArt)).size,15);
+ assert.equal(new Set(ordered.slice(20).map(stagePreviewArt)).size,19);
 });
 test('every selectable party and dialogue role uses an existing image',()=>{
  assert.equal(TRIAL_JOBS.length,9);

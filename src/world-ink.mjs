@@ -20,6 +20,7 @@ export const worldInkStage=key=>WORLD_STAGES.includes(key);
 export const inkFloorKey=key=>key==='forest'?'forest-showcase-floor':'world-floor-'+key;
 export const inkFloorFile=key=>inkFloorKey(key)+'.webp';
 export function worldBossBaseSize(stage,o){
+ if(stage==='deepchasm')return 270;
  if(CHAPTER_ELEMENT_IDS.includes(stage))return ['suncrown','seathrone','skythrone'].includes(stage)?(o.c5Form===2?322:stage==='skythrone'?310:274):332;
  if(CHAPTER_FOUR_IDS.includes(stage))return stage==='permafrost'?348:316;
  if(stage==='forest')return FOREST_BOSS_SIZE;
