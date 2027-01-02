@@ -62,6 +62,9 @@ def render(stage,key,f):
  for actor_state in [b,*f['adds']]:
   if actor_state.get('warning'):
    for z in actor_state['warning']['zones']:overlay(im,z,(142,105,177,255) if actor_state['warning'].get('harmless') else (210,66,51,255),.24)
+ phys=b.get('physical') or {}
+ for z in phys.get('warnings') or []:overlay(im,z,(210,66,51,255),.27)
+ for z in phys.get('current') or []:overlay(im,z,(205,161,90,255),.18)
  field=b.get('field') or {}
  for z in field.get('current') or []:
   overlay(im,z,(105,151,184,255),.28 if field.get('kind')=='eye' else .17)
@@ -111,5 +114,5 @@ if __name__=='__main__':
   rh=frames[0].height;mosaic=Image.new('RGB',(W,rh*10))
   for k,i in enumerate(np.linspace(0,len(frames)-1,10,dtype=int)):mosaic.paste(frames[i],(0,k*rh))
   pal=mosaic.quantize(colors=192);seq=[x.quantize(palette=pal,dither=Image.Dither.NONE) for x in frames]
-  dst=OUT/(names[key]+'-V2首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=50,loop=0,optimize=True,disposal=1)
+  dst=OUT/(names[key]+'-V3首領技能.gif');seq[0].save(dst,save_all=True,append_images=seq[1:],duration=50,loop=0,optimize=True,disposal=1)
   print(dst,len(seq),dst.stat().st_size,flush=True)

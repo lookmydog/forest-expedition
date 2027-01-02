@@ -14,6 +14,7 @@ export function c5Control(g,p,policy,counts,preview=false){
   ...(e.telegraph?.c5&&!e.telegraph.c7Harmless&&e.telegraph.remaining<=((e.telegraph.safeAngle!==undefined||e.telegraph.safeMove||e.telegraph.pattern==='光影交替')?9:.68)?attackZones(e.telegraph):[]),
   ...(e.c5Rotate?.current||[]),
   ...(e.c7Field?.current||[]),
+  ...(e.c7Physical?.warnings||[]),...(e.c7Physical?.current||[]),
   ...(e.c5Pools||[]),
   ...(e.c5Shots||[]).map(s=>({...s,radius:s.radius+10})),
   ...(e.c5MobCast?.elapsed>e.c5MobCast?.total*.5?attackZones(e.c5MobCast.q):[])

@@ -1,3 +1,4 @@
+import {v3Props} from './chapter-seven-v3.mjs';
 import {C7_FX,chapterSevenStage} from './chapter-seven.mjs';
 import {c7ImpactInk,c7ShotInk,c7ActorInk} from './chapter-seven-fx.mjs';
 import {C6_FX,chapterSixStage} from './chapter-six.mjs';
@@ -38,7 +39,12 @@ export class Chapter5Art{
   else{g.fillStyle(color,.16).fillCircle(z.x,z.y,z.radius);g.fillStyle(color,.22).fillCircle(z.x,z.y,z.radius*p);over.lineStyle(2,edge,.95).strokeCircle(z.x,z.y,z.radius);}
  }
  actor(g:G,over:G,e:any,paint:any,show:boolean,time:number){
-  const q=e.telegraph,f=e.c7Field;
+  const q=e.telegraph,f=e.c7Field,v=e.c7Physical;
+  if(v){if(show)for(const z of v.warnings||[])this.warning(g,over,z,1);
+   for(const z of v.current||[]){if(z.shape)g.fillStyle(0xd7b584,.18).fillPoints(attackOutline(z),true);else g.fillStyle(0xc69e65,.17).fillCircle(z.x,z.y,z.radius);}
+  }
+  this.drawInk(v3Props(e));
+
   if(q&&show)for(const z of attackZones(q))this.warning(g,over,z,1-q.remaining/q.total,!!q.c7Harmless);
   // A distinct, continuously moving effect uses the same live geometry as damage.
   if(f){for(const z of f.current||f.zones){

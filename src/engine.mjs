@@ -1,3 +1,4 @@
+import {v3ExpireWalls} from './chapter-seven-v3.mjs';
 import {CHAPTER_SEVEN_STAGES,C7_BOSS_HP,C7_HP,C7_XP,C7_CARDS,C7_REWARDS} from './chapter-seven.mjs';
 import {CHAPTER_SIX_STAGES,C6_BOSS_HP,C6_HP,C6_XP,C6_CARDS,C6_REWARDS} from './chapter-six.mjs';
 export {purchaseRiceMeal} from './rice-adventure.mjs';
@@ -1048,6 +1049,7 @@ function stepPassage(g,seconds){
  return g;
 }
 export function step(g,seconds){
+ v3ExpireWalls(g);
  if(g.phase!=='playing'||g.partyLobby)for(const p of g.players){p.basicCharge=null;p.chargeBat=null;p.flowerChargeOrb=null;p.foxFold=null;p.foxFoldReturning=null;p.foxClone=null;p.mageWardUntil=0;}
  if(g.phase==='passage'||g.phase==='explore')return stepPassage(g,seconds);
  if(g.phase!=='playing'||!g.players.length||g.partyLobby||g.fenrirIntro)return g;

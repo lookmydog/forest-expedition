@@ -46,6 +46,7 @@ export function loadVisuals(scene:Phaser.Scene){
  scene.load.spritesheet('chapter6-ritual-wave','/art/battle/chapter6-ritual-wave.webp',{frameWidth:768,frameHeight:192});
  scene.load.spritesheet('chapter6-boss-ink','/art/battle/chapter6-boss-ink.webp',{frameWidth:192,frameHeight:192});
  scene.load.spritesheet('chapter5-boss-ink-v2','/art/battle/chapter5-boss-ink-v2.webp',{frameWidth:192,frameHeight:192});
+ scene.load.spritesheet('chapter7-v3-parts','/art/battle/chapter7-v3-parts.webp',{frameWidth:192,frameHeight:192});
  scene.load.spritesheet('chapter7-boss-ink','/art/battle/chapter7-boss-ink.webp',{frameWidth:192,frameHeight:192});
  for(let n=21;n<=35;n++){scene.load.spritesheet((n>30?'chapter7-':n>25?'chapter6-':'chapter5-')+'mobs-'+n,'/art/battle/'+(n>30?'chapter7-':n>25?'chapter6-':'chapter5-')+'mobs-'+n+'.webp',{frameWidth:112,frameHeight:112});scene.load.spritesheet((n>30?'chapter7-':n>25?'chapter6-':'chapter5-')+'mob-attack-'+n,'/art/battle/'+(n>30?'chapter7-':n>25?'chapter6-':'chapter5-')+'mob-attack-'+n+'.webp',{frameWidth:320,frameHeight:192});for(const suffix of (n===25||n===30||n===35)?['a','b']:[''])scene.load.spritesheet((n>30?'chapter7-':n>25?'chapter6-':'chapter5-')+'boss-'+n+suffix,'/art/battle/'+(n>30?'chapter7-':n>25?'chapter6-':'chapter5-')+'boss-'+n+suffix+'.webp',{frameWidth:176,frameHeight:176});}
  for(const key of ICE_MOB_SHEETS)scene.load.spritesheet(key,'/art/battle/'+key+'.webp',{frameWidth:ICE_MOB_CELL,frameHeight:ICE_MOB_CELL});
