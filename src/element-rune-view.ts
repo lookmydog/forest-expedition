@@ -28,7 +28,7 @@ export function renderElementRunes(host:HTMLElement,p:any,g:any,command:(c:any)=
  const options=node('div','','runeUiChoices');
  for(const key of names){const def=WEAPON_RUNES[key],has=ownsWeaponRune(pr,key),attached=runeSocketItem(pr,key),btn=button('',()=>{selectedRune=key;rerender();});btn.className='runeUiChoice';btn.setAttribute('aria-pressed',String(selectedRune===key));
   const im=node('img');im.src='/art/battle/element-rune-'+key+'.svg';im.alt='';const info=node('div');info.append(node('b',def.name),node('small',has?attached?'持有 1・已鑲嵌':'持有 1・可鑲嵌':runeChoicePending(pr,key)?'可領取':'尚未取得・可預覽'));btn.append(im,info);options.append(btn);}
- picks.append(options,node('p','第21／22關取得炎、岩；第26／27關取得霜、雷，各章首通二選一，下一關取得另一種。','muted'));
+ picks.append(options,node('p','第21／22關取得炎、岩；第26／27關取得霜、雷；第31／32關取得曜、影，各章首通二選一，下一關取得另一種。','muted'));
  if(choice)picks.append(button('領取'+WEAPON_RUNES[selectedRune].name,()=>command({type:'elementRuneClaim',rune:selectedRune}),!can));
  host.append(picks);
  const preview=node('section','','runeUiPanel');preview.append(node('b','③ 鑲嵌效果預覽'));

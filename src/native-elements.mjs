@@ -27,7 +27,7 @@ export function hitElement(job,kind,source={},rune=''){
  // Only normal basic attacks and neutral weapon attacks inherit a socket.
  // Native skills, native charged releases, pet attacks, utility, and derived
  // procs keep their own identity. Fox's normal basic is the explicit exception.
- if(!(job==='water'&&kind!=='attack')&&(['fire','earth','ice','lightning'].includes(rune))&&!source.derived&&kind!=='talent'){
+ if(!(job==='water'&&kind!=='attack')&&(['fire','earth','ice','lightning','light','dark'].includes(rune))&&!source.derived&&kind!=='talent'){
   if(kind==='attack'&&(!source.elementChargeTier||base==='none'))return rune;
   if(base==='none'&&kind!=='attack'&&!kind.startsWith('summon'))return rune;
  }

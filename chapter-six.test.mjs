@@ -14,7 +14,7 @@ import {stageChapters} from './src/stage-chapters.mjs';
 const tick=(g,n=1,dt=.05)=>{for(let j=0;j<n;j++)step(g,dt);};
 function fixture(stage,form=1){const g=createGame(stage,false,true,()=>.3,{advanced:true,difficulty:'normal'});g.totalWaves=1;const p=addPlayer(g,'solo','warrior',{...freshProfile(),level:60,clears:{...Object.fromEntries(stages.map(s=>[s.id,1])),fenrir20:1}});tick(g);const e=g.enemies.find(v=>v.kind==='boss');g.enemies=[e];g.walls=[];Object.assign(e,{x:480,y:270,cd:999,c5Form:form,c5Cycle:0});if(form===2)e.hp=Math.ceil(e.maxHp*.45);Object.assign(p,{x:620,y:340,inv:100});return {g,e,p};}
 test('sixth chapter is numbered 26–30, five bosses and fifteen mobs; actual same-difficulty progression',()=>{
- assert.equal(stages.length,29);assert.deepEqual(CHAPTER_SIX_STAGES.map(s=>s.number),[26,27,28,29,30]);assert.equal(Object.keys(C6_MOBS).length,15);
+ assert.equal(stages.length,34);assert.deepEqual(CHAPTER_SIX_STAGES.map(s=>s.number),[26,27,28,29,30]);assert.equal(Object.keys(C6_MOBS).length,15);
  assert(!stageAvailable({level:60,clears:{fenrir20:1}},'tidecoast','normal',['tidecoast']));
  assert(stageAvailable({level:60,clears:{fenrir20:1,suncrown:1}},'tidecoast','normal'));
  assert(!stageAvailable({level:60,clears:{fenrir20:1,suncrown:1}},'shipgrave','normal'));

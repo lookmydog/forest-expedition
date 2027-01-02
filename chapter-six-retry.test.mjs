@@ -1,3 +1,4 @@
+import {chapterSevenStage} from './src/chapter-seven.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,7 +16,7 @@ function setup(){
  const trialReady=()=>{buttons.length=0;status='';};
  const document={createElement:()=>({})};
  const leave=()=>{state=null;left++;};const $=()=>({click:leave});
- const bindings={chapterSixAssetWanted,deferredChapterSixAsset,bossMotionAssetWanted,chapterSixStage,trialLoadStatus,trialReady,trialLoading,document,leave,$,get state(){return state;},set state(v){state=v;}};
+ const bindings={chapterSixAssetWanted,deferredChapterSixAsset,bossMotionAssetWanted,chapterSixStage,chapterSevenStage,trialLoadStatus,trialReady,trialLoading,document,leave,$,get state(){return state;},set state(v){state=v;}};
  // Wrap state in a live getter using a lexical scope without transpiling the app.
  const factory=Function('ctx',`with(ctx){return class { ${method} }}`);
  const arena=new (factory(bindings))();

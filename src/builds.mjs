@@ -1,3 +1,4 @@
+import {C7_CARDS} from './chapter-seven.mjs';
 import {WATER_EVOLUTIONS} from './water-spirit.mjs';
 import {C6_CARDS} from './chapter-six.mjs';
 import {C5_CARDS} from './chapter-five.mjs';
@@ -67,7 +68,7 @@ export const evolutionUnlocked=(profile,job,i)=>Number.isInteger(i)&&!!evolution
 export function extraEvolutionMods(p,kind){const i=kitIds(p.job).indexOf(kind);return i>=4&&evolutionUnlocked(p.profile,p.job,i)?evolutionFor(p,i)?.mods||{}:{};}
 export function evolutionFor(p,i){return (p.job==='fenrir'?FENRIR_EVOLUTIONS:evolutions[p.job])?.[i]?.find(o=>o.id===p.profile?.evolutions?.[i])||null;}
 export const cardPowers={
- ...Object.fromEntries(Object.keys({...CHAPTER_FOUR_CARDS,...C5_CARDS,...C6_CARDS}).map(k=>[k,'滿星：提高卡片原屬性，無額外傷害觸發。'])),
+ ...Object.fromEntries(Object.keys({...CHAPTER_FOUR_CARDS,...C5_CARDS,...C6_CARDS,...C7_CARDS}).map(k=>[k,'滿星：提高卡片原屬性，無額外傷害觸發。'])),
  slime:'滿星：受重傷時自動獲得短暫護盾，每 16 秒一次。',
  wolf:'滿星：普攻附帶流血，每 5 秒一次。',
  spore:'滿星：擊殺魔物回復 8 MP。',

@@ -9,7 +9,7 @@ const clears={...Object.fromEntries(stages.map(s=>[s.id,1])),fenrir20:1};
 const tick=(g,n=1)=>{for(let i=0;i<n;i++)step(g,.05);};
 function fixture(id,form=1){const g=createGame(id,false,true,()=>.2,{advanced:true,difficulty:'normal'});g.totalWaves=1;const p=addPlayer(g,'solo','warrior',{level:60,clears});tick(g);const e=g.enemies.find(v=>v.kind==='boss');g.enemies=[e];g.walls=[];Object.assign(e,{x:480,y:260,cd:999,c5Cycle:0,c5Form:form});if(form===2)e.hp=Math.floor(e.maxHp*.45);Object.assign(p,{x:620,y:340});return {g,p,e};}
 test('Chapter 5 gating and roster/difficulty rules keep Fenrir solo prerequisite',()=>{
- assert.equal(stages.length,29);assert.equal(CHAPTER_FIVE_STAGES.length,5);assert.equal(Object.keys(C5_MOBS).length,15);
+ assert.equal(stages.length,34);assert.equal(CHAPTER_FIVE_STAGES.length,5);assert.equal(Object.keys(C5_MOBS).length,15);
  assert(!stageAvailable({level:60,clears:{permafrost:1}},'redsand','normal',['redsand']));
  assert(stageAvailable({level:60,clears:{fenrir20:1}},'redsand','normal'));
  assert(!stageAvailable({level:60,clears:{fenrir20:1}},'quicksand','normal',['quicksand']));
