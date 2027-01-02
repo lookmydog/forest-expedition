@@ -2,7 +2,7 @@
 // rewards, training records, and checkpoint behaviour.
 export const SETUP_VIEWS=['role','route','camp','adventures','modes'];
 export function setupView(value){return SETUP_VIEWS.includes(value)?value:'role';}
-export function resultReport({phase,profile,stageName,difficultyName,modeName='',time=0,progress='',route=[],record='',training=null,best='',bossTrial=false,officialBoss=false,earnedXP=0,mobTrial=false,specialQuest=null}) {
+export function resultReport({phase,profile,stageName,difficultyName,modeName='',time=0,progress='',route=[],record='',training=null,best='',bossTrial=false,officialBoss=false,lanBoss=false,lanCredited=false,earnedXP=0,mobTrial=false,specialQuest=null}) {
  const outcome=phase==='won'?'won':phase==='retreated'?'retreated':'lost';
  const symbols={won:'✦',retreated:'◇',lost:'✧'};
  const kicker=training?'TRAINING REPORT':outcome==='won'?'EXPEDITION COMPLETE':outcome==='retreated'?'SAFE RETREAT':'EXPEDITION REPORT';
@@ -10,6 +10,7 @@ export function resultReport({phase,profile,stageName,difficultyName,modeName=''
  if(mobTrial)return {outcome,kicker:'MOB TRIAL',badge:symbols[outcome],subtitle:stageName,metrics:[
  ['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['測試結果',outcome==='won'?'清除小怪':'測試結束'],['本次經驗','0'],['本次戰利品','無'],['正式通關紀錄','不計入']
  ],notes:'此獨立測試不發放經驗、材料、裝備或正式進度；保留角色與暫存遠征。'};
+ if(bossTrial&&lanBoss)return {outcome,kicker:'LAN EXPEDITION',badge:symbols[outcome],subtitle:'第四章 · 第20關 孤狼雪境（真人區網） · '+difficultyName,metrics:[['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['挑戰結果',outcome==='won'?'擊敗芬里爾':'未完成'],['本次經驗','0'],['區網通關紀錄',lanCredited?'已記錄':'不計入']],notes:lanCredited?'已開放同難度第21關；不影響單人經驗及銀狼之約。':'未取得區網通關紀錄；不影響單人進度。'};
  if(bossTrial&&officialBoss)return {outcome,kicker:outcome==='won'?'EXPEDITION COMPLETE':'EXPEDITION REPORT',badge:symbols[outcome],subtitle:'第四章 · 第20關 孤狼雪境 · '+difficultyName,metrics:[['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['挑戰結果',outcome==='won'?'擊敗芬里爾':'挑戰未完成'],['本次經驗',String(earnedXP)],['正式通關紀錄',outcome==='won'?'已記錄':'不計入']],notes:outcome==='won'?'單人正式通關，首次勝利可締結銀狼之約。':'未通關不發經驗或解鎖。'};
  if(bossTrial)return {outcome,kicker:'BOSS TRIAL',badge:symbols[outcome],subtitle:'第四章 · 第20關 孤狼雪境（AI／獨立試玩） · '+difficultyName,metrics:[
   ['本次時間',Math.ceil(time)+' 秒'],['目前等級','Lv. '+(profile?.level||1)],['挑戰結果',outcome==='won'?'擊敗芬里爾':outcome==='retreated'?'離開試玩':'挑戰失敗'],

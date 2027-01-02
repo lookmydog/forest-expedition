@@ -1,4 +1,4 @@
-// Stage 20 is a single boss arena, never a generic dungeon room or LAN route.
+// Stage 20 is a single boss arena, not a generic dungeon room. LAN has a separate progression-only route.
 import {DIFFICULTY_IDS,DIFFICULTIES,difficultyId,difficultyKey,hasDifficultyClear,difficultyInfo} from './difficulty.mjs';
 import {STORY_HP,STORY_DAMAGE} from './combat-balance.mjs';
 export const FENRIR_STAGE=Object.freeze({id:'fenrir20',name:'孤狼雪境',boss:'孤狼・芬里爾',theme:'frost',level:60,description:'單人正式挑戰・無小怪・兩階段首領'});

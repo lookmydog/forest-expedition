@@ -6,7 +6,8 @@ import {join,resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID,randomBytes} from 'node:crypto';
 import {WebSocketServer,WebSocket} from 'ws';
-import {createGame,addPlayer,removePlayer,setInput,clearPlayerInput,step,changeLoadout,sanitizeProfile,stageAvailable,stages,configurePartyCombat,applyRuneMechanism} from './src/engine.mjs';
+import {createGame,addPlayer,removePlayer,setInput,clearPlayerInput,step,changeLoadout,sanitizeProfile,stageAvailable,stages,configurePartyCombat,applyRuneMechanism,createLanFenrirLobby,startLanFenrir} from './src/engine.mjs';
+import {FENRIR_STAGE} from './src/fenrir-stage20.mjs';
 import {recommendedLevel,DIFFICULTY_IDS} from './src/difficulty.mjs';
 import {LAN_PROTOCOL,RECONNECT_MS,partyPublicState,stateDelta,acceptInputSequence,validToken,isSameOrigin} from './src/party-transport.mjs';
 const dist=fileURLToPath(new URL('./dist/',import.meta.url)),root=resolve(dist);
@@ -16,20 +17,21 @@ const server=createServer(async(req,res)=>{
  try{const path=decodeURIComponent(new URL(req.url,'http://localhost').pathname),filename=resolve(join(root,path==='/'?'index.html':path));if(!filename.startsWith(root+sep))throw Error();const info=await stat(filename);if(!info.isFile())throw Error();res.writeHead(200,{'Content-Type':mime[extname(filename)]||'application/octet-stream','Content-Length':info.size,'X-Content-Type-Options':'nosniff'});if(req.method==='HEAD')res.end();else createReadStream(filename).on('error',()=>res.destroy()).pipe(res);}catch{res.writeHead(404);res.end('Not found');}
 });
 const ws=new WebSocketServer({server,path:'/ws',maxPayload:8192,perMessageDeflate:false});
-const jobs=['warrior','mage','archer','fox','cat','flower','summoner'];
+const jobs=['warrior','mage','archer','fox','cat','flower','summoner','fenrir','water'];
 const roster=[...jobs,'lancer'];
 const rooms=new Map(),profiles=new Map(),activeProfiles=new Set();
 const savePath=process.env.LAN_PROFILE_PATH||fileURLToPath(new URL('./lan-profiles.json',import.meta.url));let dirty=false,saveBlocked=false;
-try{const saved=JSON.parse(readFileSync(savePath,'utf8'));if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error('invalid profile file');for(const [key,value] of Object.entries(saved))if(/^[a-f0-9]{48}:(warrior|mage|archer|fox|cat|flower|summoner|lancer)$/.test(key))profiles.set(key,sanitizeProfile(value,key.split(':')[1]));const backup=savePath+'.before-combat2';if(!existsSync(backup))copyFileSync(savePath,backup,constants.COPYFILE_EXCL);}catch(e){if(e.code!=='ENOENT'){saveBlocked=true;console.warn('Unable to read or back up saved profiles, saving disabled:',e.message)}}
+try{const saved=JSON.parse(readFileSync(savePath,'utf8'));if(!saved||typeof saved!=='object'||Array.isArray(saved))throw Error('invalid profile file');for(const [key,value] of Object.entries(saved))if(/^[a-f0-9]{48}:[a-z]+$/.test(key)&&roster.includes(key.split(':')[1]))profiles.set(key,sanitizeProfile(value,key.split(':')[1]));const backup=savePath+'.before-combat2';if(!existsSync(backup))copyFileSync(savePath,backup,constants.COPYFILE_EXCL);}catch(e){if(e.code!=='ENOENT'){saveBlocked=true;console.warn('Unable to read or back up saved profiles, saving disabled:',e.message)}}
 function cacheProfile(room,id){const u=room.users.get(id),p=room.game.players.find(x=>x.id===id);if(!u?.key||!p)return;const old=profiles.get(u.key);if(JSON.stringify(old)!==JSON.stringify(p.profile)){profiles.set(u.key,structuredClone(p.profile));dirty=true}}
 function flush(){if(!dirty||saveBlocked)return false;try{writeFileSync(savePath+'.tmp',JSON.stringify(Object.fromEntries(profiles)),{mode:0o600});renameSync(savePath+'.tmp',savePath);dirty=false;return true;}catch(e){console.error('Unable to save progress:',e.message);return false}}
 setInterval(flush,2000).unref();
 process.on('SIGINT',()=>{for(const r of rooms.values())for(const id of r.users.keys())cacheProfile(r,id);flush();server.close();process.exit(0)});process.on('SIGTERM',()=>{for(const r of rooms.values())for(const id of r.users.keys())cacheProfile(r,id);flush();server.close();process.exit(0)});
-const validStage=s=>stages.some(q=>q.id===s),validDifficulty=d=>DIFFICULTY_IDS.includes(d);
+const validStage=s=>s===FENRIR_STAGE.id||stages.some(q=>q.id===s),validDifficulty=d=>DIFFICULTY_IDS.includes(d);
+const partyStage=g=>g.lanStageId||g.stage;
 function makeParty(version,stage='forest',difficulty='normal',sync=false){
  const modern=version===LAN_PROTOCOL;
- const g=createGame(modern&&validStage(stage)?stage:'forest',false,modern,Math.random,modern?{party:true,partyKit:true,partyLinks:true,advanced:true,difficulty:validDifficulty(difficulty)?difficulty:'normal',graph:true,combatFocus:true}:{party:true});
- g.partyLobby=true;g.camp=modern;g.runId=randomUUID();g.protocol=version;g.sync=!!sync;return g;
+ const g=modern&&stage===FENRIR_STAGE.id?createLanFenrirLobby(difficulty):createGame(modern&&validStage(stage)?stage:'forest',false,modern,Math.random,modern?{party:true,partyKit:true,partyLinks:true,advanced:true,difficulty:validDifficulty(difficulty)?difficulty:'normal',graph:true,combatFocus:true}:{party:true});
+ g.lanParty=modern;g.partyLobby=true;g.camp=modern;g.runId=randomUUID();g.protocol=version;g.sync=!!sync;return g;
 }
 function newRoom(host,version,m){const game=makeParty(version,m.stage,m.difficulty,m.sync);game.hostId=host;return {game,version,users:new Map(),host,autoStart:version===1&&m.lobby!==true?Date.now()+850:0,stateSeq:0,lastPhase:'playing',lastWave:0};}
 let audioSerial=0,tickIndex=0;
@@ -42,7 +44,7 @@ function stateTo(room,id,force=false){
  if(room.version===1){send(u.s,{type:'state',state:g});return;}
  const p=g.players.find(q=>q.id===id);if(!p)return;
  const serialized=JSON.stringify(p.profile),changed=force||serialized!==u.sentProfile;
- const state=partyPublicState(g,id);state.hostId=room.host;state.lobbyStatus=[...room.users].map(([pid,member])=>{const q=g.players.find(p=>p.id===pid);return {id:pid,ready:!!member.ready,online:online(member),allowed:!!q&&stageAvailable(q.profile,g.stage,g.difficulty)}});
+ const state=partyPublicState(g,id);state.hostId=room.host;state.lobbyStatus=[...room.users].map(([pid,member])=>{const q=g.players.find(p=>p.id===pid);return {id:pid,ready:!!member.ready,online:online(member),allowed:!!q&&stageAvailable(q.profile,partyStage(g),g.difficulty)}});
  const full=force||!u.prevState||Date.now()-(u.lastFull||0)>2000;
  const packet={type:full?'state':'delta',...(full?{state}:{patch:stateDelta(u.prevState,state),baseSeq:u.lastStateSeq}),seq:room.stateSeq,ackInput:u.lastInput||0,...(changed?{privateProfile:p.profile}:{}),...(!saveBlocked?{}:{saveBlocked:true})};
  if(send(u.s,packet)){u.prevState=structuredClone(state);u.lastStateSeq=room.stateSeq;if(full)u.lastFull=Date.now();if(changed)u.sentProfile=serialized;}
@@ -50,7 +52,7 @@ function stateTo(room,id,force=false){
 function broadcast(room,force=false){room.stateSeq++;for(const id of room.users.keys())stateTo(room,id,force);}
 function moveHost(room){if(online(room.users.get(room.host)||{}))return;const next=[...room.users].find(([,u])=>online(u));if(next){room.host=next[0];room.game.hostId=room.host;}}
 function remove(room,code,id){cacheProfile(room,id);const u=room.users.get(id);if(u?.key)activeProfiles.delete(u.key);removePlayer(room.game,id);room.users.delete(id);if(!room.users.size){rooms.delete(code);flush();}else{moveHost(room);broadcast(room,true);}}
-function rebuild(room,stage=room.game.stage,difficulty=room.game.difficulty,sync=room.game.sync){const old=room.game;room.game=makeParty(room.version,stage,difficulty,sync);room.game.hostId=room.host;room.autoStart=0;for(const [id,u] of room.users){const p=old.players.find(p=>p.id===id);const q=addPlayer(room.game,id,u.job,p?.profile);q.disconnected=!online(u);u.ready=false;u.sentProfile='';}broadcast(room,true);}
+function rebuild(room,stage=partyStage(room.game),difficulty=room.game.difficulty,sync=room.game.sync){const old=room.game;room.game=makeParty(room.version,stage,difficulty,sync);room.game.hostId=room.host;room.autoStart=0;for(const [id,u] of room.users){const p=old.players.find(p=>p.id===id);const q=addPlayer(room.game,id,u.job,p?.profile);q.disconnected=!online(u);u.ready=false;u.sentProfile='';}broadcast(room,true);}
 const configCommands=new Set(['equip','upgrade','forge','salvage','salvageBatch','gearLock','gearFavorite','specialty','cardEquip','cardRemove','cardUpgrade','classLoadout','classUpgrade','classSkillReset','warriorLoadout','warriorUpgrade','warriorSkillReset','talent','talentReset','evolution','craftRelic','claimReservedRelic','craftMixedSet','reforgeSpecial','claimDungeonTreasure','unlockVariant','switchVariant','setVariant','elementRuneClaim','elementRuneSocket','elementRuneRemove']);
 const legacyCommands=new Set(['equip','upgrade','forge','salvage','salvageBatch','gearLock','gearFavorite','specialty','cardEquip','cardRemove','cardUpgrade']);
 ws.on('connection',(s,req)=>{
@@ -64,7 +66,7 @@ ws.on('connection',(s,req)=>{
    if(room)return;const version=m.protocol===LAN_PROTOCOL?LAN_PROTOCOL:m.protocol===undefined?1:0;if(!version)return fail(s,'遊戲版本不相容，請重新整理。');
    if(isSuspendedJob(m.job))return fail(s,'長槍手暫時停止開放，請選擇其他職業。');if(version===LAN_PROTOCOL&&!jobs.includes(m.job))return fail(s,'未知或未開放職業。');
    code=typeof m.room==='string'?m.room.trim().toUpperCase():'';if(!/^[A-Z0-9]{3,12}$/.test(code))return fail(s,'房間碼需為 3～12 位英文字母或數字');
-   job=roster.includes(m.job)?m.job:'warrior';if(version===LAN_PROTOCOL&&!validToken(m.token))return fail(s,'本機身份無效，請重新整理。');
+   job=(version===LAN_PROTOCOL?jobs:jobs.filter(j=>j!=='fenrir'&&j!=='water')).includes(m.job)?m.job:'warrior';if(version===LAN_PROTOCOL&&!validToken(m.token))return fail(s,'本機身份無效，請重新整理。');
    const key=validToken(m.token)?m.token+':'+job:null;
    if(rooms.has(code)&&rooms.get(code).version!==version)return fail(s,'房間使用不同版本，請重新整理或使用另一房間碼。');
    if(version===LAN_PROTOCOL&&typeof m.resume==='string'){
@@ -86,7 +88,7 @@ ws.on('connection',(s,req)=>{
   if(modern&&m.type==='configureParty'&&g.partyLobby&&room.host===id){
    if(!validStage(m.stage)||!validDifficulty(m.difficulty)||typeof m.sync!=='boolean')return fail(s,'無效關卡或難度');rebuild(room,m.stage,m.difficulty,m.sync);return;}
   if(m.type==='startParty'&&room.host===id&&g.partyLobby){
-   if(modern){if(saveBlocked)return fail(s,'主機存檔讀取失敗，需先修復或更換備份。');if([...room.users.values()].some(x=>!online(x)||!x.ready))return fail(s,'請先等待全隊準備完成。');if(g.players.some(p=>!stageAvailable(p.profile,g.stage,g.difficulty)))return fail(s,'隊友尚未解鎖此關或難度。');const stage=stages.find(q=>q.id===g.stage);configurePartyCombat(g,g.sync?recommendedLevel(stage,g.difficulty)+5:60);}
+   if(modern){if(saveBlocked)return fail(s,'主機存檔讀取失敗，需先修復或更換備份。');if([...room.users.values()].some(x=>!online(x)||!x.ready))return fail(s,'請先等待全隊準備完成。');if(g.players.some(p=>!stageAvailable(p.profile,partyStage(g),g.difficulty)))return fail(s,'隊友尚未解鎖此關或難度。');const stage=g.lanFenrir?FENRIR_STAGE:stages.find(q=>q.id===g.stage);configurePartyCombat(g,g.sync?recommendedLevel(stage,g.difficulty)+5:60);if(g.lanFenrir&&!startLanFenrir(g))return fail(s,'芬里爾隊伍尚未就緒。');}
    g.partyLobby=false;g.camp=false;room.autoStart=0;broadcast(room,true);return;
   }
   if((modern?configCommands:legacyCommands).has(m.type)){
