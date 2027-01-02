@@ -1,0 +1,165 @@
+{
+  "chapter": 8,
+  "mobs": {
+    "36": {
+      "key": "chapter8-mobs-36",
+      "file": "public/art/battle/chapter8-mobs-36.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "bd0e636ff5ab00c8d53633f3b8d02f094422b68ea7db8f169a82e04808c852e1"
+    },
+    "37": {
+      "key": "chapter8-mobs-37",
+      "file": "public/art/battle/chapter8-mobs-37.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "cf974887719c4c2bbbd9b1f0f4dd5322a2c87706063050812fa09e09365272ef"
+    },
+    "38": {
+      "key": "chapter8-mobs-38",
+      "file": "public/art/battle/chapter8-mobs-38.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "a3e1504dbd3302f78c95d6627340c7a279630699e17cbc2949c60f70f0d1e815"
+    },
+    "39": {
+      "key": "chapter8-mobs-39",
+      "file": "public/art/battle/chapter8-mobs-39.webp",
+      "frames": 126,
+      "cell": [
+        112,
+        112
+      ],
+      "sha256": "dafdd0a35ffbd8c7bd4d9f710d57ecf0c95d65277d78662b84db8e6609a51b68"
+    }
+  },
+  "bosses": {
+    "36": {
+      "key": "chapter8-boss-36",
+      "file": "public/art/battle/chapter8-boss-36.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "a057d89cbddb1d149dfe4930179121d624204a19889926f189e14378c99f865d",
+      "authoredKeys": 2
+    },
+    "37": {
+      "key": "chapter8-boss-37",
+      "file": "public/art/battle/chapter8-boss-37.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "81a1cfbceb0846bdf6a398eb317942c0f48f4ccdaee509666bba9ab54ac5eb09",
+      "authoredKeys": 2
+    },
+    "37b": {
+      "key": "chapter8-boss-37b",
+      "file": "public/art/battle/chapter8-boss-37b.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "c4760cfd79a2d8a01699e488fc60e66347b4d8e9de6734c1880562893aaf1d42",
+      "authoredKeys": 2
+    },
+    "38": {
+      "key": "chapter8-boss-38",
+      "file": "public/art/battle/chapter8-boss-38.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "73d14912408dce977d73cf84a613a436fb7df33387192fd12463cb5dee056a0a",
+      "authoredKeys": 1
+    },
+    "39": {
+      "key": "chapter8-boss-39",
+      "file": "public/art/battle/chapter8-boss-39.webp",
+      "frames": 172,
+      "cell": [
+        176,
+        176
+      ],
+      "sha256": "2fcbf60d88a58b63c3fe19d2a4fca20ab10362ecc01ab0f9357d60a352e7f43b",
+      "authoredKeys": 2
+    }
+  },
+  "effects": {
+    "36": {
+      "key": "chapter8-mob-attack-36",
+      "file": "public/art/battle/chapter8-mob-attack-36.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "4bcb14599b31014e47e6e6eba4539096f1d2acfc2c46d70a72b7b5961d03dbde"
+    },
+    "37": {
+      "key": "chapter8-mob-attack-37",
+      "file": "public/art/battle/chapter8-mob-attack-37.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "708c2f08837b48a5f9eb32bf8784ed129ff79991e2ff24c674d63bfbf26fa6f9"
+    },
+    "38": {
+      "key": "chapter8-mob-attack-38",
+      "file": "public/art/battle/chapter8-mob-attack-38.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "78e4c930b1ce4053353ff49c0a55918b8f13e833b8ef9f06de3a097293e92bbb"
+    },
+    "39": {
+      "key": "chapter8-mob-attack-39",
+      "file": "public/art/battle/chapter8-mob-attack-39.webp",
+      "frames": 54,
+      "cell": [
+        320,
+        192
+      ],
+      "sha256": "934b2f55e67f323174f74f71f0018660dfb8ff1e0a1c77624ceb6d65e3f02754"
+    }
+  },
+  "note": "generated key poses with bounded local motion inbetweens; per-skill independent effect and motion timing",
+  "parts": {
+    "key": "chapter8-parts",
+    "file": "public/art/battle/chapter8-parts.webp",
+    "frames": 16,
+    "cell": [
+      192,
+      192
+    ],
+    "sha256": "953f69694238c0a90c30482ebaf6cda7d69e52f1ead224e2f344921907b1fb04"
+  },
+  "bossEffects": {
+    "key": "chapter8-effects",
+    "file": "public/art/battle/chapter8-effects.webp",
+    "frames": 12,
+    "cell": [
+      192,
+      192
+    ],
+    "sha256": "9d4a8bfda19535d79c62e133f292199782bdbdebba3dfd80638f4a5bc3c909d8"
+  }
+}

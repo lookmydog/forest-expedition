@@ -1,3 +1,5 @@
+import {chapterEightStage} from './chapter-eight.mjs';
+import {c8Props} from './chapter-eight-combat.mjs';
 import {v3Props} from './chapter-seven-v3.mjs';
 import {C7_FX,chapterSevenStage} from './chapter-seven.mjs';
 import {c7ImpactInk,c7ShotInk,c7ActorInk} from './chapter-seven-fx.mjs';
@@ -19,7 +21,7 @@ export class Chapter5Art{
  end(){for(let i=this.used;i<this.sprites.length;i++)this.sprites[i].setVisible(false);for(let i=this.inkUsed;i<this.ink.length;i++)this.ink[i].setVisible(false)}
  private drawInk(stamps:any[]){for(const t of stamps){if(this.inkUsed>=160||!this.scene.textures.exists(t.key||C5_BOSS_FX_KEY))break;let s=this.ink[this.inkUsed++];if(!s){s=this.scene.add.image(0,0,t.key||C5_BOSS_FX_KEY,t.frame).setDepth(1.14);this.ink.push(s)}s.setTexture(t.key||C5_BOSS_FX_KEY,t.frame).setOrigin(.5,.5).setPosition(t.x,t.y).setDisplaySize(t.w,t.h).setRotation(t.angle).setAlpha(t.alpha).setVisible(true);}}
  private mobEffect(e:any,c:any,t:number){
-  const m=c5Mob(e.kind);if(!m)return;const a=m.stage>=26?{key:(m.stage>=31?'chapter7-mob-attack-':'chapter6-mob-attack-')+m.stage,frame:m.index*18+Math.min(17,Math.floor(cap(t)*18)),width:320,height:192,origin:[48,100]}:chapter5AttackEffect(m.stage,m.index,t);if(!a||!this.scene.textures.exists(a.key))return;
+  const m=c5Mob(e.kind);if(!m)return;const a=m.stage>=26?{key:(m.stage>=36?'chapter8-mob-attack-':m.stage>=31?'chapter7-mob-attack-':'chapter6-mob-attack-')+m.stage,frame:m.index*18+Math.min(17,Math.floor(cap(t)*18)),width:320,height:192,origin:[48,100]}:chapter5AttackEffect(m.stage,m.index,t);if(!a||!this.scene.textures.exists(a.key))return;
   if(m.stage>=26){
    for(const z of attackZones(c.q||{})){let s=this.sprites[this.used++];if(!s){s=this.scene.add.image(0,0,a.key,a.frame);this.sprites.push(s)}
     const r=z.radius,angle=z.angle||0;let x=z.x,y=z.y,w=r*1.8,h=r*1.8;
@@ -43,7 +45,7 @@ export class Chapter5Art{
   if(v){if(show)for(const z of v.warnings||[])this.warning(g,over,z,1);
    for(const z of v.current||[]){if(z.shape)g.fillStyle(0xd7b584,.18).fillPoints(attackOutline(z),true);else g.fillStyle(0xc69e65,.17).fillCircle(z.x,z.y,z.radius);}
   }
-  this.drawInk(v3Props(e));
+  this.drawInk(chapterEightStage(e.c5Stage)?c8Props(e,time):v3Props(e));
 
   if(q&&show)for(const z of attackZones(q))this.warning(g,over,z,1-q.remaining/q.total,!!q.c7Harmless);
   // A distinct, continuously moving effect uses the same live geometry as damage.
@@ -65,7 +67,7 @@ export class Chapter5Art{
 
   if(e.c5MobCast){const c=e.c5MobCast;this.mobEffect(e,c,.60*c.elapsed/c.total);}
   else if(c5Mob(e.kind)&&e.c5Visual&&!e.c6Part){const c=e.c5Visual;this.mobEffect(e,c,.60+.40*(1-c.left/c.total));}
-  for(const s of e.c5Shots||[]){const m=c5Mob(e.kind);if(s.mobArt&&m?.stage>=26)this.drawInk([{key:(m.stage>=31?'chapter7-mob-attack-':'chapter6-mob-attack-')+m.stage,frame:m.index*18+10,x:s.x,y:s.y,w:s.radius*3.0,h:s.radius*2.2,angle:s.angle||0,alpha:1}]);else if(!s.mobArt)this.drawInk(C7_FX[s.pattern]?c7ShotInk(s,time):C6_FX[s.pattern]?c6ShotInk(s,time):c5ShotInk(s,time));}
+  for(const s of e.c5Shots||[]){const m=c5Mob(e.kind);if(s.mobArt&&m?.stage>=26)this.drawInk([{key:(m.stage>=36?'chapter8-mob-attack-':m.stage>=31?'chapter7-mob-attack-':'chapter6-mob-attack-')+m.stage,frame:m.index*18+10,x:s.x,y:s.y,w:s.radius*3.0,h:s.radius*2.2,angle:s.angle||0,alpha:1}]);else if(!s.mobArt)this.drawInk(C7_FX[s.pattern]?c7ShotInk(s,time):C6_FX[s.pattern]?c6ShotInk(s,time):c5ShotInk(s,time));}
   for(const p of e.c5Pools||[]){if(p.inner)g.lineStyle(p.radius-p.inner,0xb85c2b,.15).strokeCircle(p.x,p.y,(p.radius+p.inner)/2);else if(p.pattern==='潮痕印記'){g.fillStyle(0x40b5df,.26).fillCircle(p.x,p.y,p.radius);g.lineStyle(3,0xaaf5ff,.88).strokeCircle(p.x,p.y,p.radius-2);}else if(p.pattern==='雷霆落海'){g.fillStyle(0x289ed8,.32).fillCircle(p.x,p.y,p.radius);g.lineStyle(3,0xc4f9ff,.88+.10*Math.sin(time*9)).strokeCircle(p.x,p.y,p.radius-2);}else if(p.pattern==='導電水窪'){g.fillStyle(0x4ad7ef,.28).fillCircle(p.x,p.y,p.radius);g.lineStyle(2.5,0xc8f8ff,.72+.24*Math.sin(time*7)).strokeCircle(p.x,p.y,p.radius-1.5);}else g.fillStyle(0x82aa58,.17).fillCircle(p.x,p.y,p.radius);this.drawInk(C6_FX[p.pattern]?c6PoolInk(p,time):c5PoolInk(p,time));}
   if(e.telegraph?.c7Mirror){g.lineStyle(3,0xf4d581,.90).strokeEllipse(e.x,e.y,108,38);}
   if(e.c5Resist){const col=e.c5Resist.type==='physical'?0xffdf87:0xbb96f5;g.lineStyle(3,col,.70).strokeEllipse(e.x,e.y,133,66);}
